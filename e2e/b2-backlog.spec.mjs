@@ -178,7 +178,7 @@ test('KHLCNT: Lập KHLCNT từ KĐT đã duyệt → giá trị được duyệ
   // Danh sách: không có cột Thao tác (D-43); dự thảo mới hiện trong danh sách
   await go(page, '#/khlcnt');
   await expect(page.locator('main .vtable th', { hasText: 'Thao tác' })).toHaveCount(0);
-  await expect(page.locator('main .vtable tbody tr', { hasText: 'KHLCNT-2026-0021' })).toHaveCount(1);
+  await expect(page.locator('main .vtable tbody tr[data-code="KHLCNT-2026-0021"]')).toHaveCount(1);
   expect(await mainText(page)).not.toMatch(BA);
   expect(page.errors).toEqual([]);
 });
@@ -270,26 +270,32 @@ test('Nhà thầu & kiểm soát rủi ro: 3 tab, nhà thầu bị cấm lấy t
   expect(page.errors).toEqual([]);
 });
 
-test('T24 B3 — KHLCNT theo hệ thống cũ: cột, lọc Quy chế / Cấp phê duyệt / Ngày QĐ; form Quy chế áp dụng, Người phụ trách; Tổng bằng chữ; tab Tờ trình', async ({ page }) => {
+test('T24 B3 — KHLCNT theo hệ thống cũ: cột (review 26/11), lọc Quy chế / Cấp phê duyệt / Tên đối tượng nguồn, bấm dòng mở chi tiết; form Quy chế áp dụng, Người phụ trách; Tổng bằng chữ; tab Tờ trình', async ({ page }) => {
   await as(page, 'minh', '#/khlcnt');
-  await expect(page.locator('main .vtable th')).toHaveText(['STT', 'Trạng thái', 'Mã KHLCNT', 'Tên KHLCNT', 'Giai đoạn', 'Bước hiện tại', 'Đơn vị / người xử lý', 'Bắt đầu bước', 'Hạn xử lý', 'Thời gian tại bước', 'Vướng mắc', 'Quy chế áp dụng', 'Cấp phê duyệt', 'Người phụ trách', 'Loại đối tượng nguồn', 'Mã đối tượng nguồn', 'Đơn vị lập',
-    'Số QĐ KHLCNT', 'Ngày QĐ KHLCNT', 'Ngày đăng tải KHLCNT', 'Số gói thầu', 'Tổng giá gói thầu (tỷ đồng)', 'Ngày cập nhật']);
-  const row9 = page.locator('main .vtable tbody tr', { hasText: 'KHLCNT-2026-0009' });
-  await expect(row9).toContainText('0719/QĐ-VHT');
-  await expect(row9).toContainText('03/09/2026');
-  // Lọc: Theo luật chỉ còn KHLCNT-2026-0011; Tập đoàn chỉ còn 0016; khoảng ngày QĐ
+  await expect(page.locator('main .vtable th')).toHaveText(['STT', 'Trạng thái', 'Tên KHLCNT', 'Giai đoạn', 'Bước hiện tại', 'Đơn vị / người xử lý', 'Bắt đầu bước', 'Hạn xử lý', 'Thời gian tại bước', 'Vướng mắc', 'Quy chế áp dụng', 'Cấp phê duyệt', 'Người phụ trách', 'Loại đối tượng nguồn', 'Đối tượng nguồn', 'Đơn vị lập',
+    'Số gói thầu', 'Tổng giá gói thầu (tỷ đồng)']);
+  const row9 = page.locator('main .vtable tbody tr[data-code="KHLCNT-2026-0009"]');
+  await expect(row9).not.toContainText('KHLCNT-2026-0009');
+  await expect(row9).not.toContainText('0719/QĐ-VHT');
+  await expect(row9.locator('a.link[title="ĐXMS-2026-0077"]')).toHaveCount(1);
+  // Lọc: Theo luật chỉ còn KHLCNT-2026-0011; Tập đoàn chỉ còn 0016; Tên đối tượng nguồn
   await page.locator('[data-tl="khl:adv"]').click();
+  await expect(page.locator('form[data-tadv="khl"]')).toContainText('Tên đối tượng nguồn');
+  await expect(page.locator('form[data-tadv="khl"]')).not.toContainText('Ngày QĐ KHLCNT');
   await page.locator('[data-vsel="tf-khl-qc"]').click();
   await page.locator('.vsel-panel .vsel-opt', { hasText: 'Theo luật' }).click();
   await page.locator('form[data-tadv="khl"] button[type="submit"]').click();
   await expect(page.locator('main .vtable tbody tr')).toHaveCount(2); // 17/11: + KHLCNT-2026-0002 (Theo luật, Tập đoàn)
-  await expect(page.locator('main .vtable tbody tr', { hasText: 'KHLCNT-2026-0011' })).toHaveCount(1);
+  await expect(page.locator('main .vtable tbody tr[data-code="KHLCNT-2026-0011"]')).toHaveCount(1);
   await page.locator('[data-tl="khl:reset"]').click();
-  await page.locator('[data-tf="khl:from"]').fill('01/09/2026');
-  await page.locator('[data-tf="khl:to"]').fill('10/09/2026');
+  const src9 = await page.evaluate(() => Thau.srcInfo('DXMS', 'ĐXMS-2026-0077').title);
+  await page.locator('[data-tf="khl:src"]').fill(src9);
   await page.locator('form[data-tadv="khl"] button[type="submit"]').click();
   await expect(page.locator('main .vtable tbody tr')).toHaveCount(1);
-  await expect(page.locator('main .vtable tbody tr')).toContainText('KHLCNT-2026-0009');
+  await expect(page.locator('main .vtable tbody tr')).toContainText(src9);
+  // Bấm vào dòng mở Chi tiết KHLCNT (bỏ cột Mã KHLCNT)
+  await page.locator('main .vtable tbody tr[data-code="KHLCNT-2026-0009"] td').nth(1).click();
+  await expect(page).toHaveURL(/#\/khlcnt\/KHLCNT-2026-0009$/);
   // Form: Quy chế mặc định MSTX, Người phụ trách mặc định người tạo; bỏ hai ô cũ
   await go(page, '#/khlcnt/create');
   await expect(page.locator('[data-vsel="kh-qc"]')).toContainText('Mua sắm thường xuyên');

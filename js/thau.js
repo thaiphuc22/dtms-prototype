@@ -420,9 +420,8 @@
 
   /* ---------- SCR-78 Danh sách KHLCNT ---------- */
   const khHref = (k) => 'khlcnt/' + encodeURIComponent(k.code);
-  const khRow = (k) => { const t = totals(k), qd = (k.docs || {}).bm03 || []; return Object.assign({}, k, { kind: k.src[0], srcCode: k.src[1], unit: t.s ? t.s.unit : '', n: pkgsOf(k).length, total: t.c,
-    qc: qcOf(k), lv: levelOf(k), owner: ownerOf(k), fund: t.s ? t.s.fund : '', qdNo: qd[0], qdDate: qd[1], postDate: (k.post || [])[1] }); };
-  const inRange = (d, from, to) => (!from || (d && dkey(d) >= dkey(from))) && (!to || (d && dkey(d) <= dkey(to)));
+  const khRow = (k) => { const t = totals(k); return Object.assign({}, k, { kind: k.src[0], srcCode: k.src[1], srcName: t.s ? t.s.title : k.src[1], unit: t.s ? t.s.unit : '', n: pkgsOf(k).length, total: t.c,
+    qc: qcOf(k), lv: levelOf(k), owner: ownerOf(k), fund: t.s ? t.s.fund : '' }); };
   /* Cột tiến độ dùng chung SCR-78 / SCR-81 (THAU-TT-1311 §7). Hạn quá ngày hiện tại tô đỏ như Việc của tôi. */
   const PROG_COLS = [['Giai đoạn', 190], ['Bước hiện tại', 260], ['Đơn vị / người xử lý', 260], ['Bắt đầu bước', 120], ['Hạn xử lý', 110], ['Thời gian tại bước', 140, 'c'], ['Vướng mắc', 280]];
   const progCells = (p) => `<td>${clamp(p.gd)}</td><td>${clamp(p.step)}</td><td>${clamp(p.who)}</td><td class="num">${p.since ? esc(p.since) : dash}</td>
@@ -431,13 +430,13 @@
   function khList() {
     // Theo: fe/repo-khcn-bpmn-fe/src/app/features/task-management/task-management.component.html (KHLCNT = đối tượng cha như ĐXMS / KĐT)
     return listPage({
-      id: 'khl', title: 'Danh sách kế hoạch lựa chọn nhà thầu', ph: 'Tìm kiếm theo mã, tên KHLCNT, mã đối tượng nguồn',
+      id: 'khl', title: 'Danh sách kế hoạch lựa chọn nhà thầu', ph: 'Tìm kiếm theo mã, tên KHLCNT, tên đối tượng nguồn',
       right: `<button class="vbtn primary" data-go="khlcnt/create">${icon('add')} Thêm mới</button>`,
-      rows: () => khAll().map(khRow), kwText: (k) => `${k.code} ${k.title} ${k.srcCode}`,
-      empty: () => ({ code: '', title: '', src: '', kind: [], unit: null, st: [], gd: null, qc: null, lv: null, fund: null, owner: [], from: '', to: '' }),
-      match: (k, f) => has(f.code, k.code) && has(f.title, k.title) && has(f.src, k.srcCode) && inSet(f.kind, k.kind) && (!f.unit || k.unit === f.unit) && inSet(f.st, k.prog.khl) && (!f.gd || k.prog.gd === f.gd)
-        && (!f.qc || k.qc === f.qc) && (!f.lv || k.lv === f.lv) && (!f.fund || k.fund === f.fund) && inSet(f.owner, k.owner) && inRange(k.qdDate, f.from, f.to),
-      adv: (txt, sel, range) => `${txt('code', 'Mã KHLCNT')}${txt('title', 'Tên KHLCNT')}${txt('src', 'Mã đối tượng nguồn')}
+      rows: () => khAll().map(khRow), kwText: (k) => `${k.code} ${k.title} ${k.srcName}`,
+      empty: () => ({ code: '', title: '', src: '', kind: [], unit: null, st: [], gd: null, qc: null, lv: null, fund: null, owner: [] }),
+      match: (k, f) => has(f.code, k.code) && has(f.title, k.title) && has(f.src, k.srcName) && inSet(f.kind, k.kind) && (!f.unit || k.unit === f.unit) && inSet(f.st, k.prog.khl) && (!f.gd || k.prog.gd === f.gd)
+        && (!f.qc || k.qc === f.qc) && (!f.lv || k.lv === f.lv) && (!f.fund || k.fund === f.fund) && inSet(f.owner, k.owner),
+      adv: (txt, sel, range) => `${txt('code', 'Mã KHLCNT')}${txt('title', 'Tên KHLCNT')}${txt('src', 'Tên đối tượng nguồn')}
         ${sel('kind', 'Loại đối tượng nguồn', { multi: true, searchable: false, options: [['DXMS', SRC.DXMS], ['KDT', SRC.KDT]].map(([value, label]) => ({ value, label })) })}
         ${sel('unit', 'Đơn vị lập', { options: [...new Set(khAll().map(khRow).map((k) => k.unit))].map((u) => ({ value: u, label: u })) })}
         ${sel('st', 'Trạng thái', { multi: true, searchable: false, options: Object.entries(KHL).map(([value, [label]]) => ({ value, label })) })}
@@ -445,13 +444,12 @@
         ${sel('qc', 'Quy chế áp dụng', { searchable: false, options: Object.entries(QC).map(([value, label]) => ({ value, label })) })}
         ${sel('lv', 'Cấp phê duyệt', { searchable: false, options: Object.entries(LEVEL).map(([value, label]) => ({ value, label })) })}
         ${sel('fund', 'Nguồn vốn', { options: catOpts('nguon-von') })}
-        ${sel('owner', 'Người phụ trách', { multi: true, options: [...new Set(khAll().map(ownerOf))].map((u) => ({ value: u, label: u })) })}
-        ${range('from', 'to', 'Ngày QĐ KHLCNT')}`,
-      cols: [['Trạng thái', 220, 'c'], ['Mã KHLCNT', 170], ['Tên KHLCNT', 320], ...PROG_COLS, ['Quy chế áp dụng', 170], ['Cấp phê duyệt', 130], ['Người phụ trách', 170], ['Loại đối tượng nguồn', 170], ['Mã đối tượng nguồn', 160], ['Đơn vị lập', 200],
-        ['Số QĐ KHLCNT', 140], ['Ngày QĐ KHLCNT', 130], ['Ngày đăng tải KHLCNT', 160], ['Số gói thầu', 100, 'c'], ['Tổng giá gói thầu (tỷ đồng)', 190, 'r'], ['Ngày cập nhật', 130]],
+        ${sel('owner', 'Người phụ trách', { multi: true, options: [...new Set(khAll().map(ownerOf))].map((u) => ({ value: u, label: u })) })}`,
+      cols: [['Trạng thái', 220, 'c'], ['Tên KHLCNT', 320], ...PROG_COLS, ['Quy chế áp dụng', 170], ['Cấp phê duyệt', 130], ['Người phụ trách', 170], ['Loại đối tượng nguồn', 170], ['Đối tượng nguồn', 300], ['Đơn vị lập', 200],
+        ['Số gói thầu', 100, 'c'], ['Tổng giá gói thầu (tỷ đồng)', 190, 'r']],
       href: khHref,
-      cell: (k) => `<td class="c">${stBadge(KHL, k.prog.khl)}</td><td><a class="link" data-go="${khHref(k)}">${esc(k.code)}</a></td><td>${clamp(k.title)}</td>${progCells(k.prog)}<td>${esc(QC[k.qc])}</td><td>${esc(LEVEL[k.lv])}</td><td>${clamp(k.owner)}</td><td>${esc(SRC[k.kind])}</td>
-        <td><a class="link" data-go="${srcHref(k.kind, k.srcCode)}">${esc(k.srcCode)}</a></td><td>${clamp(k.unit)}</td><td>${k.qdNo ? esc(k.qdNo) : dash}</td><td class="num">${k.qdDate ? esc(k.qdDate) : dash}</td><td class="num">${k.postDate ? esc(k.postDate) : dash}</td><td class="c">${k.n}</td><td class="r num">${money(k.total)}</td><td class="num">${esc(k.updated)}</td>`,
+      cell: (k) => `<td class="c">${stBadge(KHL, k.prog.khl)}</td><td title="${esc(k.code)}">${clamp(k.title)}</td>${progCells(k.prog)}<td>${esc(QC[k.qc])}</td><td>${esc(LEVEL[k.lv])}</td><td>${clamp(k.owner)}</td><td>${esc(SRC[k.kind])}</td>
+        <td><a class="link" data-go="${srcHref(k.kind, k.srcCode)}" title="${esc(k.srcCode)}">${clamp(k.srcName)}</a></td><td>${clamp(k.unit)}</td><td class="c">${k.n}</td><td class="r num">${money(k.total)}</td>`,
       info: {
         scr: 'SCR-78', name: 'Danh sách kế hoạch lựa chọn nhà thầu', uc: 'UC-08-01 · Backlog W1_T10 › Quản lý thầu › KHLCNT (dòng 314–318)', bpmn: 'MS18 Lập và phê duyệt KHLCNT (BPMN-MS18-TOBE, 23 bước); trạng thái THAU-TT-1311',
         notes: [
@@ -459,8 +457,8 @@
           '<b>T67 T4 — trạng thái hai lớp</b> (THAU-TT-1311 §1, §3.4): Trạng thái KHL-01 Nháp … KHL-10 Hoàn thành, KHL-X Đã hủy (mã hiện khi rê chuột) + Giai đoạn lớn + Bước hiện tại. Trạng thái do quy trình đặt: mỗi dòng cấu hình bước MS18 có thuộc tính trạng thái, việc của bước mở thì KHLCNT nhận trạng thái đó; người dùng không chọn trạng thái như hệ thống cũ. Giai đoạn lớn của KHLCNT GIẢ LẬP theo ví dụ §1.1.',
           'Cột tiến độ theo §7: Giai đoạn · Bước hiện tại · Đơn vị / người xử lý · Bắt đầu bước · Hạn xử lý (định mức bước × 2, như Việc của tôi; quá hạn tô đỏ) · Thời gian tại bước (ngày làm việc tới ngày hiện tại) · Vướng mắc (lý do trả sửa / người ký từ chối, chờ Phiếu nhận xét Ban ĐTXD, thành viên Tổ thẩm định chưa cam kết — đều là biến quy trình). Bước tiếp theo / Cập nhật gần nhất của §7 không thêm (Ngày cập nhật đã có).',
           'KHLCNT chạy MS18 lấy tiến độ từ hồ sơ xử lý; KHLCNT mẫu chưa chạy quy đổi trạng thái cũ theo §2 (Dự thảo → KHL-01, Đang kiểm tra → KHL-04 ở bước 10 / 12, Đã phê duyệt → KHL-10, Đang điều chỉnh → KHL-02), bắt đầu bước = Ngày cập nhật (GIẢ LẬP).',
-          'Không có cột Thao tác (D-43, team BA 30/10/2026: chưa có thao tác trên dòng).',
-          'Cột và bộ lọc Quy chế áp dụng, Cấp phê duyệt, Nguồn vốn, Người phụ trách, Số / Ngày QĐ, Ngày đăng tải theo màn KHLCNT của hệ thống cũ (HT-THAU-IMG, T24). Số / Ngày QĐ lấy từ BM-03 đã ký; Ngày đăng tải từ tích hợp đăng tải (bước 59).',
+          'Không có cột Thao tác (D-43, team BA 30/10/2026: chưa có thao tác trên dòng). <b>Bấm vào dòng</b> mở Chi tiết KHLCNT (review 26/11 ChauNNM1); mã KHLCNT hiện khi rê chuột lên Tên KHLCNT, vẫn tìm được theo mã.',
+          'Cột và bộ lọc Quy chế áp dụng, Cấp phê duyệt, Nguồn vốn, Người phụ trách theo màn KHLCNT của hệ thống cũ (HT-THAU-IMG, T24). Review 26/11 (ChauNNM1) bỏ cột Mã KHLCNT, Số / Ngày QĐ KHLCNT, Ngày đăng tải KHLCNT, Ngày cập nhật và bộ lọc Ngày QĐ KHLCNT; Mã đối tượng nguồn → <b>Đối tượng nguồn</b> (tên, bấm mở ĐXMS / KĐT; mã hiện khi rê chuột), lọc theo Tên đối tượng nguồn. Số / Ngày QĐ, Ngày đăng tải vẫn xem ở Chi tiết KHLCNT.',
         ],
         q: ['P-76', 'P-110', 'P-115'], src: 'task-management/task-management.component · /task-management',
       },

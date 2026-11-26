@@ -3,6 +3,13 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-11-26 — Review ChauNNM1 #111–#120: Danh sách KHLCNT (SCR-78) gọn cột
+
+- Bỏ cột Mã KHLCNT, Số QĐ KHLCNT, Ngày QĐ KHLCNT, Ngày đăng tải KHLCNT, Ngày cập nhật; bỏ lọc Ngày QĐ KHLCNT ở Tìm kiếm nâng cao (#111–#114, #118, #119). Số / Ngày QĐ, Ngày đăng tải vẫn xem ở Chi tiết KHLCNT.
+- Cột Mã đối tượng nguồn → **Đối tượng nguồn** (tên ĐXMS / KĐT, bấm mở hồ sơ nguồn, mã hiện khi rê chuột); ô lọc → Tên đối tượng nguồn; ô tìm nhanh tìm theo mã, tên KHLCNT, tên đối tượng nguồn (#115–#117).
+- Bấm vào dòng mở Chi tiết KHLCNT (#120); mã KHLCNT hiện khi rê chuột lên Tên KHLCNT.
+- e2e `b2-backlog` (T24 B3), `t67-t4-tien-do` theo cột mới, chọn dòng theo `data-code`.
+
 ## 2026-11-19 — T80: người đại diện nhà thầu vào biên bản thương thảo
 
 - eForm thương thảo (3.6 / 7.4): bảng chỉ xem **Đại diện nhà thầu** (Người đại diện, Chức vụ) đọc danh mục Nhà cung cấp SCR-31 (trường thêm ở T80 L7, HT-THAU-VID §5) theo nhà thầu đang chọn — lọc FEEL trên biến `nccRep`, đổi nhà thầu thì đổi theo; danh mục chưa khai báo thì cảnh báo, không chặn.

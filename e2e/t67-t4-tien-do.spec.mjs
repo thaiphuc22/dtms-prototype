@@ -7,7 +7,7 @@ const BA = /SCR-|UC-|task \d|Prototype|minh hoạ|GIẢ LẬP|P-2\d\d|ngoài BPM
 const as = (page, id) => page.evaluate((x) => Flow.setPersona(x), id);
 const goto = (page, hash) => page.evaluate((h) => { location.hash = h; }, hash);
 const PROG = ['Giai đoạn', 'Bước hiện tại', 'Đơn vị / người xử lý', 'Bắt đầu bước', 'Hạn xử lý', 'Thời gian tại bước', 'Vướng mắc'];
-const row = (page, code) => page.locator('main .vtable tbody tr', { has: page.locator(`text="${code}"`) });
+const row = (page, code) => page.locator(`main .vtable tbody tr[data-code="${code}"]`);
 async function openTask(page, who, n) {
   await as(page, who);
   const id = await page.evaluate(([w, k]) => (Flow.caseTokens(w).find((t) => String(t.task) === String(k)) || {}).id, [who, n]);
@@ -18,7 +18,7 @@ async function openTask(page, who, n) {
 
 test('Danh sách KHLCNT: trạng thái KHL theo bước MS18, cột tiến độ và vướng mắc', async ({ page }) => {
   await fresh(page, '#/khlcnt');
-  await expect(page.locator('main .vtable thead th')).toContainText(['Trạng thái', 'Mã KHLCNT', 'Tên KHLCNT', ...PROG]);
+  await expect(page.locator('main .vtable thead th')).toContainText(['Trạng thái', 'Tên KHLCNT', ...PROG]);
   // Mẫu quy đổi trạng thái cũ (§2).
   await expect(row(page, 'KHLCNT-2026-0017')).toContainText('Nháp KHLCNT');
   await expect(row(page, 'KHLCNT-2026-0017')).toContainText('Chưa khởi tạo quy trình');
