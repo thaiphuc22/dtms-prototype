@@ -120,7 +120,7 @@
 
 | Mã | Tài liệu | Bản đọc |
 |---|---|---|
-| SRS-DADT | SRS Quản lý đề tài / dự án (tài liệu thiết kế chi tiết) v1.5, 12/11/2026 (v1.5: theo review prototype 12/11 (T56 / D-110) — tab ĐXMS liên quan cột Giá trị đề xuất (tỷ đồng), tab KĐ | [`_md/SRS-DADT.md`](_md/SRS-DADT.md) |
+| SRS-DADT | SRS Quản lý đề tài / dự án (tài liệu thiết kế chi tiết) v1.6, 26/11/2026 (v1.6: phiếu QC CNMVHTDTMS-1040 — Chi tiết đề tài / dự án, giá trị mỗi trường tối đa 2 dòng, quá dài cắt +  | [`_md/SRS-DADT.md`](_md/SRS-DADT.md) |
 | TPL-DADT-EX | Template xuất danh sách Đề tài / dự án của hệ thống cũ, 6 sheet: danh sách ĐT/DA; gói thầu + hợp đồng (có / không link gói thầu); tỉ lệ thực hiện ĐTMS; văn bản pháp lý; gói thầu ph | [`_md/TPL-DADT-EX.md`](_md/TPL-DADT-EX.md) |
 | TPL-DADT-IM | Template import Đề tài / dự án: 15 cột; sheet List (Loại, Nguồn vốn, Đơn vị, Trạng thái, Cấp phê duyệt) | [`_md/TPL-DADT-IM.md`](_md/TPL-DADT-IM.md) |
 | QT-8.6.2 | Quy trình lập, thẩm định, phê duyệt dự án đầu tư (DADT) — gộp 8.6.1 + 8.6.2 | [`_md/QT-8.6.2.md`](_md/QT-8.6.2.md) |

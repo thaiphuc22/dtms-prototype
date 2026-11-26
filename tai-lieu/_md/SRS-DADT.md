@@ -1,10 +1,10 @@
-<!-- pk-source: ../docs/SRS/10-srs-dadt/ĐTMS_SRS Quản lý đề tài - dự án - V1.5.docx -->
-<!-- pk-sha256: 5dad10e3b75b045c915a79e7578e3c544508d8d9ffe77aa746ca24c264c976ab -->
-<!-- pk-generated: 2026-11-12 bởi scripts/pk-md.py — KHÔNG sửa tay; sửa/thay tệp nguồn rồi chạy lại. -->
+<!-- pk-source: ../docs/SRS/10-srs-dadt/ĐTMS_SRS Quản lý đề tài - dự án - V1.6.docx -->
+<!-- pk-sha256: 4c78de3b69853f23f611325726e9be85a7ef87d40d586e787c537d9640bba4dd -->
+<!-- pk-generated: 2026-11-26 bởi scripts/pk-md.py — KHÔNG sửa tay; sửa/thay tệp nguồn rồi chạy lại. -->
 
 # SRS-DADT — bản đọc máy sinh
 
-> Nguồn: `project-knowledge/../docs/SRS/10-srs-dadt/ĐTMS_SRS Quản lý đề tài - dự án - V1.5.docx`. Trích dẫn thì ghi mã **SRS-DADT** và tệp nguồn, không trích bản đọc này. Bảng/định dạng có thể lệch so với bản gốc — khi số liệu quan trọng, mở tệp gốc để đối chiếu.
+> Nguồn: `project-knowledge/../docs/SRS/10-srs-dadt/ĐTMS_SRS Quản lý đề tài - dự án - V1.6.docx`. Trích dẫn thì ghi mã **SRS-DADT** và tệp nguồn, không trích bản đọc này. Bảng/định dạng có thể lệch so với bản gốc — khi số liệu quan trọng, mở tệp gốc để đối chiếu.
 
 **TẬP ĐOÀN CÔNG NGHIỆP - VIỄN THÔNG QUÂN ĐỘI VIETTEL**
 
@@ -18,9 +18,9 @@ Mã hiệu dự án: CNM.VHT.DTMS
 
 Mã hiệu tài liệu: CNM.VHT.DTMS_SRS_DADT
 
-Phiên bản: 1.5 (dự thảo)
+Phiên bản: 1.6 (dự thảo)
 
-Hà Nội, 12/11/2026
+Hà Nội, 26/11/2026
 
 **BẢNG GHI NHẬN THAY ĐỔI TÀI LIỆU**
 
@@ -35,6 +35,7 @@ Hà Nội, 12/11/2026
 | 11/11/2026 | Mục 2.2, 2.3.1.4, 2.3.6, 3.1.1 (BR-DADT-01-05, DTMS_CN_0240), 5.1.2, 6, 3.1.4, 2.1, 2.3 | M, A, D | Rà lại tìm kiếm nâng cao danh sách đề tài / dự án; đối chiếu Danh mục dùng chung bản 10/11/2026; yêu cầu người dùng 11/11/2026 bỏ nhập theo mẫu | 1.2 | Thêm ô lọc Nguồn dữ liệu, Nguồn dữ liệu ba giá trị (Đồng bộ Khoa học công nghệ, Đồng bộ HR Tool, Chuyển từ hệ thống cũ) theo tài liệu Đồng bộ đề tài / dự án; Khối đơn vị là đơn vị cấp Khối trên cây đơn vị (tham số cấp Khối); ô Cấp phê duyệt, Nguồn vốn, Loại, Loại chi tiết lấy từ danh mục kể cả giá trị ngừng sử dụng; Từ khóa tìm cả Mã cũ; tình trạng danh mục dùng chung; bỏ chức năng Nhập đề tài / dự án theo mẫu (DTMS_CN_0251), bảng lần nhập, tham số tệp nhập; Nguồn dữ liệu dẫn chiếu tài liệu Đồng bộ đề tài / dự án; Chi tiết đề tài: tách tab ĐXMS liên quan và tab KĐT liên quan (DTMS_CN_0247) | 1.3 |
 | 11/11/2026 | Mục 1.2, 1.3, 2.3.4, 2.3.5, 3.1.2 (BR-DADT-02-01, 02-03, 02-04, 02-05, 02-07, 02-08, 02-10; DTMS_CN_0243 – DTMS_CN_0246), 5.1, 6 | M, A | Đối chiếu bản viết lại "ĐTMS_SRS Quan ly de tai - du an_V3.0" (11/2026), doi-chieu-v3.md | 1.3 | Chi mua sắm, Trạng thái khoản mục đổi trong chế độ chỉnh sửa \[Chỉnh sửa\] / \[Lưu\] / \[Hủy\], lưu một lần (BR-DADT-02-10); Giá trị thực hiện thay bằng ba mốc Giá trị chọn thầu, Giá trị chọn HĐ, Giá trị sau khi tất toán HĐ, Giá trị tiết kiệm = giá trị dự toán − giá trị mốc muộn nhất; 10 chỉ số thực hiện; dữ liệu Lựa chọn nhà thầu, Hợp đồng chưa có thì hiện "-"; câu hỏi DTMS_Q_0673 – 0675 | 1.4 |
 | 12/11/2026 | Mục 3.1.1 (DTMS_CN_0240 ô 5, 6, AC-0240-07, 28), 3.1.3 (DTMS_CN_0247 thành phần 8, 16, AC-0247-03, 07, 14), 2.3.4 (BR-DADT-C-11) | M, A | Review prototype 12/11 (kho comment) — T56 | 1.4 | Tab ĐXMS liên quan: cột Giá trị hiệu lực (tỷ đồng) đổi tên Giá trị đề xuất (tỷ đồng), giá trị không đổi; tab KĐT liên quan: Nhóm KĐT hiện Đơn giản / Thông thường / Phức tạp, chưa xác định nhóm thì "-"; ô lọc Ngày QĐ đầu tư từ / đến thành một trường khoảng hai ô chọn ngày có biểu tượng lịch, giữa dấu "-", lỗi ngày hiện dưới trường; chụp lại ảnh danh sách, tìm kiếm nâng cao, tab ĐXMS liên quan, tab KĐT liên quan | 1.5 |
+| 26/11/2026 | Mục 3.1.1 (BR-DADT-01-08; DTMS_CN_0242 ô 5, AC-0242-20, 21) | M, A | Phiếu kiểm thử CNMVHTDTMS-1040 (26/11/2026); màn chi tiết KHCN | 1.5 | Chi tiết đề tài / dự án: giá trị mỗi trường hiện tối đa 2 dòng, dài hơn thì cắt, rê chuột hiện tooltip đủ nội dung; không cắt các trường thời gian và Nội dung, quy mô dự án; Tên dự án / đề tài không còn hiện đủ | 1.6 |
 
 **TRANG KÝ**
 
@@ -334,7 +335,7 @@ Quy tắc của nghiệp vụ 3.1.1:
 | BR-DADT-01-05 | **Khối đơn vị** của đề tài là đơn vị cấp Khối (Khối 1, Khối 2, Khối 3, Khối cơ quan) chứa Đơn vị lập trên cây đơn vị của hệ thống người dùng: chính Đơn vị lập nếu nó ở cấp Khối, không thì đơn vị cấp trên gần nhất ở cấp Khối. Cấp Khối là cấp đơn vị theo tham số mục 2.3.6. Xét theo cây tại thời điểm xem. Đơn vị không có cấp trên nào ở cấp Khối thì Khối rỗng |
 | BR-DADT-01-06 | **Tệp xuất danh sách.** Tập đề tài xuất là toàn bộ kết quả theo từ khóa, điều kiện đang áp và phạm vi xem (BR-DADT-C-10), không chỉ trang đang xem, theo thứ tự đang hiển thị. Giữ tiêu đề, thứ tự cột của mẫu. **Kiểu ô:** tiền là ô số nguyên theo đồng (BR-DADT-C-12); ngày là ô ngày, định dạng DD/MM/YYYY, trừ cột Bắt đầu, Kết thúc của mẫu Danh sách là ô chữ theo BR-DADT-01-03; tỉ lệ là ô số 2 chữ số thập phân, ghi 36,00 (không phải 0,36); danh mục ghi tên trong danh mục; người ghi họ tên như BR-DADT-01-08; ô không có giá trị để trống. Đề tài người xuất không được thấy (BR-DADT-C-10) không có dòng nào trong mọi mẫu. Đối tượng liên quan người xuất không được thấy ghi như BR-DADT-C-11. Số dòng dữ liệu (không tính dòng tiêu đề) của sheet nhiều dòng nhất vượt số dòng tối đa của tệp xuất (mục 2.3.6) thì không sinh tệp |
 | BR-DADT-01-07 | **Tỉ lệ thực hiện của đề tài** (mẫu Tỉ lệ thực hiện). **Gói thầu đã và đang thực hiện:** gói thầu liên quan (BR-DADT-03-02) thuộc kế hoạch lựa chọn nhà thầu đã có QĐ phê duyệt, không ở trạng thái Đã hủy; Số lượng là số gói, Giá trị là tổng Giá trị phân bổ cho đề tài. **Hợp đồng đã và đang thực hiện:** hợp đồng liên quan (BR-DADT-03-03) đã có Ngày ký, không ở trạng thái Đã hủy, kể cả khi gói thầu của nó Đã hủy; Số lượng là số hợp đồng có giá trị tính cho đề tài lớn hơn 0, Giá trị là tổng giá trị tính cho đề tài. **Giá trị hợp đồng tính cho đề tài:** hợp đồng gắn trực tiếp đề tài, hoặc của gói mà mọi nguồn thuộc đề tài này: tính đủ Giá trị ký. Hợp đồng của gói có nguồn thuộc từ hai đề tài trở lên: Giá trị ký × Giá trị phân bổ cho đề tài / tổng Giá trị phân bổ của mọi nguồn của gói; tổng đó bằng 0 thì tính 0. Giá trị của từng hợp đồng làm tròn tới đồng (từ 0,5 làm tròn lên) rồi mới cộng. **Tỉ lệ thực hiện đầu tư mua sắm (%)** = Giá trị hợp đồng / Tổng giá trị ĐTMS × 100. **Tỉ lệ thời gian thực hiện (%)** = (ngày hiện tại − Ngày bắt đầu) / (Ngày kết thúc − Ngày bắt đầu) × 100, nhỏ nhất 0, lớn nhất 100; đề tài Hoàn thành ghi 100, Dừng thực hiện để trống. Hai tỉ lệ tính từ giá trị đã làm tròn, làm tròn 2 chữ số thập phân (từ 0,005 làm tròn lên); mẫu số bằng 0 hoặc thiếu ngày thì để trống |
-| BR-DADT-01-08 | **Hiển thị thông tin chi tiết.** Mọi trường chỉ xem, hiện mọi trường với mọi Loại. Trường nguồn không có giá trị hiện "-". Số và ngày văn bản hiện "{số} ngày {DD/MM/YYYY}"; thiếu một phần thì hiện phần có. Chủ nhiệm, Người phụ trách báo cáo hiện họ tên tài khoản, khớp theo tên đăng nhập không phân biệt hoa thường, kể cả tài khoản đã khóa; không khớp tài khoản thì tên theo nguồn. Giá trị danh mục theo BR-DADT-C-13. Mã dự án Mật chỉ có khi đề tài Mật và người xem được cấp quyền Xem đề tài / dự án Mật (BR-DADT-C-10); trường hợp khác không có trường này, kể cả với người có quyền khi đề tài không Mật |
+| BR-DADT-01-08 | **Hiển thị thông tin chi tiết.** Mọi trường chỉ xem, hiện mọi trường với mọi Loại. Trường nguồn không có giá trị hiện "-". **Chữ dài:** giá trị mỗi trường hiện tối đa 2 dòng; dài hơn thì cắt, cuối dòng thứ hai có dấu "…", rê chuột vào giá trị hiện tooltip đủ nội dung; giá trị không bị cắt thì không có tooltip. Không cắt: Thời gian bắt đầu, Thời gian kết thúc, Ngày nghiệm thu, Cập nhật từ nguồn lúc, Nội dung, quy mô dự án (hiện đủ). Số và ngày văn bản hiện "{số} ngày {DD/MM/YYYY}"; thiếu một phần thì hiện phần có. Chủ nhiệm, Người phụ trách báo cáo hiện họ tên tài khoản, khớp theo tên đăng nhập không phân biệt hoa thường, kể cả tài khoản đã khóa; không khớp tài khoản thì tên theo nguồn. Giá trị danh mục theo BR-DADT-C-13. Mã dự án Mật chỉ có khi đề tài Mật và người xem được cấp quyền Xem đề tài / dự án Mật (BR-DADT-C-10); trường hợp khác không có trường này, kể cả với người có quyền khi đề tài không Mật |
 
 #### DTMS_CN_0240 Xem danh sách đề tài / dự án và tìm kiếm
 
@@ -596,7 +597,7 @@ Mọi trường ở hai khối Thông tin chung, Phê duyệt chỉ xem, hiển 
 | 3 | Thông tin chung, Dự toán chi phí, ĐXMS liên quan, KĐT liên quan, Gói thầu / Hợp đồng, Văn bản pháp lý | Tab | Input | Thông tin chung | Thông tin chung theo chức năng này; Dự toán chi phí theo DTMS_CN_0243 – DTMS_CN_0246; ĐXMS liên quan, KĐT liên quan theo DTMS_CN_0247; Gói thầu / Hợp đồng theo DTMS_CN_0248; Văn bản pháp lý theo DTMS_CN_0249. Tab tải dữ liệu khi mở. Mở Chi tiết luôn vào tab Thông tin chung. |
 |  | **Khối Thông tin chung** |  |  |  |  |
 | 4 | Mã dự án / đề tài | Text | Output | Theo dữ liệu | Có Mã cũ (BR-DADT-C-02) thì thêm dòng "Mã cũ: {mã}"; đề tài được đề tài khác ghi làm Mã cũ thì thêm dòng "Được thay bởi: {mã}". Mã là liên kết mở Chi tiết đề tài đó khi người xem được thấy (BR-DADT-C-10); không được thấy thì không có dòng. Mapping: project.code, project.previous_code. |
-| 5 | Tên dự án / đề tài | Text | Output | Theo dữ liệu | Hiện đủ, xuống dòng khi dài. Mapping: project.name. |
+| 5 | Tên dự án / đề tài | Text | Output | Theo dữ liệu | Tối đa 2 dòng, quá dài hiện tooltip (BR-DADT-01-08). Mapping: project.name. |
 | 6 | Loại dự án / đề tài | Text | Output | Theo dữ liệu | Tên trong danh mục. Mapping: project.type_code. |
 | 7 | Loại dự án (chi tiết) | Text | Output | Theo dữ liệu | Tên trong danh mục. Mapping: project.type_detail_code. |
 | 8 | Mã dự án SAP | Text | Output | Theo dữ liệu | Mapping: project.sap_code. |
@@ -681,6 +682,8 @@ Mọi trường ở hai khối Thông tin chung, Phê duyệt chỉ xem, hiển 
 | AC-0242-17 | Đề tài Loại SXKD, nguồn không có Lập theo kế hoạch năm, Loại sản phẩm | Mở Chi tiết | Vẫn có hai ô, hiện "-" |
 | AC-0242-18 | DA-2026-040 có Mã cũ DA-2025-012; cả hai có trên ĐTMS, người xem thấy được cả hai | Mở Chi tiết DA-2026-040, rồi Chi tiết DA-2025-012 | DA-2026-040 có dòng "Mã cũ: DA-2025-012" (liên kết); DA-2025-012 có dòng "Được thay bởi: DA-2026-040" (liên kết) |
 | AC-0242-19 | DA-2025-044 bị đánh dấu Không còn ở nguồn ngày 15/11/2026 | Mở Chi tiết | Nguồn dữ liệu "Đồng bộ Khoa học công nghệ", kèm "Không còn ở nguồn từ 15/11/2026" |
+| AC-0242-20 | Đề tài có Tên dài 4 dòng, Địa điểm đầu tư dài 7 dòng, Nội dung, quy mô dự án dài 6 dòng, Loại dự án / đề tài một dòng | Mở Chi tiết, rê chuột vào Tên, rồi vào Loại dự án / đề tài | Tên, Địa điểm đầu tư hiện 2 dòng, cuối có "…"; rê chuột vào Tên hiện tooltip đủ tên; Loại dự án / đề tài không có tooltip; Nội dung, quy mô dự án hiện đủ 6 dòng |
+| AC-0242-21 | Đề tài nguồn không có Mã dự án / đề tài | Mở Chi tiết | Ô Mã dự án / đề tài hiện "-" |
 
 ### Dự toán chi phí
 
