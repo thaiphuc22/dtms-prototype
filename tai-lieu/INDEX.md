@@ -12,7 +12,7 @@
 | LNV | Luồng nghiệp vụ TTMS CĐS: 29 nghiệp vụ MS01–MS29, 149 luồng, pha, nhu cầu AI | [`_md/LNV.md`](_md/LNV.md) |
 | BPMN-DTMS | BPMN chuẩn bản 12/10/2026, 12 trang: MS01, MS01 v1.1, MS02 ver1.1, MS13 (78 bước, thay MS13-TO BE), MS14 (75 bước, thay MS14-TO BE), MS22, MS23 - Tổng quan, MS23.01…04, MS24. So vớ | [`_md/BPMN-DTMS.md`](_md/BPMN-DTMS.md) |
 | BPMN-DTMS-1611 | Tệp BPMN ĐTMS người dùng nhận 16/11/2026, 15 trang. Chỉ dùng trang MS18, MS19 (là Tệp chuẩn của BPMN-MS18-TOBE, BPMN-MS19). 12 trang MS01…MS24 giống từng phần tử bản 05/11 (ĐTMS-05 | [`_md/BPMN-DTMS-1611.md`](_md/BPMN-DTMS-1611.md) |
-| SRS-COMMON | Thiết kế dùng chung cho các SRS ĐTMS (bản riêng, mới hơn §4 chép trong SRS-QTQT / SRS-VCT — các SRS nên tham chiếu bản này): Trường điều khiển, Thông báo chung (bộ mã VL001–VL011,  | [`_md/SRS-COMMON.md`](_md/SRS-COMMON.md) |
+| SRS-COMMON | Bản trước — từ 27/11/2026 thay bằng SRS-TKC (D-153; chỉ dùng tra lịch sử, không làm căn cứ mới). Thiết kế dùng chung cho các SRS ĐTMS (bản riêng, mới hơn §4 chép trong SRS-QTQT / S | [`_md/SRS-COMMON.md`](_md/SRS-COMMON.md) |
 | SRS-VCT | SRS (tài liệu thiết kế chi tiết) Việc của tôi V1.0: Xem danh sách việc của tôi, Xem chi tiết, Xử lý Task, Xử lý gắn E-form (§3.1); §4–§6 chép nguyên từ SRS-QTQT (bản cũ, khác SRS-C | [`_md/SRS-VCT.md`](_md/SRS-VCT.md) |
 | CR-FE-UI | Danh mục component @khcn-core/ui: bảng tra, input và ví dụ của vht-form-field, các control, vht-button, vht-table, VhtModalService, VhtConfirmService, ToastService… | [`_md/CR-FE-UI.md`](_md/CR-FE-UI.md) |
 
@@ -120,7 +120,7 @@
 
 | Mã | Tài liệu | Bản đọc |
 |---|---|---|
-| SRS-DADT | SRS Quản lý đề tài / dự án (tài liệu thiết kế chi tiết) v1.6, 26/11/2026 (v1.6: phiếu QC CNMVHTDTMS-1040 — Chi tiết đề tài / dự án, giá trị mỗi trường tối đa 2 dòng, quá dài cắt +  | [`_md/SRS-DADT.md`](_md/SRS-DADT.md) |
+| SRS-DADT | SRS Quản lý đề tài / dự án (tài liệu thiết kế chi tiết) v1.9, 26/11/2026 (v1.9: câu Khác ảnh khối chỉ số; v1.8: T90 L8 — cắt phần đồng bộ DTMS_CN_0250 sang SRS 11, cập nhật bản tài | [`_md/SRS-DADT.md`](_md/SRS-DADT.md) |
 | TPL-DADT-EX | Template xuất danh sách Đề tài / dự án của hệ thống cũ, 6 sheet: danh sách ĐT/DA; gói thầu + hợp đồng (có / không link gói thầu); tỉ lệ thực hiện ĐTMS; văn bản pháp lý; gói thầu ph | [`_md/TPL-DADT-EX.md`](_md/TPL-DADT-EX.md) |
 | TPL-DADT-IM | Template import Đề tài / dự án: 15 cột; sheet List (Loại, Nguồn vốn, Đơn vị, Trạng thái, Cấp phê duyệt) | [`_md/TPL-DADT-IM.md`](_md/TPL-DADT-IM.md) |
 | QT-8.6.2 | Quy trình lập, thẩm định, phê duyệt dự án đầu tư (DADT) — gộp 8.6.1 + 8.6.2 | [`_md/QT-8.6.2.md`](_md/QT-8.6.2.md) |
@@ -138,9 +138,9 @@
 | Mã | Tài liệu | Bản đọc |
 |---|---|---|
 | SRS-QTQT | SRS (tài liệu thiết kế chi tiết) Quản trị quy trình V1.0: Quản lý quy trình (3.1.1), Ma trận hành động (3.1.2), thiết kế dùng chung (§4). Nhận 07/10/2026 (Drive 16wNiNupFvBP2onqLDW | [`_md/SRS-QTQT.md`](_md/SRS-QTQT.md) |
-| SRS-DMDC | SRS Danh mục dùng chung (tài liệu thiết kế chi tiết) V0.2 dự thảo, 18/11/2026 (V0.2: bảng Phân cấp thẩm quyền KĐT thêm chiều Hệ thống CNTT phục vụ nội bộ — ngoại lệ UQ-GUQ §1.2.2,  | [`_md/SRS-DMDC.md`](_md/SRS-DMDC.md) |
+| SRS-DMDC | SRS Danh mục dùng chung (tài liệu thiết kế chi tiết) V0.6 dự thảo, 27/11/2026 (V0.6: tài liệu dẫn chiếu ghi bản hiện hành; V0.5: T90 L8 — cập nhật bản tài liệu tham khảo; V0.4: T90 | [`_md/SRS-DMDC.md`](_md/SRS-DMDC.md) |
 | SRS-TB | SRS Quản lý mẫu thông báo (đợt 16/10), chép từ KHCN; VHT yêu cầu đổi sang ĐTMS qua DT-TDNV | [`_md/SRS-TB.md`](_md/SRS-TB.md) |
-| COMMON-TB | Common thông báo: Chuông thông báo (đợt 16/10) | [`_md/COMMON-TB.md`](_md/COMMON-TB.md) |
+| COMMON-TB | Bản trước — từ 27/11/2026 thay bằng SRS-TKC mục 3.2. Common thông báo: Chuông thông báo (đợt 16/10) | [`_md/COMMON-TB.md`](_md/COMMON-TB.md) |
 
 ## Quản lý sản xuất (`sx`)
 

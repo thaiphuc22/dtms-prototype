@@ -1,10 +1,10 @@
-<!-- pk-source: ../docs/SRS/33-srs-dmdc/ĐTMS_SRS Danh mục dùng chung - V0.2.docx -->
-<!-- pk-sha256: ade3e570836cd133753634959ecd66160704a8a63ebcd807d8791f9b2231b176 -->
-<!-- pk-generated: 2026-11-18 bởi scripts/pk-md.py — KHÔNG sửa tay; sửa/thay tệp nguồn rồi chạy lại. -->
+<!-- pk-source: ../docs/SRS/33-srs-dmdc/ĐTMS_SRS Danh mục dùng chung - V0.3.docx -->
+<!-- pk-sha256: 92069156b03d9ec858ed58d03d114bef2be7d2c452bf92e14ef26c76413f8a56 -->
+<!-- pk-generated: 2026-11-26 bởi scripts/pk-md.py — KHÔNG sửa tay; sửa/thay tệp nguồn rồi chạy lại. -->
 
 # SRS-DMDC — bản đọc máy sinh
 
-> Nguồn: `project-knowledge/../docs/SRS/33-srs-dmdc/ĐTMS_SRS Danh mục dùng chung - V0.2.docx`. Trích dẫn thì ghi mã **SRS-DMDC** và tệp nguồn, không trích bản đọc này. Bảng/định dạng có thể lệch so với bản gốc — khi số liệu quan trọng, mở tệp gốc để đối chiếu.
+> Nguồn: `project-knowledge/../docs/SRS/33-srs-dmdc/ĐTMS_SRS Danh mục dùng chung - V0.3.docx`. Trích dẫn thì ghi mã **SRS-DMDC** và tệp nguồn, không trích bản đọc này. Bảng/định dạng có thể lệch so với bản gốc — khi số liệu quan trọng, mở tệp gốc để đối chiếu.
 
 **TẬP ĐOÀN CÔNG NGHIỆP - VIỄN THÔNG QUÂN ĐỘI VIETTEL**
 
@@ -18,9 +18,9 @@ Mã hiệu dự án: CNM.VHT.DTMS
 
 Mã hiệu tài liệu: CNM.VHT.DTMS_SRS_DMC
 
-Phiên bản: 0.2 (dự thảo)
+Phiên bản: 0.3 (dự thảo)
 
-Hà Nội, 18/11/2026
+Hà Nội, 26/11/2026
 
 **BẢNG GHI NHẬN THAY ĐỔI TÀI LIỆU**
 
@@ -30,6 +30,7 @@ Hà Nội, 18/11/2026
 |----|----|----|----|----|----|----|
 | 11/11/2026 | Toàn bộ | A | Yêu cầu viết lại đặc tả Danh mục dùng chung theo bản dựng thử và mã nguồn ngày 11/11/2026; thay gói đặc tả phần Danh mục bản 27/10/2026 |  | Tạo mới tài liệu | 0.1 |
 | 18/11/2026 | Mục 3.4.2 (BR-DMC-21-01, 21-02, 21-03 mới; DTMS_CN_0313 thành phần 5, dữ liệu khởi tạo, AC-0313-07 – 10), 4 (investment_authority_rule.internal_it_system), 6 (câu hỏi 10) | M, A | Chạy thử DMN thẩm quyền khoản đầu tư của Web Modeler 18/11/2026: ngoại lệ hệ thống công nghệ thông tin phục vụ nhu cầu nội bộ của văn bản ủy quyền §1.2.2 | 0.1 | Thêm chiều Hệ thống CNTT phục vụ nội bộ vào bảng Phân cấp thẩm quyền khoản đầu tư; Trang bị nội bộ là hệ thống CNTT phục vụ nội bộ thì cấp Tập đoàn | 0.2 |
+| 26/11/2026 | Mục 3.3.13 (BR-DMC-19-01; DTMS_CN_0319 mục đích, thành phần 1, 3, nơi dùng, dữ liệu khởi tạo, AC-0319-01, 02, 04), 5 (basis_document_type), 6 (câu hỏi 9) | M | Quyết định Loại tài liệu căn cứ của ĐXMS nhập tự do, không bắt buộc ngày 26/11/2026 | 0.2 | ĐXMS không dùng danh mục Loại tài liệu căn cứ: bỏ phạm vi ĐXMS và hai loại chỉ gắn ĐXMS (QĐ giao nhiệm vụ / phê duyệt đề tài, dự án; Kế hoạch mua sắm năm được duyệt); kiểm loại bắt buộc chuyển sang lúc gửi hồ sơ; tạm giữ danh mục cho hồ sơ Phê duyệt, Điều chỉnh, sửa câu hỏi 9 | 0.3 |
 
 **TRANG KÝ**
 
@@ -1079,13 +1080,13 @@ Quy tắc của nghiệp vụ 3.3.13:
 
 | Mã | Quy tắc |
 |----|----|
-| BR-DMC-19-01 | **Tài liệu căn cứ bắt buộc.** Khi tạo luồng phê duyệt ĐXMS (hoặc gửi hồ sơ tương ứng), mỗi loại Đang hoạt động, Bắt buộc, có phạm vi khớp với đối tượng phải có ít nhất một tệp đính kèm; thiếu thì không tạo luồng và báo tên loại còn thiếu. Loại Dừng hoạt động không bắt buộc nữa |
+| BR-DMC-19-01 | **Tài liệu căn cứ bắt buộc.** Khi gửi hồ sơ Phê duyệt hoặc Điều chỉnh, mỗi loại Đang hoạt động, Bắt buộc, có phạm vi khớp với hồ sơ phải có ít nhất một tệp đính kèm; thiếu thì không gửi và báo tên loại còn thiếu. Loại Dừng hoạt động không bắt buộc nữa. ĐXMS không dùng danh mục này: Loại tài liệu căn cứ của ĐXMS là chữ người dùng nhập, không bắt buộc |
 
 #### DTMS_CN_0319 Danh mục Loại tài liệu căn cứ
 
 ##### Thông tin chung chức năng
 
-- **Mục đích:** Loại tài liệu căn cứ đầu vào của luồng mua sắm. Mỗi tệp đính kèm vào ĐXMS hoặc hồ sơ chọn một loại; loại Bắt buộc phải có khi tạo luồng.
+- **Mục đích:** Loại tài liệu căn cứ của hồ sơ trong luồng mua sắm. Mỗi tệp đính kèm vào hồ sơ chọn một loại; loại Bắt buộc phải có khi gửi hồ sơ. Lập ĐXMS không dùng danh mục: Loại tài liệu căn cứ của ĐXMS nhập chữ tự do.
 
 - **Tài nguyên API:** basis-document-types. **Bảng:** basis_document_type.
 
@@ -1095,24 +1096,24 @@ Quy tắc của nghiệp vụ 3.3.13:
 
 | STT | Tên | Kiểu dữ liệu \[Độ dài\] | Input/Output | Giá trị khởi tạo | Mô tả |
 |----|----|----|----|----|----|
-| 1 | Áp dụng cho (hộp thoại, Chi tiết, cột lưới, ô lọc nâng cao) | Dropdown nhiều lựa chọn | Input | Rỗng | **Bắt buộc**, ít nhất một: ĐXMS, Hồ sơ Phê duyệt, Hồ sơ Điều chỉnh. Mapping: basis_document_type.apply_proposal, .apply_approval, .apply_adjustment. |
+| 1 | Áp dụng cho (hộp thoại, Chi tiết, cột lưới, ô lọc nâng cao) | Dropdown nhiều lựa chọn | Input | Rỗng | **Bắt buộc**, ít nhất một: Hồ sơ Phê duyệt, Hồ sơ Điều chỉnh. Mapping: basis_document_type.apply_approval, .apply_adjustment. |
 | 2 | Bắt buộc (hộp thoại, Chi tiết, cột lưới, ô lọc nâng cao) | Dropdown một lựa chọn | Input | Không bắt buộc | **Bắt buộc chọn.** Bắt buộc, Không bắt buộc. Theo BR-DMC-19-01. Mapping: basis_document_type.is_mandatory. |
-| 3 | API ô chọn | – | – | – | GET basis-document-types/dropdown?applyTo=…: loại Đang hoạt động có phạm vi tương ứng; ô chọn loại tệp ở màn nghiệp vụ hiện "{Tên} (bắt buộc)" với loại Bắt buộc. |
+| 3 | API ô chọn | – | – | – | GET basis-document-types/dropdown?applyTo=…: loại Đang hoạt động có phạm vi tương ứng; ô chọn loại tệp ở màn hồ sơ hiện "{Tên} (bắt buộc)" với loại Bắt buộc. |
 
 ##### Nơi dùng, dữ liệu khởi tạo
 
-Nơi dùng: Lập ĐXMS và hồ sơ của luồng mua sắm — loại của tệp tài liệu căn cứ; kiểm tra khi tạo luồng (BR-DMC-19-01).
+Nơi dùng: hồ sơ Phê duyệt, Điều chỉnh của luồng mua sắm — loại của tệp tài liệu căn cứ; kiểm tra khi gửi hồ sơ (BR-DMC-19-01). Lập ĐXMS không dùng.
 
-Dữ liệu khởi tạo (Tên — Áp dụng cho — Bắt buộc): QĐ giao nhiệm vụ / phê duyệt đề tài, dự án — ĐXMS — Bắt buộc; Kế hoạch mua sắm năm được duyệt — ĐXMS — Bắt buộc; Chủ trương đầu tư — ĐXMS, Hồ sơ Phê duyệt — Không; Văn bản chỉ đạo — cả ba — Không; Biên bản làm việc — cả ba — Không; Báo giá / khảo sát giá — Hồ sơ Phê duyệt, Hồ sơ Điều chỉnh — Không; Văn bản đề nghị điều chỉnh — Hồ sơ Điều chỉnh — Bắt buộc; Khác — cả ba — Không.
+Dữ liệu khởi tạo (Tên — Áp dụng cho — Bắt buộc): Chủ trương đầu tư — Hồ sơ Phê duyệt — Không; Văn bản chỉ đạo — cả hai — Không; Biên bản làm việc — cả hai — Không; Báo giá / khảo sát giá — cả hai — Không; Văn bản đề nghị điều chỉnh — Hồ sơ Điều chỉnh — Bắt buộc; Khác — cả hai — Không.
 
 ##### Tiêu chí chấp nhận
 
 | Mã | Cho trước | Khi | Thì |
 |----|----|----|----|
-| AC-0319-01 | ĐXMS chưa đính kèm tệp loại "Kế hoạch mua sắm năm được duyệt" (Bắt buộc, ĐXMS) | Tạo luồng | Không tạo; báo thiếu "Kế hoạch mua sắm năm được duyệt" |
-| AC-0319-02 | Loại trên đã Dừng hoạt động | Tạo luồng khi thiếu tệp loại đó | Không báo thiếu loại đó |
+| AC-0319-01 | Hồ sơ Điều chỉnh chưa đính kèm tệp loại "Văn bản đề nghị điều chỉnh" (Bắt buộc, Hồ sơ Điều chỉnh) | Gửi hồ sơ | Không gửi; báo thiếu "Văn bản đề nghị điều chỉnh" |
+| AC-0319-02 | Loại trên đã Dừng hoạt động | Gửi hồ sơ khi thiếu tệp loại đó | Không báo thiếu loại đó |
 | AC-0319-03 | Hộp thoại | Bỏ trống Áp dụng cho, \[Lưu\] | Inline "Vui lòng chọn Áp dụng cho" |
-| AC-0319-04 | Màn đính kèm tài liệu căn cứ của ĐXMS | Mở ô loại tệp | Có các loại phạm vi ĐXMS; loại Bắt buộc có hậu tố "(bắt buộc)" |
+| AC-0319-04 | Màn đính kèm tài liệu căn cứ của Hồ sơ Điều chỉnh | Mở ô loại tệp | Có các loại phạm vi Hồ sơ Điều chỉnh; loại Bắt buộc có hậu tố "(bắt buộc)" |
 
 ## BẢNG LUẬT
 
@@ -1509,10 +1510,9 @@ Loại tài liệu căn cứ. **Bảng mới.** Ràng buộc: ít nhất một c
 
 | STT | Tên trường | Kiểu dữ liệu và độ dài | Nullable | Unikey | P/F Key | Mặc định | Mô tả |
 |----|----|----|----|----|----|----|----|
-| 1 | apply_proposal | BOOLEAN |  |  |  | 0 | Áp dụng cho ĐXMS |
-| 2 | apply_approval | BOOLEAN |  |  |  | 0 | Áp dụng cho Hồ sơ Phê duyệt |
-| 3 | apply_adjustment | BOOLEAN |  |  |  | 0 | Áp dụng cho Hồ sơ Điều chỉnh |
-| 4 | is_mandatory | BOOLEAN |  |  |  | 0 | Bắt buộc (BR-DMC-19-01) |
+| 1 | apply_approval | BOOLEAN |  |  |  | 0 | Áp dụng cho Hồ sơ Phê duyệt |
+| 2 | apply_adjustment | BOOLEAN |  |  |  | 0 | Áp dụng cho Hồ sơ Điều chỉnh |
+| 3 | is_mandatory | BOOLEAN |  |  |  | 0 | Bắt buộc (BR-DMC-19-01) |
 
 #### flow_threshold
 
@@ -1579,7 +1579,7 @@ Phân cấp thẩm quyền khoản đầu tư. **Bảng mới**, bảng luật.
 | 6 | Loại khoản đầu tư có cần Cấp xử lý không, và Cấp xử lý tác động lên cấp phê duyệt hay lên nhóm khoản đầu tư? Có loại "Hoạt động thường xuyên" không? | Có Cấp xử lý, tác động lên cấp phê duyệt (BR-DMC-08-01); sáu loại |
 | 7 | Ngưỡng MS13 / MS14 / MS15 là Viễn thông - CNTT dưới 160 / 1.000 / 15.000 và lĩnh vực khác dưới 90 / 500 / 15.000 tỷ đồng, hay ngược lại? Khi đổi ngưỡng có hiệu lực từ ngày sau, quy tắc cũ và mới có cùng tồn tại tới ngày hiệu lực không? | Viễn thông - CNTT dưới 160, khác dưới 90; không cho chồng khoảng giữa các quy tắc Đang hoạt động; hồ sơ giữ ngưỡng lúc tạo |
 | 8 | Phương thức lựa chọn nhà thầu, loại hợp đồng theo quy chế nội bộ hay Luật Đấu thầu? | Theo quy chế nội bộ: hai phương thức một giai đoạn, tám loại hợp đồng |
-| 9 | Danh sách Loại tài liệu căn cứ, loại nào bắt buộc, gắn ĐXMS hay hồ sơ? Nhãn "Hồ sơ Phê duyệt", "Hồ sơ Điều chỉnh" có đổi thành ĐXMS Tạo mới / Điều chỉnh không? | Tám loại ở mục 3.3.13; giữ nhãn |
+| 9 | ĐXMS đã chốt: Loại tài liệu căn cứ nhập chữ tự do, không bắt buộc, không dùng danh mục (26/11/2026). Hồ sơ Phê duyệt, Điều chỉnh còn dùng danh mục Loại tài liệu căn cứ không; nếu dùng thì gồm những loại nào, loại nào bắt buộc? Nhãn "Hồ sơ Phê duyệt", "Hồ sơ Điều chỉnh" có đổi thành ĐXMS Tạo mới / Điều chỉnh không? | Hồ sơ vẫn dùng danh mục, sáu loại ở mục 3.3.13; giữ nhãn |
 | 10 | Bảng phân cấp thẩm quyền khoản đầu tư (loại, lĩnh vực, hệ thống CNTT phục vụ nội bộ, khoảng tổng mức vốn, cấp duyệt) có đúng không? "Hệ thống công nghệ thông tin phục vụ nhu cầu nội bộ" (ngoại lệ của văn bản ủy quyền §1.2.2) gồm những gì, mua thiết bị CNTT lẻ (máy tính, máy in) có tính là hệ thống không? | Tám quy tắc ở mục 3.4.2; trang bị nội bộ là hệ thống CNTT phục vụ nội bộ thì cấp Tập đoàn; người xác nhận 04 yếu tố định danh tự đánh giá Có / Không |
 | 11 | Sự kiện thay đổi danh mục: topic, phân hệ nhận, bật ngay hay chờ? | Topic category.changed.v1, bật khi có phân hệ nhận |
 | 12 | Hình thức bảo đảm có bốn phạm vi (thêm bảo lãnh tạm ứng, bảo đảm bảo hành) không? | Bốn phạm vi |
