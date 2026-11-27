@@ -23,7 +23,8 @@ test('#125–#128, #99, #102: Thêm mới KĐT — bỏ Loại, Hình thức tr�
   await expect(page.locator('#k-form')).toHaveValue(/^Chưa xác định/);
   await expect(lab('Loại biểu mẫu')).toHaveCount(1);
   await expect(lab('Loại KĐT')).toHaveCount(1);
-  await expect(lab('Phân loại KĐT')).toHaveCount(1);
+  await expect(lab('Phân loại KĐT')).toHaveCount(0); // #149 (người dùng 27/11): bỏ trường danh mục Loại khoản đầu tư
+  await expect(page.locator('[data-vsel="k-type"]')).toHaveCount(0);
   await expect(lab('Tổng mức vốn dự kiến \\(VNĐ\\)')).toHaveCount(1);
   await expect(page.locator('#k-est')).toBeDisabled();
   // Chọn đề tài → hệ thống bóc tách → Tổng mức vốn dự kiến tự điền; sửa Giá trị dự tính thì cập nhật tại chỗ.
@@ -65,7 +66,6 @@ test('#147, #146: Lưu nháp KĐT → Bản nháp, không lập được hồ s�
   await first(page, 'k-nv');
   await first(page, 'k-unit');
   await first(page, 'k-field');
-  await first(page, 'k-type');
   await first(page, 'k-nature');
   await page.locator('#k-save').click();
   await expect(page).toHaveURL(/#\/kdt$/);
@@ -75,7 +75,7 @@ test('#147, #146: Lưu nháp KĐT → Bản nháp, không lập được hồ s�
   expect(page.errors).toEqual([]);
 });
 
-test('#123, #145: Danh sách KĐT mở hồ sơ từ cột Hồ sơ chủ trương / phê duyệt; Chi tiết KĐT ghi trạng thái mới, Loại KĐT, Phân loại KĐT', async ({ page }) => {
+test('#123, #145: Danh sách KĐT mở hồ sơ từ cột Hồ sơ chủ trương / phê duyệt; Chi tiết KĐT ghi trạng thái mới, Loại KĐT; không còn Loại khoản đầu tư (danh mục)', async ({ page }) => {
   await fresh(page, '#/kdt');
   const r = row(page, 'KĐT-2026-0039');
   await expect(r.locator('td').nth(8)).toHaveText('HS-2026-0039');
@@ -85,7 +85,7 @@ test('#123, #145: Danh sách KĐT mở hồ sơ từ cột Hồ sơ chủ trươ
   const gi = page.locator('.ginfo').first();
   await expect(gi).toContainText('Trạng tháiHoàn thành phê duyệt');
   await expect(gi).toContainText('Loại KĐTĐơn giản');
-  await expect(gi).toContainText('Phân loại KĐT');
+  await expect(gi).not.toContainText('Phân loại KĐT');
   await expect(gi).not.toContainText('Nhóm KĐT');
   expect(page.errors).toEqual([]);
 });
@@ -116,5 +116,20 @@ test('Nhi #166, #174, #182: Mã phê duyệt KĐT ở Danh sách hồ sơ phê d
   await expect(page.locator('main .vtable thead th', { hasText: /^Mã phê duyệt KĐT$/ })).toHaveCount(1);
   await go(page, '#/tai-lieu-ct-kdt');
   await expect(page.locator('main .vtable thead th', { hasText: /^Mã hồ sơ$/ })).toHaveCount(1);
+  expect(page.errors).toEqual([]);
+});
+
+test('#123: cột Hồ sơ chủ trương khi không có hồ sơ hiệu lực — hồ sơ gần nhất kèm trạng thái; nhiều hồ sơ thì +n và danh sách khi di chuột', async ({ page }) => {
+  await fresh(page, '#/kdt');
+  await page.locator('[data-pager="kdt"] .pgn[data-pg="2"]').click();
+  // 0021: một hồ sơ chủ trương đã dừng (không hiệu lực).
+  const c21 = row(page, 'KĐT-2026-0021').locator('td').nth(8);
+  await expect(c21).toHaveText('HS-2026-0021 (Dừng xử lý)');
+  // 0018: hồ sơ MS13 đã chuyển quy trình + hồ sơ mới đang xử lý → hồ sơ hiệu lực, +1, danh sách khi di chuột.
+  const c18 = row(page, 'KĐT-2026-0018').locator('td').nth(8);
+  await expect(c18).toHaveText('HS-2026-0019 +1');
+  await expect(c18.locator('span[title]').first()).toHaveAttribute('title', 'Các hồ sơ: HS-2026-0019 (Đang xử lý); HS-2026-0018 (Đã chuyển quy trình)');
+  // Chưa có hồ sơ phê duyệt → "-".
+  await expect(row(page, 'KĐT-2026-0021').locator('td').nth(9)).toHaveText('-');
   expect(page.errors).toEqual([]);
 });

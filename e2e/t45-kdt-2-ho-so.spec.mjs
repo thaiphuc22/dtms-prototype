@@ -264,7 +264,6 @@ test('KĐT nhiều đề tài / dự án: SCR-55 chọn nhiều + bóc tách the
   await expect(page.locator('[data-vsel="k-nv"]')).toContainText(A);
   await expect(page.locator('[data-vsel="k-nv"]')).toContainText(B);
   await pickT(page, 'k-field', 'Viễn thông - CNTT');
-  await pickT(page, 'k-type', 'Khoa học công nghệ');
   await pickT(page, 'k-nature', 'Cần tích hợp');
   // Review 27/11 #128: Tổng mức vốn dự kiến tự tính theo bóc tách — không nhập.
   // Bóc tách theo dòng dự toán của từng đề tài (khoản mục ghi mã đề tài).

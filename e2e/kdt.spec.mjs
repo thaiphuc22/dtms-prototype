@@ -89,12 +89,11 @@ test('SCR-55: Thêm mới — bắt buộc, không có trường Quy trình, Lư
   await expect(page.locator('.pg-title')).toHaveText('Thêm mới khoản đầu tư');
   await expect(page.locator('main label', { hasText: /^Quy trình$/ })).toHaveCount(0);
   await page.locator('#k-save').click();
-  await expect(page.locator('.vfield.invalid .msg')).toHaveText(['Bạn cần chọn Đề tài / dự án.', 'Bạn cần nhập Tên KĐT.', 'Bạn cần chọn Lĩnh vực.', 'Bạn cần chọn Phân loại KĐT.', 'Bạn cần chọn Tính chất tài sản.']);
+  await expect(page.locator('.vfield.invalid .msg')).toHaveText(['Bạn cần chọn Đề tài / dự án.', 'Bạn cần nhập Tên KĐT.', 'Bạn cần chọn Lĩnh vực.', 'Bạn cần chọn Tính chất tài sản.'] /* #149: bỏ Loại khoản đầu tư */);
   await page.locator('#k-title').fill('Đầu tư hệ thống đo kiểm OTA tích hợp phục vụ nhiệm vụ KHCN 5G-A');
   // D-45: chọn nhiệm vụ / đề tài → Lĩnh vực mặc định theo nhiệm vụ
   await pick(page, 'k-nv', 'DT-KHCN-2027-002');
   await expect(page.locator('[data-vsel="k-field"]')).toContainText('Viễn thông - CNTT');
-  await pick(page, 'k-type', 'Khoa học công nghệ');
   await pick(page, 'k-nature', 'Cần tích hợp');
   // Review 27/11 #126, #128: Tổng mức vốn dự kiến hệ thống tự điền = Σ Giá trị dự tính (VNĐ), không nhập tay.
   await expect(page.locator('#k-est')).toBeDisabled();
@@ -141,7 +140,7 @@ test('SCR-56 / SCR-55 sửa: chi tiết, 3 yếu tố phân luồng khoá khi đ
   // KĐT chuyển MS14: hai hồ sơ, hồ sơ MS13 đã chuyển luồng.
   await page.evaluate(() => { location.hash = '#/kdt/' + encodeURIComponent('KĐT-2026-0018'); });
   await expect(page.locator('[data-kdt-profiles] tbody tr')).toHaveCount(2);
-  await expect(page.locator('[data-kdt-profiles]')).toContainText('Kết thúc — đã chuyển luồng'); // review 27/11 #142: trạng thái Dừng xử lý
+  await expect(page.locator('[data-kdt-profiles]')).toContainText('Kết thúc — đã chuyển quy trình'); // review 27/11 #177
   await expect(page.locator('[data-kdt-profiles]')).toContainText('Thông thường'); // T56 Q7
   expect(await mainText(page)).not.toMatch(BA);
   expect(page.errors).toEqual([]);

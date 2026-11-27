@@ -119,7 +119,7 @@ test('Chi tiết KĐT: 8 tab — căn cứ, tồn kho, YCBG, phân loại, thàn
   await tabs.filter({ hasText: 'Yêu cầu báo giá' }).click();
   await expect(card(page, 'Danh sách yêu cầu báo giá')).toContainText('YCBG-KĐT-2026-0012-01');
   await tabs.filter({ hasText: 'Phân loại' }).click();
-  await expect(card(page, '04 yếu tố định danh').locator('tbody tr')).toHaveCount(4);
+  await expect(card(page, 'Yếu tố định danh').locator('tbody tr')).toHaveCount(3); // review 27/11 #149: bỏ Loại khoản đầu tư
   await expect(card(page, 'Kết quả phân loại')).toContainText('MS13 · KĐT đơn giản');
   await expect(card(page, 'Điều kiện áp dụng hồ sơ gộp')).toContainText('hai giai đoạn');
   await expect(card(page, 'Cấp có thẩm quyền phê duyệt')).toContainText('Tổng Giám đốc VHT');

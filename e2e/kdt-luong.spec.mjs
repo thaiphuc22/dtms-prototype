@@ -49,7 +49,6 @@ test('Cảnh 1–3: tạo KĐT, tạo hồ sơ start MS13; task 1–10; Ban Tài
   await page.locator('#k-title').fill('Đầu tư hệ thống đo kiểm OTA tích hợp phục vụ nhiệm vụ KHCN 5G-A');
   await pick(page, 'k-nv', 'DT-KHCN-2027-002');
   await pick(page, 'k-field', 'Viễn thông - CNTT');
-  await pick(page, 'k-type', 'Khoa học công nghệ');
   await pick(page, 'k-nature', 'Cần tích hợp');
   await page.locator('#k-save').click();
   await expect(page).toHaveURL(/#\/kdt$/);
@@ -149,7 +148,7 @@ test('Nhánh phụ SCR-66: KĐT-2026-0033 (lĩnh vực Khác, 96 tỷ) vượt n
   expect(await lastToast(page)).toContain('chuyển luồng MS14');
   await expect(page.locator('.pg-title')).toContainText('Thông báo chuyển luồng');
   await expect(m).toContainText('HS-2026-0033');
-  await expect(m).toContainText('Dừng xử lý'); // review 27/11 #142: hồ sơ đã chuyển luồng → Dừng xử lý
+  await expect(m).toContainText('Đã chuyển quy trình'); // review 27/11 #177: thống nhất theo ĐXMS
   await expect(m.locator('.vtable tbody tr')).toHaveCount(1);
   await expect(m.locator('.vtable tbody tr')).toContainText('HS-2026-0127');
   await expect(m.locator('.vtable tbody tr')).toContainText('Thông thường'); // T56 Q7
@@ -159,7 +158,7 @@ test('Nhánh phụ SCR-66: KĐT-2026-0033 (lĩnh vực Khác, 96 tỷ) vượt n
   await expect(page.locator('.vtable tbody tr', { hasText: 'KĐT-2026-0033' }).locator('.vbadge')).toHaveText('Đang thực hiện chủ trương'); // review 27/11 #147
   await page.evaluate(() => { location.hash = '#/kdt/' + encodeURIComponent('KĐT-2026-0033'); });
   await expect(page.locator('[data-kdt-profiles] tbody tr')).toHaveCount(2);
-  await page.locator('[data-kdt-profiles] a', { hasText: 'Kết thúc — đã chuyển luồng (HS-2026-0127)' }).click();
+  await page.locator('[data-kdt-profiles] a', { hasText: 'Kết thúc — đã chuyển quy trình (HS-2026-0127)' }).click();
   await expect(page).toHaveURL(/chuyen-luong$/);
   // Việc của tôi của ĐVĐX: hồ sơ mới MS14 mở thông báo chuyển luồng.
   await as(page, 'minh');

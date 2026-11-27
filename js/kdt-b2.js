@@ -93,8 +93,7 @@
         ['Loại KĐT', 200, '', (c) => (c.flow ? esc(D.kdtGroups[c.flow]) : dash), (c) => (c.flow ? D.kdtGroups[c.flow] : 'Chưa xác định')],
       ].concat(pd ? [] : [['Nhánh hồ sơ', 220, '', (c) => (c.branch ? esc(D.kdtBranches[c.branch]) : dash), (c) => (c.branch ? D.kdtBranches[c.branch] : '')]], [total,
         ['Bước hiện tại', 240, '', (c) => clamp(c.step), (c) => c.step || ''],
-        ['Số tờ trình', 150, '', (c) => { const t = K.ttOf(c); return t ? esc(t.no) : dash; }, (c) => { const t = K.ttOf(c); return t ? t.no : ''; }],
-        ['Ngày tờ trình', 130, 'num', (c) => { const t = K.ttOf(c); return t ? esc(t.at) : dash; }, (c) => { const t = K.ttOf(c); return t ? t.at : ''; }],
+        /* [#172, #173, người dùng 27/11] bỏ cột Số tờ trình, Ngày tờ trình (cả hai danh sách; bộ lọc Ngày tờ trình đã bỏ ở #155, #181). */
       ]).concat(pd ? [] : [['Ngày gửi thẩm định', 160, 'num', (c) => { const t = K.ttOf(c); return t ? esc(t.at) : dash; }, (c) => { const t = K.ttOf(c); return t ? t.at : ''; }]], [
         ['Người tạo', 170, '', (c) => clamp(c.creator), (c) => c.creator || ''],
         ['Ngày tạo', 130, 'num', (c) => esc(c.created || ''), (c) => c.created || ''],
@@ -215,14 +214,15 @@
     const k = classify(x, total);
     const group = c.flow || (g.did(12) ? k.group : null);
     const conf = by(g, 12, 'lan', 12);
-    const fx = [['Lĩnh vực', cat('linh-vuc', x.field), 'Trường của KĐT (DMDC Lĩnh vực đầu tư)'], ['Loại KĐT', cat('loai-kdt', x.type), 'Trường của KĐT (DMDC Loại KĐT)'],
+    /* [#149, người dùng 27/11] bỏ dòng Loại KĐT (danh mục Loại khoản đầu tư) — trường đã bỏ khỏi KĐT; điều kiện gộp vẫn theo engine, chờ DX-KDT-01. */
+    const fx = [['Lĩnh vực', cat('linh-vuc', x.field), 'Trường của KĐT (DMDC Lĩnh vực đầu tư)'],
       ['Tính chất tài sản', cat('tinh-chat-tai-san', x.nature), 'Trường của KĐT (DMDC Tính chất tài sản)'],
       ['Mức giá trị (tổng mức vốn thực tế)', total != null ? ty(total, 2) + ' tỷ đồng' : '', 'Cơ sở giá của YCBG đạt (bước 10)']];
     const merge = [['Mức vốn thuộc MS13', group === 'MS13'], ['Tính chất tài sản: Nguyên chiếc', x.nature === 'NGUYEN_CHIEC'], ['Loại KĐT: Trang bị nội bộ', x.type === 'TBNB']];
     /* MS13: kết quả bước 13 — hồ sơ chạy luồng lấy biến cap; hồ sơ mẫu tính theo danh mục hiện hành. */
     const cap = group === 'MS13' ? ((g.live && Flow.state.vars.cap) || D.kdtAuthOf({ type: x.type, field: x.field }, total)) : null;
     const auth = cap ? [LV[cap.ct], LV[cap.kdt]] : group ? AUTH[group] : null;
-    return card('04 yếu tố định danh', Y.table([['Yếu tố', 250], ['Giá trị', 260], ['Nguồn', 300], ['Xác nhận của TTMS', 170, 'c']], fx,
+    return card('Yếu tố định danh' /* #149: bỏ Loại khoản đầu tư → còn 3 yếu tố + mức giá trị; BPMN bước 12 vẫn ghi 04 yếu tố — DX-KDT-01 */, Y.table([['Yếu tố', 250], ['Giá trị', 260], ['Nguồn', 300], ['Xác nhận của TTMS', 170, 'c']], fx,
         (r, i) => `${Y.ord(i)}<td>${esc(r[0])}</td><td>${r[1] ? esc(r[1]) : dash}</td><td>${esc(r[2])}</td><td class="c">${conf ? badge('OK', 'success') : badge('Chưa xác nhận', 'default')}</td>`),
       conf ? `TTMS xác nhận: ${esc(conf)}` : 'TTMS xác nhận OK / NOT OK ở bước 12 trước khi dùng để phân luồng')
       + card('Kết quả phân loại', `<div class="ginfo c3">

@@ -93,7 +93,7 @@ test('SCR-20 KĐT mẫu: tiến độ, lịch sử, văn bản đầu ra theo b�
 
   // Hồ sơ đã chuyển luồng ↔ hồ sơ mới MS14 liên kết hai chiều.
   await go(page, '#/ho-so-kdt/HS-2026-0018');
-  await expect(gi).toContainText('Trạng tháiĐã chuyển luồng');
+  await expect(gi).toContainText('Trạng tháiĐã chuyển quy trình'); // review 27/11 #177: thống nhất theo ĐXMS
   await page.locator('.ginfo a', { hasText: 'HS-2026-0019' }).click();
   await expect(page).toHaveURL(/#\/ho-so-kdt\/HS-2026-0019$/);
   await expect(gi).toContainText('Thay thế choHS-2026-0018');

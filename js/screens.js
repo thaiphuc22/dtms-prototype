@@ -1052,7 +1052,7 @@
 
   /* ---------- Hồ sơ KĐT (hồ sơ Phê duyệt KĐT, D-12) cho khuôn profile-detail ----------
      Quy trình: bước người dùng của MS13 (bỏ nhánh không đi qua — D.kdtNa) hoặc MS14 (hồ sơ sau chuyển luồng, luồng chưa dựng). */
-  const KDT_END = { done: 'Kết thúc — đã phê duyệt', moved: 'Kết thúc — đã chuyển luồng', stopped: 'Kết thúc theo chỉ đạo' };
+  const KDT_END = { done: 'Kết thúc — đã phê duyệt', moved: 'Kết thúc — đã chuyển quy trình', stopped: 'Kết thúc theo chỉ đạo' };
   /* T45 (D-103): hồ sơ chủ trương (phạm vi Chủ trương) kết thúc = đã phê duyệt chủ trương, khớp card hồ sơ SCR-56. */
   const kdtEnd = (c, st) => (st === 'done' && (c && (c.kind || 'CT')) === 'CT' && ((c && c.scope) || 'CT') === 'CT' ? 'Kết thúc — đã phê duyệt chủ trương' : KDT_END[st]);
   const KDT_TD = { GOP: 'Hồ sơ gộp', CT: 'Chủ trương', KDT: 'Hồ sơ KĐT' };
@@ -1155,7 +1155,8 @@
   /* Thông tin chung của hồ sơ KĐT: Mã KĐT thay Mã ĐXMS; Quy trình = nhóm KĐT; Nhánh hồ sơ; Tổng mức vốn thực tế (sau bước 10) hoặc dự kiến. */
   function kdtGeneralInfo(vm, cols) {
     const kv = (k, v) => `<div><div class="k">${k}</div><div class="v clamp">${v || '-'}</div></div>`;
-    const CS = { processing: ['Đang xử lý', 'info'], done: ['Hoàn thành', 'success'], moved: ['Đã chuyển luồng', 'warning'], stopped: ['Dừng theo chỉ đạo', 'default'] };
+    /* [Review KĐT 27/11 #177] trạng thái hồ sơ KĐT thống nhất theo hồ sơ ĐXMS. */
+    const CS = { processing: ['Đang xử lý', 'info'], done: ['Hoàn thành', 'success'], moved: ['Đã chuyển quy trình', 'warning'], stopped: ['Dừng xử lý', 'default'] };
     return `<section class="vcard pad24 gen">${kdtGenHead(vm)}<div class="ginfo ${cols === 3 ? 'c3' : ''}">
       ${kv('Mã hồ sơ', esc(vm.code))}${kv('Tên hồ sơ', esc(vm.title))}${kv('Mã KĐT', kdtRef(vm.kdt))}${kv('Loại hồ sơ', esc(kdtKindText(vm.kind)))}
       ${kv('Quy trình', esc(vm.flow ? D.kdtProcs[vm.flow] : 'Chưa xác định nhóm (MS13 · MS14 · MS15)'))}${kv('Nhánh hồ sơ', vm.branch ? esc(D.kdtBranches[vm.branch]) : null)}
