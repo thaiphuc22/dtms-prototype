@@ -49,7 +49,7 @@ test('SCR-55: nhãn, ô chọn đề tài ghi Loại (review 27/11 #125 bỏ ô 
 
 test('SCR-75: cột và bộ lọc Đề tài / dự án', async ({ page }) => {
   await fresh(page, '#/ho-so-kdt');
-  await expect(page.locator('main .vtable thead th')).toContainText(['Tên hồ sơ', 'Đề tài / dự án', 'Loại hồ sơ']);
+  await expect(page.locator('main .vtable thead th')).toContainText(['Tên hồ sơ', 'Đề tài / dự án']); // review 27/11 #167: bỏ cột Loại hồ sơ
   await page.locator('[data-hk="adv"]').click();
   await page.locator('[data-vsel="hkf-nv"]').click();
   await page.locator(`.vsel-panel [data-opt="${NV}"]`).click();

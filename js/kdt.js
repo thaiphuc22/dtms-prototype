@@ -296,7 +296,7 @@
       if (d.kcCval) syncSum();
     }
     if (e.target.id === 'kc-name') { C.name = e.target.value; }
-    if (e.target.id === 'kc-est') { C.est = e.target.value; delete C.err.est; syncLuong(); }
+    if (e.target.id === 'kc-est') { C.est = vndToTy(e.target.value); delete C.err.est; syncLuong(); }
   });
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' || e.target.id !== 'kdt-kw') return;
@@ -382,6 +382,8 @@
     return Math.round(s * 1e6) / 1e6;
   };
   const vnd = (t) => (t == null ? '' : Math.round(t * 1e9).toLocaleString('vi-VN'));
+  /* Ô nhập VNĐ → chuỗi tỷ đồng (giá trị nội bộ); sai định dạng thì giữ nguyên chuỗi để báo lỗi. */
+  const vndToTy = (sv) => { const n = estNum(sv); return n == null ? '' : Number.isNaN(n) ? sv : tyIn(n / 1e9); };
   const sumHtml = () => `Tổng giá trị dự tính đã bóc tách: <b>${ty(Math.round((costSum() || 0) * 100) / 100)} tỷ đồng</b> — hệ thống điền vào Tổng mức vốn dự kiến; tổng mức vốn thực tế chốt sau báo giá (bước 10).`;
   /* Gõ Giá trị dự tính → cập nhật tại chỗ tổng bóc tách, Tổng mức vốn dự kiến (VNĐ) và Cấp phê duyệt dự kiến. */
   function syncSum() {
@@ -407,7 +409,8 @@
     const nvTd = (l) => `<td><span title="${esc(nvText(l.code))}">${l.code ? esc(l.code) : dash}</span></td>`;
     const inh = !!(o && o.inherit);
     if (!nvs.length) return `<section class="vcard" data-kc-cost>${head}<div class="lf-empty">${inh ? 'Chọn Khoản đầu tư đã khai báo — bảng bóc tách lấy theo KĐT.' : 'Chọn Đề tài / dự án để bóc tách chi phí từ dự toán.'}</div></section>`;
-    const foot = XF.cost.length ? `<div class="cap mt8" data-kc-sum>${sumHtml()}</div>` : '';
+    /* [Review 27/11 Nhi #162] bỏ dòng "Tổng giá trị dự tính đã bóc tách" dưới bảng — tổng đã ở ô Tổng mức vốn dự kiến (VNĐ). */
+    const foot = '';
     if (lock) {
       return `<section class="vcard" data-kc-cost>${head}${table([['Mã đề tài / dự án', 150], ['Loại chi phí', 200], ['Khoản mục chi phí', 240], ['ĐVT', 80], ['Số lượng đề xuất', 140, 'r'], ['Giá trị dự tính (tỷ đồng)', 170, 'r'], ['Hình thành gói thầu', 220]], XF.cost, (r) => {
         const l = costLine(r.line) || {};
@@ -840,7 +843,7 @@
   function syncLap() {
     const t = document.getElementById('kc-name'), ei = document.getElementById('kc-est');
     if (t) C.name = t.value;
-    if (ei && !ei.disabled) C.est = ei.value;
+    if (ei && !ei.disabled) C.est = vndToTy(ei.value);
   }
   const pop = (title, body, apply) => window.UI.aiPop(title, body, apply, rerender);
   const strip = () => (C.h.ai && C.h.ai.fetch ? window.UI.aiFetchStrip(C.h.ai.fetch, null) : '');
@@ -916,7 +919,8 @@
       scr: 'SCR-25', name: kd ? 'Thêm mới hồ sơ phê duyệt KĐT' : 'Thêm mới hồ sơ chủ trương KĐT', uc: 'UC-05-01 · WBS PH09 #175, 176; PH02 #29, 30 · UR-KDT-01, UR-KDT-02, UR-KDT-11',
       bpmn: kd ? 'MS13 task 50 (49 là AI) — một màn' : 'MS13 task 01–05 (02, 03 là AI / tích hợp) — một màn',
       notes: [
-        kd ? '<b>Kho comment 27/11 (Nhi #157, #158):</b> bỏ card <b>Nội dung tờ trình KĐT</b> và <b>Phụ lục kèm theo Tờ trình</b> — Gửi hoàn thành bước 50 với nội dung để trống, eForm bước 50 lấy mặc định kế thừa BM-01 của chủ trương; phụ lục (nếu có) tải ở Danh sách tài liệu. Bỏ ô Loại ở đầu card bóc tách; Thời gian thực hiện là khoảng ngày; Hình thành gói thầu chọn Hình thành / Không hình thành gói thầu.'
+        kd ? '<b>Kho comment 27/11 (Nhi #160–#165):</b> đầu card bóc tách chọn <b>Hồ sơ chủ trương</b> đã phê duyệt (KĐT suy theo hồ sơ chủ trương — bỏ ô Khoản đầu tư); bảng bóc tách kế thừa, không sửa; bỏ ô Loại, ô Luồng (luồng hệ thống vẫn tính theo Tổng mức vốn KĐT, lệch luồng vẫn hiện thanh vàng + Giải trình); <b>Tổng mức vốn KĐT nhập theo VNĐ</b>; bỏ dòng Tổng giá trị dự tính dưới bảng. ' +
+          '<b>Kho comment 27/11 (Nhi #157, #158):</b> bỏ card <b>Nội dung tờ trình KĐT</b> và <b>Phụ lục kèm theo Tờ trình</b> — Gửi hoàn thành bước 50 với nội dung để trống, eForm bước 50 lấy mặc định kế thừa BM-01 của chủ trương; phụ lục (nếu có) tải ở Danh sách tài liệu. Bỏ ô Loại ở đầu card bóc tách; Thời gian thực hiện là khoảng ngày; Hình thành gói thầu chọn Hình thành / Không hình thành gói thầu.'
           : '<b>Kho comment 27/11 (huylx4 #129–#140, #144, #146, #159):</b> đầu card bóc tách <b>chọn Khoản đầu tư đã khai báo</b> (thay Đề tài / dự án — đề tài, bảng bóc tách, Lĩnh vực, Tính chất tài sản lấy theo KĐT); danh sách chỉ có KĐT <b>Chưa khởi tạo</b> hoặc <b>Dừng xử lý chủ trương</b>. Bảng bóc tách kế thừa KĐT: bỏ cột Thao tác, hàng chọn Loại chi phí / Khoản mục / Thêm vào KĐT; Số lượng đề xuất, Giá trị dự tính khoá (sửa ở Chỉnh sửa KĐT); <b>Hình thành gói thầu</b> chọn Hình thành / Không hình thành gói thầu. Thông tin chung bỏ Khoản đầu tư (đã chọn ở trên) và Loại KĐT (danh mục — theo KĐT); <b>Tổng mức vốn dự kiến</b> hệ thống tự điền theo tổng Giá trị dự tính, hiện VNĐ. Bỏ card Phụ lục kèm theo Tờ trình (phụ lục tải ở Danh sách tài liệu). Thời gian thực hiện là khoảng ngày (#99).',
         '<b>Kho comment #93 (17/11):</b> card <b>Căn cứ và nội dung KĐT — Bóc tách hạng mục</b> đứng trước card Thông tin chung, như Lập ĐXMS.',
         `<b>Người dùng 10/11</b>: "Màn Thêm mới hồ sơ ${kd ? 'phê duyệt' : 'chủ trương'} KĐT đơn giản quá — phải tương tự phần tạo mới ĐXMS" → màn theo khuôn <b>Lập đề xuất mua sắm (SCR-96)</b>: hàng tiêu đề Huỷ / Lưu nháp / Gửi; card Thông tin chung, Căn cứ và nội dung KĐT, ${kd ? 'Nội dung tờ trình KĐT, ' : ''}Căn cứ pháp lý, Phụ lục kèm theo Tờ trình, Nhân sự thực hiện, Danh sách tài liệu. Trang riêng có route (B6). <b>Người dùng chọn "chọn KĐT có sẵn"</b>: Thêm mới KĐT (SCR-55) giữ nguyên; màn này chọn KĐT rồi điền sẵn từ KĐT${kd ? ' và hồ sơ chủ trương' : ''}, đổi KĐT thì điền lại.`,
@@ -949,18 +953,30 @@
     const kindOpts = [{ value: 'CT', label: CASE_KIND.CT }, { value: 'KDT', label: CASE_KIND.KDT }, { value: 'DC', label: CASE_KIND.DC, disabled: true }];
     const kdtSel = C.from && !ed ? vSelect({ id: 'kc-kdt', value: code, searchable: true, options: eligible(C.from).map((k) => ({ value: k.code, label: `${k.code} - ${k.title}` })), onChange: (val) => { resetCase(val, C.from); rerender(); } })
       : vSelect({ id: 'kc-kdt', value: code, disabled: true, options: [{ value: code, label: `${x.code} - ${x.title}` }] });
-    const ctOpts = (ed ? [{ code: C.parent }] : choices).map((c) => ({ value: c.code, label: ed ? c.code : `${c.code} — ${c.flow || 'MS13'} — ${ctTotal(c, x) != null ? ty(ctTotal(c, x)) + ' tỷ đồng' : '-'}` }));
+    /* [Review 27/11 Nhi #160, #163] hồ sơ phê duyệt: đầu card chọn <b>Hồ sơ chủ trương</b> đã phê duyệt — KĐT suy theo hồ sơ chủ trương (bỏ ô Khoản đầu tư), bảng bóc tách
+       kế thừa, không sửa. Mở từ Danh sách hồ sơ phê duyệt: liệt kê hồ sơ chủ trương của mọi KĐT tạo được hồ sơ phê duyệt; từ Chỉnh sửa KĐT: của KĐT đó. */
+    const ctPool = ed ? [{ c: { code: C.parent }, k: x }] : C.from ? eligible('KDT').flatMap((k) => Flow.kdtCtChoices(k.code).map((c) => ({ c, k }))) : choices.map((c) => ({ c, k: x }));
+    const ctOpts = ctPool.map(({ c, k }) => ({ value: c.code, label: ed ? c.code : `${c.code} — ${k.code} - ${k.title} — ${ctTotal(c, k) != null ? vnd(ctTotal(c, k)) + ' VNĐ' : '-'}` }));
+    const ctPick = (val) => {
+      const o = ctPool.find((y) => y.c.code === val);
+      if (o && o.k.code !== C.kdt) resetCase(o.k.code, C.from);
+      C.parent = val; delete err.parent; delete err.est;
+      const c = ctOf(), k2 = Flow.findKdt(C.kdt); if (c) C.est = tyIn(ctTotal(c, k2));
+      rerender();
+    };
+    const ctSel = vSelect({ id: 'kc-parent', value: C.parent, searchable: true, placeholder: ctOpts.length ? 'Chọn hồ sơ chủ trương' : 'Chưa có hồ sơ chủ trương được phê duyệt', disabled: !!ed || !ctOpts.length, invalid: !!err.parent, options: ctOpts, onChange: ctPick });
+    /* #164: Tổng mức vốn KĐT nhập theo VNĐ (lưu tỷ đồng); giá trị sai định dạng giữ nguyên để báo lỗi. */
+    const estShow = (() => { const n = estNum(C.est); return n == null ? '' : Number.isNaN(n) ? C.est : vnd(n); })();
     /* [Review 27/11 #129, #137] hồ sơ chủ trương: đầu card chọn <b>Khoản đầu tư đã khai báo</b> (thay ô Đề tài / dự án — đề tài, bóc tách lấy theo KĐT); ô Khoản đầu tư
        ở Thông tin chung bỏ. #125, #130: bỏ ô Loại (cả hồ sơ phê duyệt). */
-    const nvTop = kd ? `<div class="grid3">${field('Đề tài / dự án', vSelect({ id: 'kc-nv', multi: true, clear: true, value: v.nvs, searchable: true, placeholder: 'Chọn đề tài / dự án', invalid: !!err.nv,
-      options: nvOptions(true), onChange: (val) => { setNvs(val || [], false); delete err.nv; rerender(); } }), { req: true, err: err.nv, cls: 'span2' })}</div>${C.parent ? `<p class="cap mb16" data-kc-inherit>Kế thừa từ hồ sơ chủ trương ${esc(C.parent)}</p>` : ''}`
+    const nvTop = kd ? `<div class="grid3">${field('Hồ sơ chủ trương', ctSel, { req: true, err: err.parent, cls: 'span2' })}</div>${C.parent ? `<p class="cap mb16" data-kc-inherit>Kế thừa từ hồ sơ chủ trương ${esc(C.parent)}</p>` : ''}`
       : `<div class="grid3">${field('Khoản đầu tư', kdtSel, { req: true, cls: 'span2' })}</div>`;
     const right = `<button type="button" class="vbtn secondary grey" data-go="${back}">Huỷ</button><button type="button" class="vbtn secondary" id="kc-draft" ${ms15 ? 'disabled' : ''}>Lưu nháp</button><button type="submit" class="vbtn primary" id="kc-save" ${ms15 ? 'disabled' : ''}>Gửi</button>`;
     const sum = costSum();
     if (!kd && sum != null) v.est = tyIn(sum);
     return `<form class="pg" data-kdt-case-form>
       ${head({ title: LAP_TITLE[C.kind][ed ? 1 : 0], back, lg: true, info: lapInfo(kd, ed), right })}
-      ${costCard(false, { title: 'Căn cứ và nội dung KĐT — Bóc tách hạng mục', top: nvTop + (kd ? '' : strip()), msg: err.cost0 || (!kd && err.nv) || null, inherit: !kd })}
+      ${costCard(false, { title: 'Căn cứ và nội dung KĐT — Bóc tách hạng mục', top: nvTop + (kd ? '' : strip()), msg: err.cost0 || err.nv || null, inherit: true })}
       <section class="vcard" data-kc-chung><div class="vcard-h"><h3>Thông tin chung</h3>${!kd && v.nvs.length ? `<div class="row">${aiBtnK('chung', !!C.h.ai.chung)}</div>` : ''}</div>
         ${!kd && C.h.ai.chung && !sameNvs(C.h.ai.chung.nvs, v.nvs) ? `<p class="t-warn" data-kc-ai-old>Đề tài / dự án đã đổi — gợi ý đã áp dụng theo ${esc(C.h.ai.chung.nvs.join(', '))}. Bấm ✦ Gợi ý lại; mục bạn đã sửa được giữ lại để xem lại.</p>` : ''}
         ${kd && !ed ? `<div data-kc-lech-box>${lechHtml(s)}</div>` : ''}
@@ -969,12 +985,8 @@
           ${field('Tên hồ sơ', `<input class="vctl" id="kc-name" maxlength="500" placeholder="Nhập tên hồ sơ" value="${esc(C.name)}" ${err.name ? 'aria-invalid="true"' : ''}>`, { req: true, err: err.name, cls: 'span2' })}
           ${field('Loại hồ sơ', vSelect({ id: 'kc-kind', value: C.kind, disabled: !!C.from || !!ed, invalid: !!err.kind, options: kindOpts,
     onChange: (val) => { C.kind = val; C.err = {}; const b = blockOf(x, val); if (b) C.err.kind = b; rerender(); } }), { req: true, err: err.kind })}
-          ${kd ? field('Khoản đầu tư', kdtSel, { req: true }) : ''}
-          ${kd ? field('Hồ sơ chủ trương', vSelect({ id: 'kc-parent', value: C.parent, placeholder: ctOpts.length ? 'Chọn hồ sơ chủ trương' : 'Chưa có hồ sơ chủ trương được phê duyệt', disabled: !!ed || !ctOpts.length, invalid: !!err.parent, options: ctOpts,
-      onChange: (val) => { C.parent = val; delete err.parent; delete err.est; const c = ctOf(); if (c) C.est = tyIn(ctTotal(c, x)); rerender(); } }), { req: true, err: err.parent })
-      + field('Tờ trình chủ trương đã phê duyệt', ro('kc-ctdoc', ctDocText(C.parent, x), 'Theo hồ sơ chủ trương đã chọn'))
-      + field('Tổng mức vốn KĐT (tỷ đồng)', `<input class="vctl" id="kc-est" maxlength="15" placeholder="Nhập tổng mức vốn KĐT" value="${esc(C.est)}" ${estErr ? 'aria-invalid="true"' : ''} ${ed || !choices.length ? 'disabled' : ''}>`, { req: true, err: estErr })
-      + field('Luồng', ro('kc-luong', s.to ? gname(s.to) : '', 'Hệ thống tính theo Tổng mức vốn KĐT'))
+          ${kd ? field('Tờ trình chủ trương đã phê duyệt', ro('kc-ctdoc', ctDocText(C.parent, x), 'Theo hồ sơ chủ trương đã chọn'))
+      + field('Tổng mức vốn KĐT (VNĐ)', `<input class="vctl" id="kc-est" maxlength="25" placeholder="Nhập tổng mức vốn KĐT" value="${esc(estShow)}" ${estErr ? 'aria-invalid="true"' : ''} ${ed || !choices.length ? 'disabled' : ''}>`, { req: true, err: estErr })
     : field('Quy trình', ro('kc-proc', 'MS13 · MS14 · MS15 — hệ thống xác định sau bước 12'))}
           ${field('Đơn vị đề xuất', ro('kc-unit', x.unit))}
           ${field('Người tạo', ro('kc-creator', ed ? Flow.state.creator : persona(Flow.state.persona).name))}
@@ -1021,7 +1033,7 @@
     const send = mode === 'send';
     const t = document.getElementById('kc-name'), ei = document.getElementById('kc-est');
     if (t) C.name = t.value;
-    if (ei && !ei.disabled) C.est = ei.value;
+    if (ei && !ei.disabled) C.est = vndToTy(ei.value);
     const x = Flow.findKdt(C.kdt), kd = C.kind === 'KDT', ed = C.edit, v = XF.v, h = C.h;
     const err = C.err = {};
     XF.err = {};
@@ -1049,8 +1061,8 @@
     });
     if (Object.keys(ce).length) XF.err.cost = ce;
     if (send) {
-      if (!v.nvs.length) err.nv = kd ? 'Bạn cần chọn Đề tài / dự án.' : 'Khoản đầu tư chưa có Đề tài / dự án — bổ sung ở Chỉnh sửa khoản đầu tư.';
-      else if (!XF.cost.length) err.cost0 = kd ? 'Bạn cần bóc tách ít nhất một khoản mục chi phí.' : 'Khoản đầu tư chưa có dòng bóc tách — bổ sung ở Chỉnh sửa khoản đầu tư.';
+      if (!v.nvs.length) err.nv = 'Khoản đầu tư chưa có Đề tài / dự án — bổ sung ở Chỉnh sửa khoản đầu tư.';
+      else if (!XF.cost.length) err.cost0 = 'Khoản đầu tư chưa có dòng bóc tách — bổ sung ở Chỉnh sửa khoản đầu tư.';
       if (!kd && !v.field) err.field = 'Bạn cần chọn Lĩnh vực đầu tư.';
       const re = {};
       h.rows.forEach((r) => { if (!r.role) re[r.id] = { role: 'Bạn cần chọn Vai trò thực hiện.' }; else if (!r.person) re[r.id] = { person: 'Bạn cần chọn Người thực hiện.' }; });

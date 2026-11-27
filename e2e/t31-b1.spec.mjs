@@ -63,8 +63,8 @@ test('K1, K2: Danh sách hồ sơ KĐT — Số / Ngày tờ trình, lọc Trạ
   // T58: thêm hồ sơ mẫu → xem 50 bản ghi/trang để HS-2026-0027, 0030 cùng trang đầu.
   await page.locator('[data-ps-open]').first().click();
   await page.locator('[data-ps="50"]').first().click();
-  await expect(page.locator('tr[data-code="HS-2026-0027"] td').nth(13)).toHaveText(/^027\/TTr-/);
-  await expect(page.locator('tr[data-code="HS-2026-0030"] td').nth(13)).toHaveText('-');
+  await expect(page.locator('tr[data-code="HS-2026-0027"] td').nth(12)).toHaveText(/^027\/TTr-/);
+  await expect(page.locator('tr[data-code="HS-2026-0030"] td').nth(12)).toHaveText('-');
 
   // Review 27/11 #151–#155: bỏ bộ lọc Nhánh hồ sơ, Người thẩm định, Trạng thái với người thẩm định, Ngày thẩm định, Ngày tờ trình; #142 Trạng thái 4 giá trị.
   const reviewing = async () => {

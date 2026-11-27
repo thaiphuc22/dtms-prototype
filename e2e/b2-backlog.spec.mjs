@@ -63,7 +63,7 @@ test('Danh sách hồ sơ KĐT: mọi hồ sơ mở được; tìm kiếm nâng 
   await ms14();
   await expect(page.locator('main .vtable tbody tr')).toHaveCount(1);
   await expect(page.locator('main .vtable tbody tr')).toContainText('HS-2026-0026-2');
-  await expect(page.locator('main .vtable tbody tr')).toContainText('MS13 → MS14');
+  // Review 27/11 Nhi #168: bỏ cột Luồng khác chủ trương (tag vẫn ở Chi tiết hồ sơ).
   expect(page.errors).toEqual([]);
 });
 

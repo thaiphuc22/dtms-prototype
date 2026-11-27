@@ -50,18 +50,19 @@ test('Menu tách hai mục: Danh sách hồ sơ chủ trương KĐT / phê duy�
   expect(ct).toEqual(expect.arrayContaining(['HS-2026-0012', 'HS-2026-0015', 'HS-2026-0031']));
   expect(ct.some((c) => /-2$/.test(c))).toBe(false);
   await expect(page.locator('tr[data-code="HS-2026-0031"]')).toContainText('Chủ trương và KĐT');
-  await expect(page.locator('tr[data-code="HS-2026-0028"]')).toContainText('Phê duyệt chủ trương KĐT');
+  expect(await heads(page)).not.toContain('Loại hồ sơ'); // review 27/11 #167
   expect(await mainText(page)).not.toMatch(BA);
 
   await go(page, '#/ho-so-pd-kdt');
   await expect(page.locator('.pg-title')).toHaveText('Danh sách hồ sơ phê duyệt KĐT');
   await expect(page.locator('.sb-nav [data-go="ho-so-pd-kdt"]')).toHaveClass(/active/);
-  expect(await heads(page)).toEqual(expect.arrayContaining(['Hồ sơ chủ trương', 'Luồng khác chủ trương', 'Tổng mức vốn KĐT (tỷ đồng)']));
+  // Review 27/11 Nhi #166–#171: Mã phê duyệt KĐT; bỏ Loại hồ sơ, Luồng khác chủ trương, Nhánh hồ sơ, Ngày gửi thẩm định; Tổng mức vốn KĐT theo VNĐ.
+  expect(await heads(page)).toEqual(expect.arrayContaining(['Mã phê duyệt KĐT', 'Hồ sơ chủ trương', 'Tổng mức vốn KĐT (VNĐ)']));
+  for (const h of ['Mã hồ sơ', 'Loại hồ sơ', 'Luồng khác chủ trương', 'Nhánh hồ sơ', 'Ngày gửi thẩm định']) expect(await heads(page)).not.toContain(h);
   expect(await rowCodes(page)).toEqual(['HS-2026-0039-2', 'HS-2026-0028-2', 'HS-2026-0027-2', 'HS-2026-0026-2', 'HS-2026-0012-2']);
   const lech = page.locator('tr[data-code="HS-2026-0026-2"]');
   await expect(lech).toContainText('HS-2026-0026');
-  await expect(lech).toContainText('MS13 → MS14');
-  await expect(page.locator('tr[data-code="HS-2026-0028-2"]')).toContainText('Phê duyệt KĐT');
+  // Review 27/11 Nhi #167, #168: không còn cột Luồng khác chủ trương, Loại hồ sơ — tag lệch luồng xem ở Chi tiết hồ sơ.
   expect(await mainText(page)).not.toMatch(BA);
 
   // Chi tiết hồ sơ KĐT lệch luồng (mẫu HS-2026-0026-2): tag, luồng chủ trương / KĐT, giải trình; menu sáng theo loại hồ sơ.
@@ -102,10 +103,10 @@ test('Hồ sơ chủ trương 0032 tới bước 48 → KĐT Đã phê duyệt c
   await page.locator('[data-kdt-profiles] .vcard-h [data-go$="/tao-ho-so"]').click();
   await expect(page.locator('.pg-title')).toHaveText('Thêm mới hồ sơ phê duyệt KĐT');
   await expect(page.locator('[data-vsel="kc-kind"]')).toContainText('Phê duyệt KĐT');
-  await expect(page.locator('[data-vsel="kc-parent"]')).toContainText('HS-2026-0032 — MS13');
-  await expect(page.locator('#kc-est')).toHaveValue('118,5');
-  await expect(page.locator('#kc-luong')).toBeDisabled();
-  await expect(page.locator('#kc-luong')).toHaveValue('MS13 · KĐT đơn giản');
+  // Review 27/11 Nhi #160, #163–#165: Hồ sơ chủ trương ở đầu card (kèm mã KĐT), không còn ô Khoản đầu tư, Luồng; Tổng mức vốn KĐT theo VNĐ.
+  await expect(page.locator('[data-kc-cost] [data-vsel="kc-parent"]')).toContainText('HS-2026-0032 — KĐT-2026-0032');
+  await expect(page.locator('#kc-est')).toHaveValue('118.500.000.000');
+  await expect(page.locator('#kc-luong, [data-vsel="kc-kdt"]')).toHaveCount(0);
   await expect(page.locator('[data-kc-lech]')).toHaveCount(0);
   expect(await mainText(page)).not.toMatch(BA);
   // Chủ trương đã duyệt → không tạo hồ sơ chủ trương thứ hai.
@@ -201,18 +202,16 @@ test('Tổng mức vốn KĐT lệch luồng chủ trương: thanh vàng, hộp 
   await go(page, '#/kdt/' + enc(K) + '/tao-ho-so');
   const est = page.locator('#kc-est'), save = page.locator('#kc-save'), bar = page.locator('[data-kc-lech]');
   // MS15: báo dưới ô, chặn Lưu.
-  await est.fill('1200');
-  await expect(page.locator('#kc-luong')).toHaveValue('MS15 · KĐT phức tạp');
+  await est.fill('1.200.000.000.000'); // review 27/11 #164: nhập VNĐ
   await expect(save).toBeDisabled();
   await expect(errOf(page, 'kc-est')).toContainText('Tổng mức vốn KĐT thuộc MS15 · KĐT phức tạp');
   // Trong ngưỡng MS13: không cảnh báo.
-  await est.fill('100');
+  await est.fill('100.000.000.000');
   await expect(save).toBeEnabled();
   await expect(bar).toHaveCount(0);
   await expect(errOf(page, 'kc-est')).toHaveCount(0);
   // Vượt ngưỡng MS13 (160 tỷ, Viễn thông - CNTT) → MS14: thanh vàng ngay khi nhập.
-  await est.fill('170');
-  await expect(page.locator('#kc-luong')).toHaveValue('MS14 · KĐT thông thường');
+  await est.fill('170.000.000.000');
   await expect(bar).toContainText('Luồng KĐT: MS14 · KĐT thông thường khác luồng chủ trương: MS13 · KĐT đơn giản (hồ sơ HS-2026-0032)');
   expect(await mainText(page)).not.toMatch(BA);
   const n = await page.evaluate(() => Flow.kdtCases().length);
@@ -245,7 +244,7 @@ test('Tổng mức vốn KĐT lệch luồng chủ trương: thanh vàng, hộp 
   expect(await mainText(page)).not.toMatch(BA);
   expect(await page.evaluate(() => { const c = Flow.kdtCases().find((x) => x.code === 'HS-2026-0032-2'); return [c.flow, c.task, c.lech.from, c.lech.to]; })).toEqual(['MS14', 46, 'MS13', 'MS14']);
   await go(page, '#/ho-so-pd-kdt');
-  await expect(page.locator('tr[data-code="HS-2026-0032-2"]')).toContainText('MS13 → MS14');
+  await expect(page.locator('tr[data-code="HS-2026-0032-2"]')).toContainText('170.000.000.000'); // review 27/11 #168, #170
   // Hồ sơ chủ trương đã có hồ sơ KĐT dùng → không còn hồ sơ chủ trương để chọn.
   expect(await page.evaluate((k) => Flow.kdtCtChoices(k).length, K)).toBe(0);
   expect(page.errors).toEqual([]);
@@ -356,7 +355,7 @@ test('Thêm mới từ hai danh sách hồ sơ: Loại hồ sơ cố định the
   await expect(page).toHaveURL(/#\/ho-so-ct-kdt$/);
   // Mẫu KĐT-2026-0023 (chủ trương HS-2026-0023 đã duyệt, chưa có hồ sơ KĐT): Thêm mới hồ sơ phê duyệt KĐT có KĐT này.
   await go(page, '#/ho-so-pd-kdt/create');
-  await expect(page.locator('[data-vsel="kc-kdt"]')).toContainText('KĐT-2026-0023');
+  await expect(page.locator('[data-vsel="kc-parent"]')).toContainText('KĐT-2026-0023'); // review 27/11 #163: chọn hồ sơ chủ trương, KĐT theo hồ sơ
   await go(page, '#/ho-so-ct-kdt');
 
   // Danh sách hồ sơ phê duyệt KĐT: sau khi chủ trương 0032 được duyệt, Thêm mới chọn sẵn KĐT, hồ sơ chủ trương; Lưu mở việc bước 49.
@@ -365,7 +364,7 @@ test('Thêm mới từ hai danh sách hồ sơ: Loại hồ sơ cố định the
   await page.locator('main [data-hk-new]').click();
   await expect(page).toHaveURL(/#\/ho-so-pd-kdt\/create$/);
   await expect(page.locator('[data-vsel="kc-kind"]')).toContainText('Phê duyệt KĐT');
-  await expect(page.locator('[data-vsel="kc-kdt"]')).toContainText(K);
+  await expect(page.locator('[data-vsel="kc-parent"]')).toContainText(K);
   await expect(page.locator('[data-vsel="kc-parent"]')).toContainText('HS-2026-0032');
   await page.locator('#kc-draft').click();
   await expect(page).toHaveURL(/#\/task\//);
@@ -464,29 +463,31 @@ test('Thêm mới hồ sơ chủ trương KĐT (khuôn SCR-96): chọn KĐT-2026
 test('Thêm mới hồ sơ phê duyệt KĐT (khuôn SCR-96): KĐT-2026-0023 chọn sẵn, kế thừa chủ trương; 170 tỷ → thanh vàng + Giải trình; Gửi hoàn thành 50 → việc 51', async ({ page }) => {
   await fresh(page, '#/ho-so-pd-kdt/create');
   await expect(page.locator('.pg-title')).toHaveText('Thêm mới hồ sơ phê duyệt KĐT');
-  await expect(page.locator('[data-vsel="kc-kdt"]')).toContainText('KĐT-2026-0023');
+  await expect(page.locator('[data-vsel="kc-parent"]')).toContainText('KĐT-2026-0023');
   await expect(page.locator('[data-vsel="kc-parent"]')).toContainText('HS-2026-0023');
   await expect(page.locator('#kc-ctdoc')).toHaveValue(/05\/10\/2026/);
-  await expect(page.locator('#kc-est')).toHaveValue('52,6');
-  await expect(page.locator('#kc-luong')).toHaveValue('MS13 · KĐT đơn giản');
+  await expect(page.locator('#kc-est')).toHaveValue('52.600.000.000');
   await expect(page.locator('[data-kc-inherit]')).toHaveText('Kế thừa từ hồ sơ chủ trương HS-2026-0023');
-  await expect(page.locator('[data-vsel="kc-nv"]')).toContainText('NV-KHCN-2026-006');
-  await expect(page.locator('[data-vsel="kc-nv"]')).toContainText('NV-KHCN-2026-014');
+  // #160: bảng bóc tách kế thừa (đề tài lấy theo KĐT), không sửa.
+  await expect(page.locator('[data-kc-cost] tbody')).toContainText('NV-KHCN-2026-006');
+  await expect(page.locator('[data-kc-cost] tbody')).toContainText('NV-KHCN-2026-014');
+  await expect(page.locator('[data-kc-cost] [data-kc-cdel], [data-kc-cost] [data-kc-pick]')).toHaveCount(0);
+  await expect(page.locator('[data-kc-cval]').first()).toBeDisabled();
+  await expect(page.locator('[data-kc-sum]')).toHaveCount(0); // #162
   await expect(page.locator('[data-vsel="kc-field"]')).toHaveClass(/dis/);
   // Review 27/11 Nhi #157, #158: bỏ card Nội dung tờ trình KĐT và Phụ lục kèm theo Tờ trình.
   await expect(page.locator('[data-kc-bm03], [data-kc-plcard]')).toHaveCount(0);
   expect(await mainText(page)).not.toMatch(BA);
   // Lệch luồng: thanh vàng, Giải trình bắt buộc khi tăng quy mô.
-  await page.locator('#kc-est').fill('170');
+  await page.locator('#kc-est').fill('170.000.000.000');
   await expect(page.locator('[data-kc-lech]')).toContainText('MS14 · KĐT thông thường');
-  await addCost(page);
   await page.locator('#kc-save').click();
   const dlg = page.locator('.overlay', { hasText: 'Xác nhận luồng KĐT khác luồng chủ trương' });
   await dlg.locator('#kc-lech-ok').click();
   await expect(dlg.locator('#kc-rf .msg')).toHaveText('Bạn cần nhập Giải trình.');
   await dlg.locator('[data-close]').first().click();
   await expect(page).toHaveURL(/#\/ho-so-pd-kdt\/create$/);
-  await page.locator('#kc-est').fill('52,6');
+  await page.locator('#kc-est').fill('52.600.000.000');
   await expect(page.locator('[data-kc-lech]')).toHaveCount(0);
   await page.locator('#kc-save').click();
   await expect(page).toHaveURL(/#\/task\//);
@@ -497,7 +498,7 @@ test('Thêm mới hồ sơ phê duyệt KĐT (khuôn SCR-96): KĐT-2026-0023 ch�
 
 test('Việc của tôi: việc bước 01 / 50 của hồ sơ lưu nháp từ màn Thêm mới hiện tên "Lập hồ sơ …", mở lại màn', async ({ page }) => {
   await fresh(page, '#/ho-so-pd-kdt/create');
-  await expect(page.locator('[data-vsel="kc-kdt"]')).toContainText('KĐT-2026-0023');
+  await expect(page.locator('[data-vsel="kc-parent"]')).toContainText('KĐT-2026-0023');
   await page.locator('#kc-draft').click();
   await go(page, '#/viec-cua-toi');
   const row = page.locator('main .vtable tbody tr', { hasText: 'KĐT-2026-0023' }).first();
