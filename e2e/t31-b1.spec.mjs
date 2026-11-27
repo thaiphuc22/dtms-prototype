@@ -12,7 +12,7 @@ const rowCodes = (page) => page.locator('main .vtable tbody tr').evaluateAll((rs
 const submit = (page) => page.locator('.adv button[type="submit"]').click({ force: true });
 const dk = (s) => s.split('/').reverse().join('');
 
-test('K1, K2: Danh sách KĐT — Khối → Đơn vị, Nhóm trạng thái, Ngày tạo; cột mới; Xuất Excel', async ({ page }) => {
+test('K1, K2: Danh sách KĐT — Khối → Đơn vị, Trạng thái, Ngày tạo; cột mới; Xuất Excel', async ({ page }) => {
   await fresh(page, '#/kdt');
   const ths = await page.locator('main .vtable thead th').allTextContents();
   expect(ths).toEqual(expect.arrayContaining(['Ngày gửi thẩm định', 'Người tạo', 'Ngày tạo']));
@@ -34,13 +34,15 @@ test('K1, K2: Danh sách KĐT — Khối → Đơn vị, Nhóm trạng thái, Ng
   expect(new Set(units)).toEqual(new Set(['Khối 3']));
 
   await page.locator('[data-kl="reset"]').click();
-  await pick(page, 'kf-stGroup', 'idle');
+  // Review 27/11 #150: bỏ bộ lọc Nhóm trạng thái; lọc theo Trạng thái (8 giá trị, #147).
+  await expect(page.locator('[data-vsel="kf-stGroup"]')).toHaveCount(0);
+  await pick(page, 'kf-stage', 'PD_RUN');
+  await page.keyboard.press('Escape');
   await submit(page);
-  const idle = await rowCodes(page);
-  expect(idle.length).toBeGreaterThan(0);
-  const stages = await page.evaluate((cs) => cs.map((c) => Kdt.meta(Flow.findKdt(c)).stage), idle);
-  // T45: Đã phê duyệt chủ trương (CT_OK) cũng là KĐT không có hồ sơ đang xử lý.
-  for (const s of stages) expect(['NEW', 'CT_OK', 'OK', 'STOP']).toContain(s);
+  const pd = await rowCodes(page);
+  expect(pd.length).toBeGreaterThan(0);
+  const sts = await page.evaluate((cs) => cs.map((c) => Kdt.stOf(Flow.findKdt(c))), pd);
+  for (const s of sts) expect(s).toBe('PD_RUN');
 
   await page.locator('[data-kl="reset"]').click();
   await page.locator('[data-kf="from"]').fill('15/09/2026');
@@ -53,7 +55,7 @@ test('K1, K2: Danh sách KĐT — Khối → Đơn vị, Nhóm trạng thái, Ng
   expect(page.errors).toEqual([]);
 });
 
-test('K1, K2: Danh sách hồ sơ KĐT — Số / Ngày tờ trình, lọc CQCM / Trạng thái với người thẩm định; Xuất Excel', async ({ page }) => {
+test('K1, K2: Danh sách hồ sơ KĐT — Số / Ngày tờ trình, lọc Trạng thái (review 27/11 bỏ lọc CQCM / thẩm định); Xuất Excel', async ({ page }) => {
   // T45 §1.7: #/ho-so-kdt chuyển sang Danh sách hồ sơ chủ trương KĐT (cột Phạm vi trước Tên hồ sơ → Số tờ trình ở cột 13).
   await fresh(page, '#/ho-so-kdt');
   await expect(page).toHaveURL(/#\/ho-so-ct-kdt$/);
@@ -64,14 +66,18 @@ test('K1, K2: Danh sách hồ sơ KĐT — Số / Ngày tờ trình, lọc CQCM 
   await expect(page.locator('tr[data-code="HS-2026-0027"] td').nth(13)).toHaveText(/^027\/TTr-/);
   await expect(page.locator('tr[data-code="HS-2026-0030"] td').nth(13)).toHaveText('-');
 
+  // Review 27/11 #151–#155: bỏ bộ lọc Nhánh hồ sơ, Người thẩm định, Trạng thái với người thẩm định, Ngày thẩm định, Ngày tờ trình; #142 Trạng thái 4 giá trị.
   const reviewing = async () => {
     await page.locator('[data-hk="adv"]').click();
-    await pick(page, 'hkf-rvSt', 'Đang xem');
+    for (const id of ['hkf-branch', 'hkf-cqcm', 'hkf-rvSt']) await expect(page.locator(`[data-vsel="${id}"]`)).toHaveCount(0);
+    await expect(page.locator('[data-hkf="rvFrom"], [data-hkf="ttFrom"]')).toHaveCount(0);
+    await expect(page.locator('.adv label', { hasText: /^Loại KĐT$/ })).toHaveCount(1);
+    await pick(page, 'hkf-st', 'processing');
     await page.keyboard.press('Escape'); // T56: form ngắn hơn (khoảng ngày gộp) — đóng panel chọn nhiều trước khi bấm Tìm kiếm
     await submit(page);
     const open = await rowCodes(page);
-    const st = await page.evaluate((cs) => cs.map((c) => Kdt.reviewOf(Flow.kdtCases().find((x) => x.code === c)).some((r) => r.st === 'Đang xem')), open);
-    expect(st.every(Boolean)).toBe(true);
+    const st = await page.evaluate((cs) => cs.map((c) => Kdt.caseStKey(Flow.kdtCases().find((x) => x.code === c))), open);
+    for (const k of st) expect(k).toBe('processing');
     return open;
   };
   expect(await reviewing()).toContain('HS-2026-0024');
@@ -86,12 +92,12 @@ test('K1, K2: Danh sách hồ sơ KĐT — Số / Ngày tờ trình, lọc CQCM 
   await page.evaluate(() => { location.hash = '#/ho-so-ct-kdt'; });
 
   await page.locator('[data-hk="reset"]').click();
-  await pick(page, 'hkf-cqcm', 'PC');
+  await pick(page, 'hkf-st', 'done');
   await page.keyboard.press('Escape');
   await submit(page);
-  const pc = await rowCodes(page);
-  expect(pc).not.toContain('HS-2026-0030');
-  expect(pc).toContain('HS-2026-0015');
+  const done = await rowCodes(page);
+  expect(done).not.toContain('HS-2026-0030');
+  expect(done).toContain('HS-2026-0015');
 
   const dl = page.waitForEvent('download');
   await page.locator('[data-hk="export"]').click();

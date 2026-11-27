@@ -21,17 +21,8 @@ const pick = async (page, id, value) => {
   await page.locator(`.vsel-panel [data-opt="${value}"]`).click();
   if (await page.locator('.vsel-panel').count()) await page.keyboard.press('Escape');
 };
-const addCost = async (page) => {
-  // T72b (D-123): hệ thống đã bóc tách sẵn khi chọn đề tài — xoá các dòng đó để test tự thêm.
-  while (await page.locator('[data-kc-cdel]').count()) await page.locator('[data-kc-cdel]').first().click();
-  await page.locator('[data-vsel="kc-ctype"]').click();
-  await page.locator('.vsel-panel .vsel-opt').first().click();
-  await page.locator('[data-vsel="kc-cline"]').click();
-  await page.locator('.vsel-panel .vsel-opt').first().click();
-  await page.locator('[data-kc-cadd]').click();
-  await page.locator('[data-kc-cqty]').first().fill('1');
-  await page.locator('[data-kc-cval]').first().fill('0,1');
-};
+// Review 27/11 (#131–#136): hồ sơ chủ trương kế thừa bảng bóc tách của KĐT (hệ thống bóc tách sẵn khi KĐT chưa có dòng) — không thêm / xoá dòng trên màn.
+const hasCost = async (page) => { await expect(page.locator('[data-kc-cost] tbody tr [data-kc-cval]')).not.toHaveCount(0); };
 const popup = (page) => page.locator('[data-lf-ai-pop]');
 const enc = encodeURIComponent;
 
@@ -65,14 +56,15 @@ test('Hồ sơ chủ trương: ✦ Gợi ý từ AI ở Thông tin chung — H�
   await expect(popup(page)).toHaveCount(0);
   await expect(page.locator('#kc-purpose')).toHaveValue('Mục tiêu đã sửa theo đơn vị');
   await expect(page.locator('.vfield', { has: page.locator('#kc-purpose') }).locator('.lf-ai-tag')).toHaveCount(1);
-  await expect(page.locator('.vfield', { has: page.locator('#kc-xest') }).locator('.lf-ai-tag')).toHaveCount(1);
-  await expect(page.locator('.vfield', { has: page.locator('#kc-period') }).locator('.lf-ai-tag')).toHaveCount(0);
+  // Review 27/11 #139: Tổng mức vốn dự kiến tự tính theo bóc tách — gợi ý AI không điền ô (không nhãn ✦ AI); #99 Thời gian là khoảng ngày, bỏ chọn thì giữ nguyên.
+  await expect(page.locator('.vfield', { has: page.locator('#kc-xest') }).locator('.lf-ai-tag')).toHaveCount(0);
+  await expect(page.locator('.vrange .lf-ai-tag')).toHaveCount(0);
   await expect(btn).toHaveText('✦ Gợi ý lại');
   await expect(page.locator('[data-kc-cost] [data-lf-ai2]')).toHaveCount(1);
   expect(await mainText(page)).not.toMatch(BA);
   // Vẫn sửa được sau khi áp dụng; Gửi hoàn thành 01–05, quyết định AI vào biến eForm bước 4.
   await page.locator('#kc-purpose').fill('Mục tiêu sửa lại trên màn');
-  await addCost(page);
+  await hasCost(page);
   await page.locator('#kc-save').click();
   await expect(page).toHaveURL(/#\/task\//);
   const r = await page.evaluate(() => ({ tok: Flow.state.tokens.map((t) => String(t.task)), ai: (Flow.ui.aiGoiY || []).map((x) => `${x.key}:${x.quyetDinh}`) }));
@@ -98,40 +90,26 @@ test('Hồ sơ chủ trương: Căn cứ pháp lý — AI gợi ý loại căn c
   expect(await page.evaluate(() => document.querySelector('#kc-legal').value)).toMatch(/KHN-2027-DTPT/);
   await expect(page.locator('.vfield', { has: page.locator('#kc-legal') }).locator('.lf-ai-tag')).toHaveCount(1);
   // Gửi không bắt buộc bấm AI ở Thông tin chung.
-  await addCost(page);
+  await hasCost(page);
   await page.locator('#kc-save').click();
   await expect(page).toHaveURL(/#\/task\//);
   expect(await page.evaluate(() => Flow.state.tokens.map((t) => String(t.task)))).toEqual(['7']);
   expect(page.errors).toEqual([]);
 });
 
-test('Hồ sơ phê duyệt: Nội dung tờ trình KĐT trống khi tạo; ✦ Gợi ý từ AI (bước 49) kế thừa BM-01 → Áp dụng; Lưu nháp mở lại giữ nội dung và nhãn', async ({ page }) => {
+// Review 27/11 Nhi #157: bỏ card Nội dung tờ trình KĐT (và nút ✦ Gợi ý từ AI bước 49) khỏi màn Thêm mới hồ sơ phê duyệt KĐT; #158 bỏ Phụ lục.
+test('Hồ sơ phê duyệt: không còn card Nội dung tờ trình KĐT / Phụ lục, không nút AI; Lưu nháp mở lại màn', async ({ page }) => {
   const K = 'KĐT-2026-0032';
   await fresh(page, '#/viec-cua-toi');
   await page.evaluate((k) => Flow.jumpTo('CT_END', 'minh', null, 'MS13', k), K);
   await go(page, '#/kdt/' + enc(K) + '/tao-ho-so');
   await expect(page.locator('.pg-title')).toHaveText('Thêm mới hồ sơ phê duyệt KĐT');
-  const card = page.locator('[data-kc-bm03]');
-  await expect(card.locator('#kc-t-hienTrang')).toHaveValue('');
-  // Hồ sơ phê duyệt không có nút AI ở Thông tin chung, Căn cứ pháp lý.
-  await expect(page.locator('[data-kc-chung] [data-kc-ai], [data-kc-basis] [data-kc-ai]')).toHaveCount(0);
-  await card.locator('[data-kc-ai="bm03"]').click();
-  await expect(popup(page)).toContainText('Bước 49 · Gợi ý hồ sơ KĐT từ chủ trương HS-2026-0032');
-  await expect(popup(page)).toContainText('Kế thừa từ BM-01');
-  await popup(page).locator('[data-kc-pop-on="ruiRo"]').uncheck();
-  await page.locator('[data-lf-ai-apply]').click();
-  await expect(card.locator('#kc-t-hienTrang')).not.toHaveValue('');
-  await expect(card.locator('#kc-t-ruiRo')).toHaveValue('');
-  await expect(card.locator('.vfield', { has: page.locator('#kc-t-hienTrang') }).locator('.lf-ai-tag')).toHaveCount(1);
-  await expect(card.locator('.vfield', { has: page.locator('#kc-t-ruiRo') }).locator('.lf-ai-tag')).toHaveCount(0);
-  await expect(card.locator('[data-kc-ai="bm03"]')).toHaveText('✦ Gợi ý lại');
+  await expect(page.locator('[data-kc-bm03], [data-kc-plcard], #kc-t-hienTrang')).toHaveCount(0);
+  await expect(page.locator('main [data-kc-ai]')).toHaveCount(0);
   expect(await mainText(page)).not.toMatch(BA);
-  const ht = await card.locator('#kc-t-hienTrang').inputValue();
   await page.locator('#kc-draft').click();
   await expect(page).toHaveURL(/#\/task\//);
   await expect(page.locator('.pg-title')).toHaveText('Lập hồ sơ phê duyệt KĐT');
-  await expect(page.locator('#kc-t-hienTrang')).toHaveValue(ht);
-  await expect(page.locator('#kc-t-ruiRo')).toHaveValue('');
-  await expect(page.locator('.vfield', { has: page.locator('#kc-t-hienTrang') }).locator('.lf-ai-tag')).toHaveCount(1);
+  await expect(page.locator('[data-kc-bm03]')).toHaveCount(0);
   expect(page.errors).toEqual([]);
 });

@@ -125,7 +125,7 @@ test('SCR-20 KĐT đang chạy: cảnh K5 (bước 27 của khối chung, vòng 
   await page.locator('#demo').click();
   await page.locator('.demo-panel [data-scene="K10"]').click();
   await expect(page).toHaveURL(new RegExp(`#/kdt/${enc('KĐT-2026-0032')}$`));
-  await expect(page.locator('main')).toContainText('Đã phê duyệt');
+  await expect(page.locator('main')).toContainText('Hoàn thành phê duyệt'); // review 27/11 #147
   // T45: K10 tua hồ sơ chủ trương tới kết thúc rồi chạy hồ sơ phê duyệt KĐT <mã>-2 (kế thừa chủ trương) tới Quyết định.
   // Mã hồ sơ chủ trương: cột Mã hồ sơ của dòng chủ trương + cột Hồ sơ chủ trương của dòng hồ sơ KĐT.
   await expect(page.locator(`[data-kdt-profiles] tbody a.link[data-go="ho-so-kdt/${code}"]`)).toHaveCount(2);

@@ -32,8 +32,14 @@ test('#75, #76, #82: KĐT — tên Bóc tách hạng mục, bảng trên hàng c
   await fresh(page, '#/ho-so-ct-kdt/create');
   expect(await page.locator('form.pg > section.vcard').first().getAttribute('data-kc-cost')).not.toBeNull();
   await pick(page, 'kc-kdt', 'KĐT-2026-0021');
+  const ct = page.locator('[data-kc-cost]');
+  await expect(ct.locator('h3')).toHaveText('Căn cứ và nội dung KĐT — Bóc tách hạng mục');
+  // Review 27/11 #133–#135: hồ sơ chủ trương kế thừa bóc tách của KĐT — không còn hàng chọn Loại chi phí / Khoản mục / Thêm vào KĐT.
+  await expect(ct.locator('[data-kc-pick]')).toHaveCount(0);
+  // Ô số kiểm ở Thêm mới KĐT (nơi nhập bóc tách): bảng trên hàng chọn.
+  await fresh(page, '#/kdt/create');
+  await first(page, 'k-nv');
   const card = page.locator('[data-kc-cost]');
-  await expect(card.locator('h3')).toHaveText('Căn cứ và nội dung KĐT — Bóc tách hạng mục');
   expect(await tableBeforePicker(card, '[data-kc-pick]')).toBe(true);
   // T72b (D-123): hệ thống đã bóc tách sẵn khi chọn đề tài — xoá các dòng đó để test tự thêm.
   while (await page.locator('[data-kc-cdel]').count()) await page.locator('[data-kc-cdel]').first().click();
@@ -48,9 +54,10 @@ test('#75, #76, #82: KĐT — tên Bóc tách hạng mục, bảng trên hàng c
     await val().press('Tab');
     await expect(val()).toHaveValue(out);
   }
-  // 0,001 tỷ nhỏ hơn dự toán dòng → Gửi đi tiếp (trước: đọc thành 1 tỷ, báo Vượt giá trị dự toán, chặn).
-  await page.locator('#kc-save').click();
-  await expect(page).toHaveURL(/#\/task\//);
+  // 0,001 tỷ nhỏ hơn dự toán dòng → không báo Vượt giá trị dự toán (trước: đọc thành 1 tỷ, chặn); Tổng mức vốn dự kiến (VNĐ) = 1.000.000 đồng.
+  await expect(page.locator('#k-est')).toHaveValue('1.000.000');
+  await page.locator('#k-save').click();
+  await expect(page.locator('main')).not.toContainText('Vượt giá trị dự toán');
   expect(page.errors).toEqual([]);
 });
 

@@ -15,7 +15,6 @@
 
   /* ---------- SCR-75 Danh sách hồ sơ KĐT (khuôn profile-list, như SCR-02) ----------
      T45 §1.7 (D-103): hai màn cùng khuôn — Hồ sơ chủ trương KĐT (#/ho-so-ct-kdt, kind CT) và Hồ sơ phê duyệt KĐT (#/ho-so-pd-kdt, kind KDT). */
-  const CASE_ST = { processing: ['Đang xử lý', 'info'], done: ['Hoàn thành', 'success'], moved: ['Đã chuyển luồng', 'warning'], stopped: ['Dừng theo chỉ đạo', 'default'] };
   const kindOf = (c) => (c && c.kind === 'KDT' ? 'KDT' : 'CT');
   const KIND_TEXT = { CT: 'Phê duyệt chủ trương KĐT', KDT: 'Phê duyệt KĐT' };
   const kindText = (c) => KIND_TEXT[kindOf(c)];
@@ -26,8 +25,10 @@
     KDT: { path: 'ho-so-pd-kdt', title: 'Danh sách hồ sơ phê duyệt KĐT', file: 'danh-sach-ho-so-phe-duyet-kdt.csv' } };
   /* Mục menu / màn danh sách của một hồ sơ (Chi tiết hồ sơ KĐT quay lại, highlight menu). */
   const listOf = (code) => LIST[kindOf(Flow.kdtCases().find((c) => c.code === code))].path;
-  const emptyF = () => ({ code: '', kdt: '', title: '', nv: null, block: null, unit: null, creator: null, secret: null, group: [], branch: [], st: [], from: '', to: '',
-    cqcm: [], rvSt: [], rvFrom: '', rvTo: '', ttFrom: '', ttTo: '', scope: [], parent: '', lech: null });
+  /* [Review 27/11 huylx4 #151–#155] bỏ bộ lọc Nhánh hồ sơ, Người thẩm định (CQCM), Trạng thái với người thẩm định, Ngày thẩm định, Ngày tờ trình;
+     #156 Nhóm KĐT → Loại KĐT; #142 Trạng thái: Bản nháp / Đang xử lý / Hoàn thành / Dừng xử lý (Kdt.caseStKey). */
+  const emptyF = () => ({ code: '', kdt: '', title: '', nv: null, block: null, unit: null, creator: null, secret: null, group: [], st: [], from: '', to: '',
+    scope: [], parent: '', lech: null });
   const newL = () => ({ kw: '', adv: false, f: emptyF(), d: emptyF(), page: 1, size: 10, psOpen: false });
   const LS = { CT: newL(), KDT: newL() };
   let L = LS.CT, K0 = 'CT';
@@ -38,25 +39,15 @@
       return Object.assign({}, c, { title: c.title || x.title || '', nvs: x.nvs || (x.nv ? [x.nv] : []), nv: x.nv || null, unit: x.unit || '', secret: !!x.secret, step: window.Kdt.stepName(c) });
     }).sort((a, b) => b.code.localeCompare(a.code));
   }
-  /* T31 K1 (IA dòng 19–20): CQCM, tình trạng, ngày thẩm định cùng thỏa trên một CQCM; ngày tờ trình (GIẢ LẬP P-191, P-192). */
-  function advReview(c, f) {
-    const K = window.Kdt;
-    if (f.cqcm.length || f.rvSt.length || f.rvFrom || f.rvTo) {
-      if (!K.reviewOf(c).some((r) => (!f.cqcm.length || f.cqcm.includes(r.id)) && (!f.rvSt.length || f.rvSt.includes(r.st)) && (!(f.rvFrom || f.rvTo) || K.inDate(r.at, f.rvFrom, f.rvTo)))) return false;
-    }
-    if (f.ttFrom || f.ttTo) { const t = K.ttOf(c); if (!t || !K.inDate(t.at, f.ttFrom, f.ttTo)) return false; }
-    return true;
-  }
   function filtered() {
     const f = L.f, n = norm;
     return rows().filter((c) => (!L.adv ? !L.kw || n(`${c.code} ${c.kdt} ${c.title} ${c.parent || ''}`).includes(n(L.kw))
       : (!f.code || n(c.code).includes(n(f.code))) && (!f.kdt || n(c.kdt).includes(n(f.kdt))) && (!f.title || n(c.title).includes(n(f.title))) && (!f.unit || c.unit === f.unit) && (!f.nv || c.nvs.includes(f.nv))
-        && (!f.group.length || f.group.includes(c.flow || 'NONE')) && (!f.branch.length || f.branch.includes(c.branch || 'NONE')) && (!f.st.length || f.st.includes(c.st))
+        && (!f.group.length || f.group.includes(c.flow || 'NONE')) && (!f.st.length || f.st.includes(window.Kdt.caseStKey(c)))
         && (!f.block || D.blockOf(c.unit) === f.block) && (!f.creator || c.creator === f.creator) && (!f.secret || (f.secret === 'Có') === c.secret)
         && (!f.scope.length || f.scope.includes(c.scope || 'CT')) && (!f.parent || n(c.parent || '').includes(n(f.parent))) && (!f.lech || (f.lech === 'Có') === !!c.lech)
-        && window.Kdt.inDate(c.created, f.from, f.to) && advReview(c, f)));
+        && window.Kdt.inDate(c.created, f.from, f.to)));
   }
-  const RV_ST = ['Chưa xem', 'Đang xem', 'Đã đồng ý', 'Yêu cầu sửa'];
   function advPanel() {
     const d = L.d, K = window.Kdt, kd = K0 === 'KDT';
     const txt = (k, label) => `<div class="vfield"><div class="lr"><label>${label}</label></div><input class="vctl" data-hkf="${k}" maxlength="255" placeholder="Nhập ${label.toLowerCase()}" value="${esc(d[k])}"></div>`;
@@ -74,15 +65,10 @@
     onChange: (v) => { d.block = v; if (d.unit && D.blockOf(d.unit) !== v) d.unit = null; rerender(); } })}
         ${sel('unit', 'Đơn vị đề xuất', { options: units.map((u) => ({ value: u, label: u })) })}
         ${sel('creator', 'Người tạo', { options: K.creatorsOf(rows()).map((u) => ({ value: u, label: u })) })}
-        ${sel('group', 'Nhóm KĐT', { multi: true, searchable: false, options: [{ value: 'NONE', label: 'Chưa xác định' }].concat(Object.entries(D.kdtGroups).map(([value, label]) => ({ value, label }))) })}
-        ${sel('branch', 'Nhánh hồ sơ', { multi: true, searchable: false, options: [{ value: 'NONE', label: 'Chưa xác định' }].concat(Object.entries(D.kdtBranches).map(([value, label]) => ({ value, label }))) })}
-        ${sel('st', 'Trạng thái', { multi: true, searchable: false, options: Object.entries(CASE_ST).map(([value, [label]]) => ({ value, label })) })}
+        ${sel('group', 'Loại KĐT', { multi: true, searchable: false, options: [{ value: 'NONE', label: 'Chưa xác định' }].concat(Object.entries(D.kdtGroups).map(([value, label]) => ({ value, label }))) })}
+        ${sel('st', 'Trạng thái', { multi: true, searchable: false, options: Object.entries(K.CASE_ST).map(([value, [label]]) => ({ value, label })) })}
         ${sel('secret', 'Mật', { searchable: false, placeholder: 'Tất cả', options: ['Có', 'Không'].map((p) => ({ value: p, label: p })) })}
-        ${sel('cqcm', 'Người thẩm định (CQCM)', { multi: true, placeholder: 'Chọn CQCM', options: D.cqcm.map((c) => ({ value: c.id, label: `${c.unit} — ${persona(c.doer).name}` })) })}
-        ${sel('rvSt', 'Trạng thái với người thẩm định', { multi: true, searchable: false, placeholder: 'Tất cả', options: RV_ST.map((v) => ({ value: v, label: v })) })}
-        ${range('from', 'to', 'Ngày tạo')}
-        ${range('rvFrom', 'rvTo', 'Ngày thẩm định')}
-        ${range('ttFrom', 'ttTo', 'Ngày tờ trình')}</div>
+        ${range('from', 'to', 'Ngày tạo')}</div>
       <div class="acts"><button type="button" class="vbtn secondary" data-hk="reset">Làm mới</button><button type="submit" class="vbtn primary">Tìm kiếm</button></div></form>`;
   }
   const nvsCell = (c) => (c.nvs.length ? `<span class="clamp">${c.nvs.map((v) => window.Kdt.nvLink(v)).filter(Boolean).join(', ')}</span>` : dash);
@@ -93,7 +79,7 @@
       ? [['Hồ sơ chủ trương', 160, '', (c) => (c.parent ? `<a class="link" data-go="${caseHref({ code: c.parent })}">${esc(c.parent)}</a>` : dash), (c) => c.parent || ''],
         ['Luồng khác chủ trương', 180, 'c', (c) => (c.lech ? badge(lechText(c), 'warning') : dash), (c) => lechText(c)]]
       : [['Phạm vi', 170, '', (c) => esc(scopeText(c)), (c) => scopeText(c)]];
-    return [['Trạng thái', 180, 'c', (c) => badge(...CASE_ST[c.st]), (c) => CASE_ST[c.st][0]],
+    return [['Trạng thái', 180, 'c', (c) => K.caseBadge(c), (c) => K.CASE_ST[K.caseStKey(c)][0]],
       ['Mã hồ sơ', 160, '', (c) => `<a class="link" data-go="${caseHref(c)}">${esc(c.code)}</a>`, (c) => c.code],
       ['Mã KĐT', 160, '', (c) => `<a class="link" data-go="kdt/${encodeURIComponent(c.kdt)}">${esc(c.kdt)}</a>`, (c) => c.kdt]]
       .concat(own, [
@@ -101,7 +87,7 @@
         ['Đề tài / dự án', 260, '', nvsCell, (c) => c.nvs.map((v) => K.nvText(v)).join('; ')],
         ['Loại hồ sơ', 190, '', (c) => esc(kindText(c)), kindText],
         ['Đơn vị đề xuất', 200, '', (c) => clamp(c.unit), (c) => c.unit],
-        ['Nhóm KĐT', 200, '', (c) => (c.flow ? esc(D.kdtGroups[c.flow]) : dash), (c) => (c.flow ? D.kdtGroups[c.flow] : 'Chưa xác định')],
+        ['Loại KĐT', 200, '', (c) => (c.flow ? esc(D.kdtGroups[c.flow]) : dash), (c) => (c.flow ? D.kdtGroups[c.flow] : 'Chưa xác định')],
         ['Nhánh hồ sơ', 220, '', (c) => (c.branch ? esc(D.kdtBranches[c.branch]) : dash), (c) => (c.branch ? D.kdtBranches[c.branch] : '')],
         [kind === 'KDT' ? 'Tổng mức vốn KĐT (tỷ đồng)' : 'Tổng mức vốn (tỷ đồng)', 190, 'r num', (c) => (c.total != null ? ty(c.total) : dash), (c) => (c.total != null ? ty(c.total) : '')],
         ['Bước hiện tại', 240, '', (c) => clamp(c.step), (c) => c.step || ''],
@@ -121,6 +107,7 @@
       '<b>T45 (D-103, §1.7)</b>: màn danh sách <b>Hồ sơ chủ trương KĐT</b> — chỉ hồ sơ loại Phê duyệt chủ trương KĐT (MS13 bước 1–48 hai giai đoạn BM-01, hoặc 1–38 + 61–62 gộp BM-00). Cột / bộ lọc <b>Phạm vi</b>: Chủ trương (BM-01, sau khi duyệt KĐT ở "Đã phê duyệt chủ trương", lập tiếp hồ sơ phê duyệt KĐT) / Chủ trương và KĐT (gộp BM-00, duyệt xong KĐT "Đã phê duyệt").',
       'T16 B2: khuôn profile-list như Danh sách hồ sơ ĐXMS (SCR-02); cột Mã nhiệm vụ của source thay bằng <b>Mã KĐT</b>, thêm Nhóm KĐT, Nhánh hồ sơ (gộp BM-00 / hai giai đoạn), Tổng mức vốn thực tế.',
     ];
+    notes.unshift('<b>Kho comment 27/11 (huylx4 #142, #145, #151–#156):</b> Trạng thái hồ sơ <b>Bản nháp</b> (đã Lưu nháp, việc lập hồ sơ — bước 01/04/05 hoặc 50 — chưa Gửi) · <b>Đang xử lý</b> · <b>Hoàn thành</b> · <b>Dừng xử lý</b> (dừng theo chỉ đạo hoặc kết thúc do chuyển luồng); cột / bộ lọc Nhóm KĐT đổi tên <b>Loại KĐT</b>. Tìm kiếm nâng cao bỏ Nhánh hồ sơ, Người thẩm định (CQCM), Trạng thái với người thẩm định, Ngày thẩm định, Ngày tờ trình (các bộ lọc thêm ở T31 theo IA-DXMS; ghi chú T31 dưới đây là lịch sử). Thật: trạng thái hồ sơ là trường của hồ sơ, Bản nháp = instance đã khởi tạo, việc lập hồ sơ chưa hoàn thành.');
     return {
       scr: 'SCR-75', name: LIST[kind].title, uc: 'UC-05-01 · Backlog W1_T10 › Hồ sơ KĐT (dòng 307–309) · IA-DXMS dòng 19–21 (plan T31 K1, K2, K3; D-67, D-69) · T45 (D-103, D-104)',
       notes: notes.concat([

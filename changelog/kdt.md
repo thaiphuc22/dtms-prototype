@@ -2,3 +2,11 @@
 
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
+
+## 2026-11-27 — Sửa theo kho comment review 27/11 (nhánh `kdt/review-27-11`)
+
+- **Danh sách KĐT** (#123, #124, #147–#150): 8 trạng thái (Bản nháp · Chưa khởi tạo · Đang thực hiện / Hoàn thành / Dừng xử lý chủ trương · … phê duyệt), cột Hồ sơ chủ trương / Hồ sơ phê duyệt, Người tạo sau Đơn vị đề xuất; Nhóm KĐT đổi tên Loại KĐT; bỏ cột / bộ lọc Loại KĐT (danh mục) và bộ lọc Nhóm trạng thái.
+- **Thêm mới / Chỉnh sửa KĐT** (#99, #102, #125–#128, #144): bỏ ô Loại, Hình thức trình ký; Loại biểu mẫu và Loại KĐT tách hai ô chỉ đọc; Thời gian thực hiện là khoảng ngày; Tổng mức vốn dự kiến tự tính = Σ Giá trị dự tính, hiện VNĐ; Hình thành gói thầu là ô chọn; thêm **Lưu nháp** (trạng thái Bản nháp).
+- **Danh sách hồ sơ chủ trương / phê duyệt** (#142, #145, #151–#156): trạng thái Bản nháp / Đang xử lý / Hoàn thành / Dừng xử lý; cột, bộ lọc Loại KĐT; bỏ 5 bộ lọc (Nhánh hồ sơ, Người thẩm định, Trạng thái với người thẩm định, Ngày thẩm định, Ngày tờ trình).
+- **Thêm mới hồ sơ chủ trương** (#129–#140, #146, #159): chọn Khoản đầu tư đã khai báo ở đầu card bóc tách (chỉ KĐT Chưa khởi tạo / Dừng xử lý chủ trương); bảng bóc tách kế thừa KĐT (khoá Số lượng, Giá trị; bỏ Thao tác, hàng chọn chi phí); bỏ Khoản đầu tư, Loại KĐT ở Thông tin chung; Tổng mức vốn tự điền (VNĐ); bỏ Phụ lục. **Hồ sơ phê duyệt** (Nhi #157, #158): bỏ Nội dung tờ trình KĐT, Phụ lục.
+- Chờ chốt: **Q-KDT-01** (tên "Loại KĐT" / "Phân loại KĐT"), **Q-KDT-02** (cột hồ sơ khi KĐT có nhiều hồ sơ cùng loại) — xem `state/kdt.md`. E2E: sửa 9 spec theo màn mới, thêm `e2e/kdt-review-2711.spec.mjs`.
