@@ -5,7 +5,7 @@
 
 ## 2026-11-28 — Sửa theo kho comment review 28/11 Nhi #183–#202 (nhánh `hop-dong/review-28-11`)
 
-- **Danh sách hợp đồng**: Phân loại HĐ thường / HĐ PO / HĐ Khung (#183); Nhà thầu → Đối tác (#192, #193); lọc / cột Gói thầu / ĐXMS, tìm cả mã ĐXMS đã phê duyệt (#187, #194); cột Giá trị HĐ trước thuế rồi sau thuế (#195, #196); bỏ cột Hiệu lực (#200); Ngày ký → Ngày ký hợp đồng (#191), Ngày ký FAC / nghiệm thu → Ngày ký FAC (#190).
+- **Danh sách hợp đồng**: Phân loại HĐ thường / HĐ PO / HĐ Khung (#183); Nhà thầu → Đối tác (#192, #193 — cả form Thêm mới, card Đối tác ký hợp đồng ở Chi tiết, danh sách / chi tiết Thỏa thuận khung cho đồng nhất nhãn lọc / cột / form); lọc / cột Gói thầu / ĐXMS, tìm cả mã ĐXMS đã phê duyệt (#187, #194); cột Giá trị HĐ trước thuế rồi sau thuế (#195, #196); bỏ cột Hiệu lực (#200); Ngày ký → Ngày ký hợp đồng (#191), Ngày ký FAC / nghiệm thu → Ngày ký FAC (#190).
 - **Cả phân hệ Hợp đồng theo VNĐ** (người dùng 28/11 "theo đề xuất", như Q-KDT-03): danh sách, Thêm mới, Chi tiết và các tab, hộp thoại thanh toán / phụ lục / đơn hàng, Thỏa thuận khung; ô nhập Giá trị hợp đồng / Giá trị điều chỉnh / Giá trị đơn hàng nhập VNĐ. Giá trị lưu vẫn tỷ đồng; eForm, văn bản (phụ lục, biên bản), Báo cáo giữ tỷ đồng.
 - **Thêm mới hợp đồng**: khối Danh sách file đính kèm (#201, tệp sang tab Tài liệu khi Lưu); nút Lưu nháp (#202) — chỉ cần Tên, dòng Bản nháp ở danh sách, mở lại / Lưu thành hợp đồng; bản nháp lưu riêng, không tính ở Tổng quan / Báo cáo.
 - Giữ, trả lời kèm nguồn: Nguồn hình thành (#186), Ngày ký PAC (#188), Đã / Còn phải thanh toán, Tỷ lệ thanh toán (#197–#199); Hình thức ký giữ D-128 B1 (#184); Trạng thái giữ theo quy trình mới + bảng chuyển đổi (D-131, #185).
