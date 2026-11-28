@@ -110,7 +110,7 @@ test('MS24 đủ hai tuyến ký 4 cấp qua eForm; tab Thanh toán, SAP, tổng
   const row = page.locator('.vtable tbody tr', { hasText: CASE });
   await expect(row).toContainText('Đã thanh toán');
   await expect(row).toContainText('Đã đồng bộ');
-  await expect(main).toContainText('19,12');
+  await expect(main).toContainText(/19\.12\d\.\d{3}\.\d{3}/); // Review 28/11 #195, #196: phân hệ Hợp đồng theo VNĐ
   expect(await main.innerText()).not.toMatch(BA);
   // Hết đợt đủ điều kiện: nút biến mất cho tới khi có mốc
   await as(page, 'phd');
@@ -142,7 +142,7 @@ test('MS24: đợt theo điều kiện mốc — có biên bản bàn giao mới
   await page.locator('[data-hd-pay]').click();
   await page.locator('[data-vsel="pay-dot"]').click();
   await page.locator('.vsel-panel [data-opt]', { hasText: 'Thanh toán đợt 1' }).click();
-  await expect(page.locator('.vmodal input.vctl').nth(1)).toHaveValue(/^76,48/);
+  await expect(page.locator('.vmodal input.vctl').nth(1)).toHaveValue(/^76\.48\d\.\d{3}\.\d{3}$/); // Review 28/11 #195, #196: phân hệ Hợp đồng theo VNĐ
   await page.locator('.vmodal #pay-ok').click();
   await expect(page).toHaveURL(/#\/task\/HSTT-2026-0052-01:k/);
   const r = await page.evaluate(() => [Flow.state.name, Flow.dateOf(Flow.state.clock), Flow.caseOf('HSTD-2026-0052').vars.track.ms[0].actual]);

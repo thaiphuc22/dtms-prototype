@@ -8,6 +8,8 @@
 
 ## Now
 
+2026-11-28 — `hop-dong/review-28-11` (người tích hợp): sửa 20 comment Nhi 28/11 (#183–#202) + cả phân hệ theo VNĐ; VERIFY — chờ merge / deploy.
+
 T80 L3 phần hợp đồng BUILD xong (2026-11-19, người tích hợp) — nhánh `hop-dong/t80-chuyen-giao` tách từ `hop-dong/t79-ht-cu` (PR #4, chưa merge — PR này chồng lên #4): SCR-85 sao chép thông tin chuyển giao MS19 bước 22, SCR-86 người đại diện bên bán, MS22 bước 4 gợi ý đại diện. T79 (PR #4) chờ merge.
 
 ## Việc đang làm

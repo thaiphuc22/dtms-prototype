@@ -84,10 +84,10 @@ test('Hợp đồng: phụ lục vượt giới hạn bị chặn; tạo hồ s�
   await page.locator('.dx-tabs [data-ttab="vb"]').click();
   await page.locator('[data-hd-annex]').click();
   await page.locator('#ax-c').fill('Bổ sung 01 router biên');
-  await page.locator('#ax-v').fill('4.5');
+  await page.locator('#ax-v').fill('4.500.000.000'); // Review 28/11 #195, #196: phân hệ Hợp đồng theo VNĐ
   await page.locator('#ax-ok').click();
-  await expect(page.locator('#ax-f2 .msg')).toContainText('vượt giới hạn 32,00');
-  await page.locator('#ax-v').fill('1.2');
+  await expect(page.locator('#ax-f2 .msg')).toContainText('vượt giới hạn 32.000.000.000 VNĐ');
+  await page.locator('#ax-v').fill('1.200.000.000');
   await page.locator('#ax-ok').click();
   expect(await lastToast(page)).toContain('Thêm phụ lục hợp đồng thành công');
   await expect(card(page, 'Văn bản phát sinh').locator('tbody tr')).toHaveCount(3);
@@ -108,8 +108,8 @@ test('Thỏa thuận khung: giá trị đã gọi / còn lại; mở chi tiết 
   await as(page, 'minh', '#/thoa-thuan-khung');
   await expect(rows(page)).toHaveCount(5); // 17/11: + TTK-2026-0008, TTK-2025-0004
   await go(page, '#/thoa-thuan-khung/TTK-2026-0003');
-  await expect(card(page, 'Giá trị thỏa thuận khung')).toContainText('26,70 tỷ đồng');
-  await expect(card(page, 'Giá trị thỏa thuận khung')).toContainText('3,30 tỷ đồng');
+  await expect(card(page, 'Giá trị thỏa thuận khung')).toContainText('26.700.000.000 VNĐ'); // Review 28/11 #195, #196: phân hệ Hợp đồng theo VNĐ
+  await expect(card(page, 'Giá trị thỏa thuận khung')).toContainText('3.300.000.000 VNĐ');
   await page.locator('[data-fw-order]').first().click();
   await expect(page.locator('.vmodal')).toContainText('Chi tiết đơn hàng ĐH-2026-0003-01');
   expect(page.errors).toEqual([]);
@@ -230,13 +230,13 @@ test('Giả lập P-81: Thêm đơn hàng chặn vượt giá trị còn lại; 
   await as(page, 'minh', '#/thoa-thuan-khung/TTK-2026-0003');
   await page.locator('[data-fw-new]').click();
   await page.locator('#od-c').fill('Linh kiện bổ sung lô RRU tháng 12');
-  await page.locator('#od-v').fill('4');
+  await page.locator('#od-v').fill('4.000.000.000'); // Review 28/11 #195, #196: phân hệ Hợp đồng theo VNĐ
   await page.locator('#od-ok').click();
-  await expect(page.locator('.vmodal')).toContainText('vượt giá trị còn lại 3,30 tỷ đồng');
-  await page.locator('#od-v').fill('2');
+  await expect(page.locator('.vmodal')).toContainText('vượt giá trị còn lại 3.300.000.000 VNĐ');
+  await page.locator('#od-v').fill('2.000.000.000');
   await page.locator('#od-ok').click();
   expect(await lastToast(page)).toContain('ĐH-2026-0003-05');
-  await expect(card(page, 'Giá trị thỏa thuận khung')).toContainText('1,30 tỷ đồng');
+  await expect(card(page, 'Giá trị thỏa thuận khung')).toContainText('1.300.000.000 VNĐ');
   await page.locator('[data-fw-order="TTK-2026-0003|ĐH-2026-0003-05"]').click();
   await page.locator('#ord-next').click();
   await expect(card(page, 'Danh sách đơn hàng').locator('tbody tr').filter({ hasText: 'ĐH-2026-0003-05' })).toContainText('Đang giao');

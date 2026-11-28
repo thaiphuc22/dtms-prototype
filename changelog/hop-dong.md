@@ -3,6 +3,14 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-11-28 — Sửa theo kho comment review 28/11 Nhi #183–#202 (nhánh `hop-dong/review-28-11`)
+
+- **Danh sách hợp đồng**: Phân loại HĐ thường / HĐ PO / HĐ Khung (#183); Nhà thầu → Đối tác (#192, #193); lọc / cột Gói thầu / ĐXMS, tìm cả mã ĐXMS đã phê duyệt (#187, #194); cột Giá trị HĐ trước thuế rồi sau thuế (#195, #196); bỏ cột Hiệu lực (#200); Ngày ký → Ngày ký hợp đồng (#191), Ngày ký FAC / nghiệm thu → Ngày ký FAC (#190).
+- **Cả phân hệ Hợp đồng theo VNĐ** (người dùng 28/11 "theo đề xuất", như Q-KDT-03): danh sách, Thêm mới, Chi tiết và các tab, hộp thoại thanh toán / phụ lục / đơn hàng, Thỏa thuận khung; ô nhập Giá trị hợp đồng / Giá trị điều chỉnh / Giá trị đơn hàng nhập VNĐ. Giá trị lưu vẫn tỷ đồng; eForm, văn bản (phụ lục, biên bản), Báo cáo giữ tỷ đồng.
+- **Thêm mới hợp đồng**: khối Danh sách file đính kèm (#201, tệp sang tab Tài liệu khi Lưu); nút Lưu nháp (#202) — chỉ cần Tên, dòng Bản nháp ở danh sách, mở lại / Lưu thành hợp đồng; bản nháp lưu riêng, không tính ở Tổng quan / Báo cáo.
+- Giữ, trả lời kèm nguồn: Nguồn hình thành (#186), Ngày ký PAC (#188), Đã / Còn phải thanh toán, Tỷ lệ thanh toán (#197–#199); Hình thức ký giữ D-128 B1 (#184); Trạng thái giữ theo quy trình mới + bảng chuyển đổi (D-131, #185).
+- E2E: mới `hop-dong-review-2811.spec.mjs` 2 ca; sửa b3-backlog, hop-dong-ms23-01, hop-dong-ms24, hop-dong-t79, t67-t5 theo VNĐ / nhãn mới.
+
 ## 2026-11-19 — T80 L3 (phần hợp đồng): tạo hợp đồng từ thông tin chuyển giao của gói thầu
 
 - SCR-85 (nguồn Gói thầu): gói đã qua MS19 bước 22 → thẻ chỉ xem **Thông tin chuyển giao để ký hợp đồng (từ gói thầu)**: ngày thư chấp thuận HSDT và trao hợp đồng, ký hợp đồng trước ngày, ngày hết hiệu lực HSDT, bảo đảm thực hiện hợp đồng, thời gian giao hàng, điều kiện thanh toán, người đại diện nhà thầu, bảng đầu mối (đọc `Thau.lcTrao`; GIẢ LẬP P-THAU-04 theo tab Trao HĐ / TT Ký HĐ hệ thống cũ — HT-THAU-CONV). Gói chưa có thư trao: không hiện.

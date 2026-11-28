@@ -114,7 +114,7 @@ test('H1–H5: danh mục Mẫu hợp đồng 30 dòng; MS22 bước 3 đọc m�
   // H5: Danh sách hợp đồng — cột mới, lọc Giao hàng chậm.
   await page.locator('.vmodal [data-close]').first().click();
   await goto(page, '#/hop-dong');
-  await expect(page.locator('main .vtable thead')).toContainText('Còn phải thanh toán (tỷ đồng)');
+  await expect(page.locator('main .vtable thead')).toContainText('Còn phải thanh toán (VNĐ)'); // Review 28/11 #195, #196: phân hệ Hợp đồng theo VNĐ
   await expect(page.locator('main .vtable thead')).toContainText('Hình thức ký');
   const late = await page.evaluate(() => HopDong.all().filter((h) => HopDong.lateMs(h).length).length);
   await page.locator('[data-tl="hdl:adv"]').click();
