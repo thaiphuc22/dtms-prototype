@@ -1293,8 +1293,8 @@
     return `<div class="pg">
       ${head({ title: 'Chi tiết hồ sơ', back: vm.isHd ? 'hop-dong/' + encodeURIComponent(vm.hd) : vm.isKdt ? kdtBackOf(window.App.detailFrom(), vm.kdt) : vm.sample ? backOf(window.App.detailFrom()) : true, lg: true, info, right: `<button type="button" class="vbtn secondary" data-go="${esc(vm.key)}/bpmn">Xem BPMN</button>` })}
       ${caseBar(vm)}
-      ${'' /* [Review KĐT 28/11 huylx4 #218] Chi tiết hồ sơ KĐT có dải tab như Chi tiết KĐT (Thông tin chung = nội dung profile-detail; các tab còn lại đọc KĐT của hồ sơ). */}
-      ${((main) => (vm.isKdt && Flow.findKdt(vm.kdt) ? window.Ycbg.tabs(vm.kdt, main, window.KdtB2.tabOpt) : main))(`<div class="dgrid"><div class="dmain">
+      ${'' /* [Review KĐT 28/11 huylx4 #218] Chi tiết hồ sơ KĐT có dải tab như Chi tiết KĐT (Thông tin chung = nội dung profile-detail; các tab còn lại đọc KĐT của hồ sơ). #226: hồ sơ phê duyệt KĐT chỉ có Thông tin chung · Tài liệu & văn bản · Thành phần tham gia. */}
+      ${((main) => (vm.isKdt && Flow.findKdt(vm.kdt) ? window.Ycbg.tabs(vm.kdt, main, vm.kind === 'KDT' ? Object.assign({}, window.KdtB2.tabOpt, { list: window.KdtB2.tabOpt.list.filter(([k]) => ['info', 'tai-lieu', 'thanh-phan'].includes(k)) }) : window.KdtB2.tabOpt) : main))(`<div class="dgrid"><div class="dmain">
         ${generalInfo(vm, 2)}${compareCard(vm)}
         ${vm.isKdt ? kdtStepsCard(vm, vm.steps) : `<section class="vcard"><h3>Quy trình</h3>${UI.vSteps({ id: vm.code, steps: vm.steps })}</section>`}
         ${filesCard(vm)}${outsCard(vm)}

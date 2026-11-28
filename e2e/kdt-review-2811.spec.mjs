@@ -52,3 +52,14 @@ test('#217–#225: Chi tiết hồ sơ KĐT có tab như Chi tiết KĐT; Thông
   await expect(page.locator('main')).toContainText('Lịch sử');
   expect(page.errors).toEqual([]);
 });
+
+test('#226: Chi tiết hồ sơ phê duyệt KĐT có tab Thông tin chung, Tài liệu & văn bản, Thành phần tham gia', async ({ page }) => {
+  await fresh(page, '#/ho-so-kdt/HS-2026-0039-2');
+  await expect(page.locator('main .dx-tabs .tab')).toHaveText(['Thông tin chung', 'Tài liệu & văn bản', 'Thành phần tham gia']);
+  await page.locator('[data-dtab="tai-lieu"]').click();
+  await expect(page.locator('main')).toContainText('Danh sách tài liệu');
+  await page.locator('[data-dtab="thanh-phan"]').click();
+  await page.locator('[data-dtab="info"]').click();
+  await expect(page.locator('main section.gen').first()).toContainText('Loại hồ sơPhê duyệt KĐT');
+  expect(page.errors).toEqual([]);
+});
