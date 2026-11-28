@@ -1161,8 +1161,8 @@
       ${kv('Mã hồ sơ', esc(vm.code))}${kv('Tên hồ sơ', esc(vm.title))}${kv('Mã KĐT', kdtRef(vm.kdt))}${kv('Loại hồ sơ', esc(kdtKindText(vm.kind)))}
       ${kv('Quy trình', esc(vm.flow ? D.kdtProcs[vm.flow] : 'Chưa xác định nhóm (MS13 · MS14 · MS15)'))}${kv('Nhánh hồ sơ', vm.branch ? esc(D.kdtBranches[vm.branch]) : null)}
       ${kv('Trạng thái', badge(CS[vm.st][0], CS[vm.st][1]))}${kv('Bước hiện tại', esc(vm.step))}${kv('Đơn vị đề xuất', esc(vm.unit))}${kv('Người phụ trách', esc(vm.lead))}
-      ${vm.kind === 'KDT' ? kv('Tổng mức vốn KĐT (gồm VAT)', vm.est != null ? ty(vm.est) + ' tỷ đồng' : vm.total != null ? ty(vm.total) + ' tỷ đồng' : null)
-    : vm.total != null ? kv('Tổng mức vốn thực tế (gồm VAT)', ty(vm.total) + ' tỷ đồng') : kv('Tổng mức vốn dự kiến', vm.est != null ? ty(vm.est) + ' tỷ đồng' : null)}
+      ${vm.kind === 'KDT' ? kv('Tổng mức vốn KĐT (gồm VAT)', window.Kdt.vndT(vm.est != null ? vm.est : vm.total))
+    : vm.total != null ? kv('Tổng mức vốn thực tế (gồm VAT)', window.Kdt.vndT(vm.total)) : kv('Tổng mức vốn dự kiến', window.Kdt.vndT(vm.est))}
       ${kv('Thời gian thực hiện', esc(vm.period))}${kv('Nguồn vốn', esc(vm.fund))}${kv('Mật', vm.secret ? 'Có' : 'Không')}${kdtKindRows(vm, kv)}
       ${vm.counts ? kv('Thẩm định', esc(vm.counts)) : ''}${vm.replaces ? kv('Thay thế cho', vm.replaces) : ''}${vm.replacedBy ? kv('Được thay bởi', vm.replacedBy) : ''}
     </div></section>`;
@@ -1487,7 +1487,7 @@
       <section class="vcard pad24 gen">${ci.isKdt ? kdtGenHead(ci) : '<h3>Thông tin chung</h3>'}<div class="ginfo c3">
         ${ci.isHd || ci.isKdt ? kv('Mã hồ sơ', esc(ci.code)) + kv('Tên hồ sơ', esc(ci.name)) : ''}${ci.isHd ? kv('Mã hợp đồng', hdRef(ci.hd)) : ci.isKdt ? kv('Mã KĐT', kdtRef(ci.kdt)) + kv('Loại hồ sơ', esc(kdtKindText(ci.kind))) : kv('Mã ĐXMS', dxmsRef(ci.dxms)) + kv('Tên đề xuất mua sắm', esc(ci.name))}
         ${kv('Công việc', esc(t.name + (tok.cqcm ? ' — ' + cqcmUnit(tok.cqcm) : '')))}${kv('Người xử lý', esc(persona(tok.who).name))}${kv('Hạn xử lý', Flow.dateOf(tok.since + Math.max(1, Math.ceil((f.nlv || 0.5) * 2))))}
-        ${kv(ci.isHd ? 'Đơn vị quản lý' : 'Đơn vị đề xuất', esc(ci.unit))}${kv(ci.isKdt ? 'Tổng mức vốn (gồm VAT)' : ci.isHd ? 'Giá trị hợp đồng (gồm thuế GTGT)' : 'Tổng giá trị (gồm VAT)', ty(ci.total) + ' tỷ đồng')}${ci.isHd ? kv('Nhà thầu', esc(hdNccName(ci.ncc))) : ci.isKdt ? kv('Mức độ KĐT', esc(kdtGroupText(ci))) : kv('Mức ưu tiên', esc(ci.priority))}</div></section>
+        ${kv(ci.isHd ? 'Đơn vị quản lý' : 'Đơn vị đề xuất', esc(ci.unit))}${kv(ci.isKdt ? 'Tổng mức vốn (gồm VAT)' : ci.isHd ? 'Giá trị hợp đồng (gồm thuế GTGT)' : 'Tổng giá trị (gồm VAT)', ci.isKdt ? window.Kdt.vndT(ci.total) : ty(ci.total) + ' tỷ đồng')}${ci.isHd ? kv('Nhà thầu', esc(hdNccName(ci.ncc))) : ci.isKdt ? kv('Mức độ KĐT', esc(kdtGroupText(ci))) : kv('Mức ưu tiên', esc(ci.priority))}</div></section>
       <section class="vcard pad24"><div class="bp-h"><h2>Bước hiện tại: ${esc(t.name + (ci.isKdt && kdtRoundOf(tok.task) ? ` (${kdtRoundOf(tok.task)})` : ''))}</h2><p>${esc(ci.isHd ? `${ci.flow} — ${D.hdProcesses[ci.flow].name}` : ci.isKdt ? kdtProcText('MS13') : procLabel(ci.flow, ci.flowLabel))}</p></div>
         ${BpmnView.html('task/' + tok.id, [String(tok.task)], 500, ci.isHd ? { page: D.hdProcesses[ci.flow].page, focus: [String(tok.task)] } : ci.isKdt ? { page: 'MS13', focus: [String(tok.task)] } : undefined)}</section></div>`;
   }
@@ -1744,7 +1744,7 @@
       ${kv('Quy trình', esc(ci.group ? D.kdtProcs[ci.group] : 'Chưa xác định nhóm (MS13 · MS14 · MS15)'))}${kv('Công việc', esc(t.name + (tok.cqcm ? ' — ' + cqcmUnit(tok.cqcm) : '') + (ci.isKdt && kdtRoundOf(tok.task) ? ` · ${kdtRoundOf(tok.task)}` : '')))}
       ${kv('Hạn xử lý', due)}${kv('Đơn vị đề xuất', esc(ci.unit))}${kv('Người phụ trách', esc(persona('minh').name))}
       ${kdtFactors(ci)}
-      ${ci.kind === 'KDT' ? kv('Tổng mức vốn KĐT (gồm VAT)', ty(ci.total) + ' tỷ đồng') : priced ? kv('Tổng mức vốn thực tế (gồm VAT)', ty(ci.total) + ' tỷ đồng') : kv('Tổng mức vốn dự kiến', ci.est != null ? ty(ci.est) + ' tỷ đồng' : null)}${kv('Nguồn vốn', esc(ci.fund))}${kv('Thời gian thực hiện', esc(ci.period))}
+      ${ci.kind === 'KDT' ? kv('Tổng mức vốn KĐT (gồm VAT)', window.Kdt.vndT(ci.total)) : priced ? kv('Tổng mức vốn thực tế (gồm VAT)', window.Kdt.vndT(ci.total)) : kv('Tổng mức vốn dự kiến', window.Kdt.vndT(ci.est))}${kv('Nguồn vốn', esc(ci.fund))}${kv('Thời gian thực hiện', esc(ci.period))}
       ${kv('Nhánh hồ sơ', ci.branch ? esc(D.kdtBranches[ci.branch]) : null)}${kv('Mật', ci.secret ? 'Có' : 'Không')}${kdtKindRows(ci, kv)}`
       : `${kv('Mã ĐXMS', dxmsRef(ci.dxms))}${kv('Tên đề xuất mua sắm', esc(ci.name))}${kv('Loại', esc(kindLabel(ci.kind || 'PD')))}
       ${kv('Đề tài / dự án', nvD ? `<a class="link" data-go="${window.DeTai.href(xD.nv)}">${esc(`${xD.nv} — ${nvD.name}`)}</a>` : null)}${kv('Đợt mua sắm', dotOf(xD) ? String(dotOf(xD)) : null)}

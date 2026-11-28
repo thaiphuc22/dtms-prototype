@@ -75,7 +75,7 @@ test('Menu tách hai mục: Danh sách hồ sơ chủ trương KĐT / phê duy�
   await expect(gi).toContainText('Luồng chủ trươngMS13 · KĐT đơn giản');
   await expect(gi).toContainText('Luồng KĐTMS14 · KĐT thông thường');
   await expect(gi).toContainText('Giải trình luồng khác chủ trương');
-  await expect(gi).toContainText('Tổng mức vốn KĐT (gồm VAT)172,00 tỷ đồng');
+  await expect(gi).toContainText('Tổng mức vốn KĐT (gồm VAT)172.000.000.000 VNĐ');
   await expect(page.locator('.sb-nav [data-go="ho-so-pd-kdt"]')).toHaveClass(/active/);
   expect(await mainText(page)).not.toMatch(BA);
   await page.locator('.pg-head .back').click();
@@ -239,7 +239,7 @@ test('Tổng mức vốn KĐT lệch luồng chủ trương: thanh vàng, hộp 
   await expect(gi).toContainText('Quy trìnhMS14 · KĐT thông thường');
   await expect(gi).toContainText('Luồng KĐTMS14 · KĐT thông thường');
   await expect(gi).toContainText('Bổ sung buồng đo thứ hai theo kết luận thẩm định chủ trương.');
-  await expect(gi).toContainText('Tổng mức vốn KĐT (gồm VAT)170,00 tỷ đồng');
+  await expect(gi).toContainText('Tổng mức vốn KĐT (gồm VAT)170.000.000.000 VNĐ');
   await expect(page.locator('[data-kdt-inherit]')).toContainText('Kế thừa từ hồ sơ chủ trương HS-2026-0032');
   expect(await mainText(page)).not.toMatch(BA);
   expect(await page.evaluate(() => { const c = Flow.kdtCases().find((x) => x.code === 'HS-2026-0032-2'); return [c.flow, c.task, c.lech.from, c.lech.to]; })).toEqual(['MS14', 46, 'MS13', 'MS14']);
@@ -281,9 +281,9 @@ test('KĐT nhiều đề tài / dự án: SCR-55 chọn nhiều + bóc tách the
   await expect(cost.nth(0)).toContainText(A);
   await expect(cost.nth(1)).toContainText(B);
   await page.locator('[data-kc-cqty]').nth(0).fill('1');
-  await page.locator('[data-kc-cval]').nth(0).fill('40');
+  await page.locator('[data-kc-cval]').nth(0).fill('40.000.000.000'); // Q-KDT-03: Giá trị dự tính nhập VNĐ
   await page.locator('[data-kc-cqty]').nth(1).fill('2');
-  await page.locator('[data-kc-cval]').nth(1).fill('0,3');
+  await page.locator('[data-kc-cval]').nth(1).fill('300.000.000');
   expect(await mainText(page)).not.toMatch(BA);
   await page.locator('#k-save').click();
   await expect(page).toHaveURL(/#\/kdt$/);
@@ -418,7 +418,7 @@ test('Thêm mới hồ sơ chủ trương KĐT (khuôn SCR-96): chọn KĐT-2026
   // #139, #140: Tổng mức vốn dự kiến tự điền = Σ Giá trị dự tính, VNĐ.
   const sum = await page.evaluate(() => [...document.querySelectorAll('[data-kc-cval]')].reduce((a, i) => a + Number(i.value.replace(/\./g, '').replace(',', '.')), 0));
   await expect(page.locator('#kc-xest')).toBeDisabled();
-  await expect(page.locator('#kc-xest')).toHaveValue(Math.round(sum * 1e9).toLocaleString('vi-VN'));
+  await expect(page.locator('#kc-xest')).toHaveValue(Math.round(sum).toLocaleString('vi-VN'));
   // #99: Thời gian thực hiện = khoảng ngày; bản ghi cũ "09/2026 – 03/2027" → 01/09/2026 – 31/03/2027.
   expect(x.period).toBe('09/2026 – 03/2027');
   await expect(page.locator('#kc-start')).toHaveValue('01/09/2026');

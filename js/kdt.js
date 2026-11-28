@@ -209,7 +209,7 @@
     /* [Review 27/11 #123] cột Hồ sơ chủ trương / Hồ sơ phê duyệt (hồ sơ hiệu lực của từng loại); #124 Người tạo sau Đơn vị đề xuất; #145, #149 Nhóm KĐT → Loại KĐT;
        cột Loại KĐT theo danh mục bỏ (cùng #148 — tên "Loại KĐT" chuyển cho Đơn giản / Thông thường / Phức tạp; GIẢ LẬP Q-KDT-01). */
     const cols = [['Thao tác', 100, 'c'], ['Trạng thái', 220, 'c'], ['Mã KĐT', 150], ['Tên KĐT', 320], ['Đề tài / dự án', 280], ['Đơn vị đề xuất', 200], ['Người tạo', 170],
-      ['Hồ sơ chủ trương', 160], ['Hồ sơ phê duyệt', 160], ['Mức độ KĐT', 150], ['Tổng mức vốn (tỷ đồng)', 170, 'r'], ['Ngày gửi thẩm định', 160], ['Ngày tạo', 130], ['Ngày cập nhật', 140]];
+      ['Hồ sơ chủ trương', 160], ['Hồ sơ phê duyệt', 160], ['Mức độ KĐT', 150], ['Tổng mức vốn (VNĐ)', 190, 'r'], ['Ngày gửi thẩm định', 160], ['Ngày tạo', 130], ['Ngày cập nhật', 140]];
     /* [#123, người dùng 27/11] hồ sơ hiệu lực (đang xử lý / hoàn thành) → mã hồ sơ; chỉ có hồ sơ không hiệu lực (Dừng xử lý, Đã chuyển quy trình) → mã hồ sơ gần nhất
        kèm trạng thái mờ; nhiều hồ sơ cùng loại → di chuột xem đủ danh sách; chưa có hồ sơ → "-". */
     const hsCell = (h) => (!h ? dash : `<span title="${esc(h.all.length > 1 ? 'Các hồ sơ: ' + h.all.map((c) => `${c.code} (${CASE_ST[caseStKey(c)][0]})`).join('; ') : '')}"><a class="link" data-go="ho-so-kdt/${encodeURIComponent(h.c.code)}">${esc(h.c.code)}</a>${h.eff ? '' : ` <span class="faint" data-hs-off>(${esc(CASE_ST[caseStKey(h.c)][0])})</span>`}${h.all.length > 1 ? ` <span class="faint">+${h.all.length - 1}</span>` : ''}</span>`);
@@ -217,7 +217,7 @@
         <td class="ord">${from + i + 1}</td><td class="c"><div class="acts">${iconBtn('edit', 'Sửa', `data-go="${href(x.code)}/edit"`)}${x.stage === 'NEW' ? `<span class="sep"></span>${iconBtn('del', 'Xoá', `data-del-kdt="${esc(x.code)}"`)}` : ''}</div></td>
         <td class="c">${stBadge(x.st)}</td><td><a class="link" data-go="${href(x.code)}">${esc(x.code)}</a></td><td>${clamp(x.title)}</td><td>${nvsCell(nvsOf(x))}</td><td>${clamp(x.unit)}</td><td>${clamp(x.creator)}</td>
         <td>${hsCell(x.ctCase)}</td><td>${hsCell(x.pdCase)}</td><td>${x.group ? esc(GROUP[x.group] || x.group) : dash}</td>
-        <td class="r num">${x.value != null ? ty(x.value) : dash}</td><td class="num">${sent ? esc(sent) : dash}</td><td class="num">${esc(x.created || '')}</td><td class="num">${esc(x.updated)}</td></tr>`; }).join('');
+        <td class="r num">${x.value != null ? vnd(x.value) : dash}</td><td class="num">${sent ? esc(sent) : dash}</td><td class="num">${esc(x.created || '')}</td><td class="num">${esc(x.updated)}</td></tr>`; }).join('');
     const info = {
       scr: 'SCR-54', name: 'Danh sách khoản đầu tư', uc: 'UC-05-01 · WBS PH09 #172, 173 · UR-COM-01, UR-COM-09 · IA-DXMS dòng 10–12 (plan T31 K1, K2; D-67)',
       notes: [
@@ -250,9 +250,9 @@
 
   /* Xuất Excel SCR-54: các cột đang hiện (trừ Thao tác), mọi dòng thỏa tìm kiếm / bộ lọc. */
   function exportList() {
-    const head = ['STT', 'Trạng thái', 'Mã KĐT', 'Tên KĐT', 'Đề tài / dự án', 'Đơn vị đề xuất', 'Người tạo', 'Hồ sơ chủ trương', 'Hồ sơ phê duyệt', 'Mức độ KĐT', 'Tổng mức vốn (tỷ đồng)', 'Ngày gửi thẩm định', 'Ngày tạo', 'Ngày cập nhật'];
+    const head = ['STT', 'Trạng thái', 'Mã KĐT', 'Tên KĐT', 'Đề tài / dự án', 'Đơn vị đề xuất', 'Người tạo', 'Hồ sơ chủ trương', 'Hồ sơ phê duyệt', 'Mức độ KĐT', 'Tổng mức vốn (VNĐ)', 'Ngày gửi thẩm định', 'Ngày tạo', 'Ngày cập nhật'];
     csv('danh-sach-khoan-dau-tu.csv', [head].concat(filtered().map((x, i) => [i + 1, KDT_ST[x.st][0], x.code, x.title, nvsOf(x).map(nvText).join('; '), x.unit, x.creator || '',
-      hsText(x.ctCase), hsText(x.pdCase), x.group ? GROUP[x.group] : 'Chưa xác định', x.value != null ? ty(x.value) : '', sentAt(x.main) || '', x.created || '', x.updated || ''])));
+      hsText(x.ctCase), hsText(x.pdCase), x.group ? GROUP[x.group] : 'Chưa xác định', x.value != null ? vnd(x.value) : '', sentAt(x.main) || '', x.created || '', x.updated || ''])));
   }
   document.addEventListener('click', async (e) => {
     const t = e.target;
@@ -304,7 +304,8 @@
     const ci = e.target.closest('[data-kc-cqty], [data-kc-cval], [data-kc-cpkg]');
     if (ci) {
       const d = ci.dataset, id = d.kcCqty || d.kcCval || d.kcCpkg, r = XF.cost.find((y) => y.id === id);
-      if (r) r[d.kcCqty ? 'qty' : d.kcCval ? 'value' : 'pkg'] = ci.value;
+      /* Giá trị dự tính nhập VNĐ (Q-KDT-03): giữ chuỗi đang gõ, lưu tỷ đồng. */
+      if (r && d.kcCval) { r.vIn = ci.value; r.value = vndToTy(ci.value); } else if (r) r[d.kcCqty ? 'qty' : 'pkg'] = ci.value;
       if (d.kcCval) syncSum();
     }
     if (e.target.id === 'kc-name') { C.name = e.target.value; }
@@ -370,7 +371,7 @@
     const s = D.duToanStats(l, us);
     return { value: s.remain, qty: l.qty == null ? null : l.qty - s.qty };
   };
-  const avTxt = (l) => { const a = availOf(l); return `${a.qty == null ? '' : `${a.qty} ${l.uom || ''} · `}${ty(a.value)} tỷ đồng`; };
+  const avTxt = (l) => { const a = availOf(l); return `${a.qty == null ? '' : `${a.qty} ${l.uom || ''} · `}${vndT(a.value)}`; };
   /* [T72b, D-123 — như ĐXMS #83] Hệ thống bóc tách (không AI): chọn Đề tài / dự án → hàng hoá của căn cứ ghép vào khoản mục dự toán Chi mua sắm còn khả dụng
      của các đề tài vừa thêm (cùng luật ghép với Lập ĐXMS: đào tạo / chuyển giao → khoản mục Đào tạo, còn lại → Thiết bị), Giá trị dự tính = Σ SL × đơn giá,
      không vượt Còn lại khả dụng; Số lượng = SL còn được mua. Khoản mục đã có dòng thì giữ. Người dùng sửa / xóa / thêm dòng trên bảng.
@@ -391,12 +392,18 @@
   const costSum = () => {
     if (!XF.cost.length) return null;
     const s = XF.cost.reduce((a, r) => { const n = estNum(r.value); return a + (n && !Number.isNaN(n) ? n : 0); }, 0);
-    return Math.round(s * 1e6) / 1e6;
+    return Math.round(s * 1e9) / 1e9; /* chính xác tới đồng (Q-KDT-03) */
   };
   const vnd = (t) => (t == null ? '' : Math.round(t * 1e9).toLocaleString('vi-VN'));
+  /* [Q-KDT-03, người dùng 28/11] mọi màn KĐT hiện và nhập tiền theo VNĐ (danh sách, bóc tách, chi tiết, CSV, chuyển luồng); giá trị lưu vẫn là tỷ đồng
+     như eForm, văn bản, báo cáo (các nơi này giữ tỷ đồng). Ô nhập VNĐ: dấu chấm / khoảng trắng là phân cách nghìn, dấu phẩy là thập phân ("1.500.000" = 1,5 triệu). */
+  const vndNum = (s) => { const t = String(s == null ? '' : s).trim().replace(/[\s.]/g, '').replace(',', '.'); return t === '' ? null : /^-?\d*\.?\d+$/.test(t) ? Number(t) : NaN; };
+  const vndT = (t) => (t == null ? null : vnd(t) + ' VNĐ');
   /* Ô nhập VNĐ → chuỗi tỷ đồng (giá trị nội bộ); sai định dạng thì giữ nguyên chuỗi để báo lỗi. */
-  const vndToTy = (sv) => { const n = estNum(sv); return n == null ? '' : Number.isNaN(n) ? sv : tyIn(n / 1e9); };
-  const sumHtml = () => `Tổng giá trị dự tính đã bóc tách: <b>${ty(Math.round((costSum() || 0) * 100) / 100)} tỷ đồng</b> — hệ thống điền vào Tổng mức vốn dự kiến; tổng mức vốn thực tế chốt sau báo giá (bước 10).`;
+  const vndToTy = (sv) => { const n = vndNum(sv); return n == null ? '' : Number.isNaN(n) ? sv : (n / 1e9).toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: 15 }).replace('.', ','); };
+  /* Giá trị dự tính của dòng bóc tách trên ô nhập: chuỗi đang gõ (vIn) hoặc VNĐ của giá trị lưu. */
+  const valIn = (r) => { if (r.vIn != null) return r.vIn; const n = estNum(r.value); return n == null || Number.isNaN(n) ? (r.value || '') : vnd(n); };
+  const sumHtml = () => `Tổng giá trị dự tính đã bóc tách: <b>${vndT(costSum() || 0)}</b> — hệ thống điền vào Tổng mức vốn dự kiến; tổng mức vốn thực tế chốt sau báo giá (bước 10).`;
   /* Gõ Giá trị dự tính → cập nhật tại chỗ tổng bóc tách, Tổng mức vốn dự kiến (VNĐ) và Cấp phê duyệt dự kiến. */
   function syncSum() {
     const sm = document.querySelector('[data-kc-sum]');
@@ -424,9 +431,9 @@
     /* [Review 27/11 Nhi #162] bỏ dòng "Tổng giá trị dự tính đã bóc tách" dưới bảng — tổng đã ở ô Tổng mức vốn dự kiến (VNĐ). */
     const foot = '';
     if (lock) {
-      return `<section class="vcard" data-kc-cost>${head}${table([['Mã đề tài / dự án', 150], ['Loại chi phí', 200], ['Khoản mục chi phí', 240], ['ĐVT', 80], ['Số lượng đề xuất', 140, 'r'], ['Giá trị dự tính (tỷ đồng)', 170, 'r'], ['Hình thành gói thầu', 220]], XF.cost, (r) => {
+      return `<section class="vcard" data-kc-cost>${head}${table([['Mã đề tài / dự án', 150], ['Loại chi phí', 200], ['Khoản mục chi phí', 240], ['ĐVT', 80], ['Số lượng đề xuất', 140, 'r'], ['Giá trị dự tính (VNĐ)', 190, 'r'], ['Hình thành gói thầu', 220]], XF.cost, (r) => {
         const l = costLine(r.line) || {};
-        return `${nvTd(l)}<td>${clamp(typeName(l.type))}</td><td>${clamp(l.item)}</td><td>${esc(l.uom || '')}</td><td class="r num">${esc(r.qty || '-')}</td><td class="r num">${esc(r.value || '-')}</td><td>${clamp(pkgOf(r.pkg))}</td>`;
+        return `${nvTd(l)}<td>${clamp(typeName(l.type))}</td><td>${clamp(l.item)}</td><td>${esc(l.uom || '')}</td><td class="r num">${esc(r.qty || '-')}</td><td class="r num">${r.value ? esc(valIn(r)) : '-'}</td><td>${clamp(pkgOf(r.pkg))}</td>`;
       }, 'Chưa bóc tách chi phí từ dự toán')}<div class="cap mt8">KĐT đã có hồ sơ: dòng bóc tách đã chuyển thành hạng mục của hồ sơ ở bước 01, 05 — sửa trong hồ sơ.</div></section>`;
     }
     /* Góp ý 05/11: khoản mục TTMS đặt Hoàn thành không bóc tách thêm (GIẢ LẬP P-203). */
@@ -443,16 +450,16 @@
       </div>`;
     return `<section class="vcard" data-kc-cost>${head}
       ${table((inh ? [] : [['Thao tác', 80, 'c']]).concat([['Mã đề tài / dự án', 150], ['Nguồn vốn', 170], ['Loại chi phí', 200], ['Khoản mục chi phí', 220], ['ĐVT', 80], ['Còn lại khả dụng', 160, 'r'], ['SL còn được mua', 140, 'r'],
-    ['Số lượng đề xuất', 140], ['Giá trị dự tính (tỷ đồng)', 170], ['Hình thành gói thầu', 220]]), XF.cost, (r) => {
+    ['Số lượng đề xuất', 140], ['Giá trị dự tính (VNĐ)', 190], ['Hình thành gói thầu', 220]]), XF.cost, (r) => {
     const l = costLine(r.line) || {}, e = err[r.id] || {}, a = availOf(l), q = estNum(r.qty), n = estNum(r.value);
     /* Vượt phần còn lại: cảnh báo, không chặn khi tạo (BR-KDT-02-04); chặn khi chốt báo giá (P1, BR-KDT-04-11 — T29 B4, K6). Vượt dự toán của dòng: chặn Lưu. */
     /* [T72b, D-123 — như ĐXMS #84] cột SL còn được mua tách khỏi Còn lại khả dụng; vượt: cảnh báo, không chặn. */
     const warn = [q != null && !Number.isNaN(q) && a.qty != null && q > a.qty ? `Vượt số lượng còn được mua (${a.qty}${l.uom ? ' ' + l.uom : ''}).` : '',
-      n != null && !Number.isNaN(n) && n > a.value && n <= l.value ? `Vượt giá trị còn lại khả dụng (${ty(a.value)} tỷ đồng).` : ''].filter(Boolean).join(' ');
-    const inp = (k, ph, max) => `<div class="vfield ${e[k] ? 'invalid' : ''}"><input class="vctl" data-kc-c${k}="${r.id}" maxlength="${max}" placeholder="${ph}" value="${esc(k === 'val' ? r.value : r[k])}" ${e[k] ? 'aria-invalid="true"' : ''} ${inh ? 'disabled' : ''}>${e[k] ? `<p class="msg" role="alert">${esc(e[k])}</p>` : ''}</div>`;
+      n != null && !Number.isNaN(n) && n > a.value && n <= l.value ? `Vượt giá trị còn lại khả dụng (${vndT(a.value)}).` : ''].filter(Boolean).join(' ');
+    const inp = (k, ph, max) => `<div class="vfield ${e[k] ? 'invalid' : ''}"><input class="vctl" data-kc-c${k}="${r.id}" maxlength="${max}" placeholder="${ph}" value="${esc(k === 'val' ? valIn(r) : r[k])}" ${e[k] ? 'aria-invalid="true"' : ''} ${inh ? 'disabled' : ''}>${e[k] ? `<p class="msg" role="alert">${esc(e[k])}</p>` : ''}</div>`;
     return `${inh ? '' : `<td class="c">${iconBtn('del', 'Xóa dòng', `data-kc-cdel="${r.id}"`)}</td>`}${nvTd(l)}<td>${clamp(l.fund)}</td>
-        <td>${clamp(typeName(l.type))}</td><td>${clamp(l.item)}${warn ? `<div class="t-err" data-kc-cwarn>${esc(warn)}</div>` : ''}</td><td>${esc(l.uom || '')}</td><td class="r num">${ty(a.value)} tỷ đồng</td><td class="r num" data-kc-cqleft="${r.id}">${a.qty == null ? dash : `${a.qty} ${esc(l.uom || '')}`}</td>
-        <td>${inp('qty', 'Nhập số lượng', 10)}</td><td>${inp('val', 'Nhập giá trị', 15)}</td>
+        <td>${clamp(typeName(l.type))}</td><td>${clamp(l.item)}${warn ? `<div class="t-err" data-kc-cwarn>${esc(warn)}</div>` : ''}</td><td>${esc(l.uom || '')}</td><td class="r num">${vndT(a.value)}</td><td class="r num" data-kc-cqleft="${r.id}">${a.qty == null ? dash : `${a.qty} ${esc(l.uom || '')}`}</td>
+        <td>${inp('qty', 'Nhập số lượng', 10)}</td><td>${inp('val', 'Nhập giá trị (VNĐ)', 19)}</td>
         <td data-kc-cpkg-cell="${r.id}">${pkgSel(r)}</td>`;
   }, inh ? 'KĐT chưa có dòng bóc tách — bổ sung ở Chỉnh sửa KĐT' : 'Chưa bóc tách chi phí — chọn Loại chi phí, Khoản mục chi phí rồi Thêm vào KĐT')}${inh ? '' : picker}${foot}</section>`;
   }
@@ -471,9 +478,9 @@
   /* SCR-56: bảng chỉ xem các dòng đã bóc tách. */
   function costView(x) {
     return `<section class="vcard" data-kdt-cost><h3>Bóc tách hạng mục</h3>${table([['Mã đề tài / dự án', 150], ['Nguồn vốn', 170], ['Loại chi phí', 200], ['Khoản mục chi phí', 220], ['ĐVT', 80],
-      ['Số lượng đề xuất', 130, 'r'], ['Giá trị dự toán (tỷ đồng)', 150, 'r'], ['Giá trị dự tính (tỷ đồng)', 150, 'r'], ['Hình thành gói thầu', 200]], x.cost || [], (r) =>
+      ['Số lượng đề xuất', 130, 'r'], ['Giá trị dự toán (VNĐ)', 180, 'r'], ['Giá trị dự tính (VNĐ)', 180, 'r'], ['Hình thành gói thầu', 200]], x.cost || [], (r) =>
       `<td><a class="link" data-go="${window.DeTai.href(r.code)}">${esc(r.code)}</a></td><td>${clamp(r.fund)}</td><td>${clamp(typeName(r.type))}</td><td>${clamp(r.item)}</td>
-        <td>${esc(r.uom || '')}</td><td class="r num">${r.qty == null ? '-' : esc(String(r.qty))}</td><td class="r num">${ty(r.budget)}</td><td class="r num">${ty(r.value)}</td><td>${clamp(pkgOf(r.pkg))}</td>`, 'Chưa bóc tách chi phí từ dự toán')}</section>`;
+        <td>${esc(r.uom || '')}</td><td class="r num">${r.qty == null ? '-' : esc(String(r.qty))}</td><td class="r num">${r.budget != null ? vnd(r.budget) : '-'}</td><td class="r num">${r.value != null ? vnd(r.value) : '-'}</td><td>${clamp(pkgOf(r.pkg))}</td>`, 'Chưa bóc tách chi phí từ dự toán')}</section>`;
   }
   const notFound = (title) => `<div class="pg">${head({ title, back: 'kdt', lg: true })}<section class="vcard pad24"><div class="empty-t">Không tìm thấy khoản đầu tư.</div></section></div>`;
 
@@ -515,7 +522,7 @@
     const info = {
       scr: 'SCR-55', name: edit ? 'Chỉnh sửa khoản đầu tư' : 'Thêm mới khoản đầu tư', uc: 'UC-05-01 · WBS PH09 #175 · UR-KDT-01, UR-KDT-02, UR-KDT-11 · IA-DXMS dòng 13 (plan T31 K3, K4; D-68, D-69)',
       notes: [
-        '<b>Kho comment 27/11 (huylx4 #125–#128, minhnh57 #99, #102):</b> bỏ ô Loại ở đầu card bóc tách và ô Hình thức trình ký (hình thức chọn khi trình ký — khối ký chung D-34); <b>Tổng mức vốn dự kiến</b> hệ thống tự điền = Σ Giá trị dự tính đã bóc tách, hiện theo <b>VNĐ</b> (lưu tỷ đồng như danh sách / báo cáo); <b>Thời gian thực hiện</b> = khoảng ngày Ngày bắt đầu – Ngày kết thúc (vht-calendar); <b>Loại biểu mẫu</b> (BM00 / BM01→BM03) và <b>Mức độ KĐT</b> (Đơn giản / Thông thường / Phức tạp, trước là Nhóm KĐT) tách hai ô chỉ đọc — hệ thống xác định sau bước 12. Hình thành gói thầu chọn Hình thành / Không hình thành gói thầu. Trường danh mục giữ tên đúng QT-8.6.5 <b>Loại khoản đầu tư</b> (người dùng 28/11, #149).',
+        '<b>Kho comment 27/11 (huylx4 #125–#128, minhnh57 #99, #102):</b> bỏ ô Loại ở đầu card bóc tách và ô Hình thức trình ký (hình thức chọn khi trình ký — khối ký chung D-34); <b>Tổng mức vốn dự kiến</b> hệ thống tự điền = Σ Giá trị dự tính đã bóc tách, hiện theo <b>VNĐ</b> (lưu tỷ đồng như danh sách / báo cáo); <b>Thời gian thực hiện</b> = khoảng ngày Ngày bắt đầu – Ngày kết thúc (vht-calendar); <b>Loại biểu mẫu</b> (BM00 / BM01→BM03) và <b>Mức độ KĐT</b> (Đơn giản / Thông thường / Phức tạp, trước là Nhóm KĐT) tách hai ô chỉ đọc — hệ thống xác định sau bước 12. Hình thành gói thầu chọn Hình thành / Không hình thành gói thầu. Trường danh mục giữ tên đúng QT-8.6.5 <b>Loại khoản đầu tư</b> (người dùng 28/11, #149). Tiền trên mọi màn KĐT theo <b>VNĐ</b> (Q-KDT-03, người dùng 28/11): danh sách, bóc tách (ô Giá trị dự tính nhập VNĐ), chi tiết, CSV; eForm, văn bản, báo cáo giữ tỷ đồng.',
         '<b>Lưu nháp</b> (#147 trạng thái Bản nháp): chỉ cần Tên KĐT, KĐT ở trạng thái Bản nháp, chưa lập được hồ sơ; <b>Lưu</b> kiểm đủ trường bắt buộc → Chưa khởi tạo. Thật: cờ trạng thái của bản ghi KĐT (API lưu nháp / lưu).',
         '<b>Kho comment #93 (17/11):</b> bố cục như Lập ĐXMS (SCR-96) — card <b>Căn cứ và nội dung KĐT — Bóc tách hạng mục</b> đứng đầu, ô <b>Đề tài / dự án</b> (chọn nhiều, D-104) ở đầu card; card Thông tin chung KĐT sau, không còn ô Đề tài / dự án.',
         '<b>Kho comment #92 (17/11 — phương án B, như Lập ĐXMS):</b> chọn Đề tài / dự án thì hệ thống điền sẵn mỗi dòng dự toán Chi mua sắm còn khả dụng của đề tài vừa thêm — Số lượng = SL còn được mua, Giá trị dự tính = Còn lại khả dụng; không ghép hàng hoá của căn cứ (thay luật ghép của T72b dưới đây).',
@@ -580,7 +587,7 @@
         else if (Number.isNaN(q) || q <= 0) e.qty = 'Số lượng đề xuất không đúng định dạng.';
         if (n == null) e.val = 'Bạn cần nhập Giá trị dự tính.';
         else if (Number.isNaN(n) || n <= 0) e.val = 'Giá trị dự tính không đúng định dạng.';
-        else if (l && n > l.value) e.val = `Vượt giá trị dự toán (${ty(l.value)} tỷ đồng).`;
+        else if (l && n > l.value) e.val = `Vượt giá trị dự toán (${vndT(l.value)}).`;
         if (Object.keys(e).length) ce[r.id] = e;
       });
     }
@@ -646,8 +653,8 @@
         ${kv('Đề tài / dự án', nvsOf(x).map(nvLink).filter(Boolean).join('<br>') || null, 'span2')}${kv('Loại', esc(kindsOf(nvsOf(x))))}
         ${kv('Đơn vị đề xuất', esc(x.unit))}${kv('Người tạo', esc(x.creator))}${kv('Trạng thái', stBadge(stOf(x, m)))}
         ${kv('Lĩnh vực', esc(catLabel('field', x.field)))}${kv('Loại khoản đầu tư', esc(catLabel('type', x.type)))}${kv('Tính chất tài sản', esc(catLabel('nature', x.nature)))}
-        ${kv('Mức độ KĐT', m.group ? esc(GROUP[m.group]) : 'Chưa xác định')}${kv('Nhánh hồ sơ', m.branch ? esc(BRANCH[m.branch]) : null)}${kv('Tổng mức vốn hiệu lực', m.value != null ? ty(m.value) + ' tỷ đồng' : null)}
-        ${kv('Tổng mức vốn dự kiến', x.est != null ? ty(x.est) + ' tỷ đồng' : null)}${kv('Thời gian thực hiện', esc(x.period))}${kv('Mật', x.secret ? 'Có' : 'Không')}
+        ${kv('Mức độ KĐT', m.group ? esc(GROUP[m.group]) : 'Chưa xác định')}${kv('Nhánh hồ sơ', m.branch ? esc(BRANCH[m.branch]) : null)}${kv('Tổng mức vốn hiệu lực', vndT(m.value))}
+        ${kv('Tổng mức vốn dự kiến', vndT(x.est))}${kv('Thời gian thực hiện', esc(x.period))}${kv('Mật', x.secret ? 'Có' : 'Không')}
         ${kv('Ngày cập nhật', esc(x.updated))}
         ${kv('Mục tiêu', esc(x.purpose), 'span3')}${x.legal ? kv('Nội dung căn cứ pháp lý', esc(x.legal), 'span3') : ''}</div></section>
       ${costView(x)}${casesCard(x, false)}${'' /* [12/11 chuyển sang tab Tài liệu & văn bản] docsCard(x), window.TrinhKy.block(x.code) */}`, window.KdtB2.tabOpt)}</div>`;
@@ -870,7 +877,7 @@
       return { key: a.key, muc: a.label, goiY: a.value, nguon: a.from, code: a.code || null, draft: sua ? o.noiDungSua : a.value, on: !o || o.quyetDinh !== 'Bỏ', stale: sua && stale };
     });
     const cur = (r) => {
-      if (r.key === 'value') return XF.cost.length ? `${ty(costSum())} tỷ đồng <span class="faint">— hệ thống tính theo bóc tách</span>` : '<span class="faint">Hệ thống tính theo bóc tách</span>';
+      if (r.key === 'value') return XF.cost.length ? `${vndT(costSum())} <span class="faint">— hệ thống tính theo bóc tách</span>` : '<span class="faint">Hệ thống tính theo bóc tách</span>';
       const f = ON_SCREEN[r.key], val = f === 'period' ? periodText(XF.v) : f ? XF.v[f] : null;
       return f ? (val ? esc(val) : '<span class="faint">Chưa nhập</span>') : '<span class="faint">Không có ô trên màn — dùng ở bước 15</span>';
     };
@@ -1068,7 +1075,7 @@
       else if (Number.isNaN(q) || q <= 0) e.qty = 'Số lượng đề xuất không đúng định dạng.';
       if (n == null) e.val = 'Bạn cần nhập Giá trị dự tính.';
       else if (Number.isNaN(n) || n <= 0) e.val = 'Giá trị dự tính không đúng định dạng.';
-      else if (l && n > l.value) e.val = `Vượt giá trị dự toán (${ty(l.value)} tỷ đồng).`;
+      else if (l && n > l.value) e.val = `Vượt giá trị dự toán (${vndT(l.value)}).`;
       if (Object.keys(e).length) ce[r.id] = e;
     });
     if (Object.keys(ce).length) XF.err.cost = ce;
@@ -1157,9 +1164,9 @@
   document.addEventListener('change', (e) => {
     const el = e.target;
     if (!el.matches || !el.matches('[data-kc-cqty], [data-kc-cval], #k-est, #kc-est, #kc-xest') || !el.closest('[data-kdt-form], [data-kc-cost], .pg')) return;
-    const n = estNum(el.value);
+    const isV = !el.matches('[data-kc-cqty]'), n = isV ? vndNum(el.value) : estNum(el.value);
     if (n == null || Number.isNaN(n)) return;
-    const f = numFmt(n);
+    const f = isV ? Math.round(n).toLocaleString('vi-VN') : numFmt(n);
     if (f !== el.value) { el.value = f; el.dispatchEvent(new Event('input', { bubbles: true })); }
   });
   document.addEventListener('change', (e) => {
@@ -1201,16 +1208,16 @@
     const live = old.live && Flow.state.kdt === code;
     const r = live ? Flow.kdtCheck() : null;
     const by = (n) => { const h = live && Flow.lastOf(n); return h ? `OK — ${esc(persona(h.who).name)}, ${Flow.dateOf(h.t)}` : null; };
-    const th = r && r.ms13 ? `${catLabel('field', r.ms13.field)}: dưới ${ty(r.ms13.to, 0)} tỷ đồng` : null;
+    const th = r && r.ms13 ? `${catLabel('field', r.ms13.field)}: dưới ${vndT(r.ms13.to)}` : null;
     const to = nw ? nw.flow : 'MS14';
     return `<div class="pg">
       ${head({ title: 'Thông báo chuyển luồng', back: href(code), lg: true, info })}
       <section class="vcard pad24 gen"><h3>Hồ sơ đã chuyển luồng</h3>
-        <div class="banner-bad">Tổng mức vốn thực tế ${old.total != null ? ty(old.total) + ' tỷ đồng ' : ''}không thuộc ngưỡng khoản đầu tư đơn giản (MS13). Hồ sơ ${esc(old.code)} đã kết thúc và chuyển xử lý theo ${esc(GROUP[to] || to)}.</div>
+        <div class="banner-bad">Tổng mức vốn thực tế ${old.total != null ? vndT(old.total) + ' ' : ''}không thuộc ngưỡng khoản đầu tư đơn giản (MS13). Hồ sơ ${esc(old.code)} đã kết thúc và chuyển xử lý theo ${esc(GROUP[to] || to)}.</div>
         <div class="ginfo c3">
         ${kvs('Mã hồ sơ', esc(old.code))}${kvs('Tên hồ sơ', esc(old.title || x.title), 'span2')}
         ${kvs('Mã KĐT', `<a class="link-red" href="#/${href(code)}">${esc(code)}</a>`)}${kvs('Lĩnh vực', esc(catLabel('field', x.field)))}${kvs('Trạng thái', badge(CASE_ST.moved[0], CASE_ST.moved[1]))}
-        ${kvs('Tổng mức vốn thực tế (gồm VAT)', old.total != null ? ty(old.total) + ' tỷ đồng' : null)}${kvs('Ngưỡng MS13 áp dụng', th ? esc(th) : null)}${kvs('Mức độ KĐT', esc(GROUP[to] || to))}
+        ${kvs('Tổng mức vốn thực tế (gồm VAT)', vndT(old.total))}${kvs('Ngưỡng MS13 áp dụng', th ? esc(th) : null)}${kvs('Mức độ KĐT', esc(GROUP[to] || to))}
         ${kvs('Xác nhận hình thành TSCĐ', by(11))}${kvs('Xác nhận 04 yếu tố', by(12))}${kvs('Ngày chuyển luồng', esc(old.updated))}</div></section>
       <section class="vcard"><h3>Hồ sơ mới</h3>
         ${table([['Mã hồ sơ', 150], ['Loại hồ sơ', 150], ['Mức độ KĐT', 220], ['Bước hiện tại', 300], ['Ngày tạo', 130], ['Trạng thái', 150, 'c']], nw ? [nw] : [], (c) => `<td>${caseLink(c.code)}</td><td>${esc(caseKind(c))}</td>
@@ -1235,5 +1242,5 @@
     else if (b && c === 'tao-ho-so') resetCase(decodeURIComponent(b));
   }
 
-  window.Kdt = { KDT_ST, stOf, CASE_ST, caseStKey, caseBadge, lapName, caseCreateFrom, enterFrom, isLap, lapScreen, nvText, nvLink, route, enter, meta, costView, stepName, KDT_STAGE, sentAt, reviewOf, ttOf, RV_TONE, unitsOf, creatorsOf, inDate, csv };
+  window.Kdt = { vnd, vndT, KDT_ST, stOf, CASE_ST, caseStKey, caseBadge, lapName, caseCreateFrom, enterFrom, isLap, lapScreen, nvText, nvLink, route, enter, meta, costView, stepName, KDT_STAGE, sentAt, reviewOf, ttOf, RV_TONE, unitsOf, creatorsOf, inDate, csv };
 })();

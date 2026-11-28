@@ -129,7 +129,7 @@ test('Chi tiết KĐT: 8 tab — căn cứ, tồn kho, YCBG, phân loại, thàn
   await tabs.filter({ hasText: 'Kết quả & triển khai' }).click();
   // T45: tab Kết quả tách chủ trương / KĐT.
   await expect(card(page, 'Kết quả phê duyệt chủ trương')).toContainText('HS-2026-0012');
-  await expect(card(page, 'Kết quả phê duyệt KĐT')).toContainText('138,50 tỷ đồng');
+  await expect(card(page, 'Kết quả phê duyệt KĐT')).toContainText('138.500.000.000 VNĐ');
   await expect(card(page, 'Kết quả phê duyệt KĐT')).toContainText('HS-2026-0012-2');
   await expect(card(page, 'Triển khai mua sắm')).toContainText('KHLCNT-2026-0013');
   // 12/11: Văn bản đầu ra chuyển sang tab Tài liệu & văn bản (như Chi tiết ĐXMS).

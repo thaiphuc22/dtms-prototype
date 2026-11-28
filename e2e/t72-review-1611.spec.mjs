@@ -48,13 +48,13 @@ test('#75, #76, #82: KĐT — tên Bóc tách hạng mục, bảng trên hàng c
   await page.locator('[data-kc-cadd]').click();
   await page.locator('[data-kc-cqty]').first().fill('1');
   const val = () => page.locator('[data-kc-cval]').first();
-  // Kiểu Việt Nam đọc đúng; nhiều dấu chấm = phân cách nghìn; rời ô thì hiện lại theo định dạng Việt Nam.
-  for (const [inp, out] of [['1.234,5', '1.234,5'], ['1,5', '1,5'], ['1.000.000', '1.000.000'], ['0.001', '0,001']]) {
+  // Q-KDT-03 (người dùng 28/11): Giá trị dự tính nhập VNĐ — dấu chấm / khoảng trắng là phân cách nghìn, phẩy là thập phân (làm tròn đồng); rời ô hiện lại kiểu Việt Nam.
+  for (const [inp, out] of [['1.234,5', '1.235'], ['1500000', '1.500.000'], ['2 000 000', '2.000.000'], ['1.000.000', '1.000.000']]) {
     await val().fill(inp);
     await val().press('Tab');
     await expect(val()).toHaveValue(out);
   }
-  // 0,001 tỷ nhỏ hơn dự toán dòng → không báo Vượt giá trị dự toán (trước: đọc thành 1 tỷ, chặn); Tổng mức vốn dự kiến (VNĐ) = 1.000.000 đồng.
+  // 1.000.000 đồng nhỏ hơn dự toán dòng → không báo Vượt giá trị dự toán (T72 #82: trước đọc "0.001" tỷ thành 1 tỷ); Tổng mức vốn dự kiến (VNĐ) = 1.000.000 đồng.
   await expect(page.locator('#k-est')).toHaveValue('1.000.000');
   await page.locator('#k-save').click();
   await expect(page.locator('main')).not.toContainText('Vượt giá trị dự toán');

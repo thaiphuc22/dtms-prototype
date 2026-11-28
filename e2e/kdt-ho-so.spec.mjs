@@ -62,7 +62,7 @@ test('SCR-20 KĐT mẫu: tiến độ, lịch sử, văn bản đầu ra theo b�
   await expect(gi).toContainText('Quy trìnhMS13 · KĐT đơn giản');
   await expect(gi).toContainText('Nhánh hồ sơBM01→BM03');
   await expect(gi).toContainText('Trạng tháiHoàn thành');
-  await expect(gi).toContainText('Tổng mức vốn thực tế (gồm VAT)138,50 tỷ đồng');
+  await expect(gi).toContainText('Tổng mức vốn thực tế (gồm VAT)138.500.000.000 VNĐ');
   await expect(page.locator('.vsteps .vsteps-c.active')).toHaveCount(0);
   // T45 (D-103): HS-2026-0012 là hồ sơ chủ trương (BM-01); BM-14, BM-18 thuộc hồ sơ phê duyệt KĐT HS-2026-0012-2.
   await expect(gi).toContainText('Loại hồ sơPhê duyệt chủ trương KĐT');
@@ -76,7 +76,7 @@ test('SCR-20 KĐT mẫu: tiến độ, lịch sử, văn bản đầu ra theo b�
   await go(page, '#/ho-so-kdt/HS-2026-0012-2');
   await expect(gi).toContainText('Loại hồ sơPhê duyệt KĐT');
   await expect(gi).toContainText('Trạng tháiHoàn thành');
-  await expect(gi).toContainText('Tổng mức vốn KĐT (gồm VAT)138,50 tỷ đồng');
+  await expect(gi).toContainText('Tổng mức vốn KĐT (gồm VAT)138.500.000.000 VNĐ');
   await expect(gi).toContainText('Hồ sơ chủ trươngHS-2026-0012');
   await expect(page.locator('[data-kdt-inherit]')).toContainText('Kế thừa từ hồ sơ chủ trương HS-2026-0012');
   await expect(page.locator('.dmain section').nth(3)).toContainText('BM-18 Quyết định phê duyệt KĐT');

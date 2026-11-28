@@ -33,7 +33,7 @@ test('#125–#128, #99, #102: Thêm mới KĐT — bỏ Loại, Hình thức tr�
   await first(page, 'k-nv');
   await page.locator('[data-kc-cval]').first().fill('2');
   const sum = await page.evaluate(() => [...document.querySelectorAll('[data-kc-cval]')].reduce((a, i) => a + Number(i.value.replace(/\./g, '').replace(',', '.')), 0));
-  await expect(page.locator('#k-est')).toHaveValue(Math.round(sum * 1e9).toLocaleString('vi-VN'));
+  await expect(page.locator('#k-est')).toHaveValue(Math.round(sum).toLocaleString('vi-VN'));
   // Khoảng ngày: Ngày kết thúc trước Ngày bắt đầu → báo lỗi.
   await page.locator('#k-title').fill('Đầu tư hệ thống kiểm thử anten mảng pha');
   await page.locator('#k-start').fill('01/03/2027');

@@ -65,7 +65,7 @@ test('Cảnh 1–3: tạo KĐT, tạo hồ sơ start MS13; task 1–10; Ban Tài
   // T45 (D-103): hồ sơ chạy từ bước 1 là hồ sơ phê duyệt chủ trương KĐT.
   await expect(gi).toContainText('Loại hồ sơPhê duyệt chủ trương KĐT');
   await expect(gi).toContainText('Chưa xác định nhóm (MS13 · MS14 · MS15)');
-  await expect(gi).toContainText('Tổng mức vốn dự kiến120,00 tỷ đồng');
+  await expect(gi).toContainText('Tổng mức vốn dự kiến120.000.000.000 VNĐ');
   expect(await formText(page)).toContain('2318/QĐ-VHT');
   expect(await mainText(page)).not.toMatch(BA);
   expect(await primary(page)).toBe(true);
@@ -127,7 +127,7 @@ test('Cảnh 1–3: tạo KĐT, tạo hồ sơ start MS13; task 1–10; Ban Tài
   await expect(page.locator('.task-acts [data-act].primary')).toHaveText('Hoàn thành dự thảo');
   await expect(gi).toContainText('MS13 · KĐT đơn giản');
   await expect(gi).toContainText('BM01→BM03');
-  await expect(gi).toContainText('Tổng mức vốn thực tế (gồm VAT)118,50 tỷ đồng');
+  await expect(gi).toContainText('Tổng mức vốn thực tế (gồm VAT)118.500.000.000 VNĐ');
   // Danh sách KĐT: trạng thái suy từ hồ sơ.
   await page.evaluate(() => { location.hash = '#/kdt'; });
   const row = page.locator('.vtable tbody tr', { hasText: 'KĐT-2026-0032' });
