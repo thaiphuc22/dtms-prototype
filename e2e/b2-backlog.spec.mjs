@@ -162,9 +162,13 @@ test('KHLCNT: Lập KHLCNT từ KĐT đã duyệt → giá trị được duyệ
   expect(kopts.sort()).toEqual(['KĐT-2026-0012', 'KĐT-2026-0015']);
   await page.locator('.vsel-panel [data-opt="KĐT-2026-0012"]').click();
   await page.locator('#kh-save').click();
-  await expect(page.locator('.vfield.invalid .msg')).toContainText('Đối tượng nguồn đã có KHLCNT-2026-0013');
+  await expect(page.locator('.vfield.invalid .msg')).toContainText('Đối tượng nguồn KĐT-2026-0012 đã có KHLCNT-2026-0013');
+  // Review 27/11 #121: ô chọn nhiều nguồn — KĐT-2026-0015 (mở từ KĐT) đã chọn sẵn; bỏ chọn KĐT-2026-0012 vừa thêm.
   await page.locator('[data-vsel="kh-src"]').click();
-  await page.locator('.vsel-panel [data-opt="KĐT-2026-0015"]').click();
+  await page.locator('.vsel-panel [data-opt="KĐT-2026-0012"]').click();
+  if (await page.locator('.vsel-panel').count()) await page.keyboard.press('Escape');
+  await expect(page.locator('[data-vsel="kh-src"]')).toContainText('KĐT-2026-0015');
+  await expect(page.locator('[data-vsel="kh-src"]')).not.toContainText('KĐT-2026-0012');
   await page.locator('#kh-save').click();
   expect(await lastToast(page)).toContain('Thêm mới kế hoạch lựa chọn nhà thầu thành công');
   await expect(page).toHaveURL(/#\/khlcnt\/KHLCNT-2026-0021$/);

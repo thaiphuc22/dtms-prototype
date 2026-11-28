@@ -20,7 +20,7 @@ test('Gói tĩnh có KQLCNT (GT-2026-0021): QĐ KHLCNT, mã SAP, TBMT, biên b�
   await expect(row(c, 'QĐ phê duyệt KHLCNT')).toContainText(kh[0]);
   await expect(row(c, 'Mã KHLCNT trên SAP')).toContainText(kh[1]);
   await expect(row(c, 'Mã gói thầu trên SAP')).toContainText('3000004812');
-  await expect(row(c, 'Đăng tải TBMT kèm HSMT')).toContainText('VTB-2609-00122');
+  await expect(row(c, 'Đăng tải TBMT (lần đầu)')).toContainText('VTB-2609-00122');
   await expect(row(c, 'Biên bản mở thầu')).toContainText('15/09/2026');
   await expect(row(c, 'QĐ phê duyệt KQLCNT')).toContainText(await page.evaluate(() => Thau.pkOf('GT-2026-0021').kq[0]));
   expect(await page.locator('main').innerText()).not.toMatch(BA);
@@ -33,8 +33,8 @@ test('Gói chạy MS19 (GT-2026-0045 tới 3.5): mốc HSMT, TBMT, đóng / mở
   await start(page, 'GT-2026-0045', '3.5');
   await goto(page, '#/goi-thau/GT-2026-0045');
   const c = card(page, 'Mốc văn bản');
-  await expect(row(c, 'Phê duyệt HSMT')).toContainText('Không đánh số');
-  await expect(row(c, 'Đăng tải TBMT kèm HSMT')).toContainText('IB260045-00');
+  await expect(row(c, 'QĐ phê duyệt HSMT')).toContainText('Không đánh số');
+  await expect(row(c, 'Đăng tải TBMT (lần đầu)')).toContainText('IB260045-00');
   await expect(row(c, 'Biên bản mở thầu')).toContainText(/\d\d\/\d\d\/2026/);
   await expect(row(c, 'Báo cáo đánh giá HSDT')).not.toContainText('/');
   await expect(row(c, 'QĐ phê duyệt KQLCNT')).toContainText('MS19 — 17.');

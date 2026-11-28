@@ -8,6 +8,9 @@
 
 ## Now
 
+**2026-11-28 — Review hienvd #121, #122 (nhánh `thau/review-121-122`, VERIFY):** KHLCNT chọn nhiều đối tượng nguồn; tab Checklist KHLCNT thêm Checklist từng gói thầu, Mốc văn bản bổ sung mốc theo HT-THAU-VID §3.2. `npm test` xanh (trừ ca Gói thầu chập chờn). Chờ người tích hợp merge + deploy.
+
+
 **2026-11-19 — T80 người đại diện nhà thầu vào biên bản thương thảo (nhánh `thau/t80-dai-dien`, chưa PR):** eForm 3.6 / 7.4 hiện Người đại diện, Chức vụ của nhà thầu đang chọn (đọc danh mục SCR-31, lọc FEEL `nccRep[item.ma = lcNhaThau]`), cảnh báo khi danh mục chưa khai báo; ghi `lcDaiDienNt`, `lcChucVuNt`; LC-BBTT in dòng Đại diện nhà thầu; bước 22 gợi ý Đầu mối nhà thầu = người đại diện. e2e `t80-trao-hd` mở rộng. Tiếp: L3 phần hợp đồng (phân hệ `hop-dong`) sau khi T79 merge.
 
 ## Việc đang làm
