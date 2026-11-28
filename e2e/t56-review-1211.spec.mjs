@@ -97,7 +97,7 @@ test('D #28, #35, #38, #29: Nhóm KĐT ghi Đơn giản / Thông thường, nhá
   await expect(main).not.toContainText('MS13 · KĐT đơn giản');
   await expect(main).not.toContainText('Hai giai đoạn');
   await expect(main.locator('tbody')).toContainText('Đơn giản');
-  await expect(main.locator('tbody')).toContainText('BM01→BM03');
+  await expect(main.locator('tbody')).not.toContainText('BM01→BM03'); // Review 28/11 #212: bỏ cột Nhánh hồ sơ
   await page.evaluate(() => { location.hash = '#/kdt'; });
   await expect(main.locator('tbody')).not.toContainText('Chưa xác định');
   const kdtMenu = page.locator('.sb-nav [data-go="kdt"]').locator('xpath=following-sibling::button');

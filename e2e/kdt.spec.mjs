@@ -29,7 +29,7 @@ test('D-9: menu Khoản đầu tư mở #/kdt; route cũ #/ph/kdt chuyển hư�
 test('SCR-54: cột, trạng thái suy từ hồ sơ, nhóm KĐT, phân trang, Xoá chỉ khi chưa có hồ sơ', async ({ page }) => {
   await fresh(page, '#/kdt');
   // Review 27/11 (#123, #124, #145, #148, #149): Người tạo sau Đơn vị đề xuất; thêm Hồ sơ chủ trương / phê duyệt; Nhóm KĐT → Loại KĐT; bỏ cột Loại KĐT (danh mục).
-  await expect(page.locator('.vtable th')).toHaveText(['STT', 'Thao tác', 'Trạng thái', 'Mã KĐT', 'Tên KĐT', 'Đề tài / dự án', 'Đơn vị đề xuất', 'Người tạo', 'Hồ sơ chủ trương', 'Hồ sơ phê duyệt', 'Mức độ KĐT', 'Tổng mức vốn (VNĐ)', 'Ngày gửi thẩm định', 'Ngày tạo', 'Ngày cập nhật']);
+  await expect(page.locator('.vtable th')).toHaveText(['STT', 'Thao tác', 'Trạng thái', 'Mã KĐT', 'Tên KĐT', 'Đề tài / dự án', 'Đơn vị đề xuất', 'Người tạo', 'Hồ sơ chủ trương', 'Hồ sơ phê duyệt', 'Mức độ KĐT', 'Tổng mức vốn (VNĐ)', 'Ngày tạo', 'Ngày cập nhật']);
   await expect(page.locator('.vtable tbody tr')).toHaveCount(10);
   await expect(page.locator('[data-pager="kdt"] .tot')).toHaveText('Tổng số bản ghi: 21'); // T58: thêm KĐT-2026-0034…0040
   // Review 27/11 #147: trạng thái theo giai đoạn hồ sơ.
@@ -94,7 +94,7 @@ test('SCR-55: Thêm mới — bắt buộc, không có trường Quy trình, Lư
   // D-45: chọn nhiệm vụ / đề tài → Lĩnh vực mặc định theo nhiệm vụ
   await pick(page, 'k-nv', 'DT-KHCN-2027-002');
   await expect(page.locator('[data-vsel="k-field"]')).toContainText('Viễn thông - CNTT');
-  await pick(page, 'k-type', 'Khoa học công nghệ');
+  await expect(page.locator('[data-vsel="k-type"]')).toContainText('Khoa học công nghệ'); // #206 (Q-KDT-06): tự điền theo Loại đề tài KHCN
   await pick(page, 'k-nature', 'Cần tích hợp');
   // Review 27/11 #126, #128: Tổng mức vốn dự kiến hệ thống tự điền = Σ Giá trị dự tính (VNĐ), không nhập tay.
   await expect(page.locator('#k-est')).toBeDisabled();
@@ -126,15 +126,20 @@ test('SCR-56 / SCR-55 sửa: chi tiết, 3 yếu tố phân luồng khoá khi đ
   await expect(page.locator('.pg-title')).toHaveText('Xem chi tiết khoản đầu tư');
   await expect(page.locator('.ginfo')).toContainText('Mức độ KĐTĐơn giản'); // T56 Q7; người dùng 28/11: Nhóm KĐT → Mức độ KĐT
   await expect(page.locator('.ginfo')).toContainText('BM01→BM03');
-  await expect(page.locator('.ginfo')).toContainText('138.500.000.000 VNĐ'); // Q-KDT-03: mọi màn KĐT theo VNĐ
+  // Review 28/11 #207, #208, #210: bỏ Loại, Tổng mức vốn hiệu lực; thêm Cấp phê duyệt.
+  await expect(page.locator('.ginfo')).toContainText('Cấp phê duyệt');
+  await expect(page.locator('.ginfo')).not.toContainText('Tổng mức vốn hiệu lực');
   // T45 (D-103): hồ sơ chủ trương + hồ sơ phê duyệt KĐT.
   await expect(page.locator('[data-kdt-profiles] tbody tr')).toHaveCount(2);
-  await expect(page.locator('[data-kdt-profiles] tbody')).toContainText('Phê duyệt chủ trương KĐT');
+  await expect(page.locator('[data-kdt-profiles] tbody')).toContainText('Chủ trương KĐT');
   await expect(page.locator('[data-kdt-profiles] tbody')).toContainText('HS-2026-0012-2');
   await expect(page.locator('[data-kdt-profiles] .vcard-h [data-go$="/tao-ho-so"]')).toHaveCount(0);
   await page.locator('[data-dtab="tai-lieu"]').click(); // 12/11: văn bản ở tab Tài liệu & văn bản
   await expect(page.locator('main')).toContainText('BM-18 Quyết định phê duyệt KĐT');
   await page.locator('[data-dtab="info"]').click();
+  // Review 28/11 #203: KĐT Hoàn thành phê duyệt không sửa được; KĐT Dừng xử lý chủ trương sửa được, 3 yếu tố khoá vì đã có hồ sơ.
+  await expect(page.locator('.pg-head [data-go$="/edit"]')).toHaveCount(0);
+  await page.evaluate(() => { location.hash = '#/kdt/' + encodeURIComponent('KĐT-2026-0021'); });
   await page.locator('.pg-head [data-go$="/edit"]').click();
   await expect(page.locator('.pg-title')).toHaveText('Chỉnh sửa khoản đầu tư');
   await expect(page.locator('[data-vsel="k-field"]')).toHaveClass(/(^|\s)dis(\s|$)/);
@@ -167,8 +172,11 @@ test('Tạo hồ sơ KĐT (khuôn SCR-25): ô KĐT, Quy trình khoá; Lưu start
   await expect(r).toContainText('Chưa xác định nhóm');
   await expect(r).toContainText('Chọn căn cứ và nội dung KĐT');
   await expect(r.locator('.vbadge')).toHaveText('Bản nháp'); // review 27/11 #142: Lưu nháp, việc bước 01 chưa Gửi
+  // Review 28/11 #203: KĐT đang thực hiện chủ trương không sửa được — /edit mở Chi tiết, không có Chỉnh sửa.
+  await expect(page.locator('.pg-title')).toHaveText('Xem chi tiết khoản đầu tư');
+  await expect(page.locator('.pg-head [data-go$="/edit"]')).toHaveCount(0);
   // Đã có hồ sơ đang xử lý → không tạo thêm.
-  await page.locator('[data-kdt-profiles] .vcard-h [data-go$="/tao-ho-so"]').click();
+  await page.evaluate(() => { location.hash = '#/kdt/' + encodeURIComponent('KĐT-2026-0033') + '/tao-ho-so'; });
   await page.locator('#kc-draft').click();
   await expect(page.locator('.vfield.invalid .msg')).toHaveText('Khoản đầu tư đang có hồ sơ đang xử lý.');
   await page.evaluate(() => { location.hash = '#/kdt'; });

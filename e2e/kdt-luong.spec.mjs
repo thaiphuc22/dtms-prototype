@@ -49,7 +49,7 @@ test('Cảnh 1–3: tạo KĐT, tạo hồ sơ start MS13; task 1–10; Ban Tài
   await page.locator('#k-title').fill('Đầu tư hệ thống đo kiểm OTA tích hợp phục vụ nhiệm vụ KHCN 5G-A');
   await pick(page, 'k-nv', 'DT-KHCN-2027-002');
   await pick(page, 'k-field', 'Viễn thông - CNTT');
-  await pick(page, 'k-type', 'Khoa học công nghệ');
+  await expect(page.locator('[data-vsel="k-type"]')).toContainText('Khoa học công nghệ'); // #206 (Q-KDT-06): tự điền theo Loại đề tài KHCN
   await pick(page, 'k-nature', 'Cần tích hợp');
   await page.locator('#k-save').click();
   await expect(page).toHaveURL(/#\/kdt$/);
@@ -63,7 +63,7 @@ test('Cảnh 1–3: tạo KĐT, tạo hồ sơ start MS13; task 1–10; Ban Tài
   const gi = page.locator('.tmain .ginfo').first();
   await expect(gi).toContainText('Mã KĐTKĐT-2026-0032');
   // T45 (D-103): hồ sơ chạy từ bước 1 là hồ sơ phê duyệt chủ trương KĐT.
-  await expect(gi).toContainText('Loại hồ sơPhê duyệt chủ trương KĐT');
+  await expect(gi).toContainText('Loại hồ sơChủ trương KĐT');
   await expect(gi).toContainText('Chưa xác định nhóm (MS13 · MS14 · MS15)');
   await expect(gi).toContainText('Tổng mức vốn dự kiến120.000.000.000 VNĐ');
   expect(await formText(page)).toContain('2318/QĐ-VHT');

@@ -8,13 +8,13 @@
 
 ## Now
 
-2026-11-27 — `kdt/review-27-11`: sửa xong 37 comment mở của kho review (27/11) cụm KĐT; VERIFY — `npm test`, chờ người tích hợp xem / merge / deploy.
+2026-11-28 — `kdt/review-28-11`: sửa 23 comment huylx4 28/11 (#189, #203–#225); VERIFY — chờ người tích hợp merge / deploy. (`kdt/review-27-11` đã merge e4060d6.)
 
 ## Việc đang làm
 
 | Nhánh | Việc | Pha | PR |
 |---|---|---|---|
-| `kdt/review-27-11` | Kho comment review 27/11: Danh sách / Thêm mới KĐT, Danh sách / Thêm mới hồ sơ chủ trương, phê duyệt | VERIFY | (chưa mở) |
+| `kdt/review-28-11` | Kho comment 28/11 huylx4: quyền Sửa / Xoá, bỏ cột / trường, Cấp phê duyệt, Loại khoản đầu tư tự điền | VERIFY | (chưa mở) |
 
 ## Quyết định chờ người tích hợp chốt
 
@@ -23,6 +23,7 @@
 - **Q-KDT-02** — ĐÃ CHỐT (người dùng 27/11): cột Hồ sơ chủ trương / phê duyệt hiện hồ sơ hiệu lực (đang xử lý → hoàn thành). Không có hồ sơ hiệu lực (một hay nhiều hồ sơ, đều Dừng xử lý / Đã chuyển quy trình) → mã hồ sơ gần nhất kèm trạng thái "(Dừng xử lý)"; nhiều hồ sơ cùng loại → "+n", di chuột xem đủ danh sách; chưa có hồ sơ → "-".
 - **Q-KDT-03** — ĐÃ CHỐT (người dùng 28/11): mọi màn KĐT hiện / nhập tiền theo **VNĐ** — form KĐT và hai loại hồ sơ, bảng bóc tách (Giá trị dự tính nhập VNĐ, Còn lại khả dụng, Giá trị dự toán), Danh sách KĐT, hai danh sách hồ sơ, Chi tiết KĐT, các tab, Chi tiết hồ sơ KĐT, Thông báo chuyển luồng, CSV. Giá trị lưu vẫn tỷ đồng; eForm, văn bản, Báo cáo giữ tỷ đồng (#126, #140, #164, #170).
 - **Q-KDT-04** — ĐÃ CHỐT (người dùng 27/11): trạng thái hồ sơ KĐT thống nhất theo ĐXMS — hồ sơ kết thúc do chuyển luồng là **Đã chuyển quy trình** (Bước hiện tại "Kết thúc — đã chuyển quy trình"); giữ thêm Bản nháp (#142).
+- **Q-KDT-06** — GIẢ LẬP (người dùng 28/11 "theo đề xuất", #206): Loại khoản đầu tư tự điền theo Loại dự án / đề tài — KHCN → Khoa học công nghệ; SXKD → Kinh doanh; Hoạt động TX, Dự án đầu tư mua sắm tài sản → Trang bị nội bộ; Dự án đầu tư xây dựng → Bất động sản; không suy được / các đề tài khác loại → chọn tay. Cần BA xác nhận bảng ánh xạ (đề tài không có trường Loại khoản đầu tư).
 - **Q-KDT-05** — ĐÃ CHỐT (người dùng 27/11): bỏ cột Số tờ trình, Ngày tờ trình ở cả hai danh sách hồ sơ (bộ lọc đã bỏ).
 
 ## Đề xuất đổi quy trình
