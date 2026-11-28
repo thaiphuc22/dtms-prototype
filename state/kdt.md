@@ -8,7 +8,7 @@
 
 ## Now
 
-2026-11-28 — `kdt/review-28-11`: sửa 8 comment huylx4 28/11 (#189, #203–#210); VERIFY — chờ người tích hợp merge / deploy. (`kdt/review-27-11` đã merge e4060d6.)
+2026-11-28 — `kdt/review-28-11`: sửa 23 comment huylx4 28/11 (#189, #203–#225); VERIFY — chờ người tích hợp merge / deploy. (`kdt/review-27-11` đã merge e4060d6.)
 
 ## Việc đang làm
 

@@ -82,7 +82,7 @@ test('Menu tách hai mục: Danh sách hồ sơ chủ trương KĐT / phê duy�
   await expect(page).toHaveURL(/#\/ho-so-pd-kdt$/);
   // Hồ sơ chủ trương mở từ danh sách chủ trương: không có tag, menu chủ trương sáng.
   await go(page, '#/ho-so-kdt/HS-2026-0026');
-  await expect(gi).toContainText('Loại hồ sơPhê duyệt chủ trương KĐT');
+  await expect(gi).toContainText('Loại hồ sơChủ trương KĐT');
   await expect(page.locator('[data-lech-tag]')).toHaveCount(0);
   await expect(page.locator('.sb-nav [data-go="ho-so-ct-kdt"]')).toHaveClass(/active/);
   expect(page.errors).toEqual([]);
@@ -95,7 +95,7 @@ test('Hồ sơ chủ trương 0032 tới bước 48 → KĐT Đã phê duyệt c
   await expect(page.locator('.vtable tbody tr', { hasText: K }).locator('.vbadge')).toHaveText('Hoàn thành chủ trương'); // review 27/11 #147
   await go(page, '#/kdt/' + enc(K));
   await expect(page.locator('[data-kdt-profiles] tbody tr')).toHaveCount(1);
-  await expect(page.locator('[data-kdt-profiles] tbody')).toContainText('Phê duyệt chủ trương KĐT');
+  await expect(page.locator('[data-kdt-profiles] tbody')).toContainText('Chủ trương KĐT');
   await expect(page.locator('[data-kdt-profiles] tbody')).toContainText('Kết thúc — đã phê duyệt chủ trương');
 
   // Thêm mới hồ sơ: Loại hồ sơ mặc định Phê duyệt KĐT, hồ sơ chủ trương chọn sẵn, Tổng mức vốn KĐT theo chủ trương, Luồng chỉ đọc.
@@ -110,7 +110,7 @@ test('Hồ sơ chủ trương 0032 tới bước 48 → KĐT Đã phê duyệt c
   await expect(page.locator('[data-kc-lech]')).toHaveCount(0);
   expect(await mainText(page)).not.toMatch(BA);
   // Chủ trương đã duyệt → không tạo hồ sơ chủ trương thứ hai.
-  await pickT(page, 'kc-kind', 'Phê duyệt chủ trương KĐT');
+  await pickT(page, 'kc-kind', 'Chủ trương KĐT');
   await expect(errOf(page, 'kc-kind')).toHaveText('Khoản đầu tư đã có hồ sơ chủ trương được phê duyệt — chọn Loại hồ sơ Phê duyệt KĐT.');
   await pick(page, 'kc-kind', 'KDT');
   await expect(errOf(page, 'kc-kind')).toHaveCount(0);
@@ -176,7 +176,7 @@ test('Gộp BM-00 (0031 chạy tới kết thúc, 0015 mẫu) → KĐT Đã phê
   for (const k of ['KĐT-2026-0031', 'KĐT-2026-0015']) {
     await go(page, '#/kdt/' + enc(k));
     await expect(page.locator('[data-kdt-profiles] .vcard-h [data-go$="/tao-ho-so"]')).toHaveCount(0);
-    await expect(page.locator('[data-kdt-profiles] tbody')).toContainText('Phê duyệt chủ trương KĐT');
+    await expect(page.locator('[data-kdt-profiles] tbody')).toContainText('Chủ trương KĐT');
     await expect(page.locator('[data-kdt-profiles] tbody')).not.toContainText(/HS-2026-\d{4}-2/);
     await go(page, '#/kdt/' + enc(k) + '/tao-ho-so');
     await pick(page, 'kc-kind', 'KDT');
@@ -343,7 +343,7 @@ test('Thêm mới từ hai danh sách hồ sơ: Loại hồ sơ cố định the
   await expect(page.locator('.pg-title')).toHaveText('Thêm mới hồ sơ chủ trương KĐT');
   await expect(page.locator('.sb-nav [data-go="ho-so-ct-kdt"]')).toHaveClass(/active/);
   await expect(page.locator('[data-vsel="kc-kind"]')).toHaveClass(/dis/);
-  await expect(page.locator('[data-vsel="kc-kind"]')).toContainText('Phê duyệt chủ trương KĐT');
+  await expect(page.locator('[data-vsel="kc-kind"]')).toContainText('Chủ trương KĐT');
   await expect(page.locator('[data-vsel="kc-kdt"]')).not.toHaveClass(/dis/);
   await page.locator('[data-vsel="kc-kdt"]').click();
   const opts = await page.locator('.vsel-panel .vsel-opt').allInnerTexts();

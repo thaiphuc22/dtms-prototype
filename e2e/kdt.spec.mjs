@@ -131,7 +131,7 @@ test('SCR-56 / SCR-55 sửa: chi tiết, 3 yếu tố phân luồng khoá khi đ
   await expect(page.locator('.ginfo')).not.toContainText('Tổng mức vốn hiệu lực');
   // T45 (D-103): hồ sơ chủ trương + hồ sơ phê duyệt KĐT.
   await expect(page.locator('[data-kdt-profiles] tbody tr')).toHaveCount(2);
-  await expect(page.locator('[data-kdt-profiles] tbody')).toContainText('Phê duyệt chủ trương KĐT');
+  await expect(page.locator('[data-kdt-profiles] tbody')).toContainText('Chủ trương KĐT');
   await expect(page.locator('[data-kdt-profiles] tbody')).toContainText('HS-2026-0012-2');
   await expect(page.locator('[data-kdt-profiles] .vcard-h [data-go$="/tao-ho-so"]')).toHaveCount(0);
   await page.locator('[data-dtab="tai-lieu"]').click(); // 12/11: văn bản ở tab Tài liệu & văn bản

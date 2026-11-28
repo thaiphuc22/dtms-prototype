@@ -16,7 +16,8 @@
   /* ---------- SCR-75 Danh sách hồ sơ KĐT (khuôn profile-list, như SCR-02) ----------
      T45 §1.7 (D-103): hai màn cùng khuôn — Hồ sơ chủ trương KĐT (#/ho-so-ct-kdt, kind CT) và Hồ sơ phê duyệt KĐT (#/ho-so-pd-kdt, kind KDT). */
   const kindOf = (c) => (c && c.kind === 'KDT' ? 'KDT' : 'CT');
-  const KIND_TEXT = { CT: 'Phê duyệt chủ trương KĐT', KDT: 'Phê duyệt KĐT' };
+  /* [Review 28/11 huylx4 #222] loại hồ sơ chủ trương gọi Chủ trương KĐT (như menu). */
+  const KIND_TEXT = { CT: 'Chủ trương KĐT', KDT: 'Phê duyệt KĐT' };
   const kindText = (c) => KIND_TEXT[kindOf(c)];
   const SCOPE_TEXT = { CT: 'Chủ trương', CT_KDT: 'Chủ trương và KĐT' };
   const scopeText = (c) => SCOPE_TEXT[(c && c.scope) || (c && c.branch === 'BM00' ? 'CT_KDT' : 'CT')];
@@ -55,14 +56,12 @@
     const range = (a, b, label) => window.UI.vDateRange({ label, from: [`data-hkf="${a}"`, d[a]], to: [`data-hkf="${b}"`, d[b]] });
     const sel = (k, label, o) => `<div class="vfield"><div class="lr"><label>${label}</label></div>${vSelect(Object.assign({ id: 'hkf-' + k, value: d[k], clear: true, searchable: true,
       placeholder: 'Chọn ' + label.toLowerCase(), onChange: (v) => { d[k] = v; rerender(); } }, o))}</div>`;
-    const units = [...new Set(rows().map((c) => c.unit))].filter((u) => !d.block || D.blockOf(u) === d.block);
+    const units = [...new Set(rows().map((c) => c.unit))]; /* [Review 28/11 #211] bỏ lọc Khối đơn vị */
     return `<form class="adv" data-hk-adv><div class="grid3">
         ${txt('code', kd ? 'Mã phê duyệt KĐT' : 'Mã hồ sơ')}${txt('kdt', 'Mã KĐT')}${txt('title', 'Tên hồ sơ')}
         ${kd ? txt('parent', 'Hồ sơ chủ trương') /* [Review 27/11 Nhi #174, #175] Mã phê duyệt KĐT; bỏ bộ lọc Luồng khác chủ trương */
     : sel('scope', 'Phạm vi', { multi: true, searchable: false, placeholder: 'Tất cả', options: Object.entries(SCOPE_TEXT).map(([value, label]) => ({ value, label })) })}
         ${sel('nv', 'Đề tài / dự án', { options: D.nhiemVu.map((n) => ({ value: n.code, label: `${n.code} — ${n.name}` })) })}
-        ${sel('block', 'Khối đơn vị', { searchable: false, options: D.blocks.map((b) => ({ value: b, label: b })),
-    onChange: (v) => { d.block = v; if (d.unit && D.blockOf(d.unit) !== v) d.unit = null; rerender(); } })}
         ${sel('unit', 'Đơn vị đề xuất', { options: units.map((u) => ({ value: u, label: u })) })}
         ${sel('creator', 'Người tạo', { options: K.creatorsOf(rows()).map((u) => ({ value: u, label: u })) })}
         ${sel('group', 'Mức độ KĐT', { multi: true, searchable: false, options: [{ value: 'NONE', label: 'Chưa xác định' }].concat(Object.entries(D.kdtGroups).map(([value, label]) => ({ value, label }))) })}
@@ -91,7 +90,7 @@
         ['Đề tài / dự án', 260, '', nvsCell, (c) => c.nvs.map((v) => K.nvText(v)).join('; ')],
         ['Đơn vị đề xuất', 200, '', (c) => clamp(c.unit), (c) => c.unit],
         ['Mức độ KĐT', 200, '', (c) => (c.flow ? esc(D.kdtGroups[c.flow]) : dash), (c) => (c.flow ? D.kdtGroups[c.flow] : 'Chưa xác định')],
-      ].concat(pd ? [] : [['Nhánh hồ sơ', 220, '', (c) => (c.branch ? esc(D.kdtBranches[c.branch]) : dash), (c) => (c.branch ? D.kdtBranches[c.branch] : '')]], [total,
+      ].concat([total, /* [Review 28/11 #212] bỏ cột Nhánh hồ sơ */
         ['Bước hiện tại', 240, '', (c) => clamp(c.step), (c) => c.step || ''],
         /* [#172, #173, người dùng 27/11] bỏ cột Số tờ trình, Ngày tờ trình (cả hai danh sách; bộ lọc Ngày tờ trình đã bỏ ở #155, #181). */
       ]).concat(pd ? [] : [['Ngày gửi thẩm định', 160, 'num', (c) => { const t = K.ttOf(c); return t ? esc(t.at) : dash; }, (c) => { const t = K.ttOf(c); return t ? t.at : ''; }]], [
@@ -227,8 +226,7 @@
       conf ? `TTMS xác nhận: ${esc(conf)}` : 'TTMS xác nhận OK / NOT OK ở bước 12 trước khi dùng để phân luồng')
       + card('Kết quả phân loại', `<div class="ginfo c3">
           ${kv('Mức độ KĐT', group ? esc(D.kdtGroups[group]) : 'Chưa xác định')}${kv('Ngưỡng áp dụng', k.rule ? esc(`${k.rule.field === '*' ? 'Tất cả lĩnh vực' : cat('linh-vuc', k.rule.field)}: từ ${window.Kdt.vndT(k.rule.from)}${k.rule.to != null ? ' đến dưới ' + window.Kdt.vndT(k.rule.to) : ''}`) : null)}
-          ${kv('Nhánh hồ sơ', c.branch ? esc(D.kdtBranches[c.branch]) : null)}
-          ${kv('Hình thành TSCĐ', g.did(11) ? 'Có' : null)}${kv('Ban Tài chính xác nhận', by(g, 11, 'thu', 11))}${kv('Hồ sơ chủ trương', `<a class="link-red" href="#/${caseHref(c)}">${esc(c.code)}</a>`)}
+          ${kv('Hình thành TSCĐ', x.tscd || (g.did(11) ? 'Có' : null))}${kv('Ban Tài chính xác nhận', by(g, 11, 'thu', 11))}${kv('Hồ sơ chủ trương', `<a class="link-red" href="#/${caseHref(c)}">${esc(c.code)}</a>`)}
           ${kc ? kv('Hồ sơ phê duyệt KĐT', `<a class="link-red" href="#/${caseHref(kc)}">${esc(kc.code)}</a>`) + kv('Tổng mức vốn KĐT', window.Kdt.vndT(kc.est))
     + kv('Luồng của hồ sơ KĐT', kc.flow ? esc(D.kdtProcs[kc.flow]) : null) + (kc.lech ? kv('Luồng khác chủ trương', `${badge(lechText(kc), 'warning')}`) : '') : ''}</div>`,
         c.st === 'moved' || c.replaces ? 'Tổng mức vốn thực tế không thuộc MS13 — hồ sơ đã chuyển luồng' : kc && kc.lech ? `Tổng mức vốn KĐT thuộc ${esc(kc.lech.to)}, khác luồng chủ trương ${esc(kc.lech.from)}` : '')

@@ -341,7 +341,7 @@
     const x = code && Flow.findKdt(code);
     const u = persona(Flow.state.persona).unit;
     Object.assign(XF, { mode, code: code || null, err: {}, pick: { type: null, line: null }, rseq: 0 });
-    XF.v = x ? Object.assign({ title: x.title, nvs: nvsOf(x).slice(), unit: x.unit, field: x.field, type: x.type, nature: x.nature, est: tyIn(x.est), period: x.period || '', secret: x.secret ? 'Có' : 'Không', purpose: x.purpose || '', legal: x.legal || '' }, periodOf(x))
+    XF.v = x ? Object.assign({ tscd: x.tscd || null, title: x.title, nvs: nvsOf(x).slice(), unit: x.unit, field: x.field, type: x.type, nature: x.nature, est: tyIn(x.est), period: x.period || '', secret: x.secret ? 'Có' : 'Không', purpose: x.purpose || '', legal: x.legal || '' }, periodOf(x))
       : { title: '', nvs: [], unit: UNITS.includes(u) ? u : null, field: null, type: null, nature: null, est: '', period: '', start: '', end: '', secret: 'Không', purpose: '', legal: '' };
     XF.cost = ((x && x.cost) || []).map((r) => { XF.rseq += 1; return { id: 'c' + XF.rseq, line: r.line, qty: tyIn(r.qty), value: tyIn(r.value), pkg: r.pkg || '' }; });
   }
@@ -571,7 +571,7 @@
           ${field('Mục tiêu', `<textarea class="vctl ta" data-kx="purpose" id="k-purpose" maxlength="2000" placeholder="Nhập mục tiêu đầu tư">${esc(v.purpose)}</textarea>`, { cls: 'span3' })}
           ${field('Nội dung căn cứ pháp lý', `<textarea class="vctl ta" data-kx="legal" id="k-legal" maxlength="4000" placeholder="Nhập căn cứ pháp lý (số, ngày, trích yếu văn bản)">${esc(v.legal)}</textarea>`, { cls: 'span3' })}
         </div></section>
-      ${edit ? casesCard(x, true) + docsCard(x) : ''}</form>`;
+      ${edit ? casesCard(x, true) : '' /* [Người dùng 28/11: Tạo mới / Chỉnh sửa đồng nhất] bỏ card Tài liệu đính kèm ở Chỉnh sửa — văn bản của hồ sơ xem ở tab Tài liệu & văn bản của Chi tiết KĐT; Danh sách hồ sơ giữ vì nút Tạo hồ sơ ở đây */}</form>`;
   }
 
   /* mode 'draft' — Lưu nháp: chỉ bắt Tên KĐT (và lỗi định dạng); KĐT ở trạng thái Bản nháp. Lưu: đủ trường bắt buộc, bỏ cờ nháp. */
@@ -620,7 +620,7 @@
      hồ sơ đã chuyển luồng có liên kết "Kết thúc — đã chuyển luồng" mở Thông báo chuyển luồng (SCR-66). */
   const caseLink = (code) => `<a class="link" data-go="ho-so-kdt/${encodeURIComponent(code)}">${esc(code)}</a>`;
   /* T45 (D-103): Loại hồ sơ theo kind — CT Phê duyệt chủ trương KĐT, KDT Phê duyệt KĐT (DC Điều chỉnh KĐT — đợt sau). */
-  const CASE_KIND = { CT: 'Phê duyệt chủ trương KĐT', KDT: 'Phê duyệt KĐT', DC: 'Điều chỉnh KĐT' };
+  const CASE_KIND = { CT: 'Chủ trương KĐT', KDT: 'Phê duyệt KĐT', DC: 'Điều chỉnh KĐT' }; /* [Review 28/11 #222] */
   const caseKind = (c) => CASE_KIND[c.kind || 'CT'] || CASE_KIND.CT;
   function casesCard(x, edit) {
     const hs = meta(x).hs;
@@ -631,15 +631,6 @@
           : clamp(stepName(c) || (c.st === 'done' ? ((c.kind || 'CT') === 'CT' && (c.scope || 'CT') === 'CT' ? 'Kết thúc — đã phê duyệt chủ trương' : 'Kết thúc — đã phê duyệt') : c.st === 'stopped' ? 'Kết thúc theo chỉ đạo' : ''))}</td>
         <td class="num">${esc(c.created)}</td><td class="c">${caseBadge(c)}</td>`)}</section>`;
   }
-  const DOC_NAME = { 'BM-00': 'Hồ sơ chủ trương và KĐT (văn bản gộp)', 'BM-01': 'Tờ trình phê duyệt chủ trương KĐT', 'BM-14': 'Báo cáo kết quả thẩm định KĐT', 'BM-18': 'Quyết định phê duyệt KĐT' };
-  function docsCard(x) {
-    const rows = [];
-    meta(x).hs.forEach((c) => (c.docs || []).forEach(([code, at]) => rows.push({ name: `${code} ${DOC_NAME[code] || ''}`.trim(), at, c })));
-    return `<section class="vcard"><h3>Tài liệu đính kèm</h3>
-      ${table([['Thao tác', 80, 'c'], ['Tên tài liệu', 340], ['Mã hồ sơ', 160], ['Ngày tạo', 150], ['Ngày cập nhật', 150]], rows, (r) => `<td class="c">${iconBtn('download', 'Tải xuống', `data-dl="${esc(r.name)}"`)}</td>
-        <td><span class="clamp">${esc(r.name)}</span></td><td>${esc(r.c.code)}</td><td class="num">${esc(r.at)}</td><td class="num">${esc(r.at)}</td>`)}</section>`;
-  }
-
   /* ---------- SCR-56 Chi tiết KĐT ---------- */
   function detail(code) {
     // Theo: task-create (mode detail), như SCR-29 Chi tiết ĐXMS
@@ -982,7 +973,8 @@
     const estErr = err.est || s.err || null, ms15 = kd && s.to === 'MS15';
     const upd = (k) => (val) => { v[k] = val; delete err[k]; rerender(); };
     const ro = (id, val, ph) => `<input class="vctl" id="${id}" value="${esc(val || '')}" placeholder="${ph || ''}" disabled>`;
-    const cat = (k, label, req) => field(label, vSelect({ id: 'kc-' + k, value: v[k], placeholder: 'Chọn ' + label.toLowerCase(), invalid: !!err[k], disabled: kd, options: catOptions(k, v[k]), onChange: upd(k) }), { req, err: err[k] });
+    /* [Review 28/11 huylx4 #214, #215] Lĩnh vực, Tính chất tài sản chỉ xem — lấy theo KĐT đã chọn (sửa ở Chỉnh sửa KĐT). */
+    const cat = (k, label, req) => field(label, vSelect({ id: 'kc-' + k, value: v[k], placeholder: 'Chọn ' + label.toLowerCase(), invalid: !!err[k], disabled: true, options: catOptions(k, v[k]), onChange: upd(k) }), { req, err: err[k] });
     const kindOpts = [{ value: 'CT', label: CASE_KIND.CT }, { value: 'KDT', label: CASE_KIND.KDT }, { value: 'DC', label: CASE_KIND.DC, disabled: true }];
     const kdtSel = C.from && !ed ? vSelect({ id: 'kc-kdt', value: code, searchable: true, options: eligible(C.from).map((k) => ({ value: k.code, label: `${k.code} - ${k.title}` })), onChange: (val) => { resetCase(val, C.from); rerender(); } })
       : vSelect({ id: 'kc-kdt', value: code, disabled: true, options: [{ value: code, label: `${x.code} - ${x.title}` }] });
@@ -1024,7 +1016,8 @@
           ${field('Đơn vị đề xuất', ro('kc-unit', x.unit))}
           ${field('Người tạo', ro('kc-creator', ed ? Flow.state.creator : persona(Flow.state.persona).name))}
           ${field('Ngày tạo', ro('kc-created', today()))}
-          ${cat('field', 'Lĩnh vực đầu tư', !kd)}${'' /* [#138] hồ sơ không hiện Loại khoản đầu tư — lấy theo KĐT */}${cat('nature', 'Tính chất tài sản')}
+          ${cat('field', 'Lĩnh vực', !kd) /* [#213] nhãn Lĩnh vực */}${'' /* [#138] hồ sơ không hiện Loại khoản đầu tư — lấy theo KĐT */}${cat('nature', 'Tính chất tài sản')}
+          ${kd ? '' : field('Hình thành tài sản cố định', vSelect({ id: 'kc-tscd', value: v.tscd || null, placeholder: 'Chọn Có / Không', searchable: false, options: ['Có', 'Không'].map((p) => ({ value: p, label: p })), onChange: upd('tscd') })) /* [#216] ĐVĐX khai báo; Ban Tài chính xác nhận ở bước 11 */}
           ${kd ? '' : field('Tổng mức vốn dự kiến (VNĐ)' + tagIf('est'), `<input class="vctl" id="kc-xest" value="${esc(vnd(estNum(v.est)))}" placeholder="Hệ thống tính theo tổng Giá trị dự tính đã bóc tách" ${err.xest ? 'aria-invalid="true"' : ''} disabled>`, { req: true, err: err.xest })}
           ${periodField(v, err.period).replace(/id="k-(start|end)"/g, 'id="kc-$1"')}
           ${field('Mật', vSelect({ id: 'kc-sec', value: v.secret, disabled: kd && v.secret === 'Có', options: ['Không', 'Có'].map((p) => ({ value: p, label: p })), onChange: upd('secret') }))}
@@ -1096,7 +1089,7 @@
     if (send) {
       if (!v.nvs.length) err.nv = 'Khoản đầu tư chưa có Đề tài / dự án — bổ sung ở Chỉnh sửa khoản đầu tư.';
       else if (!XF.cost.length) err.cost0 = 'Khoản đầu tư chưa có dòng bóc tách — bổ sung ở Chỉnh sửa khoản đầu tư.';
-      if (!kd && !v.field) err.field = 'Bạn cần chọn Lĩnh vực đầu tư.';
+      if (!kd && !v.field) err.field = 'Bạn cần chọn Lĩnh vực.';
       const re = {};
       h.rows.forEach((r) => { if (!r.role) re[r.id] = { role: 'Bạn cần chọn Vai trò thực hiện.' }; else if (!r.person) re[r.id] = { person: 'Bạn cần chọn Người thực hiện.' }; });
       if (Object.keys(re).length) err.rows = re;
@@ -1113,7 +1106,7 @@
     /* Trường KĐT trên màn → cập nhật KĐT (như màn Lập ĐXMS ghi vào ĐXMS). */
     const patch = { nvs: v.nvs.slice(), start: v.start || '', end: v.end || '', period: periodText(v), secret: v.secret === 'Có', purpose: (v.purpose || '').trim(), legal: (v.legal || '').trim(),
       cost: XF.cost.map((r) => Object.assign({}, costLine(r.line), { line: r.line, nv: costLine(r.line).code, qty: estNum(r.qty), value: estNum(r.value), budget: costLine(r.line).value, pkg: pkgOf(r.pkg) })) };
-    if (!kd) Object.assign(patch, { field: v.field, type: v.type, nature: v.nature, est: xest });
+    if (!kd) Object.assign(patch, { field: v.field, type: v.type, nature: v.nature, est: xest, tscd: v.tscd || null });
     Flow.updateKdt(C.kdt, patch);
     const name = C.name.trim();
     let code = ed ? ed.code : null;
@@ -1256,5 +1249,5 @@
     else if (b && c === 'tao-ho-so') resetCase(decodeURIComponent(b));
   }
 
-  window.Kdt = { vnd, vndT, KDT_ST, stOf, canEdit, canDel, CASE_ST, caseStKey, caseBadge, lapName, caseCreateFrom, enterFrom, isLap, lapScreen, nvText, nvLink, route, enter, meta, costView, stepName, KDT_STAGE, sentAt, reviewOf, ttOf, RV_TONE, unitsOf, creatorsOf, inDate, csv };
+  window.Kdt = { vnd, vndT, KDT_ST, stOf, canEdit, canDel, catText: (k, code) => catLabel(k, code), CASE_ST, caseStKey, caseBadge, lapName, caseCreateFrom, enterFrom, isLap, lapScreen, nvText, nvLink, route, enter, meta, costView, stepName, KDT_STAGE, sentAt, reviewOf, ttOf, RV_TONE, unitsOf, creatorsOf, inDate, csv };
 })();
