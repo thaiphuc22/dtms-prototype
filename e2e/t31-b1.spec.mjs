@@ -15,7 +15,8 @@ const dk = (s) => s.split('/').reverse().join('');
 test('K1, K2: Danh sách KĐT — Khối → Đơn vị, Trạng thái, Ngày tạo; cột mới; Xuất Excel', async ({ page }) => {
   await fresh(page, '#/kdt');
   const ths = await page.locator('main .vtable thead th').allTextContents();
-  expect(ths).toEqual(expect.arrayContaining(['Ngày gửi thẩm định', 'Người tạo', 'Ngày tạo']));
+  expect(ths).toEqual(expect.arrayContaining(['Người tạo', 'Ngày tạo']));
+  expect(ths).not.toContain('Ngày gửi thẩm định'); // Review 28/11 #189
 
   const dl = page.waitForEvent('download');
   await page.locator('[data-kl="export"]').click();
@@ -23,10 +24,9 @@ test('K1, K2: Danh sách KĐT — Khối → Đơn vị, Trạng thái, Ngày t�
   expect(file.suggestedFilename()).toBe('danh-sach-khoan-dau-tu.csv');
 
   await page.locator('[data-kl="adv"]').click();
-  await pick(page, 'kf-block', 'Khối 3');
-  await page.locator('[data-vsel="kf-unit"]').click();
-  await expect(page.locator('.vsel-panel [data-opt]')).toHaveText(['Nhà máy sản xuất thử nghiệm']);
-  await page.keyboard.press('Escape');
+  // Review 28/11 #204: bỏ lọc Khối đơn vị; Đơn vị đề xuất chọn thẳng.
+  await expect(page.locator('[data-vsel="kf-block"]')).toHaveCount(0);
+  await pick(page, 'kf-unit', 'Nhà máy sản xuất thử nghiệm');
   await submit(page);
   const k3 = await rowCodes(page);
   expect(k3).toContain('KĐT-2026-0033');

@@ -3,6 +3,14 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-11-28 — Sửa theo kho comment review 28/11 huylx4 (nhánh `kdt/review-28-11`)
+
+- **Danh sách KĐT** (#189, #203, #204): bỏ cột Ngày gửi thẩm định (cả CSV), bỏ lọc Khối đơn vị; Sửa khi Bản nháp / Chưa khởi tạo / Dừng xử lý chủ trương, Xoá khi Bản nháp / Chưa khởi tạo. `#/kdt/<mã>/edit` của KĐT không sửa được mở Chi tiết.
+- **Chi tiết KĐT** (#207, #208, #210): bỏ Loại, Tổng mức vốn hiệu lực; thêm Cấp phê duyệt (dự kiến theo phân cấp thẩm quyền); nút Chỉnh sửa theo #203; KĐT không sửa được có nút Tạo hồ sơ ở Danh sách hồ sơ khi còn lập được hồ sơ.
+- **Thêm mới / Chỉnh sửa KĐT** (#206, #209): bỏ Loại biểu mẫu; Loại khoản đầu tư tự điền, không sửa, theo Loại dự án / đề tài (GIẢ LẬP Q-KDT-06); không suy được thì chọn tay.
+- #205 (placeholder): giữ quy tắc chung SRS Thiết kế dùng chung — không đổi.
+- E2E: sửa kdt, kdt-luong, kdt-review-2711, t31-b1, t31-b3, t45.
+
 ## 2026-11-27 — Sửa theo kho comment review 27/11 (nhánh `kdt/review-27-11`)
 
 - **Danh sách KĐT** (#123, #124, #147–#150): 8 trạng thái (Bản nháp · Chưa khởi tạo · Đang thực hiện / Hoàn thành / Dừng xử lý chủ trương · … phê duyệt), cột Hồ sơ chủ trương / Hồ sơ phê duyệt, Người tạo sau Đơn vị đề xuất; Nhóm KĐT đổi tên Loại KĐT; bỏ cột / bộ lọc Loại KĐT (danh mục) và bộ lọc Nhóm trạng thái.

@@ -27,7 +27,6 @@
   /* T45 (D-104): KĐT có nhiều đề tài / dự án (nvs); bản ghi cũ chỉ có nv. Ô liệt kê: 2 dòng (clamp) + tooltip đầy đủ. */
   const nvsOf = (x) => (x && x.nvs && x.nvs.length ? x.nvs : x && x.nv ? [x.nv] : []);
   const nvsCell = (list) => (list.length ? `<span class="clamp" title="${esc(list.map(nvText).join('\n'))}">${list.map(nvLink).filter(Boolean).join('; ')}</span>` : dash);
-  const kindsOf = (list) => [...new Set(list.map((c) => (D.nvOf(c) || {}).kind).filter(Boolean))].join(', ');
   const nvOptions = (kind) => D.nhiemVu.map((n) => ({ value: n.code, label: kind ? `${n.code} — ${n.name} (${n.kind})` : `${n.code} — ${n.name}` }));
   const catOptions = (k, cur) => window.Catalog.rows(CAT[k]).filter((r) => r.active || r.code === cur).map((r) => ({ value: r.code, label: r.name }));
   const UNITS = [...new Set(D.personas.slice(0, 1).map((p) => p.unit).concat(D.kdtList.map((x) => x.unit), D.dxmsList.map((x) => x.unit)))];
@@ -63,6 +62,10 @@
     return ct.st === 'stopped' ? 'CT_STOP' : 'CT_RUN';
   }
   const stBadge = (k) => badge(KDT_ST[k][0], KDT_ST[k][1]);
+  /* [Review 28/11 huylx4 #203] Sửa KĐT khi Bản nháp / Chưa khởi tạo / Dừng xử lý chủ trương; Xoá khi Bản nháp / Chưa khởi tạo (Bản nháp thêm vào để hoàn thiện / bỏ được bản nháp).
+     KĐT khác lập hồ sơ ở nút Tạo hồ sơ của Chi tiết KĐT hoặc Danh sách hồ sơ KĐT. */
+  const canEdit = (st) => ['DRAFT', 'NEW', 'CT_STOP'].includes(st);
+  const canDel = (st) => ['DRAFT', 'NEW'].includes(st);
   /* [Review 27/11 #142] Trạng thái hồ sơ: Bản nháp (hồ sơ đã tạo bằng Lưu nháp, việc lập hồ sơ chưa Gửi — bước 01/04/05 hoặc 50) / Đang xử lý /
      Hoàn thành / Dừng xử lý. [#177, người dùng 27/11: thống nhất theo hồ sơ ĐXMS] hồ sơ kết thúc do tổng mức vốn không thuộc luồng → Đã chuyển quy trình
      (như luong.js CASE_ST của ĐXMS). */
@@ -187,9 +190,7 @@
       <div class="grid3">
         ${txt('code', 'Mã KĐT')}${txt('title', 'Tên KĐT')}
         ${sel('nv', 'Đề tài / dự án', { placeholder: 'Chọn đề tài / dự án', options: nvOptions() })}
-        ${sel('block', 'Khối đơn vị', { searchable: false, placeholder: 'Chọn khối đơn vị', options: D.blocks.map((b) => ({ value: b, label: b })),
-    onChange: (v) => { d.block = v; if (d.unit && D.blockOf(d.unit) !== v) d.unit = null; rerender(); } })}
-        ${sel('unit', 'Đơn vị đề xuất', { options: unitsOf(d.block).map((u) => ({ value: u, label: u })) })}
+        ${sel('unit', 'Đơn vị đề xuất', { options: unitsOf(null).map((u) => ({ value: u, label: u })) })}
         ${sel('creator', 'Người tạo', { placeholder: 'Chọn người tạo', options: creatorsOf(Flow.kdtAll()).map((u) => ({ value: u, label: u })) })}
         ${sel('field', 'Lĩnh vực', { searchable: false, options: catOptions('field') })}
         ${sel('group', 'Mức độ KĐT', { multi: true, searchable: false, options: [{ value: 'NONE', label: 'Chưa xác định' }].concat(Object.entries(GROUP).map(([v, label]) => ({ value: v, label }))) })}
@@ -209,18 +210,19 @@
     /* [Review 27/11 #123] cột Hồ sơ chủ trương / Hồ sơ phê duyệt (hồ sơ hiệu lực của từng loại); #124 Người tạo sau Đơn vị đề xuất; #145, #149 Nhóm KĐT → Loại KĐT;
        cột Loại KĐT theo danh mục bỏ (cùng #148 — tên "Loại KĐT" chuyển cho Đơn giản / Thông thường / Phức tạp; GIẢ LẬP Q-KDT-01). */
     const cols = [['Thao tác', 100, 'c'], ['Trạng thái', 220, 'c'], ['Mã KĐT', 150], ['Tên KĐT', 320], ['Đề tài / dự án', 280], ['Đơn vị đề xuất', 200], ['Người tạo', 170],
-      ['Hồ sơ chủ trương', 160], ['Hồ sơ phê duyệt', 160], ['Mức độ KĐT', 150], ['Tổng mức vốn (VNĐ)', 190, 'r'], ['Ngày gửi thẩm định', 160], ['Ngày tạo', 130], ['Ngày cập nhật', 140]];
+      ['Hồ sơ chủ trương', 160], ['Hồ sơ phê duyệt', 160], ['Mức độ KĐT', 150], ['Tổng mức vốn (VNĐ)', 190, 'r'], ['Ngày tạo', 130], ['Ngày cập nhật', 140]];
     /* [#123, người dùng 27/11] hồ sơ hiệu lực (đang xử lý / hoàn thành) → mã hồ sơ; chỉ có hồ sơ không hiệu lực (Dừng xử lý, Đã chuyển quy trình) → mã hồ sơ gần nhất
        kèm trạng thái mờ; nhiều hồ sơ cùng loại → di chuột xem đủ danh sách; chưa có hồ sơ → "-". */
     const hsCell = (h) => (!h ? dash : `<span title="${esc(h.all.length > 1 ? 'Các hồ sơ: ' + h.all.map((c) => `${c.code} (${CASE_ST[caseStKey(c)][0]})`).join('; ') : '')}"><a class="link" data-go="ho-so-kdt/${encodeURIComponent(h.c.code)}">${esc(h.c.code)}</a>${h.eff ? '' : ` <span class="faint" data-hs-off>(${esc(CASE_ST[caseStKey(h.c)][0])})</span>`}${h.all.length > 1 ? ` <span class="faint">+${h.all.length - 1}</span>` : ''}</span>`);
-    const body = rows.slice(from, from + L.size).map((x, i) => { const sent = sentAt(x.main); return `<tr class="click" data-go="${href(x.code)}" data-code="${esc(x.code)}">
-        <td class="ord">${from + i + 1}</td><td class="c"><div class="acts">${iconBtn('edit', 'Sửa', `data-go="${href(x.code)}/edit"`)}${x.stage === 'NEW' ? `<span class="sep"></span>${iconBtn('del', 'Xoá', `data-del-kdt="${esc(x.code)}"`)}` : ''}</div></td>
+    const body = rows.slice(from, from + L.size).map((x, i) => `<tr class="click" data-go="${href(x.code)}" data-code="${esc(x.code)}">
+        <td class="ord">${from + i + 1}</td><td class="c"><div class="acts">${canEdit(x.st) ? iconBtn('edit', 'Sửa', `data-go="${href(x.code)}/edit"`) : ''}${canEdit(x.st) && canDel(x.st) ? '<span class="sep"></span>' : ''}${canDel(x.st) ? iconBtn('del', 'Xoá', `data-del-kdt="${esc(x.code)}"`) : ''}</div></td>
         <td class="c">${stBadge(x.st)}</td><td><a class="link" data-go="${href(x.code)}">${esc(x.code)}</a></td><td>${clamp(x.title)}</td><td>${nvsCell(nvsOf(x))}</td><td>${clamp(x.unit)}</td><td>${clamp(x.creator)}</td>
         <td>${hsCell(x.ctCase)}</td><td>${hsCell(x.pdCase)}</td><td>${x.group ? esc(GROUP[x.group] || x.group) : dash}</td>
-        <td class="r num">${x.value != null ? vnd(x.value) : dash}</td><td class="num">${sent ? esc(sent) : dash}</td><td class="num">${esc(x.created || '')}</td><td class="num">${esc(x.updated)}</td></tr>`; }).join('');
+        <td class="r num">${x.value != null ? vnd(x.value) : dash}</td><td class="num">${esc(x.created || '')}</td><td class="num">${esc(x.updated)}</td></tr>`).join('');
     const info = {
       scr: 'SCR-54', name: 'Danh sách khoản đầu tư', uc: 'UC-05-01 · WBS PH09 #172, 173 · UR-COM-01, UR-COM-09 · IA-DXMS dòng 10–12 (plan T31 K1, K2; D-67)',
       notes: [
+        '<b>Kho comment 28/11 (huylx4 #189, #203–#205):</b> bỏ cột <b>Ngày gửi thẩm định</b> (cả file Excel) và lọc <b>Khối đơn vị</b>. Thao tác theo trạng thái: <b>Sửa</b> khi Bản nháp · Chưa khởi tạo · Dừng xử lý chủ trương; <b>Xoá</b> khi Bản nháp · Chưa khởi tạo (Bản nháp thêm vào để hoàn thiện / bỏ được bản nháp). KĐT khác lập hồ sơ bằng nút Tạo hồ sơ ở Chi tiết KĐT hoặc Danh sách hồ sơ KĐT. Placeholder giữ quy tắc chung SRS Thiết kế dùng chung (ô chọn "Chọn {tên trường}").',
         '<b>Kho comment 27/11 (huylx4 #123, #124, #147–#150):</b> Trạng thái KĐT gồm 8 giá trị — Bản nháp · Chưa khởi tạo · Đang thực hiện chủ trương · Hoàn thành chủ trương · Đang thực hiện phê duyệt · Hoàn thành phê duyệt · Dừng xử lý chủ trương · Dừng xử lý phê duyệt — suy từ hồ sơ hiệu lực của từng loại (hồ sơ gộp BM00 hoàn thành → Hoàn thành phê duyệt). Thêm cột <b>Hồ sơ chủ trương</b>, <b>Hồ sơ phê duyệt</b>; Người tạo sau Đơn vị đề xuất. Tìm kiếm nâng cao bỏ Loại KĐT (danh mục) và Nhóm trạng thái; Nhóm KĐT đổi tên <b>Loại KĐT</b>.',
         '<b>Người dùng 28/11 (Q-KDT-01, #145, #149, #156):</b> Đơn giản / Thông thường / Phức tạp gọi là <b>Mức độ KĐT</b> (trước là Nhóm KĐT; không dùng "Loại KĐT" vì trùng nghĩa với Loại khoản đầu tư); trường danh mục <b>Loại khoản đầu tư</b> (SCR-34, 5 loại theo QT-8.6.5) <b>giữ</b> ở Thêm mới / Chi tiết KĐT (người dùng 28/11 — dùng cho cấp xử lý BB-1509 §2.5 / UQ-GUQ §1.2.2, CQCM thẩm định, điều kiện gộp, báo cáo); không còn cột / bộ lọc ở danh sách (#148) và không hiện ở hồ sơ (#138). <b>Q-KDT-02 (#123):</b> cột Hồ sơ chủ trương / phê duyệt hiện hồ sơ hiệu lực (đang xử lý → hoàn thành); không có hồ sơ hiệu lực thì hiện hồ sơ gần nhất kèm trạng thái (Dừng xử lý / Đã chuyển quy trình); nhiều hồ sơ cùng loại thì có "+n", di chuột xem đủ; chưa có hồ sơ thì "-".',
         '<b>T56 (review minhnh57 BA 12/11 #28, #29, #35, #38):</b> Nhóm KĐT ghi thẳng <b>Đơn giản</b> (MS13) / <b>Thông thường</b> (MS14) / <b>Phức tạp</b> (MS15), không ghi mã; Nhánh hồ sơ ghi <b>BM00</b> / <b>BM01→BM03</b>. Mã quy trình chỉ còn ở trường Quy trình. Nhóm KĐT do hệ thống xác định ở cổng phân luồng sau bước 12 (D-7) — chưa có thì bảng hiện "-" (Tìm kiếm nâng cao vẫn lọc được "Chưa xác định").',
@@ -250,9 +252,9 @@
 
   /* Xuất Excel SCR-54: các cột đang hiện (trừ Thao tác), mọi dòng thỏa tìm kiếm / bộ lọc. */
   function exportList() {
-    const head = ['STT', 'Trạng thái', 'Mã KĐT', 'Tên KĐT', 'Đề tài / dự án', 'Đơn vị đề xuất', 'Người tạo', 'Hồ sơ chủ trương', 'Hồ sơ phê duyệt', 'Mức độ KĐT', 'Tổng mức vốn (VNĐ)', 'Ngày gửi thẩm định', 'Ngày tạo', 'Ngày cập nhật'];
+    const head = ['STT', 'Trạng thái', 'Mã KĐT', 'Tên KĐT', 'Đề tài / dự án', 'Đơn vị đề xuất', 'Người tạo', 'Hồ sơ chủ trương', 'Hồ sơ phê duyệt', 'Mức độ KĐT', 'Tổng mức vốn (VNĐ)', 'Ngày tạo', 'Ngày cập nhật'];
     csv('danh-sach-khoan-dau-tu.csv', [head].concat(filtered().map((x, i) => [i + 1, KDT_ST[x.st][0], x.code, x.title, nvsOf(x).map(nvText).join('; '), x.unit, x.creator || '',
-      hsText(x.ctCase), hsText(x.pdCase), x.group ? GROUP[x.group] : 'Chưa xác định', x.value != null ? vnd(x.value) : '', sentAt(x.main) || '', x.created || '', x.updated || ''])));
+      hsText(x.ctCase), hsText(x.pdCase), x.group ? GROUP[x.group] : 'Chưa xác định', x.value != null ? vnd(x.value) : '', x.created || '', x.updated || ''])));
   }
   document.addEventListener('click', async (e) => {
     const t = e.target;
@@ -482,6 +484,15 @@
       `<td><a class="link" data-go="${window.DeTai.href(r.code)}">${esc(r.code)}</a></td><td>${clamp(r.fund)}</td><td>${clamp(typeName(r.type))}</td><td>${clamp(r.item)}</td>
         <td>${esc(r.uom || '')}</td><td class="r num">${r.qty == null ? '-' : esc(String(r.qty))}</td><td class="r num">${r.budget != null ? vnd(r.budget) : '-'}</td><td class="r num">${r.value != null ? vnd(r.value) : '-'}</td><td>${clamp(pkgOf(r.pkg))}</td>`, 'Chưa bóc tách chi phí từ dự toán')}</section>`;
   }
+  /* [Review 28/11 huylx4 #206, GIẢ LẬP Q-KDT-06] Loại khoản đầu tư tự điền, không sửa, theo Loại dự án / đề tài của các đề tài đầu vào:
+     KHCN → Khoa học công nghệ; SXKD → Kinh doanh; Hoạt động TX → Trang bị nội bộ; Dự án đầu tư mua sắm tài sản → Trang bị nội bộ; Dự án đầu tư xây dựng… → Bất động sản.
+     Không suy được (loại khác / các đề tài ra loại khác nhau / chưa chọn đề tài) → người lập chọn như trước. Thật: cột ánh xạ Loại dự án → Loại khoản đầu tư ở danh mục SCR-34. */
+  function typeOfNvs(nvs) {
+    const one = (n) => { if (!n) return null; if (n.loai === 'KHCN') return 'KHCN'; if (n.loai === 'SXKD') return 'SXKD'; if (n.loai === 'Hoạt động TX') return 'TBNB';
+      if (n.loai === 'Dự án đầu tư') return /xây dựng/i.test(n.loaiCt || '') ? 'BDS' : /mua sắm tài sản/i.test(n.loaiCt || '') ? 'TBNB' : null; return null; };
+    const ts = [...new Set((nvs || []).map((c) => one(D.nvOf(c))))];
+    return ts.length === 1 && ts[0] ? ts[0] : null;
+  }
   const notFound = (title) => `<div class="pg">${head({ title, back: 'kdt', lg: true })}<section class="vcard pad24"><div class="empty-t">Không tìm thấy khoản đầu tư.</div></section></div>`;
 
   /* T45 (D-104): đổi danh sách đề tài / dự án — bỏ đề tài thì bỏ các dòng bóc tách của đề tài đó (KĐT đã có hồ sơ: card chỉ xem, giữ dòng);
@@ -517,11 +528,14 @@
        [Review 27/11 #125] bỏ ô Loại (chỉ đọc theo đề tài) — chỉ chọn Đề tài / dự án; ô chọn vẫn ghi Loại trong nhãn. */
     const nvTop = `<div class="grid3">${field('Đề tài / dự án', vSelect({ id: 'k-nv', multi: true, clear: true, value: v.nvs, searchable: true, placeholder: 'Chọn đề tài / dự án', invalid: !!err.nv,
       options: nvOptions(true), onChange: (val) => { setNvs(val || [], lock); rerender(); } }), { req: true, err: err.nv, cls: 'span2' })}</div>`;
-    const cat = (k, label) => field(label, vSelect({ id: 'k-' + k, value: v[k], placeholder: 'Chọn ' + label.toLowerCase(), invalid: !!err[k], disabled: lock, options: catOptions(k, v[k]), onChange: upd(k) }), { req: true, err: err[k] });
+    const tAuto = lock ? null : typeOfNvs(v.nvs);
+    if (tAuto) { v.type = tAuto; delete err.type; }
+    const cat = (k, label) => field(label, vSelect({ id: 'k-' + k, value: v[k], placeholder: 'Chọn ' + label.toLowerCase(), invalid: !!err[k], disabled: lock || (k === 'type' && !!tAuto), options: catOptions(k, v[k]), onChange: upd(k) }), { req: true, err: err[k] });
     const canDraft = !edit || !!x.draft;
     const info = {
       scr: 'SCR-55', name: edit ? 'Chỉnh sửa khoản đầu tư' : 'Thêm mới khoản đầu tư', uc: 'UC-05-01 · WBS PH09 #175 · UR-KDT-01, UR-KDT-02, UR-KDT-11 · IA-DXMS dòng 13 (plan T31 K3, K4; D-68, D-69)',
       notes: [
+        '<b>Kho comment 28/11 (huylx4 #206, #209):</b> bỏ ô <b>Loại biểu mẫu</b> (nhánh hồ sơ — xem ở hồ sơ / Chi tiết KĐT). <b>Loại khoản đầu tư</b> hệ thống tự điền theo Loại dự án / đề tài của đề tài đầu vào, không sửa — <b>GIẢ LẬP Q-KDT-06</b>: KHCN → Khoa học công nghệ; SXKD → Kinh doanh; Hoạt động TX, Dự án đầu tư mua sắm tài sản → Trang bị nội bộ; Dự án đầu tư xây dựng → Bất động sản. Không suy được (loại khác, các đề tài khác loại, chưa chọn đề tài) thì người lập chọn. Đề tài / dự án không có trường Loại khoản đầu tư nên phải có bảng ánh xạ ở danh mục SCR-34.',
         '<b>Kho comment 27/11 (huylx4 #125–#128, minhnh57 #99, #102):</b> bỏ ô Loại ở đầu card bóc tách và ô Hình thức trình ký (hình thức chọn khi trình ký — khối ký chung D-34); <b>Tổng mức vốn dự kiến</b> hệ thống tự điền = Σ Giá trị dự tính đã bóc tách, hiện theo <b>VNĐ</b> (lưu tỷ đồng như danh sách / báo cáo); <b>Thời gian thực hiện</b> = khoảng ngày Ngày bắt đầu – Ngày kết thúc (vht-calendar); <b>Loại biểu mẫu</b> (BM00 / BM01→BM03) và <b>Mức độ KĐT</b> (Đơn giản / Thông thường / Phức tạp, trước là Nhóm KĐT) tách hai ô chỉ đọc — hệ thống xác định sau bước 12. Hình thành gói thầu chọn Hình thành / Không hình thành gói thầu. Trường danh mục giữ tên đúng QT-8.6.5 <b>Loại khoản đầu tư</b> (người dùng 28/11, #149). Tiền trên mọi màn KĐT theo <b>VNĐ</b> (Q-KDT-03, người dùng 28/11): danh sách, bóc tách (ô Giá trị dự tính nhập VNĐ), chi tiết, CSV; eForm, văn bản, báo cáo giữ tỷ đồng.',
         '<b>Lưu nháp</b> (#147 trạng thái Bản nháp): chỉ cần Tên KĐT, KĐT ở trạng thái Bản nháp, chưa lập được hồ sơ; <b>Lưu</b> kiểm đủ trường bắt buộc → Chưa khởi tạo. Thật: cờ trạng thái của bản ghi KĐT (API lưu nháp / lưu).',
         '<b>Kho comment #93 (17/11):</b> bố cục như Lập ĐXMS (SCR-96) — card <b>Căn cứ và nội dung KĐT — Bóc tách hạng mục</b> đứng đầu, ô <b>Đề tài / dự án</b> (chọn nhiều, D-104) ở đầu card; card Thông tin chung KĐT sau, không còn ô Đề tài / dự án.',
@@ -552,7 +566,6 @@
           ${periodField(v, err.period)}
           ${field('Mật', vSelect({ id: 'k-sec', value: v.secret, options: ['Không', 'Có'].map((p) => ({ value: p, label: p })), onChange: upd('secret') }))}
           ${field('Người tạo', `<input class="vctl" value="${esc(edit ? x.creator || '' : persona(Flow.state.persona).name)}" disabled>`)}
-          ${field('Loại biểu mẫu', `<input class="vctl" id="k-tpl" value="${esc(dk3.tpl)}" disabled>`)}
           ${field('Mức độ KĐT', `<input class="vctl" id="k-form" value="${esc(dk3.form)}" disabled>`)}
           ${field('Cấp phê duyệt', `<input class="vctl" id="k-level" value="${esc(dk3.level)}" disabled>`)}
           ${field('Mục tiêu', `<textarea class="vctl ta" data-kx="purpose" id="k-purpose" maxlength="2000" placeholder="Nhập mục tiêu đầu tư">${esc(v.purpose)}</textarea>`, { cls: 'span3' })}
@@ -638,7 +651,8 @@
       notes: [
         '<b>12/11 (người dùng: "giống Đề xuất mua sắm"):</b> thêm tab <b>Tài liệu & văn bản</b> như Chi tiết ĐXMS — Văn bản đầu ra, Danh sách tài liệu (của mọi hồ sơ của KĐT, có cột Hồ sơ, Loại hồ sơ) và khối Trình ký. Card Tài liệu đính kèm, khối Trình ký ở tab Thông tin chung và card Văn bản đầu ra ở tab Kết quả & triển khai chuyển vào tab này.',
         'Theo task-create (mode detail): nút <b>Chỉnh sửa</b> trên hàng tiêu đề; cards Thông tin chung KĐT · <b>Danh sách hồ sơ</b>. Nút Tạo hồ sơ chỉ có ở Chỉnh sửa (như source).',
-        'Nhóm KĐT và Nhánh hồ sơ lấy từ hồ sơ gần nhất — hệ thống xác định sau bước 12 (D-7). Trạng thái suy từ hồ sơ. Tổng mức vốn hiệu lực = của hồ sơ Hoàn thành gần nhất.',
+        '<b>Kho comment 28/11 (huylx4 #207, #208, #210):</b> Thông tin chung bỏ <b>Loại</b> (của đề tài — xem ở Chi tiết đề tài) và <b>Tổng mức vốn hiệu lực</b>; thêm <b>Cấp phê duyệt</b> (chủ trương / KĐT) theo phân cấp thẩm quyền (D-33, GIẢ LẬP P-90) với Loại khoản đầu tư, Lĩnh vực và tổng mức vốn — dự kiến tới bước 13. Nút Chỉnh sửa chỉ khi KĐT sửa được (#203); KĐT khác có nút <b>Tạo hồ sơ</b> ở Danh sách hồ sơ.',
+        'Nhóm KĐT và Nhánh hồ sơ lấy từ hồ sơ gần nhất — hệ thống xác định sau bước 12 (D-7). Trạng thái suy từ hồ sơ.',
         'Mã hồ sơ trong Danh sách hồ sơ mở <b>Chi tiết hồ sơ</b> (khuôn profile-detail: Quy trình MS13, Lịch sử, văn bản đầu ra, Xem BPMN MS13 tô bước hiện tại); quay lại về màn này. Hồ sơ đã chuyển luồng: bấm "Kết thúc — đã chuyển luồng" mở Thông báo chuyển luồng.',
         '<b>T31</b> (IA-DXMS dòng 13; D-69, D-68): ô <b>Đề tài / dự án</b> mở Chi tiết đề tài / dự án, kèm Loại của đề tài; card <b>Thông tin đề tài / dự án</b> chỉ xem các dòng dự toán KĐT đã bóc tách (sửa ở Chỉnh sửa khi chưa có hồ sơ); <b>Nội dung căn cứ pháp lý</b> nhập ở Thêm mới / Chỉnh sửa.',
         'KĐT đã phê duyệt (BM-18 hoặc BM-00 đã ký): nút <b>Lập KHLCNT</b> mở Thêm mới KHLCNT chọn sẵn KĐT (T16 B2; thay nút Tạo gói thầu mờ — gói thầu là dòng của KHLCNT). Tài liệu đính kèm gồm văn bản đầu ra của hồ sơ (BM-01, BM-14, BM-18 / BM-00).',
@@ -647,17 +661,17 @@
       q: ['P-59'], src: 'task-management/components/task-create (mode detail) · /task-management/detail/:id',
     };
     return `<div class="pg">
-      ${head({ title: 'Xem chi tiết khoản đầu tư', back: 'kdt', lg: true, info, right: `<div class="row">${m.approved && !window.Thau.khBy('KDT', x.code).length ? `<button type="button" class="vbtn secondary" data-go="khlcnt/create/KDT/${encodeURIComponent(x.code)}">Lập KHLCNT</button>` : ''}<button type="button" class="vbtn primary" data-go="${href(x.code)}/edit">Chỉnh sửa</button></div>` })}
+      ${head({ title: 'Xem chi tiết khoản đầu tư', back: 'kdt', lg: true, info, right: `<div class="row">${m.approved && !window.Thau.khBy('KDT', x.code).length ? `<button type="button" class="vbtn secondary" data-go="khlcnt/create/KDT/${encodeURIComponent(x.code)}">Lập KHLCNT</button>` : ''}${canEdit(stOf(x, m)) ? `<button type="button" class="vbtn primary" data-go="${href(x.code)}/edit">Chỉnh sửa</button>` : ''}</div>` })}
       ${window.Ycbg.tabs(x.code, `<section class="vcard pad24 gen"><h3>Thông tin chung KĐT</h3><div class="ginfo c3">
         ${kv('Mã KĐT', esc(x.code))}${kv('Tên KĐT', esc(x.title), 'span2')}
-        ${kv('Đề tài / dự án', nvsOf(x).map(nvLink).filter(Boolean).join('<br>') || null, 'span2')}${kv('Loại', esc(kindsOf(nvsOf(x))))}
+        ${kv('Đề tài / dự án', nvsOf(x).map(nvLink).filter(Boolean).join('<br>') || null, 'span3')}
         ${kv('Đơn vị đề xuất', esc(x.unit))}${kv('Người tạo', esc(x.creator))}${kv('Trạng thái', stBadge(stOf(x, m)))}
         ${kv('Lĩnh vực', esc(catLabel('field', x.field)))}${kv('Loại khoản đầu tư', esc(catLabel('type', x.type)))}${kv('Tính chất tài sản', esc(catLabel('nature', x.nature)))}
-        ${kv('Mức độ KĐT', m.group ? esc(GROUP[m.group]) : 'Chưa xác định')}${kv('Nhánh hồ sơ', m.branch ? esc(BRANCH[m.branch]) : null)}${kv('Tổng mức vốn hiệu lực', vndT(m.value))}
+        ${kv('Mức độ KĐT', m.group ? esc(GROUP[m.group]) : 'Chưa xác định')}${kv('Nhánh hồ sơ', m.branch ? esc(BRANCH[m.branch]) : null)}${kv('Cấp phê duyệt', esc(derivedK({ est: tyIn(m.value), type: x.type, field: x.field }, m).level))}
         ${kv('Tổng mức vốn dự kiến', vndT(x.est))}${kv('Thời gian thực hiện', esc(x.period))}${kv('Mật', x.secret ? 'Có' : 'Không')}
         ${kv('Ngày cập nhật', esc(x.updated))}
         ${kv('Mục tiêu', esc(x.purpose), 'span3')}${x.legal ? kv('Nội dung căn cứ pháp lý', esc(x.legal), 'span3') : ''}</div></section>
-      ${costView(x)}${casesCard(x, false)}${'' /* [12/11 chuyển sang tab Tài liệu & văn bản] docsCard(x), window.TrinhKy.block(x.code) */}`, window.KdtB2.tabOpt)}</div>`;
+      ${costView(x)}${casesCard(x, !canEdit(stOf(x, m)) && !(blockOf(x, 'CT') && blockOf(x, 'KDT')))}${'' /* [12/11 chuyển sang tab Tài liệu & văn bản] docsCard(x), window.TrinhKy.block(x.code) */}`, window.KdtB2.tabOpt)}</div>`;
   }
 
   /* ---------- Thêm mới hồ sơ KĐT (khuôn SCR-25 / profile-form, ô KĐT khoá như route create/:taskId) ----------
@@ -962,7 +976,7 @@
     const x = Flow.findKdt(code);
     if (!x) return notFound(LAP_TITLE[C.kind][0]);
     const kd = C.kind === 'KDT', ed = C.edit, v = XF.v, err = C.err;
-    const back = ed ? 'viec-cua-toi' : C.from ? listHref(C.from) : href(code) + '/edit';
+    const back = ed ? 'viec-cua-toi' : C.from ? listHref(C.from) : href(code) + (canEdit(stOf(x)) ? '/edit' : '');
     const choices = kd && !ed ? Flow.kdtCtChoices(code) : [];
     const s = kd ? (ed ? { ct: { code: C.parent }, to: Flow.state.vars.group || 'MS13' } : luongOf(x)) : {};
     const estErr = err.est || s.err || null, ms15 = kd && s.to === 'MS15';
@@ -1230,7 +1244,7 @@
     if (!b) return list();
     if (b === 'create') return form();
     const code = decodeURIComponent(b);
-    if (c === 'edit') return form();
+    if (c === 'edit') { const x = Flow.findKdt(code); return x && !canEdit(stOf(x)) ? detail(code) : form(); }
     if (c === 'tao-ho-so') return caseCreate(code);
     if (c === 'chuyen-luong') return moved(code);
     return detail(code);
@@ -1242,5 +1256,5 @@
     else if (b && c === 'tao-ho-so') resetCase(decodeURIComponent(b));
   }
 
-  window.Kdt = { vnd, vndT, KDT_ST, stOf, CASE_ST, caseStKey, caseBadge, lapName, caseCreateFrom, enterFrom, isLap, lapScreen, nvText, nvLink, route, enter, meta, costView, stepName, KDT_STAGE, sentAt, reviewOf, ttOf, RV_TONE, unitsOf, creatorsOf, inDate, csv };
+  window.Kdt = { vnd, vndT, KDT_ST, stOf, canEdit, canDel, CASE_ST, caseStKey, caseBadge, lapName, caseCreateFrom, enterFrom, isLap, lapScreen, nvText, nvLink, route, enter, meta, costView, stepName, KDT_STAGE, sentAt, reviewOf, ttOf, RV_TONE, unitsOf, creatorsOf, inDate, csv };
 })();

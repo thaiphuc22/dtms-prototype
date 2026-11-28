@@ -19,9 +19,9 @@ test('#125–#128, #99, #102: Thêm mới KĐT — bỏ Loại, Hình thức tr�
   await expect(lab('Loại')).toHaveCount(0);
   await expect(lab('Hình thức trình ký')).toHaveCount(0);
   await expect(lab('Loại biểu mẫu (Nhóm KĐT)')).toHaveCount(0);
-  await expect(page.locator('#k-tpl')).toHaveValue(/^Chưa xác định/);
+  await expect(page.locator('#k-tpl')).toHaveCount(0); // Review 28/11 #209: bỏ Loại biểu mẫu ở form KĐT
   await expect(page.locator('#k-form')).toHaveValue(/^Chưa xác định/);
-  await expect(lab('Loại biểu mẫu')).toHaveCount(1);
+  await expect(lab('Loại biểu mẫu')).toHaveCount(0); // Review 28/11 #209
   // Người dùng 28/11: Đơn giản / Thông thường / Phức tạp = Mức độ KĐT; trường danh mục giữ tên Loại khoản đầu tư (QT-8.6.5).
   await expect(lab('Mức độ KĐT')).toHaveCount(1);
   await expect(lab('Loại khoản đầu tư')).toHaveCount(1);
@@ -68,7 +68,7 @@ test('#147, #146: Lưu nháp KĐT → Bản nháp, không lập được hồ s�
   await first(page, 'k-nv');
   await first(page, 'k-unit');
   await first(page, 'k-field');
-  await first(page, 'k-type');
+  if (!(await page.locator('[data-vsel="k-type"].dis').count())) await first(page, 'k-type'); // #206: tự điền khi suy được từ đề tài
   await first(page, 'k-nature');
   await page.locator('#k-save').click();
   await expect(page).toHaveURL(/#\/kdt$/);

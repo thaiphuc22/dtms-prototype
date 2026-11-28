@@ -37,7 +37,7 @@ test('SCR-55: bóc tách 2 dòng, cảnh báo vượt còn lại, chặn vượt
 
   await page.locator('#k-title').fill('Đầu tư thiết bị đo kiểm cho trạm gNodeB thế hệ 2');
   await pickV(page, 'k-nv', DT);
-  await pickT(page, 'k-type', 'Khoa học công nghệ');
+  if (!(await page.locator('[data-vsel="k-type"].dis').count())) await pickT(page, 'k-type', 'Khoa học công nghệ'); // #206
   await pickT(page, 'k-nature', 'Cần tích hợp');
   await page.locator('#k-est').fill('60');
   await expect(page.locator('#k-level')).toHaveValue(/Chủ trương: Tổng Giám đốc VHT · KĐT: Tổng Giám đốc VHT — dự kiến/);
@@ -114,9 +114,10 @@ test('Khả dụng chung: KĐT-2026-0030 làm giảm khả dụng ở Thêm mớ
   await pickV(page, 'lf-ctype', 'PL2');
   expect(await optText(page, 'lf-cline', `${DT}-1`)).toContain('còn 2 Bộ');
 
+  // Review 28/11 #203: KĐT đang thực hiện chủ trương không sửa được — /edit mở Chi tiết, bóc tách chỉ xem.
   await go(page, '#/kdt/' + enc('KĐT-2026-0030') + '/edit');
-  await expect(page.locator('[data-kc-cost]')).toContainText('KĐT đã có hồ sơ');
-  await expect(page.locator('[data-kc-cost]')).toContainText('Thiết bị, máy đo chuyên dụng');
+  await expect(page.locator('.pg-title')).toHaveText('Xem chi tiết khoản đầu tư');
+  await expect(page.locator('[data-kdt-cost]')).toContainText('Thiết bị, máy đo chuyên dụng');
   await expect(page.locator('[data-kc-cadd]')).toHaveCount(0);
   await go(page, '#/de-tai/' + enc(DT));
   await page.locator('[data-dt-tab="du-toan"]').click();
