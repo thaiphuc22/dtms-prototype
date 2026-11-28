@@ -51,9 +51,10 @@ test('Cảnh 1–3: tạo KĐT, tạo hồ sơ start MS13; task 1–10; Ban Tài
   await pick(page, 'k-field', 'Viễn thông - CNTT');
   await pick(page, 'k-type', 'Khoa học công nghệ');
   await pick(page, 'k-nature', 'Cần tích hợp');
-  await page.locator('#k-est').fill('120');
   await page.locator('#k-save').click();
   await expect(page).toHaveURL(/#\/kdt$/);
+  // Review 27/11 #128: Tổng mức vốn dự kiến tự tính theo bóc tách (không nhập tay) — cảnh luồng này cần 120 tỷ nên đặt thẳng vào KĐT.
+  await page.evaluate(() => Flow.updateKdt('KĐT-2026-0032', { est: 120 }));
   // Chỉnh sửa › Tạo hồ sơ › Lưu = start quy trình, mở ngay bước 01.
   await page.evaluate(() => { location.hash = '#/kdt/' + encodeURIComponent('KĐT-2026-0032') + '/edit'; });
   // Màn Thêm mới hồ sơ chủ trương KĐT (khuôn SCR-96) gộp bước 1–5; cảnh này đi từng bước qua eForm → tạo hồ sơ bằng engine (như Lưu nháp).
@@ -64,7 +65,7 @@ test('Cảnh 1–3: tạo KĐT, tạo hồ sơ start MS13; task 1–10; Ban Tài
   // T45 (D-103): hồ sơ chạy từ bước 1 là hồ sơ phê duyệt chủ trương KĐT.
   await expect(gi).toContainText('Loại hồ sơPhê duyệt chủ trương KĐT');
   await expect(gi).toContainText('Chưa xác định nhóm (MS13 · MS14 · MS15)');
-  await expect(gi).toContainText('Tổng mức vốn dự kiến120,00 tỷ đồng');
+  await expect(gi).toContainText('Tổng mức vốn dự kiến120.000.000.000 VNĐ');
   expect(await formText(page)).toContain('2318/QĐ-VHT');
   expect(await mainText(page)).not.toMatch(BA);
   expect(await primary(page)).toBe(true);
@@ -126,11 +127,11 @@ test('Cảnh 1–3: tạo KĐT, tạo hồ sơ start MS13; task 1–10; Ban Tài
   await expect(page.locator('.task-acts [data-act].primary')).toHaveText('Hoàn thành dự thảo');
   await expect(gi).toContainText('MS13 · KĐT đơn giản');
   await expect(gi).toContainText('BM01→BM03');
-  await expect(gi).toContainText('Tổng mức vốn thực tế (gồm VAT)118,50 tỷ đồng');
+  await expect(gi).toContainText('Tổng mức vốn thực tế (gồm VAT)118.500.000.000 VNĐ');
   // Danh sách KĐT: trạng thái suy từ hồ sơ.
   await page.evaluate(() => { location.hash = '#/kdt'; });
   const row = page.locator('.vtable tbody tr', { hasText: 'KĐT-2026-0032' });
-  await expect(row.locator('.vbadge')).toHaveText('Đang lập chủ trương');
+  await expect(row.locator('.vbadge')).toHaveText('Đang thực hiện chủ trương'); // review 27/11 #147
   await expect(row).toContainText('Đơn giản'); // T56 Q7
   expect(page.errors).toEqual([]);
 });
@@ -148,17 +149,17 @@ test('Nhánh phụ SCR-66: KĐT-2026-0033 (lĩnh vực Khác, 96 tỷ) vượt n
   expect(await lastToast(page)).toContain('chuyển luồng MS14');
   await expect(page.locator('.pg-title')).toContainText('Thông báo chuyển luồng');
   await expect(m).toContainText('HS-2026-0033');
-  await expect(m).toContainText('Đã chuyển luồng');
+  await expect(m).toContainText('Đã chuyển quy trình'); // review 27/11 #177: thống nhất theo ĐXMS
   await expect(m.locator('.vtable tbody tr')).toHaveCount(1);
   await expect(m.locator('.vtable tbody tr')).toContainText('HS-2026-0127');
   await expect(m.locator('.vtable tbody tr')).toContainText('Thông thường'); // T56 Q7
   expect(await mainText(page)).not.toMatch(BA);
   // Danh sách KĐT; Chi tiết KĐT › Danh sách hồ sơ có liên kết tới thông báo.
   await page.evaluate(() => { location.hash = '#/kdt'; });
-  await expect(page.locator('.vtable tbody tr', { hasText: 'KĐT-2026-0033' }).locator('.vbadge')).toHaveText('Chuyển MS14');
+  await expect(page.locator('.vtable tbody tr', { hasText: 'KĐT-2026-0033' }).locator('.vbadge')).toHaveText('Đang thực hiện chủ trương'); // review 27/11 #147
   await page.evaluate(() => { location.hash = '#/kdt/' + encodeURIComponent('KĐT-2026-0033'); });
   await expect(page.locator('[data-kdt-profiles] tbody tr')).toHaveCount(2);
-  await page.locator('[data-kdt-profiles] a', { hasText: 'Kết thúc — đã chuyển luồng (HS-2026-0127)' }).click();
+  await page.locator('[data-kdt-profiles] a', { hasText: 'Kết thúc — đã chuyển quy trình (HS-2026-0127)' }).click();
   await expect(page).toHaveURL(/chuyen-luong$/);
   // Việc của tôi của ĐVĐX: hồ sơ mới MS14 mở thông báo chuyển luồng.
   await as(page, 'minh');
@@ -335,7 +336,7 @@ test('Cảnh 4–6: chủ trương BM-01, thẩm định vòng BM-01 ở khối 
   expect(await page.evaluate(() => [Flow.state.status, Flow.state.tokens.length, Flow.kdtCases().find((c) => c.code === Flow.state.code).stage])).toEqual(['approved', 0, 'CT_OK']);
   const ctCode = await page.evaluate(() => Flow.state.code);
   await page.evaluate(() => { location.hash = '#/kdt'; });
-  await expect(page.locator('.vtable tbody tr', { hasText: 'KĐT-2026-0032' }).locator('.vbadge')).toHaveText('Đã phê duyệt chủ trương');
+  await expect(page.locator('.vtable tbody tr', { hasText: 'KĐT-2026-0032' }).locator('.vbadge')).toHaveText('Hoàn thành chủ trương'); // review 27/11 #147
   // ĐVĐX tạo hồ sơ phê duyệt KĐT chọn hồ sơ chủ trương → 49 AI → 50 lập hồ sơ KĐT: kế thừa bộ đếm vòng BM-01 2/2 vòng check, 1/2 lần họp (P-54).
   await as(page, 'minh');
   await page.evaluate(() => { location.hash = '#/kdt/' + encodeURIComponent('KĐT-2026-0032') + '/tao-ho-so'; });
@@ -348,7 +349,7 @@ test('Cảnh 4–6: chủ trương BM-01, thẩm định vòng BM-01 ở khối 
   await openMine(page, 50);
   await expect(m).toContainText('BM-01 Tờ trình chủ trương KĐT (đã phê duyệt)');
   await page.evaluate(() => { location.hash = '#/kdt'; });
-  await expect(page.locator('.vtable tbody tr', { hasText: 'KĐT-2026-0032' }).locator('.vbadge')).toHaveText('Đang lập hồ sơ KĐT');
+  await expect(page.locator('.vtable tbody tr', { hasText: 'KĐT-2026-0032' }).locator('.vbadge')).toHaveText('Đang thực hiện phê duyệt'); // review 27/11 #147
   expect(page.errors).toEqual([]);
 });
 
@@ -365,7 +366,7 @@ test('Nhánh phụ cảnh 5–6: CQCM chủ trì không đồng ý danh sách CQ
   expect(await primary(page, 'Không đồng ý — chỉ đạo dừng')).toBe(true);
   await expect(page).toHaveURL(/#\/kdt\/K%C4%90T-2026-0032$/);
   await page.evaluate(() => { location.hash = '#/kdt'; });
-  await expect(page.locator('.vtable tbody tr', { hasText: 'KĐT-2026-0032' }).locator('.vbadge')).toHaveText('Dừng theo chỉ đạo');
+  await expect(page.locator('.vtable tbody tr', { hasText: 'KĐT-2026-0032' }).locator('.vbadge')).toHaveText('Dừng xử lý chủ trương'); // review 27/11 #147
   expect(page.errors).toEqual([]);
 });
 
@@ -393,7 +394,7 @@ test('Nhánh phụ T18: HT/AI kiểm tra tờ trình Không đạt → về 39; 
   await expect(page.locator('.tmain .ginfo').first()).toContainText('Hoàn thiện công văn và bộ hồ sơ gửi Tập đoàn');
   await expect(page.locator('.task-acts [data-act].primary')).toHaveCount(1);
   await page.evaluate(() => { location.hash = '#/kdt'; });
-  await expect(page.locator('.vtable tbody tr', { hasText: 'KĐT-2026-0032' }).locator('.vbadge')).toHaveText('Đang trình Tập đoàn');
+  await expect(page.locator('.vtable tbody tr', { hasText: 'KĐT-2026-0032' }).locator('.vbadge')).toHaveText('Đang thực hiện chủ trương'); // review 27/11 #147 (bước: Bước hiện tại của hồ sơ)
   await page.evaluate(() => { location.hash = '#/kdt/' + encodeURIComponent('KĐT-2026-0032'); });
   await page.locator('.dx-tabs [data-dtab="phan-loai"]').click();
   await expect(page.locator('section', { hasText: 'Cấp có thẩm quyền phê duyệt' })).toContainText('Tổng Giám đốc Tập đoàn');
@@ -481,14 +482,14 @@ test('Cảnh 7–8: BM-03 + Checklist 02 kế thừa chủ trương, thẩm đ�
   expect(await lastToast(page)).toContain('Đã phê duyệt khoản đầu tư');
   // Chi tiết KĐT: Đã phê duyệt, văn bản đầu ra, nút Lập KHLCNT (T16 B2, thay Tạo gói thầu mờ).
   await expect(page).toHaveURL(/#\/kdt\/K%C4%90T-2026-0032$/);
-  await expect(m).toContainText('Đã phê duyệt');
+  await expect(m).toContainText('Hoàn thành phê duyệt'); // review 27/11 #147
   await page.locator('[data-dtab="tai-lieu"]').click(); // 12/11: văn bản ở tab Tài liệu & văn bản
   await expect(m).toContainText('BM-18 Quyết định phê duyệt KĐT');
   await expect(m).toContainText('BM-14 Báo cáo kết quả thẩm định KĐT');
   await page.locator('[data-dtab="info"]').click();
   await expect(page.locator('.pg-head [data-go^="khlcnt/create/KDT/"]')).toHaveText('Lập KHLCNT');
   await page.evaluate(() => { location.hash = '#/kdt'; });
-  await expect(page.locator('.vtable tbody tr', { hasText: 'KĐT-2026-0032' }).locator('.vbadge')).toHaveText('Đã phê duyệt');
+  await expect(page.locator('.vtable tbody tr', { hasText: 'KĐT-2026-0032' }).locator('.vbadge')).toHaveText('Hoàn thành phê duyệt');
   expect(page.errors).toEqual([]);
 });
 
@@ -552,7 +553,7 @@ test('Cảnh 9: nhánh gộp BM-00 (KĐT-2026-0031) — dự thảo, Chỉ huy c
   await page.locator('[data-dtab="info"]').click();
   await expect(m.locator('[data-kdt-profiles] tbody tr')).toHaveCount(1);
   await page.evaluate(() => { location.hash = '#/kdt'; });
-  await expect(page.locator('.vtable tbody tr', { hasText: 'KĐT-2026-0031' }).locator('.vbadge')).toHaveText('Đã phê duyệt');
+  await expect(page.locator('.vtable tbody tr', { hasText: 'KĐT-2026-0031' }).locator('.vbadge')).toHaveText('Hoàn thành phê duyệt');
   expect(page.errors).toEqual([]);
 });
 
@@ -704,7 +705,7 @@ test('Tuyến Tập đoàn: hồ sơ gộp KĐT-2026-0031 — Ban ĐTXD lập BM
   expect(await toks(page)).toEqual([]);
   expect(await page.evaluate(() => Flow.state.status)).toBe('approved');
   await page.evaluate(() => { location.hash = '#/kdt'; });
-  await expect(page.locator('.vtable tbody tr', { hasText: 'KĐT-2026-0031' }).locator('.vbadge').first()).toHaveText('Đã phê duyệt');
+  await expect(page.locator('.vtable tbody tr', { hasText: 'KĐT-2026-0031' }).locator('.vbadge').first()).toHaveText('Hoàn thành phê duyệt');
   await page.evaluate(() => { location.hash = '#/ho-so-kdt/' + encodeURIComponent(Flow.state.code); });
   await expect(page.locator('main')).toContainText('BM-18 Quyết định phê duyệt KĐT — cấp Tập đoàn');
   expect(await page.evaluate(() => EVars.doc('BM-18').html)).toContain('QĐ-VTG · Tổng Giám đốc Tập đoàn');

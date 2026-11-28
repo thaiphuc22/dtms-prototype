@@ -62,7 +62,7 @@ test('SCR-20 KĐT mẫu: tiến độ, lịch sử, văn bản đầu ra theo b�
   await expect(gi).toContainText('Quy trìnhMS13 · KĐT đơn giản');
   await expect(gi).toContainText('Nhánh hồ sơBM01→BM03');
   await expect(gi).toContainText('Trạng tháiHoàn thành');
-  await expect(gi).toContainText('Tổng mức vốn thực tế (gồm VAT)138,50 tỷ đồng');
+  await expect(gi).toContainText('Tổng mức vốn thực tế (gồm VAT)138.500.000.000 VNĐ');
   await expect(page.locator('.vsteps .vsteps-c.active')).toHaveCount(0);
   // T45 (D-103): HS-2026-0012 là hồ sơ chủ trương (BM-01); BM-14, BM-18 thuộc hồ sơ phê duyệt KĐT HS-2026-0012-2.
   await expect(gi).toContainText('Loại hồ sơPhê duyệt chủ trương KĐT');
@@ -76,7 +76,7 @@ test('SCR-20 KĐT mẫu: tiến độ, lịch sử, văn bản đầu ra theo b�
   await go(page, '#/ho-so-kdt/HS-2026-0012-2');
   await expect(gi).toContainText('Loại hồ sơPhê duyệt KĐT');
   await expect(gi).toContainText('Trạng tháiHoàn thành');
-  await expect(gi).toContainText('Tổng mức vốn KĐT (gồm VAT)138,50 tỷ đồng');
+  await expect(gi).toContainText('Tổng mức vốn KĐT (gồm VAT)138.500.000.000 VNĐ');
   await expect(gi).toContainText('Hồ sơ chủ trươngHS-2026-0012');
   await expect(page.locator('[data-kdt-inherit]')).toContainText('Kế thừa từ hồ sơ chủ trương HS-2026-0012');
   await expect(page.locator('.dmain section').nth(3)).toContainText('BM-18 Quyết định phê duyệt KĐT');
@@ -93,7 +93,7 @@ test('SCR-20 KĐT mẫu: tiến độ, lịch sử, văn bản đầu ra theo b�
 
   // Hồ sơ đã chuyển luồng ↔ hồ sơ mới MS14 liên kết hai chiều.
   await go(page, '#/ho-so-kdt/HS-2026-0018');
-  await expect(gi).toContainText('Trạng tháiĐã chuyển luồng');
+  await expect(gi).toContainText('Trạng tháiĐã chuyển quy trình'); // review 27/11 #177: thống nhất theo ĐXMS
   await page.locator('.ginfo a', { hasText: 'HS-2026-0019' }).click();
   await expect(page).toHaveURL(/#\/ho-so-kdt\/HS-2026-0019$/);
   await expect(gi).toContainText('Thay thế choHS-2026-0018');
@@ -125,7 +125,7 @@ test('SCR-20 KĐT đang chạy: cảnh K5 (bước 27 của khối chung, vòng 
   await page.locator('#demo').click();
   await page.locator('.demo-panel [data-scene="K10"]').click();
   await expect(page).toHaveURL(new RegExp(`#/kdt/${enc('KĐT-2026-0032')}$`));
-  await expect(page.locator('main')).toContainText('Đã phê duyệt');
+  await expect(page.locator('main')).toContainText('Hoàn thành phê duyệt'); // review 27/11 #147
   // T45: K10 tua hồ sơ chủ trương tới kết thúc rồi chạy hồ sơ phê duyệt KĐT <mã>-2 (kế thừa chủ trương) tới Quyết định.
   // Mã hồ sơ chủ trương: cột Mã hồ sơ của dòng chủ trương + cột Hồ sơ chủ trương của dòng hồ sơ KĐT.
   await expect(page.locator(`[data-kdt-profiles] tbody a.link[data-go="ho-so-kdt/${code}"]`)).toHaveCount(2);

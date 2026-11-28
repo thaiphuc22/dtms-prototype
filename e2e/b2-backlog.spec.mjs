@@ -63,7 +63,7 @@ test('Danh sách hồ sơ KĐT: mọi hồ sơ mở được; tìm kiếm nâng 
   await ms14();
   await expect(page.locator('main .vtable tbody tr')).toHaveCount(1);
   await expect(page.locator('main .vtable tbody tr')).toContainText('HS-2026-0026-2');
-  await expect(page.locator('main .vtable tbody tr')).toContainText('MS13 → MS14');
+  // Review 27/11 Nhi #168: bỏ cột Luồng khác chủ trương (tag vẫn ở Chi tiết hồ sơ).
   expect(page.errors).toEqual([]);
 });
 
@@ -119,7 +119,7 @@ test('Chi tiết KĐT: 8 tab — căn cứ, tồn kho, YCBG, phân loại, thàn
   await tabs.filter({ hasText: 'Yêu cầu báo giá' }).click();
   await expect(card(page, 'Danh sách yêu cầu báo giá')).toContainText('YCBG-KĐT-2026-0012-01');
   await tabs.filter({ hasText: 'Phân loại' }).click();
-  await expect(card(page, '04 yếu tố định danh').locator('tbody tr')).toHaveCount(4);
+  await expect(card(page, '04 yếu tố định danh').locator('tbody tr')).toHaveCount(4); // người dùng 28/11: giữ Loại khoản đầu tư
   await expect(card(page, 'Kết quả phân loại')).toContainText('MS13 · KĐT đơn giản');
   await expect(card(page, 'Điều kiện áp dụng hồ sơ gộp')).toContainText('hai giai đoạn');
   await expect(card(page, 'Cấp có thẩm quyền phê duyệt')).toContainText('Tổng Giám đốc VHT');
@@ -129,7 +129,7 @@ test('Chi tiết KĐT: 8 tab — căn cứ, tồn kho, YCBG, phân loại, thàn
   await tabs.filter({ hasText: 'Kết quả & triển khai' }).click();
   // T45: tab Kết quả tách chủ trương / KĐT.
   await expect(card(page, 'Kết quả phê duyệt chủ trương')).toContainText('HS-2026-0012');
-  await expect(card(page, 'Kết quả phê duyệt KĐT')).toContainText('138,50 tỷ đồng');
+  await expect(card(page, 'Kết quả phê duyệt KĐT')).toContainText('138.500.000.000 VNĐ');
   await expect(card(page, 'Kết quả phê duyệt KĐT')).toContainText('HS-2026-0012-2');
   await expect(card(page, 'Triển khai mua sắm')).toContainText('KHLCNT-2026-0013');
   // 12/11: Văn bản đầu ra chuyển sang tab Tài liệu & văn bản (như Chi tiết ĐXMS).

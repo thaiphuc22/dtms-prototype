@@ -66,7 +66,7 @@
         sel('fund', 'Nguồn vốn', req({ valuesKey: 'fundOptions', searchable: true, layout: { columns: 8 } })),
         rad('secret', 'Mật', req({ values: [{ label: 'Không', value: false }, { label: 'Có', value: true }], layout: { columns: 8 }, description: 'Mặc định theo khoản đầu tư.' })),
         B.aiTable('aiGoiY', 'Gợi ý AI từ căn cứ — Mục tiêu, sự cần thiết; Phạm vi, quy mô; Thời gian lấy theo quyết định ở đây')] }),
-      notes: () => ['Lĩnh vực, Loại KĐT, Tính chất tài sản lấy từ khoản đầu tư — hiện ở Thông tin chung (khoá), là 3 trong 04 yếu tố phân luồng; yếu tố thứ tư là tổng mức vốn thực tế chốt sau báo giá (task 10).',
+      notes: () => ['Lĩnh vực, Loại khoản đầu tư, Tính chất tài sản lấy từ khoản đầu tư — hiện ở Thông tin chung (khoá), là 3 trong 04 yếu tố phân luồng; yếu tố thứ tư là tổng mức vốn thực tế chốt sau báo giá (task 10).',
         'Không có Mức ưu tiên (từ điển dữ liệu KĐT §4.1). Hồ sơ Mật (biến <code>mat</code>): các bước ký bắt buộc ký ngoài hệ thống, Ký tay, qua khối ký chung 75–78 (D-34).', 'Gợi ý AI (G2): như task 04 của MS01 — bảng quyết định Chấp nhận / Sửa / Bỏ theo từng mục.'],
       write: (v) => pick(v, ['secret']) },
 
@@ -76,7 +76,7 @@
         /* [T47] ẩn bảng So sánh báo giá (10/11/2026): tbl('So sánh báo giá (đơn giá, tỷ đồng, gồm VAT)', 'baoGia', …) */
         txt('### Kết quả AI kiểm tra báo giá: {{quoteCheck.ketQua}}\n{{quoteCheck.chiTiet}}'),
         txt('{{kdtLabel}}')] }),
-      notes: () => ['Chốt tổng mức vốn → hệ thống gửi đồng thời 02 yêu cầu xác nhận: Ban Tài chính (task 11) ‖ TTMS (task 12). Nhóm KĐT và nhánh hồ sơ xác định sau khi cả hai xác nhận OK.',
+      notes: () => ['Chốt tổng mức vốn → hệ thống gửi đồng thời 02 yêu cầu xác nhận: Ban Tài chính (task 11) ‖ TTMS (task 12). Mức độ KĐT và nhánh hồ sơ xác định sau khi cả hai xác nhận OK.',
         'DX-03 (đã duyệt, chờ BA): cổng "Báo giá đạt yêu cầu?" đọc thêm kết quả AI kiểm tra báo giá (<code>quoteCheck</code>) — AI Không đạt thì quay về bước 08 dù người dùng bấm "Chốt"; không khoá nút trên giao diện.',
         'Theo mũi tên BPMN, cổng "Báo giá đạt yêu cầu?" nằm sau phân luồng (plan KĐT §1.2a mục 1): hồ sơ vẫn qua hai xác nhận rồi mới quay về bước 08.'] },
 
@@ -94,10 +94,10 @@
         dl('yeuTo', 'Xác nhận 04 yếu tố định danh', [txt('**{{this.yeuTo}}**', 4), txt('{{this.giaTri}}', 6), txt('*Nguồn: {{this.nguon}}*', 4), B.chk('dung', 'Đúng', { layout: { columns: 2 } })]),
         txt('**Xác nhận hình thành TSCĐ (Ban Tài chính):** {{tscdKetQua}}'),
         banner('{{phanLuong.canhBao}}', '=phanLuong.ms13'),
-        txt('### Kết quả phân luồng\n**Nhóm khoản đầu tư:** {{phanLuong.nhom}} · **Ngưỡng MS13 áp dụng:** {{phanLuong.nguong}} · **Nhánh hồ sơ:** {{phanLuong.nhanh}}'),
+        txt('### Kết quả phân luồng\n**Mức độ KĐT:** {{phanLuong.nhom}} · **Ngưỡng MS13 áp dụng:** {{phanLuong.nguong}} · **Nhánh hồ sơ:** {{phanLuong.nhanh}}'),
         tbl('Điều kiện gộp hồ sơ (BM-00)', 'mergeConds', [['dieuKien', 'Điều kiện'], ['ketQua', 'Kết quả']], '=not(phanLuong.ms13)'),
         txt('*Báo giá chưa đạt yêu cầu: sau khi đủ hai xác nhận, hồ sơ quay lại bước lập yêu cầu báo giá.*', 16, '=not(phanLuong.baoGiaChuaDat)')] }),
-      notes: () => ['TTMS đối chiếu 04 yếu tố định danh: Lĩnh vực, Loại KĐT, Tính chất tài sản (khoản đầu tư) và tổng mức vốn thực tế (báo giá đã chốt ở task 10).',
+      notes: () => ['TTMS đối chiếu 04 yếu tố định danh: Lĩnh vực, Loại khoản đầu tư, Tính chất tài sản (khoản đầu tư) và tổng mức vốn thực tế (báo giá đã chốt ở task 10).',
         'Bỏ chọn "Đúng" ở yếu tố sai thì phải chọn "Không OK" (dialog nhận xét): nút "Xác nhận OK" mở form, BE từ chối submit khi còn yếu tố bỏ chọn (cùng cơ chế G3) — P-52.',
         'Kết quả phân luồng, điều kiện gộp = DMN (business rule task) đọc Ngưỡng phân luồng (VT-CNTT < 160 tỷ, lĩnh vực khác < 90 tỷ — P-28) → biến <code>kdtGroup</code>, <code>mergeConds</code> (S6). Gộp BM-00 khi đủ 03 điều kiện (P-51). Cấp duyệt chủ trương / KĐT do bước 13 xác định sau hai xác nhận (D-33, P-90).'],
       write: (v) => { const bad = {}; (v.yeuTo || []).forEach((r) => { if (!r.dung) bad[r.key] = true; }); return { factorBad: bad }; } },
@@ -350,7 +350,7 @@
       txt('{{chuTri}}'),
       chkl('cqcmSel', `Chọn CQCM phối hợp thẩm định ${{ 22: 'hồ sơ gộp', 41: 'chủ trương', 52: 'KĐT' }[tok.task]}`, { valuesKey: 'cqcmValuesK' }),
       rad('host', 'Đơn vị chủ trì lựa chọn nhà thầu, ký hợp đồng', req({ values: opts(window.EVars.h.HOSTS), description: 'Bắt buộc với KĐT KHCN.', conditional: { hide: '=not(canDonViChuTri)' } })),
-      txt('Loại KĐT: {{loaiKdt}}.', 16, '=not(canDonViChuTri)')]
+      txt('Loại khoản đầu tư: {{loaiKdt}}.', 16, '=not(canDonViChuTri)')]
       .concat(tok.task === 41 ? [] : [tbl('Đầu mối nhận hồ sơ (tính lại theo CQCM đang chọn)', 'dsDauMoi[item.ma = "TTMS" or list contains(cqcmSel, item.ma)]', [['nguoi', 'Người nhận'], ['vaiTro', 'Vai trò'], ['donVi', 'Đơn vị']])]) }),
     notes: (h, tok) => [{ 41: 'Sau khi kiểm tra Checklist 01 (bước 40), ĐVĐX chủ động chọn CQCM phối hợp thẩm định chủ trương; hệ thống không cố định danh sách. CQCM chủ trì xác nhận danh sách ở bước 42.',
       22: 'ĐVĐX tiếp thu ý kiến của Chỉ huy (bước 21), chủ động chọn CQCM cho hồ sơ gộp BM-00. CQCM chủ trì xác nhận danh sách ở bước 23.',
