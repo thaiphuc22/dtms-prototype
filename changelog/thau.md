@@ -3,6 +3,12 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-11-28 — Review hienvd #121, #122: KHLCNT nhiều nguồn, Checklist gói thầu (nhánh `thau/review-121-122`)
+
+- **#121 Thêm mới KHLCNT (SCR-79):** Đối tượng nguồn chọn nhiều ĐXMS (hoặc nhiều KĐT) đã phê duyệt cùng loại; Giá trị được duyệt = tổng, Văn bản phê duyệt theo từng nguồn; nguồn đã có KHLCNT chặn khi Lưu (báo mã nguồn). Lưu `srcs`; `src` giữ nguồn đầu (Hợp đồng, Báo cáo đọc như cũ). Chi tiết KHLCNT, danh sách liệt kê mọi nguồn. Sửa thêm: đổi ô chọn không còn xoá Tên KHLCNT đang gõ.
+- **#122 Chi tiết KHLCNT › Checklist (SCR-80):** dưới Checklist KHLCNT thêm **Checklist gói thầu** cho từng gói (cùng bảng Mốc văn bản của Chi tiết gói thầu). Mốc văn bản thêm theo Checklist gói thầu hệ thống cũ (HT-THAU-VID §3.2): TTr thành lập Tổ chuyên gia, TTr phê duyệt / HSMT (*) / QĐ phê duyệt HSMT, Đăng tải TBMT (lần đầu), Ngày phát hành HSMT, Thời điểm đóng thầu (lần đầu), Biên bản bàn giao HSDT, Thư mời thương thảo hợp đồng, TTr thẩm định và xin phê duyệt KQLCNT, Thông báo KQLCNT, TTr đề xuất huỷ thầu.
+- E2E: thêm `e2e/thau-review-2711.spec.mjs`; sửa `t80-moc-van-ban`, `b2-backlog` theo nhãn / ô chọn mới.
+
 ## 2026-11-26 — Review ChauNNM1 #111–#120: Danh sách KHLCNT (SCR-78) gọn cột
 
 - Bỏ cột Mã KHLCNT, Số QĐ KHLCNT, Ngày QĐ KHLCNT, Ngày đăng tải KHLCNT, Ngày cập nhật; bỏ lọc Ngày QĐ KHLCNT ở Tìm kiếm nâng cao (#111–#114, #118, #119). Số / Ngày QĐ, Ngày đăng tải vẫn xem ở Chi tiết KHLCNT.
