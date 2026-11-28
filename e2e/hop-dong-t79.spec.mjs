@@ -16,7 +16,7 @@ test('SCR-84: cột Số hợp đồng / Đồng tiền ký; lọc Phân loại 
   await expect(page.locator('main tbody')).not.toContainText('TTK-2026-0003');
   await page.locator('[data-tl="hdl:adv"]').click();
   await expect(page.locator('main form.adv')).toContainText('Ngày ký PAC');
-  await expect(page.locator('main form.adv')).toContainText('Ngày ký FAC / nghiệm thu');
+  await expect(page.locator('main form.adv')).toContainText('Ngày ký FAC'); // Review 28/11 #190
   await pick(page, 'tf-hdl-kind', 'TTK');
   await page.locator('main form.adv button[type="submit"]').click();
   await expect(page.locator('main tbody')).toContainText('TTK-2026-0003');
@@ -78,10 +78,10 @@ test('SCR-85: tạo hợp đồng từ tờ trình / ĐXMS đã phê duyệt (th
   await page.locator('[data-vsel="hd-ncc"]').click();
   await page.locator('.vsel-panel [data-opt]').first().click();
   await pick(page, 'hd-type', 'TRON_GOI');
-  await page.locator('#hd-val').fill('999999');
+  await page.locator('#hd-val').fill('999.999.000.000.000'); // Review 28/11 #195, #196: phân hệ Hợp đồng theo VNĐ
   await page.locator('#hd-save').click();
   await expect(page.locator('main')).toContainText('vượt giá trị được phép');
-  await page.locator('#hd-val').fill('0.5');
+  await page.locator('#hd-val').fill('500.000.000');
   await expect(page.locator('main')).toContainText('Phân bổ nguồn vốn / đề tài, dự án (theo ĐXMS và khoản mục đã chọn)');
   await page.locator('#hd-save').click();
   await expect(page).toHaveURL(/#\/hop-dong\/H%C4%90-2026-/);

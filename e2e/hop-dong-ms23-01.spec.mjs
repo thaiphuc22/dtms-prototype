@@ -111,7 +111,7 @@ test('Phụ lục đủ 12 bước qua eForm: chặn vượt giới hạn; xong 
   await expect(page.locator('[data-hd-cases]')).toContainText(VB);
   await expect(page.locator('[data-hd-cases]')).toContainText('Hoàn thành');
   await expect(main).toContainText('PL01/052/2026/HĐMB-VHT');
-  await expect(main).toContainText('+2,5');
+  await expect(main).toContainText('+2.500.000.000'); // Review 28/11 #195, #196: phân hệ Hợp đồng theo VNĐ
   await expect(main).toContainText('So sánh trước / sau điều chỉnh');
   await expect(main).toContainText('193,70 tỷ đồng');
   expect(await main.innerText()).not.toMatch(BA);
@@ -184,7 +184,7 @@ test('Văn bản khác: tạo từ tab Văn bản phát sinh, nhiều hồ sơ; 
   await act(page, 'Cập nhật và gửi lại');
   await ok(page);
   await expect(page).toHaveURL(/#\/hop-dong\//);
-  await expect(main).toContainText('-0,5');
+  await expect(main).toContainText('-500.000.000'); // Review 28/11 #195, #196: phân hệ Hợp đồng theo VNĐ
   await page.locator('.dx-tabs [data-ttab="pay"]').click();
   await expect(main).toContainText('Phạt / bồi thường');
   await expect(main).toContainText('Phạt chậm giao đợt 1');

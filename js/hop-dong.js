@@ -6,6 +6,7 @@
   const D = window.D, Flow = window.Flow, S = window.Screens;
   const { esc, icon, ty, vSelect, badge, toast, vModal, persona } = window.UI;
   const rerender = () => window.App.render();
+  const iconBtn = (ic, label, attrs) => `<button type="button" class="vbtn icon ghost" aria-label="${label}" ${attrs}>${icon(ic)}</button>`;
   const head = (o) => S.head(o);
   const K = () => window.Thau.kit;
   const T = () => window.Thau;
@@ -13,7 +14,12 @@
   const dk = (s) => { const [d, m, y] = String(s || '').split('/'); return y ? `${y}${m}${d}` : ''; };
   const days = (a, b) => { const p = (s) => { const [d, m, y] = s.split('/').map(Number); return new Date(y, m - 1, d).getTime(); }; return Math.round((p(b) - p(a)) / 86400000); };
   const r2 = (n) => Math.round(n * 1000) / 1000;
-  const m3 = (v) => (v == null ? K().dash : ty(v, 2));
+  /* [Review 28/11 Nhi #195, #196 — người dùng "theo đề xuất"] phân hệ Hợp đồng hiện / nhập tiền theo VNĐ như KĐT (Q-KDT-03); giá trị lưu vẫn tỷ đồng,
+     eForm / văn bản (phụ lục, biên bản) / Báo cáo giữ tỷ đồng. Ô nhập VNĐ: chấm / khoảng trắng là phân cách nghìn, phẩy là thập phân. */
+  const vnd = (t) => (t == null ? '' : Math.round(t * 1e9).toLocaleString('vi-VN'));
+  const vndT = (t) => (t == null ? K().dash : vnd(t) + ' VNĐ');
+  const vndIn = (sv) => { const t = String(sv == null ? '' : sv).trim().replace(/[\s.]/g, '').replace(',', '.'); return t === '' ? 0 : /^-?\d*\.?\d+$/.test(t) ? Number(t) / 1e9 : NaN; };
+  const m3 = (v) => (v == null ? K().dash : vnd(v));
 
   const HD_ST = { TT: ['Đang thương thảo', 'info'], KY: ['Đang trình ký', 'warning'], TH: ['Đang thực hiện', 'success'], TL: ['Đang thanh lý', 'warning'], DONG: ['Đã thanh lý', 'default'], CD: ['Chấm dứt', 'error'] };
   const HD_STEP = { TT: 'MS22 · Thương thảo, soạn thảo hợp đồng', KY: 'MS22 · Trình ký hợp đồng', TH: 'MS23 · Theo dõi thực hiện hợp đồng', TL: 'MS23.04 · Thanh lý hợp đồng', DONG: 'Kết thúc', CD: 'Kết thúc' };
@@ -493,12 +499,13 @@
     (h.pays || []).forEach((p) => { const x = payExt(h, p);
       invOf(h, p).forEach((v) => R.push(['Hóa đơn GTGT', v[0], v[1], n, v[3], 1, 'Hóa đơn điện tử', v[4], null, 'Hồ sơ thanh toán ' + p[0]]));
       if (x.no) R.push(['Đề nghị thanh toán', x.no, x.req, 'Trung tâm Mua sắm', net(p), 1, 'Bản gốc', x.no + '.pdf']); });
+    (h.files || []).forEach((f) => R.push(['Tài liệu đính kèm khi tạo hợp đồng', '-', f.at, h.owner || 'VHT', null, 1, 'Bản điện tử', f.name]));
     (h.docs || []).forEach((d) => R.push([d[0], d[1], d[2], 'VHT; ' + n, d[4] == null ? null : Math.abs(d[4]), 2, d[5] === 'Đã ký' ? 'Bản gốc' : 'Dự thảo', d[5] === 'Đã ký' ? d[1].replace(/\//g, '-') + '.pdf' : null, null, d[5] === 'Đã ký' ? null : 'Chưa ký — chờ hoàn tất hồ sơ MS23.01']));
     if (h.liq && h.liq.file && h.liq.file[0] !== '-') R.push(['Hồ sơ thanh lý', h.liq.file[0], h.liq.file[1], 'VHT; ' + n, h.liq.final, 2, h.liq.closed ? 'Bản gốc' : 'Đang lập', h.liq.closed ? `BB-thanh-ly-${h.code}.pdf` : null]);
     return R;
   }
 
-  const allocCard = (rows, title, cap) => K().card(title || 'Phân bổ nguồn vốn / đề tài, dự án', K().table([['Đối tượng nguồn', 120], ['Mã đề tài / dự án', 140], ['Tên đề tài / dự án', 220], ['Loại', 90], ['Nguồn vốn', 150], ['Loại chi phí', 170], ['Khoản mục chi phí', 150], ['Giá trị phân bổ (tỷ đồng)', 150, 'r']], rows,
+  const allocCard = (rows, title, cap) => K().card(title || 'Phân bổ nguồn vốn / đề tài, dự án', K().table([['Đối tượng nguồn', 120], ['Mã đề tài / dự án', 140], ['Tên đề tài / dự án', 220], ['Loại', 90], ['Nguồn vốn', 150], ['Loại chi phí', 170], ['Khoản mục chi phí', 150], ['Giá trị phân bổ (VNĐ)', 150, 'r']], rows,
     (a) => `<td>${esc(a.src || '-')}</td><td>${esc(a.nv)}</td><td>${K().clamp(a.nvName)}</td><td>${esc(a.loai)}</td><td>${K().clamp(K().cat('nguon-von', a.fund))}</td><td>${K().clamp(costKind(a))}</td><td>${K().clamp(a.cost)}</td><td class="r num">${m3(a.value)}</td>`,
     `<tfoot><tr><td></td><td colspan="7"><b>Tổng</b></td><td class="r num"><b>${m3(r2(rows.reduce((s0, a) => s0 + a.value, 0)))}</b></td></tr></tfoot>`), cap || 'Giá trị hợp đồng phân bổ theo tỷ lệ nguồn của gói thầu');
   /* T79 G7 / L4: Hàng hóa đã nhận — lọc Đợt + Từ khóa (như màn Hàng hóa nhận hệ thống cũ, ảnh 6530), thêm Hãng, Xuất xứ, Đơn giá chưa VAT, Thành tiền, Mã tài sản (SAP). */
@@ -512,9 +519,9 @@
     const bar = `<div class="grid3 mb8">${k.field('Đợt giao hàng', vSelect({ id: 'hd-rf-dot-' + hdNum(h), value: f.dot, placeholder: 'Tất cả', options: dots.map((x) => ({ value: x, label: x })), onChange: (x) => { f.dot = x; rerender(); } }))}
       ${k.field('Từ khóa', `<input class="vctl" data-hd-rf-kw="${esc(h.code)}" placeholder="Tên hàng, Part number, serial, mã tài sản" value="${esc(f.kw)}">`)}</div>`;
     return k.card('Hàng hóa đã nhận', bar + k.table([['Đợt', 100], ['ID hàng hóa', 110], ['Hàng hoá', 280], ['Ký mã hiệu / Part number', 170], ['Serial', 260], ['Hãng sản xuất', 140], ['Xuất xứ / Nhà phân phối', 170], ['Số lượng', 100, 'r'], ['Đơn vị tính', 110],
-      ['Đơn giá chưa VAT (tỷ đồng)', 180, 'r'], ['Thành tiền chưa VAT (tỷ đồng)', 190, 'r'], ['Ngày giao theo HĐ', 140], ['Ngày giao thực tế', 140], ['Số ngày giao chậm', 140, 'r'], ['Mã tài sản (SAP)', 150]], rows,
+      ['Đơn giá chưa VAT (VNĐ)', 180, 'r'], ['Thành tiền chưa VAT (VNĐ)', 190, 'r'], ['Ngày giao theo HĐ', 140], ['Ngày giao thực tế', 140], ['Số ngày giao chậm', 140, 'r'], ['Mã tài sản (SAP)', 150]], rows,
     (r) => `<td>${esc(r[0])}</td><td class="num">${esc(r[14])}</td><td>${k.clamp(r[1])}</td><td>${r[2] ? esc(r[2]) : k.dash}</td><td>${esc(r[3])}</td><td>${r[9] ? esc(r[9]) : k.dash}</td><td>${r[10] ? k.clamp(r[10]) : k.dash}</td><td class="r num">${r[4]}</td><td>${esc(r[5])}</td>
-      <td class="r num">${ty(r[11], 3)}</td><td class="r num">${ty(r[12], 3)}</td><td class="num">${esc(r[6])}</td><td class="num">${esc(r[7])}</td><td class="r num">${r[8] ? `<span class="due-over">${r[8]}</span>` : '0'}</td>
+      <td class="r num">${vnd(r[11])}</td><td class="r num">${vnd(r[12])}</td><td class="num">${esc(r[6])}</td><td class="num">${esc(r[7])}</td><td class="r num">${r[8] ? `<span class="due-over">${r[8]}</span>` : '0'}</td>
       <td>${/^\d/.test(r[13]) ? esc(r[13]) : `<span class="cap">${esc(r[13])}</span>`}</td>`),
     'Bảng lặp của bước bàn giao MS23.02 — nhập Excel danh sách hàng hóa nhận (serial) theo Phụ lục 1; mã tài sản chỉ xem, đồng bộ từ SAP sau khi ghi tăng');
   }
@@ -524,7 +531,7 @@
     if (!isImport(h) || fieldOf(h) !== 'Hàng hóa') return '';
     const x = xnkOf(h), cap = 'Theo đề xuất, chờ BA — nhập ở bước giao nhận MS23.02 khi hàng thông quan';
     if (!x) return k.emptyCard('Xuất nhập khẩu', 'Chưa có tờ khai hải quan — thông tin nhập khi hàng thông quan (bước giao nhận MS23.02).');
-    const t = (v) => ty(v, 3) + ' tỷ đồng';
+    const t = (v) => vndT(v);
     return k.card('Xuất nhập khẩu', `<div class="ginfo c3">
       ${k.kv('Số tờ khai hải quan', esc(x.tk))}${k.kv('Ngày tờ khai hải quan', esc(x.tkDate))}${k.kv('Mã hồ sơ hải quan', esc(x.hs))}
       ${k.kv('Thuế nhập khẩu', t(x.tax))}${k.kv('Thuế VAT hàng nhập khẩu', t(x.vat))}${k.kv('Tỉ giá của tờ khai hải quan', esc(x.fx))}
@@ -682,14 +689,23 @@
       dGhAct: (h.ms || []).map((m) => m[2]).concat((h.dl || []).map((d) => d[3])), dHoc: (h.dl || []).map((d) => d[3]), dTl: [h.liq && h.liq.closed],
       /* T79: PAC / FAC tách hai lọc (L1); Phân loại (L5), Nguồn hình thành (L6). */
       dPac: (h.acc || []).filter((a) => a[5] === 'Đạt' && accType(h, a) === 'PAC').map((a) => a[2]), dFac: (h.acc || []).filter((a) => a[5] === 'Đạt' && accType(h, a) !== 'PAC').map((a) => a[2]),
-      kind: 'HD', srcK: h.src }); };
+      kind: 'HD', srcK: h.src, pkgQ: `${h.pkg || h.pkgText || ''} ${srcObj(h).origin || ''}` }); };
   /* T79 L5 (D-131 Q4): lưới SCR-84 gộp dòng thỏa thuận khung / đơn hàng (PO) khi chọn Phân loại — mã dòng mở SCR-87. */
   const fwRows = () => FW.flatMap((f) => [Object.assign({ kind: 'TTK', code: f.code, title: f.title, ncc: f.ncc, nccN: nccName(f.ncc), value: f.value, sign: f.from, unit: f.unit, cur: 'VND', fwCode: f.code, fwSt: fwSt(f) })]
     .concat(ordersOf(f).map((o) => ({ kind: 'PO', code: o[0], title: o[2], ncc: f.ncc, nccN: nccName(f.ncc), value: o[3], sign: o[1], unit: f.unit, cur: 'VND', fwCode: f.code, ordSt: o[4] }))));
-  const KIND_LB = { HD: 'Hợp đồng', PO: 'Đơn hàng (PO) theo thỏa thuận khung', TTK: 'Thỏa thuận khung' };
+  /* [Review 28/11 Nhi #183] tên ba phân loại theo hệ thống cũ (HT-HD-IMG2): HĐ thường · HĐ PO · HĐ Khung. */
+  const KIND_LB = { HD: 'HĐ thường', PO: 'HĐ PO', TTK: 'HĐ Khung' };
+  /* [Review 28/11 Nhi #202] hợp đồng Lưu nháp: chưa có mã, chưa khởi tạo MS22; lưu riêng (U.drafts), không vào all() nên Tổng quan / Báo cáo không tính. */
+  const NHAP = ['Bản nháp', 'default'];
+  const drafts = () => U.drafts || [];
+  const draftRows = () => drafts().map((d) => ({ kind: 'HD', draft: true, st: 'NHAP', id: d.id, code: '', title: d.v.title, ncc: d.v.ncc, nccN: d.v.ncc ? nccName(d.v.ncc) : '', unit: d.v.unit, owner: d.owner, srcK: d.v.srcK,
+    pkg: d.v.pkg, pkgQ: `${d.v.pkg || ''} ${d.v.dx || ''}`, updated: d.updated }));
+  const draftCell = (k, h) => `<td class="c">${badge(...NHAP)}</td><td><a class="link" data-go="hop-dong/nhap/${esc(h.id)}">${k.dash}</a></td><td>${k.dash}</td><td>${k.clamp(h.title)}</td><td>${h.nccN ? k.clamp(h.nccN) : k.dash}</td>
+      <td>${esc(h.pkg || '-')}</td><td>${k.dash}</td><td class="r num">${k.dash}</td><td class="r num">${k.dash}</td><td>VND</td><td>${k.dash}</td><td>${k.dash}</td><td class="c">${k.dash}</td>
+      <td class="r num">${k.dash}</td><td class="r num">${k.dash}</td><td class="r num">${k.dash}</td><td>${h.unit ? k.clamp(h.unit) : k.dash}</td><td>${k.clamp(h.owner)}</td>`;
   const fwCell = (k, h) => { const d = k.dash, go = 'thoa-thuan-khung/' + encodeURIComponent(h.fwCode);
     return `<td class="c">${h.kind === 'TTK' ? badge(...h.fwSt) : ordBadge(h.ordSt)}</td><td><a class="link" data-go="${go}">${esc(h.code)}</a></td><td>${d}</td><td>${k.clamp(h.title)}</td><td>${k.clamp(h.nccN)}</td>
-      <td>${h.kind === 'PO' ? esc(h.fwCode) : d}</td><td>${esc(KIND_LB[h.kind])}</td><td class="r num">${m3(h.value)}</td><td class="r num">${d}</td><td>${esc(h.cur)}</td><td class="num">${esc(h.sign)}</td><td>${d}</td><td class="c">${d}</td><td class="c">${d}</td>
+      <td>${h.kind === 'PO' ? esc(h.fwCode) : d}</td><td>${esc(KIND_LB[h.kind])}</td><td class="r num">${d}</td><td class="r num">${m3(h.value)}</td><td>${esc(h.cur)}</td><td class="num">${esc(h.sign)}</td><td>${d}</td><td class="c">${d}</td>
       <td class="r num">${d}</td><td class="r num">${d}</td><td class="r num">${d}</td><td>${k.clamp(h.unit)}</td><td>${d}</td>`; };
   const inAny = (arr, from, to) => (!from && !to) || (arr || []).some((d) => d && (!from || dk(d) >= K().dkey(from)) && (!to || dk(d) <= K().dkey(to)));
   const anyIn = (sel, arr) => !sel || !sel.length || (Array.isArray(sel) ? sel : [sel]).some((v) => (arr || []).includes(v));
@@ -702,25 +718,25 @@
     const A = all(), units = [...new Set(A.map((h) => h.unit))], uniq = (f) => [...new Set(A.flatMap(f).filter(Boolean))];
     const opt = (arr, lab) => arr.map((v) => ({ value: v, label: lab ? lab(v) : v }));
     const DR = [['pp', 'Ngày TT dự kiến', 'dPayPlan'], ['pa', 'Ngày TT thực tế', 'dPayAct'], ['gp', 'Ngày GH dự kiến', 'dGhPlan'], ['ga', 'Ngày GH thực tế', 'dGhAct'],
-      ['hoc', 'Ngày ký biên bản bàn giao (HOC)', 'dHoc'], ['pac', 'Ngày ký PAC', 'dPac'], ['fac', 'Ngày ký FAC / nghiệm thu', 'dFac'], ['tl', 'Ngày ký biên bản thanh lý', 'dTl']];
+      ['hoc', 'Ngày ký biên bản bàn giao (HOC)', 'dHoc'], ['pac', 'Ngày ký PAC', 'dPac'], ['fac', 'Ngày ký FAC', 'dFac'], ['tl', 'Ngày ký biên bản thanh lý', 'dTl']];
     return k.listPage({
-      id: 'hdl', title: 'Danh sách hợp đồng', ph: 'Tìm kiếm theo mã, tên hợp đồng, nhà thầu', exp: 'danh-sach-hop-dong',
+      id: 'hdl', title: 'Danh sách hợp đồng', ph: 'Tìm kiếm theo mã, tên hợp đồng, đối tác', exp: 'danh-sach-hop-dong',
       right: `<button class="vbtn secondary" data-hd-import>${icon('upload')} Nhập hợp đồng</button><button class="vbtn primary" data-go="hop-dong/create">${icon('add')} Thêm mới</button>`,
-      rows: () => all().map(row).concat(fwRows()), kwText: (h) => `${h.code} ${h.no || ''} ${h.title} ${h.nccN}`,
+      rows: () => draftRows().concat(all().map(row), fwRows()), kwText: (h) => `${h.code} ${h.no || ''} ${h.title} ${h.nccN}`,
       empty: () => Object.assign({ kind: [], srcK: null, code: '', title: '', pkg: '', ncc: null, type: null, st: [], eff: null, prog: null, unit: null, block: null, owner: [], signF: null, from: '', to: '', payLate: null, dlLate: null,
         cur: null, field: null, fund: null, loai: null, nv: null, hh: '' }, ...DR.map(([x]) => ({ [x + 'F']: '', [x + 'T']: '' }))),
-      match: (h, f) => ((f.kind || []).length ? f.kind.includes(h.kind) : h.kind === 'HD') && (!f.srcK || h.srcK === f.srcK) && k.has(f.code, h.code) && k.has(f.title, h.title) && k.has(f.pkg, h.pkg || h.pkgText) && (!f.ncc || h.ncc === f.ncc) && (!f.type || h.type === f.type)
+      match: (h, f) => ((f.kind || []).length ? f.kind.includes(h.kind) : h.kind === 'HD') && (!f.srcK || h.srcK === f.srcK) && k.has(f.code, h.code) && k.has(f.title, h.title) && k.has(f.pkg, h.pkgQ) && (!f.ncc || h.ncc === f.ncc) && (!f.type || h.type === f.type)
         && k.inSet(f.st, h.st) && (!f.eff || h.eff === f.eff) && (!f.prog || h.prog === f.prog) && (!f.unit || h.unit === f.unit) && (!f.block || h.block === f.block) && k.inSet(f.owner, h.owner)
         && (!f.signF || h.signF === f.signF) && (!f.from || (h.sign && k.dkey(h.sign) >= k.dkey(f.from))) && (!f.to || (h.sign && k.dkey(h.sign) <= k.dkey(f.to)))
         && (!f.payLate || (f.payLate === 'CO') === h.payLate) && (!f.dlLate || (f.dlLate === 'CO') === h.dlLate)
         && (!f.cur || h.cur === f.cur) && (!f.field || h.field === f.field) && anyIn(f.fund, h.funds) && anyIn(f.loai, h.loais) && anyIn(f.nv, h.nvs) && k.has(f.hh, h.itemsText)
         && DR.every(([x, , key]) => inAny(h[key], f[x + 'F'], f[x + 'T'])),
-      adv: (txt, sel, range) => `${sel('kind', 'Phân loại', { multi: true, searchable: false, placeholder: 'Hợp đồng', options: Object.entries(KIND_LB).map(([value, label]) => ({ value, label })) })}
+      adv: (txt, sel, range) => `${sel('kind', 'Phân loại', { multi: true, searchable: false, placeholder: 'HĐ thường', options: Object.entries(KIND_LB).map(([value, label]) => ({ value, label })) })}
         ${sel('srcK', 'Nguồn hình thành', { searchable: false, options: Object.entries(SRC_HD).map(([value, label]) => ({ value, label })) })}
-        ${txt('code', 'Mã hợp đồng')}${txt('title', 'Tên hợp đồng')}${txt('pkg', 'Mã gói thầu')}
-        ${sel('ncc', 'Nhà thầu', { options: [...new Set(A.map((h) => h.ncc))].map((c) => ({ value: c, label: nccName(c) })) })}
+        ${txt('code', 'Mã hợp đồng')}${txt('title', 'Tên hợp đồng')}${txt('pkg', 'Gói thầu / ĐXMS')}
+        ${sel('ncc', 'Đối tác', { options: [...new Set(A.map((h) => h.ncc))].map((c) => ({ value: c, label: nccName(c) })) })}
         ${sel('type', 'Loại hợp đồng', { options: k.catOpts('loai-hop-dong') })}
-        ${sel('st', 'Trạng thái', { multi: true, searchable: false, options: Object.entries(HD_ST).map(([value, [label]]) => ({ value, label })) })}
+        ${sel('st', 'Trạng thái', { multi: true, searchable: false, options: [{ value: 'NHAP', label: NHAP[0] }].concat(Object.entries(HD_ST).map(([value, [label]]) => ({ value, label }))) })}
         ${sel('eff', 'Hiệu lực', { searchable: false, options: ['Chưa hiệu lực', 'Đang hiệu lực', 'Hết hiệu lực', 'Chấm dứt'].map((x) => ({ value: x, label: x })) })}
         ${sel('prog', 'Tiến độ', { searchable: false, options: ['Chưa thực hiện', 'Đúng tiến độ', 'Chậm tiến độ', 'Hoàn thành'].map((x) => ({ value: x, label: x })) })}
         ${sel('block', 'Khối', { searchable: false, options: opt(D.blocks) })}
@@ -735,17 +751,19 @@
         ${sel('loai', 'Loại đề tài / dự án', { searchable: false, options: opt(uniq((h) => allocOf(h).map((a) => a.loai))) })}
         ${sel('nv', 'Tên đề tài / dự án', { options: opt(uniq((h) => allocOf(h).map((a) => a.nv)), (v) => `${v} — ${(D.nvOf(v) || {}).name || ''}`) })}
         ${txt('hh', 'Hàng hóa')}
-        ${range('from', 'to', 'Ngày ký')}${DR.map(([x, l]) => range(x + 'F', x + 'T', l)).join('')}`,
-      cols: [['Trạng thái', 170, 'c'], ['Mã hợp đồng', 150], ['Số hợp đồng', 170], ['Tên hợp đồng', 320], ['Nhà thầu', 240], ['Gói thầu', 140], ['Loại hợp đồng', 180],
-        ['Giá trị (tỷ đồng)', 140, 'r'], ['Giá trị trước thuế (tỷ đồng)', 190, 'r'], ['Đồng tiền ký', 120], ['Ngày ký', 120], ['Hình thức ký', 130], ['Hiệu lực', 150, 'c'], ['Tiến độ', 150, 'c'],
-        ['Đã thanh toán (tỷ đồng)', 170, 'r'], ['Còn phải thanh toán (tỷ đồng)', 200, 'r'], ['Tỷ lệ thanh toán', 130, 'r'], ['Đơn vị sử dụng', 200], ['Người thực hiện', 180]],
-      href: (h) => (h.kind === 'HD' ? hdHref(h) : 'thoa-thuan-khung/' + encodeURIComponent(h.fwCode)),
-      cell: (h) => (h.kind !== 'HD' ? fwCell(k, h) : `<td class="c">${badge(...HD_ST[h.st])}</td><td><a class="link" data-go="${hdHref(h)}">${esc(h.code)}</a></td><td>${h.no ? esc(h.no) : k.dash}</td><td>${k.clamp(h.title)}</td><td>${k.clamp(h.nccN)}</td><td>${h.pkg ? pkgLink(h) : esc(h.pkgText)}</td>
-        <td>${k.clamp(k.cat('loai-hop-dong', h.type))}</td><td class="r num">${m3(h.value)}</td><td class="r num">${m3(h.pre)}</td><td>${esc(h.cur || 'VND')}</td><td class="num">${h.sign ? esc(h.sign) : k.dash}</td><td>${h.signF ? esc(h.signF) : k.dash}</td><td class="c">${badge(...eff(h))}</td><td class="c">${badge(...prog(h))}</td>
+        ${range('from', 'to', 'Ngày ký hợp đồng')}${DR.map(([x, l]) => range(x + 'F', x + 'T', l)).join('')}`,
+      /* [Review 28/11 Nhi #192–#196, #200] Nhà thầu → Đối tác; Gói thầu → Gói thầu / ĐXMS; Giá trị HĐ trước thuế rồi sau thuế (VNĐ); bỏ cột Hiệu lực (giữ bộ lọc). */
+      cols: [['Trạng thái', 170, 'c'], ['Mã hợp đồng', 150], ['Số hợp đồng', 170], ['Tên hợp đồng', 320], ['Đối tác', 240], ['Gói thầu / ĐXMS', 160], ['Loại hợp đồng', 180],
+        ['Giá trị HĐ trước thuế (VNĐ)', 200, 'r'], ['Giá trị HĐ sau thuế (VNĐ)', 200, 'r'], ['Đồng tiền ký', 120], ['Ngày ký hợp đồng', 150], ['Hình thức ký', 130], ['Tiến độ', 150, 'c'],
+        ['Đã thanh toán (VNĐ)', 170, 'r'], ['Còn phải thanh toán (VNĐ)', 200, 'r'], ['Tỷ lệ thanh toán', 130, 'r'], ['Đơn vị sử dụng', 200], ['Người thực hiện', 180]],
+      href: (h) => (h.draft ? 'hop-dong/nhap/' + encodeURIComponent(h.id) : h.kind === 'HD' ? hdHref(h) : 'thoa-thuan-khung/' + encodeURIComponent(h.fwCode)),
+      cell: (h) => (h.draft ? draftCell(k, h) : h.kind !== 'HD' ? fwCell(k, h) : `<td class="c">${badge(...HD_ST[h.st])}</td><td><a class="link" data-go="${hdHref(h)}">${esc(h.code)}</a></td><td>${h.no ? esc(h.no) : k.dash}</td><td>${k.clamp(h.title)}</td><td>${k.clamp(h.nccN)}</td><td>${h.pkg ? pkgLink(h) : h.src === 'TTR' && h.originText ? `<a class="link" data-go="${T().srcHref('DXMS', h.originText)}">${esc(h.originText)}</a>` : esc(h.pkgText)}</td>
+        <td>${k.clamp(k.cat('loai-hop-dong', h.type))}</td><td class="r num">${m3(h.pre)}</td><td class="r num">${m3(h.value)}</td><td>${esc(h.cur || 'VND')}</td><td class="num">${h.sign ? esc(h.sign) : k.dash}</td><td>${h.signF ? esc(h.signF) : k.dash}</td><td class="c">${badge(...prog(h))}</td>
         <td class="r num">${m3(h.paid)}</td><td class="r num">${m3(h.left)}</td><td class="r num">${h.rate}%</td><td>${k.clamp(h.unit)}</td><td>${k.clamp(h.owner)}</td>`),
       info: {
         scr: 'SCR-84', name: 'Danh sách hợp đồng', uc: 'Backlog W1_T10 › Quản lý hợp đồng › Thông tin hợp đồng (dòng 422–429)', bpmn: 'MS22 → MS23 → MS24 (BPMN-DTMS 07/10)',
         notes: [
+          '<b>Kho comment 28/11 (Nhi #183–#200):</b> Phân loại đổi tên <b>HĐ thường · HĐ PO · HĐ Khung</b> (HT-HD-IMG2); Nhà thầu → <b>Đối tác</b> (lọc, cột; cả form Thêm mới, Chi tiết hợp đồng và Thỏa thuận khung cho đồng nhất); lọc / cột <b>Gói thầu / ĐXMS</b> — tìm theo mã gói thầu hoặc mã ĐXMS đã phê duyệt (ĐXMS nguồn của KHLCNT, hoặc ĐXMS của hợp đồng lập theo tờ trình); cột <b>Giá trị HĐ trước thuế</b> rồi <b>Giá trị HĐ sau thuế</b>, mọi tiền theo <b>VNĐ</b>; bỏ cột Hiệu lực; lọc Ngày ký → <b>Ngày ký hợp đồng</b>, Ngày ký FAC / nghiệm thu → <b>Ngày ký FAC</b>. Giữ vì có nguồn: Nguồn hình thành (hệ thống cũ tạo HĐ từ gói thầu hoặc từ tờ trình — HT-HD-IMG2; nhánh Tờ trình / ĐXMS theo đề xuất DX-17), Ngày ký PAC (QT-10.2.5, DG-MS23.03 mục 5), Đã thanh toán / Còn phải thanh toán / Tỷ lệ thanh toán (cột của hệ thống cũ HT-HD-IMG; số liệu từ các đợt MS24 đã thanh toán). Hình thức ký giữ Ký điện tử / Ký giấy (D-128 B1); Trạng thái giữ theo quy trình mới, trạng thái cũ chuyển đổi theo bảng Nhập hợp đồng (D-131). Thêm <b>Bản nháp</b> (#202).',
           'Hợp đồng là <b>đối tượng cha</b> (như KHLCNT): hình thành từ KQLCNT của gói thầu (Thêm mới / nút Tạo hợp đồng ở Chi tiết gói thầu = MS22 bước 1 tiếp nhận) hoặc <b>Nhập hợp đồng</b> cho hợp đồng đã ký trước khi có hệ thống (migration, Backlog 427 — không phải luồng chính; gói thầu của hợp đồng nhập là mã văn bản, không liên kết).',
           'Trạng thái theo BPMN: Đang thương thảo (MS22) → Đang trình ký (MS22 ký nháy, Thủ trưởng ký, VContract) → Đang thực hiện (MS23 / MS24) → Đang thanh lý (MS23.04) → Đã thanh lý. <b>Hiệu lực</b> và <b>Tiến độ</b> là chỉ số suy ra: hiệu lực theo ngày hiệu lực / hết hạn; chậm tiến độ khi có mốc quá ngày kế hoạch chưa hoàn thành (job quét mốc, sự kiện CONTRACT_MILESTONE_LATE).',
           'Hợp đồng mẫu xem tĩnh; HĐ-2026-0052 chạy luồng (T25, D-48): Tạo hồ sơ ở tab Thương thảo & ký kết; ký xong tự có hồ sơ theo dõi MS23 ở tab Tiến độ thực hiện, tạo hồ sơ thanh toán MS24 ở tab Thanh toán; đến hạn nghiệm thu thì tạo hồ sơ MS23.03 ở tab Tiến độ, hồ sơ MS23.04 tự sinh từ G1. văn bản phát sinh MS23.01 tạo hồ sơ ở tab Văn bản phát sinh; hồ sơ bàn giao MS23.02 tự sinh khi ghi nhận thông báo giao hàng của nhà thầu (MS23 bước 3, 4).',
@@ -776,7 +794,7 @@
     return na.length ? Object.assign({}, s, { cap: r2(na.reduce((a, x) => a + x.value, 0)), basis: `${s.doc} · ${na[0].kh}: phần không áp dụng LCNT — ${na.map((x) => x.name).join('; ')}`, naName: na[0].name }) : null;
   }
   const ttrList = () => Flow.dxmsAll().map((x) => ttrSrc(x.code)).filter((s) => s && !all().some((h) => h.src === 'TTR' && h.originText === s.code));
-  function resetForm(pkg) { F.err = {}; F.v = { srcK: 'KQ', pkg: pkg || null, title: '', unit: null, cur: 'VND', dx: null, km: [], ncc: null, val: '', type: null, payer: PAYERS[0], focal: null, kcs: null, note: '' }; if (pkg) fill(pkg); }
+  function resetForm(pkg) { F.err = {}; F.draft = null; F.files = []; F.fseq = 0; F.v = { srcK: 'KQ', pkg: pkg || null, title: '', unit: null, cur: 'VND', dx: null, km: [], ncc: null, val: '', type: null, payer: PAYERS[0], focal: null, kcs: null, note: '' }; if (pkg) fill(pkg); }
   function fill(pkg) {
     const g = T().pkOf(pkg);
     if (!g) return;
@@ -790,7 +808,7 @@
     const s = ttrSrc(code);
     if (!s) return;
     F.v.title = 'Hợp đồng ' + (s.naName || s.title).replace(/^./, (c) => c.toLowerCase());
-    F.v.unit = s.unit || null; F.v.focal = UNIT_FOCAL[F.v.unit] || null; F.v.val = String(s.cap);
+    F.v.unit = s.unit || null; F.v.focal = UNIT_FOCAL[F.v.unit] || null; F.v.val = vnd(s.cap);
   }
   /* Giữ giá trị ô nhập trước khi vẽ lại (vSelect onChange). */
   const grab = () => { [['hd-title', 'title'], ['hd-val', 'val'], ['hd-note', 'note']].forEach(([id, key]) => { const e = document.getElementById(id); if (e) F.v[key] = e.value; }); };
@@ -821,8 +839,8 @@
     const kq = `
           ${k.field('Gói thầu (đã có KQLCNT)', vSelect({ id: 'hd-pkg', value: v.pkg, searchable: true, placeholder: 'Chọn gói thầu', invalid: !!err.pkg, options: opts, onChange: (x) => { grab(); v.pkg = x; delete err.pkg; fill(x); rerender(); } }), { req: true, err: err.pkg, cls: 'span2' })}
           ${k.field('Tên hợp đồng', `<input class="vctl" id="hd-title" maxlength="500" placeholder="Nhập tên hợp đồng" value="${esc(v.title)}" ${err.title ? 'aria-invalid="true"' : ''}>`, { req: true, err: err.title, cls: 'span3' })}
-          ${k.field('Nhà thầu ký hợp đồng', `<input class="vctl" value="${esc(win ? nccName(win[0]) : '')}" placeholder="Lấy từ KQLCNT" disabled>`, { cls: 'span2' })}
-          ${k.field('Giá trúng thầu (tỷ đồng)', `<input class="vctl" value="${win ? ty(win[1], 2) : ''}" placeholder="Lấy từ KQLCNT" disabled>`)}
+          ${k.field('Đối tác ký hợp đồng', `<input class="vctl" value="${esc(win ? nccName(win[0]) : '')}" placeholder="Lấy từ KQLCNT" disabled>`, { cls: 'span2' })}
+          ${k.field('Giá trúng thầu (VNĐ)', `<input class="vctl" value="${win ? vnd(win[1]) : ''}" placeholder="Lấy từ KQLCNT" disabled>`)}
           ${k.field('Hình thức lựa chọn nhà thầu', `<input class="vctl" value="${esc(g ? k.cat('hinh-thuc-lcnt', g.form) : '')}" placeholder="Lấy từ gói thầu" disabled>`)}
           ${k.field('Loại hợp đồng', `<input class="vctl" value="${esc(g ? k.cat('loai-hop-dong', g.contract) : '')}" placeholder="Lấy từ gói thầu" disabled>`)}
           ${k.field('Quyết định phê duyệt KQLCNT', `<input class="vctl" value="${esc(g && g.kq ? g.kq[0] + ' ngày ' + g.kq[1] : '')}" placeholder="Lấy từ KQLCNT" disabled>`)}`;
@@ -831,19 +849,19 @@
           ${k.field('Căn cứ', `<input class="vctl" value="${esc(sx ? sx.basis : '')}" title="${esc(sx ? sx.basis : '')}" placeholder="Lấy từ ĐXMS / KHLCNT" disabled>`)}
           ${k.field('Tên hợp đồng', `<input class="vctl" id="hd-title" maxlength="500" placeholder="Nhập tên hợp đồng" value="${esc(v.title)}" ${err.title ? 'aria-invalid="true"' : ''}>`, { req: true, err: err.title, cls: 'span3' })}
           ${k.field('Khoản mục chi phí', vSelect({ id: 'hd-km', value: v.km, multi: true, searchable: false, placeholder: 'Chọn khoản mục chi phí', invalid: !!err.km, options: KM.map((x) => ({ value: x, label: x })), onChange: ch('km') }), { req: true, err: err.km, cls: 'span2' })}
-          ${k.field('Giá trị được phép (tỷ đồng)', `<input class="vctl" value="${sx ? ty(sx.cap, 2) : ''}" placeholder="Lấy từ ĐXMS / KHLCNT" disabled>`)}
-          ${k.field('Nhà thầu ký hợp đồng', vSelect({ id: 'hd-ncc', value: v.ncc, searchable: true, placeholder: 'Chọn nhà thầu', invalid: !!err.ncc, options: ncc, onChange: ch('ncc') }), { req: true, err: err.ncc, cls: 'span2' })}
-          ${k.field('Giá trị hợp đồng (tỷ đồng)', `<input class="vctl" id="hd-val" type="number" step="0.001" min="0" placeholder="Nhập giá trị" value="${esc(v.val)}" ${err.val ? 'aria-invalid="true"' : ''}>`, { req: true, err: err.val })}
+          ${k.field('Giá trị được phép (VNĐ)', `<input class="vctl" value="${sx ? vnd(sx.cap) : ''}" placeholder="Lấy từ ĐXMS / KHLCNT" disabled>`)}
+          ${k.field('Đối tác ký hợp đồng', vSelect({ id: 'hd-ncc', value: v.ncc, searchable: true, placeholder: 'Chọn đối tác', invalid: !!err.ncc, options: ncc, onChange: ch('ncc') }), { req: true, err: err.ncc, cls: 'span2' })}
+          ${k.field('Giá trị hợp đồng (VNĐ)', `<input class="vctl" id="hd-val" inputmode="decimal" placeholder="Nhập giá trị (VNĐ)" value="${esc(v.val)}" ${err.val ? 'aria-invalid="true"' : ''}>`, { req: true, err: err.val })}
           ${k.field('Loại hợp đồng', vSelect({ id: 'hd-type', value: v.type, placeholder: 'Chọn loại hợp đồng', invalid: !!err.type, options: k.catOpts('loai-hop-dong'), onChange: ch('type') }), { req: true, err: err.type })}`;
     const kcsOpts = [KCS_HH, 'Đơn vị sử dụng'].map((x) => ({ value: x, label: x }));
     const kcsDef = ttr || !g || T().pkExtra(g).field === 'Hàng hóa' ? KCS_HH : 'Đơn vị sử dụng';
-    const alloc = ttr ? (ttrAlloc(v) ? allocCard(allocOf({ code: '', value: Number(v.val) || 0, originText: v.dx, alloc: ttrAlloc(v) }), 'Phân bổ nguồn vốn / đề tài, dự án (theo ĐXMS và khoản mục đã chọn)', 'Chia đều giá trị hợp đồng cho các khoản mục đã chọn') : '')
+    const alloc = ttr ? (ttrAlloc(v) ? allocCard(allocOf({ code: '', value: vndIn(v.val) || 0, originText: v.dx, alloc: ttrAlloc(v) }), 'Phân bổ nguồn vốn / đề tài, dự án (theo ĐXMS và khoản mục đã chọn)', 'Chia đều giá trị hợp đồng cho các khoản mục đã chọn') : '')
       : g ? k.card('Hạng mục hợp đồng (sao chép từ phạm vi gói thầu)', k.table([['Hàng hoá / dịch vụ / công việc', 460], ['Đơn vị tính', 140], ['Khối lượng', 120, 'r']], g.items || [],
         (r) => `<td>${k.clamp(r[0])}</td><td>${esc(r[1])}</td><td class="r num">${ty(r[2], 0)}</td>`), 'Đơn giá cập nhật khi thương thảo')
         + (tr0 ? traoCard(tr0, 'Sao chép từ thư trao hợp đồng của gói (MS19 bước 22), chỉ xem') : '')
         + allocCard(allocOf({ pkg: g.code, value: win ? win[1] : g.price }), 'Phân bổ nguồn vốn / đề tài, dự án (sao chép từ nguồn gói thầu)') : '';
     return `<form class="pg" data-hd-form>
-      ${head({ title: 'Thêm mới hợp đồng', back: 'hop-dong', lg: true, info, right: `<button type="button" class="vbtn secondary grey" data-go="hop-dong">Huỷ</button><button type="submit" class="vbtn primary" id="hd-save">Lưu</button>` })}
+      ${head({ title: 'Thêm mới hợp đồng', back: 'hop-dong', lg: true, info, right: `<button type="button" class="vbtn secondary grey" data-go="hop-dong">Huỷ</button><button type="button" class="vbtn secondary" id="hd-draft">Lưu nháp</button><button type="submit" class="vbtn primary" id="hd-save">Lưu</button>` })}
       <section class="vcard"><h3>Thông tin chung hợp đồng</h3>
         <div class="grid3">
           ${k.field('Mã hợp đồng', '<input class="vctl" placeholder="Hệ thống tự sinh" disabled>')}
@@ -859,17 +877,45 @@
           ${k.field('File CTKT (yêu cầu kỹ thuật)', ttr ? '<input class="vctl" id="hd-ctkt" type="file">' : `<input class="vctl" value="${g ? `YCKT-HSMT-${esc(g.code)}.pdf (từ HSMT gói thầu)` : ''}" placeholder="Lấy từ HSMT gói thầu" disabled>`, { cls: 'span2' })}
           ${k.field('Ghi chú', `<textarea class="vctl ta" id="hd-note" rows="2" maxlength="1000" placeholder="Nhập ghi chú">${esc(v.note)}</textarea>`, { cls: 'span3' })}
         </div></section>
-      ${alloc}</form>`;
+      ${alloc}
+      <section class="vcard pad24" data-hd-files><div class="vcard-h"><h3>Danh sách file đính kèm</h3><label class="vbtn secondary" data-hd-fadd>${icon('upload')} Tải lên<input type="file" id="hd-file" multiple hidden></label></div>
+        ${k.table([['Thao tác', 80, 'c'], ['Tên tài liệu', 420], ['Dung lượng', 120, 'r'], ['Ngày tải lên', 140]], F.files || [],
+          (f) => `<td class="c">${iconBtn('del', 'Xóa tài liệu', `data-hd-fdel="${f.id}"`)}</td><td>${k.clamp(f.name)}</td><td class="r num">${esc(f.size)}</td><td class="num">${esc(f.at)}</td>`)}
+        <p class="cap">Hợp đồng dự thảo, phụ lục, tài liệu kỹ thuật… Sau khi Lưu, tài liệu hiện ở tab Tài liệu của Chi tiết hợp đồng.</p></section></form>`;
+  }
+  /* [Review 28/11 Nhi #202] Lưu nháp: chỉ cần Tên hợp đồng; chưa cấp mã, chưa khởi tạo MS22. Mở lại từ dòng Bản nháp ở Danh sách hợp đồng; Lưu đủ trường thì thành hợp đồng, bỏ bản nháp. */
+  function saveDraft() {
+    grab();
+    const v = F.v, err = F.err = {};
+    if (!v.title.trim()) { err.title = 'Bạn cần nhập Tên hợp đồng.'; rerender(); return; }
+    const now = Flow.dateOf(Flow.state.clock);
+    U.drafts = drafts();
+    const d = F.draft && U.drafts.find((x) => x.id === F.draft);
+    const rec = { v: JSON.parse(JSON.stringify(v)), files: JSON.parse(JSON.stringify(F.files || [])), updated: now };
+    if (d) Object.assign(d, rec);
+    else U.drafts.unshift(Object.assign({ id: 'BN' + Date.now().toString(36), owner: persona(Flow.state.persona).name, created: now }, rec));
+    persist();
+    toast('<b>Thành công</b><br>Lưu nháp hợp đồng thành công!');
+    location.hash = '#/hop-dong';
+  }
+  function openDraft(id) {
+    const d = drafts().find((x) => x.id === id);
+    resetForm();
+    if (!d) return;
+    F.v = Object.assign(F.v, JSON.parse(JSON.stringify(d.v)));
+    F.files = JSON.parse(JSON.stringify(d.files || []));
+    F.fseq = F.files.length;
+    F.draft = id;
   }
   function saveHd() {
     grab();
-    const v = F.v, err = F.err = {}, ttr = v.srcK === 'TTR', sx = ttr && v.dx ? ttrSrc(v.dx) : null, val = Number(v.val) || 0;
+    const v = F.v, err = F.err = {}, ttr = v.srcK === 'TTR', sx = ttr && v.dx ? ttrSrc(v.dx) : null, val = vndIn(v.val) || 0;
     if (ttr) {
       if (!v.dx) err.dx = 'Bạn cần chọn Tờ trình / ĐXMS đã phê duyệt.';
       if (!v.km.length) err.km = 'Bạn cần chọn Khoản mục chi phí.';
-      if (!v.ncc) err.ncc = 'Bạn cần chọn Nhà thầu ký hợp đồng.';
+      if (!v.ncc) err.ncc = 'Bạn cần chọn Đối tác ký hợp đồng.';
       if (!(val > 0)) err.val = 'Bạn cần nhập Giá trị hợp đồng.';
-      else if (sx && val > sx.cap + 1e-9) err.val = `Giá trị hợp đồng vượt giá trị được phép ${ty(sx.cap, 2)} tỷ đồng (ĐXMS đã phê duyệt / phần không áp dụng LCNT).`;
+      else if (sx && val > sx.cap + 1e-9) err.val = `Giá trị hợp đồng vượt giá trị được phép ${vndT(sx.cap)} (ĐXMS đã phê duyệt / phần không áp dụng LCNT).`;
       if (!v.type) err.type = 'Bạn cần chọn Loại hợp đồng.';
     } else if (!v.pkg) err.pkg = 'Bạn cần chọn Gói thầu.';
     else if (byPkg(v.pkg)) err.pkg = `Gói thầu đã có hợp đồng ${byPkg(v.pkg).code}.`;
@@ -892,6 +938,8 @@
         owner: persona(Flow.state.persona).name, st: 'TT', created: now, updated: now, exec: (traoOf(g.code) || {}).tgGiaoHang || g.execTime, trao: traoOf(g.code) || undefined,
         items: (g.items || []).map((r) => [r[0], r[1], r[2], r2(win[1] / q)]), neg: { rounds: [], check: [], versions: [], diff: [], sign: [] } }, staff));
     }
+    if ((F.files || []).length) U.hd[0].files = F.files.map((f) => ({ name: f.name, at: f.at }));
+    if (F.draft) U.drafts = drafts().filter((x) => x.id !== F.draft);
     persist();
     toast('<b>Thành công</b><br>Thêm mới hợp đồng thành công!');
     location.hash = '#/hop-dong/' + encodeURIComponent(code);
@@ -943,17 +991,17 @@
         ${k.kv('Mức nghiệm thu áp dụng', esc(ntLoai(h).map((x) => NT_LB[x]).join(' → ')))}${k.kv('File CTKT', st.ctkt ? `<a class="link-red" href="#" data-dl="${esc(st.ctkt)}">${esc(st.ctkt)}</a>` : null)}${k.kv('Ghi chú', st.note ? esc(st.note) : null)}`)(staffOf(h))}
         ${k.kv('Người / Ngày tạo', `${esc(h.owner)} / ${esc(h.created)} · <a class="link-red" href="#" data-hd-log="${esc(h.code)}">Lịch sử tác động</a>`, 'span2')}</div>`)
       + k.card('Giá trị hợp đồng', `<div class="ginfo c3">
-        ${k.kv('Giá trị hợp đồng (đã gồm thuế GTGT)', ty(h.value, 2) + ' tỷ đồng')}${k.kv('Thuế GTGT', h.vat + '%')}${k.kv('Tiền tệ', esc(k.cat('tien-te', h.cur)))}
+        ${k.kv('Giá trị hợp đồng (đã gồm thuế GTGT)', vndT(h.value))}${k.kv('Thuế GTGT', h.vat + '%')}${k.kv('Tiền tệ', esc(k.cat('tien-te', h.cur)))}
         ${k.kv('Giá trị theo nguyên tệ', fx ? `${Math.round(h.value * 1e9 / h.fx).toLocaleString('vi-VN')} ${esc(h.cur)}` : null)}${k.kv('Tỷ giá quy đổi', fx ? `${h.fx.toLocaleString('vi-VN')} VNĐ/${esc(h.cur)} (ngày ký)` : null)}
-        ${k.kv('Giá trị ban đầu (trước phụ lục)', h.value0 ? ty(h.value0, 2) + ' tỷ đồng' : null)}
-        ${k.kv('Giới hạn giá trị (giá gói thầu / nguồn)', ty(h.cap, 2) + ' tỷ đồng')}${k.kv('Giá trị tiết kiệm', ty(r2(h.cap - (h.value0 || h.value)), 2) + ' tỷ đồng (giá gói thầu − giá trúng thầu)')}${k.kv('Đã thanh toán', ty(paidSum(h), 2) + ' tỷ đồng')}${k.kv('Còn phải thanh toán', ty(remain(h), 2) + ' tỷ đồng')}</div>`)
+        ${k.kv('Giá trị ban đầu (trước phụ lục)', h.value0 ? vndT(h.value0) : null)}
+        ${k.kv('Giới hạn giá trị (giá gói thầu / nguồn)', vndT(h.cap))}${k.kv('Giá trị tiết kiệm', vnd(r2(h.cap - (h.value0 || h.value))) + ' VNĐ (giá gói thầu − giá trúng thầu)')}${k.kv('Đã thanh toán', vndT(paidSum(h)))}${k.kv('Còn phải thanh toán', vndT(remain(h)))}</div>`)
       + k.card('Thời gian', `<div class="ginfo c3">
         ${k.kv('Ngày ký', h.sign || null)}${k.kv('Ngày hiệu lực', h.eff || null)}${k.kv('Ngày hết hạn', h.end ? esc(h.end) + (h.end0 ? ` (ban đầu ${esc(h.end0)})` : '') : null)}
         ${k.kv('Thời gian thực hiện', esc(h.exec))}${k.kv('Hiệu lực', badge(...eff(h)))}${k.kv('Tiến độ', badge(...prog(h)))}</div>`)
       + allocCard(allocOf(h));
     const tDt = () => {
-      const jv = h.jv || [[h.ncc, 'Nhà thầu ký hợp đồng', 100]];
-      return k.card(h.jv ? 'Liên danh nhà thầu' : 'Nhà thầu ký hợp đồng', k.table([['Mã nhà thầu', 140], ['Tên nhà thầu', 320], ['Vai trò', 300], ['Tỷ lệ phần việc', 140, 'r'], ['Giá trị phần việc (tỷ đồng)', 190, 'r']], jv,
+      const jv = h.jv || [[h.ncc, 'Đối tác ký hợp đồng', 100]];
+      return k.card(h.jv ? 'Liên danh nhà thầu' : 'Đối tác ký hợp đồng', k.table([['Mã đối tác', 140], ['Tên đối tác', 320], ['Vai trò', 300], ['Tỷ lệ phần việc', 140, 'r'], ['Giá trị phần việc (VNĐ)', 190, 'r']], jv,
         (r) => `<td>${esc(r[0])}</td><td>${k.clamp(nccName(r[0]))}</td><td>${esc(r[1])}</td><td class="r num">${r[2]}%</td><td class="r num">${m3(r2(h.value * r[2] / 100))}</td>`), h.jv ? 'Thỏa thuận liên danh ghi trong HSDT trúng thầu' : 'Nhà thầu trúng thầu trở thành bên ký hợp đồng')
         + k.card('Đại diện ký hợp đồng', `<div class="ginfo c3">${k.kv('Bên mua', 'Tổng công ty Công nghiệp Công nghệ cao Viettel')}${k.kv('Người đại diện bên mua', 'Thủ trưởng VHT (hoặc người được uỷ quyền)')}${k.kv('Bên bán', esc(nccName(h.ncc)))}
           ${k.kv('Người đại diện bên bán', (() => { const r = h.trao && h.trao.rep ? h.trao : nccRep(h.ncc); return r.rep ? esc(r.rep) + (r.position ? ` — ${esc(r.position)}` : '') : null; })())}</div>`)
@@ -963,15 +1011,15 @@
       const accQ = (i) => (h.acc || []).filter((a) => a[5] === 'Đạt').reduce((s0, a) => s0 + qtyOf(h, a[0], i), 0);
       const tot = r2(h.items.reduce((s0, r) => s0 + r[2] * r[3], 0));
       /* T75: cột theo Phụ lục 1 — Danh mục hàng hóa và giá cả (mẫu hợp đồng BM-HD-2026; ảnh hệ thống cũ 6534, 6536–6537). */
-      const sp = SPEC[h.code] || [], pre = (v) => ty(v / (1 + (h.vat || 10) / 100), 3), canImp = h.st === 'TT';
+      const sp = SPEC[h.code] || [], pre = (v) => vnd(v / (1 + (h.vat || 10) / 100)), canImp = h.st === 'TT';
       return `<section class="vcard pad24"><div class="vcard-h"><h3>Danh sách hàng hoá / dịch vụ / công việc (Phụ lục 1)</h3><div class="r"><a class="link-red" href="#" data-dl="Mau-Phu-luc-1-Danh-muc-hang-hoa.xlsx">Tải mẫu Phụ lục 1</a>
           ${canImp ? `<button type="button" class="vbtn secondary" data-hd-pl1="${esc(h.code)}">${icon('upload')} Nhập từ Excel Phụ lục 1</button>` : ''}</div></div>
         ${k.table([['ID hàng hóa', 110], ['Hàng hoá / dịch vụ / công việc', 300], ['Ký mã hiệu / Part number', 170], ['Hãng sản xuất', 140], ['Xuất xứ / Nhà phân phối', 170], ['Chủng loại', 150], ['Mô tả', 280], ['Năm sản xuất', 110, 'r'], ['Bảo hành (tháng)', 120, 'r'],
-          ['Đơn vị tính', 110], ['Số lượng', 100, 'r'], ['Đơn giá chưa VAT (tỷ đồng)', 180, 'r'], ['Đơn giá (tỷ đồng)', 140, 'r'], ['Thành tiền (tỷ đồng)', 150, 'r'], ['Hạng mục gói thầu', 200], ['Đã nghiệm thu', 130, 'r']], h.items,
+          ['Đơn vị tính', 110], ['Số lượng', 100, 'r'], ['Đơn giá chưa VAT (VNĐ)', 180, 'r'], ['Đơn giá (VNĐ)', 140, 'r'], ['Thành tiền (VNĐ)', 150, 'r'], ['Hạng mục gói thầu', 200], ['Đã nghiệm thu', 130, 'r']], h.items,
         (r, i) => { const x = sp[i] || [], ds = (DESC[h.code] || [])[i]; return `<td class="num">${esc(itemId(h, i))}</td><td>${k.clamp(r[0])}</td><td>${x[0] ? esc(x[0]) : k.dash}</td><td>${x[1] ? esc(x[1]) : k.dash}</td><td>${x[2] ? k.clamp(x[2]) : k.dash}</td><td>${x[3] ? esc(x[3]) : k.dash}</td><td>${ds ? k.clamp(ds) : k.dash}</td><td class="r num">${x[4] || k.dash}</td><td class="r num">${x[5] || k.dash}</td>
-          <td>${esc(r[1])}</td><td class="r num">${ty(r[2], 0)}</td><td class="r num">${pre(r[3])}</td><td class="r num">${ty(r[3], 3)}</td><td class="r num">${ty(r2(r[2] * r[3]), 3)}</td>
+          <td>${esc(r[1])}</td><td class="r num">${ty(r[2], 0)}</td><td class="r num">${pre(r[3])}</td><td class="r num">${vnd(r[3])}</td><td class="r num">${vnd(r2(r[2] * r[3]))}</td>
           <td>${h.pkg ? esc(h.pkg + ' · ' + r[0]) : esc((h.pkgText || '') + ' · ' + r[0])}</td><td class="r num">${accQ(i)} / ${r[2]}</td>`; },
-        `<tfoot><tr><td></td><td colspan="13"><b>Cộng (đã gồm thuế GTGT ${h.vat || 10}%)</b></td><td class="r num"><b>${ty(tot, 3)}</b></td><td colspan="2">${Math.abs(tot - h.value) < 0.01 ? badge('Khớp giá trị hợp đồng', 'success') : badge('Lệch giá trị hợp đồng', 'error')}</td></tr></tfoot>`)}
+        `<tfoot><tr><td></td><td colspan="13"><b>Cộng (đã gồm thuế GTGT ${h.vat || 10}%)</b></td><td class="r num"><b>${vnd(tot)}</b></td><td colspan="2">${Math.abs(tot - h.value) < 0.01 ? badge('Khớp giá trị hợp đồng', 'success') : badge('Lệch giá trị hợp đồng', 'error')}</td></tr></tfoot>`)}
         <p class="cap">Hạng mục hợp đồng liên kết hạng mục gói thầu — không vượt phạm vi KQLCNT. Thông số (Part number, hãng, xuất xứ…) nhập theo Phụ lục 1 khi thương thảo; hợp đồng nhập từ dữ liệu cũ có thể trống.</p></section>`;
     };
     const tTt = () => {
@@ -993,21 +1041,21 @@
           (r) => `<td>${esc(r[0])}</td><td>${esc(r[1])}</td><td class="num">${esc(r[2] || '-')}</td><td class="num">${esc(r[3] || '-')}</td><td class="c">${badge(r[4], r[4] === 'Đã ký' ? 'success' : r[4] === 'Từ chối' ? 'error' : 'info')}</td>`),
           h.held ? 'Tạm dừng trình ký theo kiến nghị' : 'Ký nháy TTMS + đơn vị sử dụng → Thủ trưởng VHT → nhà thầu (VContract / giấy)');
     };
-    const tBd = () => k.card('Bảo đảm thực hiện hợp đồng', k.table([['Hình thức', 260], ['Số văn bản bảo lãnh', 170], ['Giá trị (tỷ đồng)', 150, 'r'], ['Tỷ lệ', 80, 'r'], ['Hiệu lực từ', 120], ['Hiệu lực đến', 120], ['Tổ chức phát hành', 280], ['Tình trạng', 190, 'c']], h.guar || [],
-        (g) => { const left = days(TODAY, g[4]); return `<td>${esc(k.cat('hinh-thuc-bao-dam', g[0]))}</td><td>${esc(blNo(g, h, 'BLTH'))}</td><td class="r num">${ty(g[1], 3)}</td><td class="r num">${g[2]}%</td><td class="num">${esc(g[3])}</td><td class="num">${esc(g[4])}</td><td>${k.clamp(g[5])}</td>
+    const tBd = () => k.card('Bảo đảm thực hiện hợp đồng', k.table([['Hình thức', 260], ['Số văn bản bảo lãnh', 170], ['Giá trị (VNĐ)', 150, 'r'], ['Tỷ lệ', 80, 'r'], ['Hiệu lực từ', 120], ['Hiệu lực đến', 120], ['Tổ chức phát hành', 280], ['Tình trạng', 190, 'c']], h.guar || [],
+        (g) => { const left = days(TODAY, g[4]); return `<td>${esc(k.cat('hinh-thuc-bao-dam', g[0]))}</td><td>${esc(blNo(g, h, 'BLTH'))}</td><td class="r num">${vnd(g[1])}</td><td class="r num">${g[2]}%</td><td class="num">${esc(g[3])}</td><td class="num">${esc(g[4])}</td><td>${k.clamp(g[5])}</td>
           <td class="c">${h.st === 'DONG' ? badge('Đã giải toả', 'default') : left < 0 ? badge('Hết hiệu lực', 'default') : left <= warnDays('guar') && ['TH', 'TL'].includes(h.st) ? badge(`Sắp hết hạn (${left} ngày)`, 'warning') : badge('Còn hiệu lực', 'success')}</td>`; }),
         h.guar ? 'Tỷ lệ theo Quy chế, tính trên giá trị hợp đồng' : 'Lập khi ký hợp đồng')
-      + (h.adv && hasAdv(h) ? k.card('Bảo lãnh tạm ứng', k.table([['Hình thức', 260], ['Số văn bản bảo lãnh', 170], ['Giá trị (tỷ đồng)', 150, 'r'], ['Hiệu lực từ', 120], ['Hiệu lực đến', 120], ['Tổ chức phát hành', 280], ['Ghi chú', 260]], h.adv,
-        (g) => `<td>${esc(k.cat('hinh-thuc-bao-dam', g[0]))}</td><td>${esc(blNo(g, h, 'BLTU'))}</td><td class="r num">${ty(g[1], 3)}</td><td class="num">${esc(g[2])}</td><td class="num">${esc(g[3])}</td><td>${k.clamp(g[4])}</td><td>${k.clamp(g[5])}</td>`)) : '')
-      + (wgOf(h).length ? k.card('Bảo lãnh bảo hành', k.table([['Hình thức', 260], ['Số văn bản bảo lãnh', 170], ['Giá trị (tỷ đồng)', 150, 'r'], ['Tỷ lệ', 80, 'r'], ['Hiệu lực từ', 120], ['Hiệu lực đến', 120], ['Tổ chức phát hành', 280]], wgOf(h),
-        (g) => `<td>${esc(k.cat('hinh-thuc-bao-dam', g[0]))}</td><td>${esc(blNo(g, h, 'BLBH'))}</td><td class="r num">${ty(g[1], 3)}</td><td class="r num">${g[2]}%</td><td class="num">${esc(g[3])}</td><td class="num">${esc(g[4])}</td><td>${k.clamp(g[5])}</td>`),
+      + (h.adv && hasAdv(h) ? k.card('Bảo lãnh tạm ứng', k.table([['Hình thức', 260], ['Số văn bản bảo lãnh', 170], ['Giá trị (VNĐ)', 150, 'r'], ['Hiệu lực từ', 120], ['Hiệu lực đến', 120], ['Tổ chức phát hành', 280], ['Ghi chú', 260]], h.adv,
+        (g) => `<td>${esc(k.cat('hinh-thuc-bao-dam', g[0]))}</td><td>${esc(blNo(g, h, 'BLTU'))}</td><td class="r num">${vnd(g[1])}</td><td class="num">${esc(g[2])}</td><td class="num">${esc(g[3])}</td><td>${k.clamp(g[4])}</td><td>${k.clamp(g[5])}</td>`)) : '')
+      + (wgOf(h).length ? k.card('Bảo lãnh bảo hành', k.table([['Hình thức', 260], ['Số văn bản bảo lãnh', 170], ['Giá trị (VNĐ)', 150, 'r'], ['Tỷ lệ', 80, 'r'], ['Hiệu lực từ', 120], ['Hiệu lực đến', 120], ['Tổ chức phát hành', 280]], wgOf(h),
+        (g) => `<td>${esc(k.cat('hinh-thuc-bao-dam', g[0]))}</td><td>${esc(blNo(g, h, 'BLBH'))}</td><td class="r num">${vnd(g[1])}</td><td class="r num">${g[2]}%</td><td class="num">${esc(g[3])}</td><td class="num">${esc(g[4])}</td><td>${k.clamp(g[5])}</td>`),
         'Theo phụ lục mẫu bảo lãnh bảo hành của mẫu hợp đồng 1.x (BM-HD-2026)') : '')
       + k.card('Bảo hành', k.table([['Hạng mục', 300], ['Thời gian bảo hành', 150], ['Từ ngày', 120], ['Đến ngày', 120], ['Điều kiện', 300], ['Trạng thái', 160, 'c']], h.warr || [],
         (w) => `<td>${k.clamp(w[0])}</td><td>${esc(w[1])}</td><td class="num">${esc(w[2])}</td><td class="num">${esc(w[3])}</td><td>${k.clamp(w[4])}</td><td class="c">${dk(w[3]) >= dk(TODAY) ? badge('Đang bảo hành', 'info') : badge('Hết bảo hành', 'default')}</td>`), 'Nghĩa vụ kéo dài sau nghiệm thu');
     const tTd = () => {
       if (!(h.ms || []).length) return k.emptyCard('Kế hoạch / mốc thực hiện', 'Mốc thực hiện được lập sau khi hợp đồng có hiệu lực (AI đọc hợp đồng trích mốc — MS23).');
       const rate = doneRate(h);
-      return caseCard(h, 'MS23') + trackInfo(h) + k.card('Tình hình thực hiện', `<div class="ginfo c3">${k.kv('Tỷ lệ hoàn thành (theo khối lượng mốc)', rate + '%')}${k.kv('Giá trị đã nghiệm thu', ty(accSum(h), 2) + ' tỷ đồng (' + Math.round(accSum(h) / h.value * 100) + '%)')}${k.kv('Tiến độ', badge(...prog(h)))}</div>
+      return caseCard(h, 'MS23') + trackInfo(h) + k.card('Tình hình thực hiện', `<div class="ginfo c3">${k.kv('Tỷ lệ hoàn thành (theo khối lượng mốc)', rate + '%')}${k.kv('Giá trị đã nghiệm thu', vnd(accSum(h)) + ' VNĐ (' + Math.round(accSum(h) / h.value * 100) + '%)')}${k.kv('Tiến độ', badge(...prog(h)))}</div>
           <div class="hd-bar" role="img" aria-label="Tỷ lệ hoàn thành ${rate}%"><span style="width:${rate}%"></span></div>`)
         + k.card('Mốc biên bản', k.table([['Biên bản', 300], ['Thời hạn theo hợp đồng', 260], ['Ngày dự kiến', 130], ['Ngày thực tế', 130], ['Tệp biên bản', 280], ['Trạng thái', 170, 'c']], milestones(h),
           (m) => `<td>${esc(m[0])}</td><td>${k.clamp(m[1])}</td><td class="num">${m[2] ? esc(m[2]) : k.dash}</td><td class="num">${m[3] ? esc(m[3]) : k.dash}</td><td>${m[4] ? `<a class="link-red" href="#" data-dl="${esc(m[4])}">${esc(m[4])}</a>` : k.dash}</td>
@@ -1022,8 +1070,8 @@
         + trackCards(h);
     };
     /* MS23 Tổng quan: kết quả AI trích xuất và các sự kiện đã ghi về hồ sơ theo dõi. */
-    const trackInfo = (x) => (x.track ? k.card('Thông tin AI trích xuất từ hợp đồng đã ký', `<div class="ginfo c3">${k.kv('Số hợp đồng', esc(x.no))}${k.kv('Ngày ký', esc(x.sign))}${k.kv('Nhà thầu', esc(nccName(x.ncc)))}
-        ${k.kv('Giá trị hợp đồng', ty(x.value, 2) + ' tỷ đồng')}${k.kv('Thời gian thực hiện', esc(x.exec))}${k.kv('Số mốc theo dõi', String(x.ms.length))}</div>`) : '');
+    const trackInfo = (x) => (x.track ? k.card('Thông tin AI trích xuất từ hợp đồng đã ký', `<div class="ginfo c3">${k.kv('Số hợp đồng', esc(x.no))}${k.kv('Ngày ký', esc(x.sign))}${k.kv('Đối tác', esc(nccName(x.ncc)))}
+        ${k.kv('Giá trị hợp đồng', vndT(x.value))}${k.kv('Thời gian thực hiện', esc(x.exec))}${k.kv('Số mốc theo dõi', String(x.ms.length))}</div>`) : '');
     const trackCards = (x) => {
       if (!x.track) return '';
       const v = x.track.vars;
@@ -1041,49 +1089,49 @@
       const cases = caseCard(h, 'MS23.02', 'Hồ sơ bàn giao') + caseCard(h, 'MS23.03', 'Hồ sơ nghiệm thu');
       const remainItems = h.items.map((r, i) => [r[0], r[1], r[2], (h.dl || []).filter((d) => d[3]).reduce((s0, d) => s0 + qtyOf(h, d[0], i), 0)]);
       return cases + k.card('Đợt bàn giao', k.table([['Mã', 90], ['Đợt', 100], ['Kế hoạch', 110], ['Ngày giao theo thông báo', 170], ['Thực tế', 110], ['Người giao', 220], ['Địa điểm giao nhận', 260], ['Hàng hoá / dịch vụ bàn giao', 320],
-          ['Giá trị đợt chưa VAT (tỷ đồng)', 200, 'r'], ['Giá trị phạt (tỷ đồng)', 160, 'r'], ['Số biên bản bàn giao', 190], ['KCS', 150, 'c']], h.dl || [],
+          ['Giá trị đợt chưa VAT (VNĐ)', 200, 'r'], ['Giá trị phạt (VNĐ)', 160, 'r'], ['Số biên bản bàn giao', 190], ['KCS', 150, 'c']], h.dl || [],
           (d) => { const no = bbbgNo(h, d), v = dlValue(h, d), pn = dlPenalty(h, d);
             return `<td>${esc(d[0])}</td><td>${esc(d[1])}</td><td class="num">${esc(d[2])}</td><td class="num">${esc(d[2])}</td><td class="num">${d[3] ? esc(d[3]) : k.dash}</td><td>${k.clamp('Đại diện ' + nccName(h.ncc))}</td><td>${k.clamp(d[4])}</td><td>${k.clamp(d[5])}</td>
-            <td class="r num">${v == null ? k.dash : ty(v, 3)}</td><td class="r num">${pn == null ? k.dash : ty(pn, 3)}</td><td>${no ? `<a class="link-red" href="#" data-dl="${esc(no)}.pdf">${esc(no)}</a>` : k.dash}</td>
+            <td class="r num">${v == null ? k.dash : vnd(v)}</td><td class="r num">${pn == null ? k.dash : vnd(pn)}</td><td>${no ? `<a class="link-red" href="#" data-dl="${esc(no)}.pdf">${esc(no)}</a>` : k.dash}</td>
             <td class="c">${d[7] ? badge(...d[7]) : !d[3] ? badge('Chưa giao', 'default') : d[6] === 'Đạt' ? badge('Đạt', 'success') : badge(d[6], 'error')}</td>`; }), 'MS23.02 — hàng không đạt xử lý trong 07 ngày')
         + recvCard(h)
         + xnkCard(h)
         + (h.dl && h.dl.length ? k.card('Phần còn phải bàn giao', k.table([['Hàng hoá', 360], ['Đơn vị tính', 120], ['Theo hợp đồng', 140, 'r'], ['Đã bàn giao', 140, 'r'], ['Còn lại', 120, 'r']], remainItems,
           (r) => `<td>${k.clamp(r[0])}</td><td>${esc(r[1])}</td><td class="r num">${r[2]}</td><td class="r num">${r[3]}</td><td class="r num">${r[2] - r[3]}</td>`)) : '')
-        + k.card('Đợt nghiệm thu', k.table([['Mã', 90], ['Đợt', 120], ['Loại nghiệm thu', 160], ['Ngày', 110], ['Khối lượng nghiệm thu', 320], ['Giá trị (tỷ đồng)', 140, 'r'], ['Kết quả', 120, 'c'], ['Nội dung chưa đạt / cần khắc phục', 300]], h.acc || [],
+        + k.card('Đợt nghiệm thu', k.table([['Mã', 90], ['Đợt', 120], ['Loại nghiệm thu', 160], ['Ngày', 110], ['Khối lượng nghiệm thu', 320], ['Giá trị (VNĐ)', 140, 'r'], ['Kết quả', 120, 'c'], ['Nội dung chưa đạt / cần khắc phục', 300]], h.acc || [],
           (a) => `<td>${esc(a[0])}</td><td>${esc(a[1])}</td><td>${esc(NT_LB[accType(h, a)])}</td><td class="num">${esc(a[2])}</td><td>${k.clamp(a[3])}</td><td class="r num">${m3(a[4])}</td><td class="c">${a[5] === 'Đạt' ? badge('Đạt', 'success') : badge('Chưa đạt', 'error')}</td><td>${k.clamp(a[6])}</td>`),
-          `Lũy kế đã nghiệm thu: ${ty(accSum(h), 2)} / ${ty(h.value, 2)} tỷ đồng (${h.value ? Math.round(accSum(h) / h.value * 100) : 0}%)`);
+          `Lũy kế đã nghiệm thu: ${vnd(accSum(h))} / ${vndT(h.value)} (${h.value ? Math.round(accSum(h) / h.value * 100) : 0}%)`);
     };
     const tPay = () => {
       const pid = Flow.state.persona, can = h.code === RUN ? ['TH', 'TL'].includes(h.st) && (pid === 'phd' || D.allAccess(pid)) && nextPays(h).length : ['TH', 'TL'].includes(h.st) && payable(h).length;
-      return k.card('Tổng hợp thanh toán', `<div class="ginfo c3">${k.kv('Giá trị hợp đồng', ty(h.value, 2) + ' tỷ đồng')}${k.kv('Đã tạm ứng', ty(advOf(h), 2) + ' tỷ đồng')}${k.kv('Đã thu hồi tạm ứng', ty(advBack(h), 2) + ' tỷ đồng')}
-          ${k.kv('Đã thanh toán (lũy kế, ròng)', ty(paidSum(h), 2) + ' tỷ đồng')}${k.kv('Còn phải thanh toán', ty(remain(h), 2) + ' tỷ đồng')}${k.kv('Tỷ lệ thanh toán', (h.value ? Math.round(paidSum(h) / h.value * 100) : 0) + '%')}</div>`)
-        + ((pl) => { const dd = payPlanDates(h, pl.rows); return k.card('Kế hoạch thanh toán', k.table([['Mốc', 220], ['Điều kiện thanh toán', 380], ['Ngày thanh toán dự kiến', 170], ['Tỷ lệ', 90, 'r'], ['Giá trị (tỷ đồng)', 150, 'r']], pl.rows,
+      return k.card('Tổng hợp thanh toán', `<div class="ginfo c3">${k.kv('Giá trị hợp đồng', vndT(h.value))}${k.kv('Đã tạm ứng', vndT(advOf(h)))}${k.kv('Đã thu hồi tạm ứng', vndT(advBack(h)))}
+          ${k.kv('Đã thanh toán (lũy kế, ròng)', vndT(paidSum(h)))}${k.kv('Còn phải thanh toán', vndT(remain(h)))}${k.kv('Tỷ lệ thanh toán', (h.value ? Math.round(paidSum(h) / h.value * 100) : 0) + '%')}</div>`)
+        + ((pl) => { const dd = payPlanDates(h, pl.rows); return k.card('Kế hoạch thanh toán', k.table([['Mốc', 220], ['Điều kiện thanh toán', 380], ['Ngày thanh toán dự kiến', 170], ['Tỷ lệ', 90, 'r'], ['Giá trị (VNĐ)', 150, 'r']], pl.rows,
           (p, i) => `<td>${esc(p[0])}</td><td>${k.clamp(p[1])}</td><td class="num">${dd[i] ? esc(dd[i]) : k.dash}</td><td class="r num">${p[2]}%</td><td class="r num">${m3(p[3])}</td>`),
           !mauHd(h) ? '' : pl.own && h.code !== RUN ? 'Kế hoạch theo hợp đồng đã ký' : 'Theo phương thức thanh toán của mẫu hợp đồng'); })(planOf(h))
         + `<section class="vcard pad24"><div class="vcard-h"><h3>Hồ sơ thanh toán</h3>${can ? `<button type="button" class="vbtn primary" data-hd-pay="${esc(h.code)}">${icon('add')} Tạo hồ sơ thanh toán</button>` : ''}</div>
-          ${k.table([['Trạng thái', 160, 'c'], ['Đồng bộ SAP', 190, 'c'], ['Mã hồ sơ', 180], ['Đợt', 200], ['Căn cứ nghiệm thu', 130], ['Đề nghị (tỷ đồng)', 130, 'r'], ['Khấu trừ tạm ứng', 130, 'r'], ['Phạt', 100, 'r'], ['Giữ lại', 100, 'r'], ['Thanh toán ròng', 130, 'r'],
+          ${k.table([['Trạng thái', 160, 'c'], ['Đồng bộ SAP', 190, 'c'], ['Mã hồ sơ', 180], ['Đợt', 200], ['Căn cứ nghiệm thu', 130], ['Đề nghị (VNĐ)', 130, 'r'], ['Khấu trừ tạm ứng', 130, 'r'], ['Phạt', 100, 'r'], ['Giữ lại', 100, 'r'], ['Thanh toán ròng', 130, 'r'],
             ['Số đề nghị thanh toán', 170], ['Ngày đề nghị', 120], ['Ngày ban hành ĐNCT', 150], ['Ngày thanh toán', 130], ['Hóa đơn', 170]], h.pays || [],
-            (p) => `<td class="c">${badge(...PAY_ST[p[7]])}</td><td class="c">${p[9] ? badge(...p[9]) : p[7] === 'PAID' ? badge('Đã đồng bộ ' + p[8], 'success') : badge('Chưa đồng bộ', 'default')}</td><td>${p[10] ? `<a class="link" data-go="ho-so-hd/${esc(p[0])}">${esc(p[0])}</a>` : esc(p[0])}</td><td>${k.clamp(p[1])}</td><td>${p[2] ? esc(p[2]) : k.dash}</td><td class="r num">${ty(p[3], 3)}</td><td class="r num">${ty(p[4], 3)}</td><td class="r num">${ty(p[5], 3)}</td><td class="r num">${ty(p[6], 3)}</td>
-              <td class="r num">${ty(net(p), 3)}</td>${((x) => `<td>${x.no ? esc(x.no) : k.dash}</td><td class="num">${x.req ? esc(x.req) : k.dash}</td><td class="num">${x.dnct ? esc(x.dnct) : k.dash}</td><td class="num">${x.paidAt ? esc(x.paidAt) : k.dash}</td>
+            (p) => `<td class="c">${badge(...PAY_ST[p[7]])}</td><td class="c">${p[9] ? badge(...p[9]) : p[7] === 'PAID' ? badge('Đã đồng bộ ' + p[8], 'success') : badge('Chưa đồng bộ', 'default')}</td><td>${p[10] ? `<a class="link" data-go="ho-so-hd/${esc(p[0])}">${esc(p[0])}</a>` : esc(p[0])}</td><td>${k.clamp(p[1])}</td><td>${p[2] ? esc(p[2]) : k.dash}</td><td class="r num">${vnd(p[3])}</td><td class="r num">${vnd(p[4])}</td><td class="r num">${vnd(p[5])}</td><td class="r num">${vnd(p[6])}</td>
+              <td class="r num">${vnd(net(p))}</td>${((x) => `<td>${x.no ? esc(x.no) : k.dash}</td><td class="num">${x.req ? esc(x.req) : k.dash}</td><td class="num">${x.dnct ? esc(x.dnct) : k.dash}</td><td class="num">${x.paidAt ? esc(x.paidAt) : k.dash}</td>
               <td>${((iv) => (iv.length ? `<a class="link-red" href="#" data-dl="${esc(iv[0][4])}">${esc(iv[0][0])}</a>${iv.length > 1 ? ` +${iv.length - 1}` : ''}` : k.dash))(invOf(h, p))}</td>`)(payExt(h, p))}`)}</section>`
         /* T79 L2 (D-131): card Hoá đơn — MS24 bước 5 "Cung cấp hoá đơn thanh toán" ghi; một hồ sơ có thể nhiều hoá đơn. */
-        + (invAll(h).length ? k.card('Hóa đơn', k.table([['Số hóa đơn', 180], ['Ngày hóa đơn', 130], ['Hồ sơ thanh toán', 170], ['Giá trị (tỷ đồng)', 150, 'r'], ['Tệp hóa đơn', 240], ['Ngày tải lên', 130]], invAll(h),
-          (v) => `<td>${esc(v[0])}</td><td class="num">${v[1] ? esc(v[1]) : k.dash}</td><td>${esc(v[2])}</td><td class="r num">${ty(v[3], 3)}</td><td><a class="link-red" href="#" data-dl="${esc(v[4])}">${esc(v[4])}</a></td><td class="num">${v[5] ? esc(v[5]) : k.dash}</td>`),
+        + (invAll(h).length ? k.card('Hóa đơn', k.table([['Số hóa đơn', 180], ['Ngày hóa đơn', 130], ['Hồ sơ thanh toán', 170], ['Giá trị (VNĐ)', 150, 'r'], ['Tệp hóa đơn', 240], ['Ngày tải lên', 130]], invAll(h),
+          (v) => `<td>${esc(v[0])}</td><td class="num">${v[1] ? esc(v[1]) : k.dash}</td><td>${esc(v[2])}</td><td class="r num">${vnd(v[3])}</td><td><a class="link-red" href="#" data-dl="${esc(v[4])}">${esc(v[4])}</a></td><td class="num">${v[5] ? esc(v[5]) : k.dash}</td>`),
           'Phòng Hợp đồng cung cấp ở bước 5 của hồ sơ thanh toán (MS24) — đầu vào bảng tổng hợp thanh toán') : '')
         + ((x) => k.card('Thông tin SAP', x ? `<div class="ginfo c3">${k.kv('Số hợp đồng trên SAP', esc(x.hd))}${k.kv('Số PO trên SAP', esc(x.po))}${k.kv('Số hóa đơn', esc(x.inv))}${k.kv('Số bảng tổng hợp thanh toán', esc(x.bth))}${k.kv('Đồng bộ lần cuối', esc(x.at))}</div>`
           : '<p class="cap">Chưa đồng bộ SAP — các số được ghi khi hồ sơ thanh toán đầu tiên hoàn tất.</p>', 'Chỉ xem — đồng bộ từ SAP (tích hợp tài chính, chưa giao PIC)'))(sapOf(h))
-        + ((h.penalty || []).length ? k.card('Phạt / bồi thường', k.table([['Nội dung', 360], ['Giá trị (tỷ đồng)', 150, 'r'], ['Cách xử lý', 260], ['Trạng thái', 160, 'c']], h.penalty,
-          (p) => `<td>${k.clamp(p[0])}</td><td class="r num">${ty(p[1], 3)}</td><td>${k.clamp(p[2])}</td><td class="c">${badge(p[3], 'warning')}</td>`)) : '');
+        + ((h.penalty || []).length ? k.card('Phạt / bồi thường', k.table([['Nội dung', 360], ['Giá trị (VNĐ)', 150, 'r'], ['Cách xử lý', 260], ['Trạng thái', 160, 'c']], h.penalty,
+          (p) => `<td>${k.clamp(p[0])}</td><td class="r num">${vnd(p[1])}</td><td>${k.clamp(p[2])}</td><td class="c">${badge(p[3], 'warning')}</td>`)) : '');
     };
     const tVb = () => {
       const can = h.st === 'TH' && h.code !== RUN;
       return caseCard(h, 'MS23.01') + `<section class="vcard pad24"><div class="vcard-h"><h3>Văn bản phát sinh</h3>${can ? `<button type="button" class="vbtn primary" data-hd-annex="${esc(h.code)}">${icon('add')} Thêm phụ lục</button>` : ''}</div>
-          ${k.table([['Loại văn bản', 170], ['Số văn bản', 170], ['Ngày', 110], ['Nội dung', 400], ['Ảnh hưởng giá trị (tỷ đồng)', 180, 'r'], ['Trạng thái', 130, 'c']], h.docs || [],
-            (d) => `<td>${esc(d[0])}</td><td>${esc(d[1])}</td><td class="num">${esc(d[2])}</td><td>${k.clamp(d[3])}</td><td class="r num">${d[4] == null ? k.dash : (d[4] > 0 ? '+' : '') + ty(d[4], 3)}</td><td class="c">${badge(d[5], d[5] === 'Đã ký' ? 'success' : 'default')}</td>`)}</section>`
+          ${k.table([['Loại văn bản', 170], ['Số văn bản', 170], ['Ngày', 110], ['Nội dung', 400], ['Ảnh hưởng giá trị (VNĐ)', 180, 'r'], ['Trạng thái', 130, 'c']], h.docs || [],
+            (d) => `<td>${esc(d[0])}</td><td>${esc(d[1])}</td><td class="num">${esc(d[2])}</td><td>${k.clamp(d[3])}</td><td class="r num">${d[4] == null ? k.dash : (d[4] > 0 ? '+' : '') + vnd(d[4])}</td><td class="c">${badge(d[5], d[5] === 'Đã ký' ? 'success' : 'default')}</td>`)}</section>`
         + (h.annex ? k.card(`So sánh trước / sau điều chỉnh (${h.annexName || 'Phụ lục 01'})`, k.table([['Nội dung', 300], ['Trước điều chỉnh', 300], ['Sau điều chỉnh', 300]], h.annex,
           (d) => `<td>${k.clamp(d[0])}</td><td><span class="diff-old">${esc(d[1])}</span></td><td><span class="diff-new">${esc(d[2])}</span></td>`)) : '')
-        + k.card('Kiểm soát điều chỉnh', `<div class="ginfo c3">${k.kv('Giá trị hợp đồng sau điều chỉnh', ty(h.value, 2) + ' tỷ đồng')}${k.kv('Giới hạn (giá gói thầu / nguồn)', ty(h.cap, 2) + ' tỷ đồng')}
+        + k.card('Kiểm soát điều chỉnh', `<div class="ginfo c3">${k.kv('Giá trị hợp đồng sau điều chỉnh', vndT(h.value))}${k.kv('Giới hạn (giá gói thầu / nguồn)', vndT(h.cap))}
           ${k.kv('Kết quả kiểm tra giá trị', h.value <= h.cap ? badge('Không vượt giới hạn', 'success') : badge('Vượt giới hạn', 'error'))}${k.kv('Ngày kết thúc sau điều chỉnh', h.end ? esc(h.end) : null)}${k.kv('Kết quả kiểm tra thời gian', h.end ? badge('Phù hợp thời gian thực hiện dự án', 'success') : null)}</div>`);
     };
     const tTl = () => {
@@ -1093,7 +1141,7 @@
         (h.pays || []).map((p) => ['Hồ sơ thanh toán ' + p[0], p[8] || '-']), (h.docs || []).map((d) => [d[0] + ' ' + d[1], d[2]]), l && l.file ? [['Hồ sơ thanh lý ' + l.file[0], l.file[1]]] : []);
       return caseCard(h, 'MS23.04') + (l ? k.card('Điều kiện thanh lý', k.table([['Nghĩa vụ', 520], ['Kết quả', 160, 'c']], l.cond, (c) => `<td>${esc(c[0])}</td><td class="c">${c[1] ? badge('Đã hoàn thành', 'success') : badge('Chưa hoàn thành', 'warning')}</td>`))
           + k.card('Hồ sơ thanh lý', `<div class="ginfo c3">${k.kv('Mã hồ sơ thanh lý', esc(l.file[0]))}${k.kv('Ngày lập', esc(l.file[1]))}${k.kv('Tình trạng', esc(l.file[2]))}
-            ${k.kv('Giá trị quyết toán cuối cùng', ty(l.final, 2) + ' tỷ đồng')}${k.kv('Biên bản thanh lý', l.closed ? `<a class="link-red" href="#" data-dl="BB-thanh-ly-${esc(h.code)}.pdf">BB-thanh-ly-${esc(h.code)}.pdf</a>` : null)}${k.kv('Trạng thái dữ liệu', l.closed ? badge('Đã khoá chỉnh sửa', 'default') : badge('Đang mở', 'info'))}</div>`)
+            ${k.kv('Giá trị quyết toán cuối cùng', vndT(l.final))}${k.kv('Biên bản thanh lý', l.closed ? `<a class="link-red" href="#" data-dl="BB-thanh-ly-${esc(h.code)}.pdf">BB-thanh-ly-${esc(h.code)}.pdf</a>` : null)}${k.kv('Trạng thái dữ liệu', l.closed ? badge('Đã khoá chỉnh sửa', 'default') : badge('Đang mở', 'info'))}</div>`)
         : k.emptyCard('Thanh lý hợp đồng', 'Hồ sơ thanh lý được lập khi các nghĩa vụ của hợp đồng đã hoàn thành (MS23.04).'))
         + `<p class="cap">Hồ sơ vòng đời hợp đồng (${docs.length} văn bản) xem ở tab <b>Tài liệu</b>.</p>`;
     };
@@ -1101,8 +1149,8 @@
     const tDoc = () => {
       const R0 = docRows(h);
       return `<section class="vcard pad24"><div class="vcard-h"><h3>Danh sách tài liệu</h3><div class="r"><button type="button" class="vbtn secondary" data-hd-docxls="${esc(h.code)}">${icon('download')} Xuất Excel</button>${!locked ? `<button type="button" class="vbtn secondary" data-hd-upload="${esc(h.code)}">${icon('upload')} Tải lên</button>` : ''}</div></div>
-        ${k.table([['Loại tài liệu', 220], ['Số hiệu văn bản', 190], ['Ngày', 110], ['Cơ quan ban hành / người ký', 280], ['Số tiền (tỷ đồng)', 150, 'r'], ['Số bản', 90, 'r'], ['Loại chứng từ', 190], ['Ngày sao CC/CT', 130], ['Tệp', 260], ['Ghi chú', 260]], R0,
-          (d) => `<td>${esc(d[0])}</td><td>${esc(d[1] || '-')}</td><td class="num">${d[2] ? esc(d[2]) : k.dash}</td><td>${k.clamp(d[3])}</td><td class="r num">${d[4] == null ? k.dash : ty(d[4], 3)}</td><td class="r num">${d[5]}</td><td>${esc(d[6])}</td>
+        ${k.table([['Loại tài liệu', 220], ['Số hiệu văn bản', 190], ['Ngày', 110], ['Cơ quan ban hành / người ký', 280], ['Số tiền (VNĐ)', 150, 'r'], ['Số bản', 90, 'r'], ['Loại chứng từ', 190], ['Ngày sao CC/CT', 130], ['Tệp', 260], ['Ghi chú', 260]], R0,
+          (d) => `<td>${esc(d[0])}</td><td>${esc(d[1] || '-')}</td><td class="num">${d[2] ? esc(d[2]) : k.dash}</td><td>${k.clamp(d[3])}</td><td class="r num">${d[4] == null ? k.dash : vnd(d[4])}</td><td class="r num">${d[5]}</td><td>${esc(d[6])}</td>
             <td class="num">${d[8] ? esc(d[8]) : k.dash}</td><td>${d[7] ? `<a class="link-red" href="#" data-dl="${esc(d[7])}">${esc(d[7])}</a>` : badge('Chưa có tệp', 'warning')}</td><td>${d[9] ? k.clamp(d[9]) : k.dash}</td>`)}
         <p class="cap">Gồm tài liệu của hợp đồng và các hồ sơ con (thương thảo, bàn giao, nghiệm thu, thanh toán, văn bản phát sinh, thanh lý) — phục vụ checklist thanh toán, hậu kiểm, audit.</p></section>`;
     };
@@ -1131,12 +1179,12 @@
     const calc = () => { const a = list.find((x) => x[0] === pick), advLeft = r2(advOf(h) - advBack(h)), ded = r2(Math.min(advLeft, a[4] * (advOf(h) / h.value || 0))), pen = r2((h.penalty || []).filter((p) => p[3] !== 'Đã khấu trừ').reduce((s0, p) => s0 + p[1], 0));
       return { a, ded, pen, hold: r2(a[4] * 0.05) }; };
     const body = () => { const c = calc(); return `<div class="tb-grid2">
-        <div class="vfield"><div class="lr"><label>Căn cứ nghiệm thu</label><span class="req">*</span></div>${vSelect({ id: 'pay-acc', value: pick, options: list.map((a) => ({ value: a[0], label: `${a[0]} — ${a[1]} (${ty(a[4], 2)} tỷ đồng)` })), onChange: (x) => { pick = x; m.el.querySelector('.vmodal-b').firstElementChild.outerHTML = body(); } })}</div>
-        <div class="vfield"><div class="lr"><label>Giá trị đề nghị (tỷ đồng)</label></div><input class="vctl" value="${ty(c.a[4], 3)}" disabled></div>
-        <div class="vfield"><div class="lr"><label>Khấu trừ tạm ứng</label></div><input class="vctl" value="${ty(c.ded, 3)}" disabled></div>
-        <div class="vfield"><div class="lr"><label>Khấu trừ phạt</label></div><input class="vctl" value="${ty(c.pen, 3)}" disabled></div>
-        <div class="vfield"><div class="lr"><label>Giữ lại bảo hành (5%)</label></div><input class="vctl" value="${ty(c.hold, 3)}" disabled></div>
-        <div class="vfield"><div class="lr"><label>Thanh toán ròng</label></div><input class="vctl" value="${ty(r2(c.a[4] - c.ded - c.pen - c.hold), 3)}" disabled></div></div>`; };
+        <div class="vfield"><div class="lr"><label>Căn cứ nghiệm thu</label><span class="req">*</span></div>${vSelect({ id: 'pay-acc', value: pick, options: list.map((a) => ({ value: a[0], label: `${a[0]} — ${a[1]} (${vndT(a[4])})` })), onChange: (x) => { pick = x; m.el.querySelector('.vmodal-b').firstElementChild.outerHTML = body(); } })}</div>
+        <div class="vfield"><div class="lr"><label>Giá trị đề nghị (VNĐ)</label></div><input class="vctl" value="${vnd(c.a[4])}" disabled></div>
+        <div class="vfield"><div class="lr"><label>Khấu trừ tạm ứng</label></div><input class="vctl" value="${vnd(c.ded)}" disabled></div>
+        <div class="vfield"><div class="lr"><label>Khấu trừ phạt</label></div><input class="vctl" value="${vnd(c.pen)}" disabled></div>
+        <div class="vfield"><div class="lr"><label>Giữ lại bảo hành (5%)</label></div><input class="vctl" value="${vnd(c.hold)}" disabled></div>
+        <div class="vfield"><div class="lr"><label>Thanh toán ròng</label></div><input class="vctl" value="${vnd(r2(c.a[4] - c.ded - c.pen - c.hold))}" disabled></div></div>`; };
     const m = vModal({ title: 'Tạo hồ sơ thanh toán', size: 'w780', body: body(), actions: '<button class="vbtn secondary" data-close>Hủy</button><button class="vbtn primary" id="pay-ok">Lưu</button>' });
     m.el.querySelector('#pay-ok').onclick = () => {
       const c = calc(), a = U.add[code] = U.add[code] || {};
@@ -1154,10 +1202,10 @@
     const body = () => { const p = list.find((x) => x.i === pick); return `<div class="tb-grid2">
         <div class="vfield"><div class="lr"><label>Đợt thanh toán</label><span class="req">*</span></div>${vSelect({ id: 'pay-dot', value: pick, options: list.map((x) => ({ value: x.i, label: x.name })), onChange: (x) => { pick = Number(x); m.el.querySelector('.vmodal-b').firstElementChild.outerHTML = body(); } })}</div>
         <div class="vfield"><div class="lr"><label>Điều kiện thanh toán</label></div><input class="vctl" value="${esc(p.cond)}" disabled></div>
-        <div class="vfield"><div class="lr"><label>Giá trị đề nghị (tỷ đồng)</label></div><input class="vctl" value="${ty(p.value, 3)}" disabled></div>
-        <div class="vfield"><div class="lr"><label>Khấu trừ tạm ứng</label></div><input class="vctl" value="${ty(p.adv, 3)}" disabled></div>
-        <div class="vfield"><div class="lr"><label>Giữ lại bảo hành</label></div><input class="vctl" value="${ty(p.hold, 3)}" disabled></div>
-        <div class="vfield"><div class="lr"><label>Thanh toán ròng</label></div><input class="vctl" value="${ty(r2(p.value - p.adv - p.hold), 3)}" disabled></div></div>`; };
+        <div class="vfield"><div class="lr"><label>Giá trị đề nghị (VNĐ)</label></div><input class="vctl" value="${vnd(p.value)}" disabled></div>
+        <div class="vfield"><div class="lr"><label>Khấu trừ tạm ứng</label></div><input class="vctl" value="${vnd(p.adv)}" disabled></div>
+        <div class="vfield"><div class="lr"><label>Giữ lại bảo hành</label></div><input class="vctl" value="${vnd(p.hold)}" disabled></div>
+        <div class="vfield"><div class="lr"><label>Thanh toán ròng</label></div><input class="vctl" value="${vnd(r2(p.value - p.adv - p.hold))}" disabled></div></div>`; };
     const m = vModal({ title: 'Tạo hồ sơ thanh toán', size: 'w780', body: body(), actions: '<button class="vbtn secondary" data-close>Hủy</button><button class="vbtn primary" id="pay-ok">Lưu</button>' });
     m.el.querySelector('#pay-ok').onclick = () => {
       const p = list.find((x) => x.i === pick), ms = p.need ? h.track.vars.track.ms.filter((x) => x.kind === p.need[0])[p.need[1]] : null;
@@ -1173,17 +1221,17 @@
     const h = hdOf(code);
     const m = vModal({ title: 'Thêm phụ lục hợp đồng', size: 'w580', body: `
         <div class="vfield" id="ax-f1"><div class="lr"><label>Nội dung điều chỉnh</label><span class="req">*</span></div><textarea class="vctl ta" id="ax-c" rows="3" maxlength="1000" placeholder="Nhập nội dung điều chỉnh"></textarea><p class="msg" hidden>Bạn cần nhập Nội dung điều chỉnh.</p></div>
-        <div class="tb-grid2"><div class="vfield" id="ax-f2"><div class="lr"><label>Giá trị điều chỉnh (tỷ đồng)</label></div><input class="vctl" id="ax-v" type="number" step="0.001" value="0"><p class="msg" hidden></p></div>
+        <div class="tb-grid2"><div class="vfield" id="ax-f2"><div class="lr"><label>Giá trị điều chỉnh (VNĐ)</label></div><input class="vctl" id="ax-v" inputmode="decimal" value="0"><p class="msg" hidden></p></div>
         <div class="vfield"><div class="lr"><label>Gia hạn (ngày)</label></div><input class="vctl" id="ax-d" type="number" min="0" value="0"></div></div>
-        <p class="tb-hint">Giá trị hiện tại ${ty(h.value, 2)} tỷ đồng · giới hạn ${ty(h.cap, 2)} tỷ đồng (giá gói thầu / nguồn).</p>`,
+        <p class="tb-hint">Giá trị hiện tại ${vndT(h.value)} · giới hạn ${vndT(h.cap)} (giá gói thầu / nguồn).</p>`,
       actions: '<button class="vbtn secondary" data-close>Hủy</button><button class="vbtn primary" id="ax-ok">Lưu</button>' });
     m.el.querySelector('#ax-ok').onclick = () => {
-      const c = m.el.querySelector('#ax-c').value.trim(), v = Number(m.el.querySelector('#ax-v').value || 0), d = Number(m.el.querySelector('#ax-d').value || 0);
+      const c = m.el.querySelector('#ax-c').value.trim(), v = vndIn(m.el.querySelector('#ax-v').value) || 0, d = Number(m.el.querySelector('#ax-d').value || 0);
       const f1 = m.el.querySelector('#ax-f1'), f2 = m.el.querySelector('#ax-f2');
       f1.classList.toggle('invalid', !c); f1.querySelector('.msg').hidden = !!c;
       const over = h.value + v > h.cap + 1e-9;
       f2.classList.toggle('invalid', over); f2.querySelector('.msg').hidden = !over;
-      f2.querySelector('.msg').textContent = `Giá trị hợp đồng sau điều chỉnh ${ty(r2(h.value + v), 2)} tỷ đồng vượt giới hạn ${ty(h.cap, 2)} tỷ đồng.`;
+      f2.querySelector('.msg').textContent = `Giá trị hợp đồng sau điều chỉnh ${vndT(r2(h.value + v))} vượt giới hạn ${vndT(h.cap)}.`;
       if (!c || over) return;
       const a = U.add[code] = U.add[code] || {};
       const no = `PL${String((h.docs || []).filter((x) => x[0] === 'Phụ lục hợp đồng').length + 1).padStart(2, '0')}/${(h.no || h.code).split('/')[0]}`;
@@ -1210,8 +1258,8 @@
     const rows = [['HĐ-2024-0233', 'Hợp đồng thuê kênh truyền dẫn phòng lab', 'NCC-000012', 1.8, ''], ['HĐ-2025-0055', 'Hợp đồng cung cấp tủ rack, PDU phòng máy chủ', 'NCC-000001', 2.6, ''],
       ['HĐ-2025-0187', 'Hợp đồng cung cấp máy phân tích phổ và máy phân tích mạng vector', 'NCC-000008', 45.6, 'Mã hợp đồng HĐ-2025-0187 đã tồn tại.']];
     const m = vModal({ title: 'Kết quả nhập dữ liệu', size: 'xl', body: `<div class="imp-res"><div class="imp-top"><span class="imp-sum">2/3 hợp đồng hợp lệ · tệp hop-dong-da-ky-2024-2025.xlsx</span></div>
-        <div class="vtable-vp"><table class="vtable cat"><thead><tr><th class="ord">STT</th><th class="c" style="min-width:110px">Kết quả</th><th style="min-width:220px">Nội dung lỗi</th><th style="min-width:140px">Mã hợp đồng</th><th style="min-width:300px">Tên hợp đồng</th><th style="min-width:240px">Nhà thầu</th><th class="r" style="min-width:140px">Giá trị (tỷ đồng)</th></tr></thead>
-        <tbody>${rows.map((r, i) => `<tr><td class="ord">${i + 1}</td><td class="c">${r[4] ? badge('Lỗi', 'error') : badge('Hợp lệ', 'success')}</td><td>${r[4] ? `<span class="imp-err">${esc(r[4])}</span>` : K().dash}</td><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(nccName(r[2]))}</td><td class="r num">${ty(r[3], 2)}</td></tr>`).join('')}</tbody></table></div>
+        <div class="vtable-vp"><table class="vtable cat"><thead><tr><th class="ord">STT</th><th class="c" style="min-width:110px">Kết quả</th><th style="min-width:220px">Nội dung lỗi</th><th style="min-width:140px">Mã hợp đồng</th><th style="min-width:300px">Tên hợp đồng</th><th style="min-width:240px">Nhà thầu</th><th class="r" style="min-width:140px">Giá trị (VNĐ)</th></tr></thead>
+        <tbody>${rows.map((r, i) => `<tr><td class="ord">${i + 1}</td><td class="c">${r[4] ? badge('Lỗi', 'error') : badge('Hợp lệ', 'success')}</td><td>${r[4] ? `<span class="imp-err">${esc(r[4])}</span>` : K().dash}</td><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(nccName(r[2]))}</td><td class="r num">${vnd(r[3])}</td></tr>`).join('')}</tbody></table></div>
         <h4 style="margin:16px 0 8px">Quy tắc chuyển đổi dữ liệu hệ thống cũ</h4>
         ${K().table([['Trường', 160], ['Giá trị hệ thống cũ', 340], ['Giá trị hệ thống mới', 300]], IMP_MAP, (m) => `<td>${esc(m[0])}</td><td>${esc(m[1])}</td><td>${esc(m[2])}</td>`)}</div>`,
       actions: '<button class="vbtn secondary" data-close>Hủy</button><button class="vbtn primary" id="imp-ok">Xác nhận nhập</button>' });
@@ -1240,8 +1288,8 @@
       rows: () => FW.map((f) => Object.assign({}, f, { nccN: nccName(f.ncc) })), kwText: (f) => `${f.code} ${f.title} ${f.nccN}`,
       empty: () => ({ code: '', title: '', ncc: null }),
       match: (f, x) => k.has(x.code, f.code) && k.has(x.title, f.title) && (!x.ncc || f.ncc === x.ncc),
-      adv: (txt, sel) => `${txt('code', 'Mã thỏa thuận khung')}${txt('title', 'Tên thỏa thuận khung')}${sel('ncc', 'Nhà thầu', { options: FW.map((f) => ({ value: f.ncc, label: nccName(f.ncc) })) })}`,
-      cols: [['Trạng thái', 200, 'c'], ['Mã thỏa thuận khung', 160], ['Tên thỏa thuận khung', 320], ['Nhà thầu', 240], ['Giá trị khung (tỷ đồng)', 160, 'r'], ['Đã gọi (tỷ đồng)', 140, 'r'], ['Còn lại (tỷ đồng)', 140, 'r'], ['Thời hạn', 200]],
+      adv: (txt, sel) => `${txt('code', 'Mã thỏa thuận khung')}${txt('title', 'Tên thỏa thuận khung')}${sel('ncc', 'Đối tác', { options: FW.map((f) => ({ value: f.ncc, label: nccName(f.ncc) })) })}`,
+      cols: [['Trạng thái', 200, 'c'], ['Mã thỏa thuận khung', 160], ['Tên thỏa thuận khung', 320], ['Đối tác', 240], ['Giá trị khung (VNĐ)', 160, 'r'], ['Đã gọi (VNĐ)', 140, 'r'], ['Còn lại (VNĐ)', 140, 'r'], ['Thời hạn', 200]],
       href: (f) => 'thoa-thuan-khung/' + encodeURIComponent(f.code),
       cell: (f) => `<td class="c">${badge(...fwSt(f))}</td><td><a class="link" data-go="thoa-thuan-khung/${encodeURIComponent(f.code)}">${esc(f.code)}</a></td><td>${k.clamp(f.title)}</td><td>${k.clamp(f.nccN)}</td>
         <td class="r num">${m3(f.value)}</td><td class="r num">${m3(called(f))}</td><td class="r num">${m3(r2(f.value - called(f)))}</td><td class="num">${esc(f.from)} – ${esc(f.to)}</td>`,
@@ -1261,18 +1309,18 @@
     const info = { scr: 'SCR-87', name: 'Chi tiết thỏa thuận khung', uc: 'Backlog W1_T10 › Thỏa thuận khung & Đơn hàng (dòng 465–469)',
       notes: ['Khuôn task-create (detail). Bấm mã đơn hàng mở hộp thoại chi tiết (vht-modal). Giá trị đã gọi = tổng đơn hàng; còn lại = giá trị khung − đã gọi.'], q: ['P-81'], src: 'task-management/components/task-create (mode detail)' };
     return `<div class="pg">${head({ title: 'Xem chi tiết thỏa thuận khung', back: 'thoa-thuan-khung', lg: true, info })}
-      ${k.card('Thông tin chung', `<div class="ginfo c3">${k.kv('Mã thỏa thuận khung', esc(f.code))}${k.kv('Tên thỏa thuận khung', esc(f.title), 'span2')}${k.kv('Nhà thầu', esc(nccName(f.ncc)))}${k.kv('Căn cứ', esc(f.basis), 'span2')}
+      ${k.card('Thông tin chung', `<div class="ginfo c3">${k.kv('Mã thỏa thuận khung', esc(f.code))}${k.kv('Tên thỏa thuận khung', esc(f.title), 'span2')}${k.kv('Đối tác', esc(nccName(f.ncc)))}${k.kv('Căn cứ', esc(f.basis), 'span2')}
         ${k.kv('Hiệu lực từ', esc(f.from))}${k.kv('Hiệu lực đến', esc(f.to))}${k.kv('Tình trạng', badge(...fwSt(f)))}${k.kv('Đơn vị quản lý', esc(f.unit))}</div>`)}
-      ${k.card('Giá trị thỏa thuận khung', `<div class="ginfo c3">${k.kv('Giá trị khung', ty(f.value, 2) + ' tỷ đồng')}${k.kv('Đã gọi (tổng đơn hàng)', ty(c, 2) + ' tỷ đồng (' + Math.round(c / f.value * 100) + '%)')}${k.kv('Còn lại', ty(left, 2) + ' tỷ đồng')}</div>
+      ${k.card('Giá trị thỏa thuận khung', `<div class="ginfo c3">${k.kv('Giá trị khung', vndT(f.value))}${k.kv('Đã gọi (tổng đơn hàng)', vnd(c) + ' VNĐ (' + Math.round(c / f.value * 100) + '%)')}${k.kv('Còn lại', vndT(left))}</div>
         <div class="hd-bar" role="img" aria-label="Đã gọi ${Math.round(c / f.value * 100)}%"><span style="width:${Math.round(c / f.value * 100)}%"></span></div>`)}
-      ${k.card('Danh sách đơn hàng', `${dk(f.to) >= dk(TODAY) ? `<div class="ord-act"><button class="vbtn primary" data-fw-new="${esc(f.code)}">Thêm đơn hàng</button></div>` : ''}${k.table([['Mã đơn hàng', 170], ['Ngày đặt', 120], ['Nội dung', 380], ['Giá trị (tỷ đồng)', 150, 'r'], ['Trạng thái', 200, 'c']], ordersOf(f),
-        (o) => `<td><a class="link" href="#" data-fw-order="${esc(f.code)}|${esc(o[0])}">${esc(o[0])}</a></td><td class="num">${esc(o[1])}</td><td>${k.clamp(o[2])}</td><td class="r num">${ty(o[3], 2)}</td><td class="c">${ordBadge(o[4])}</td>`)}`, `${ordersOf(f).length} đơn hàng`)}</div>`;
+      ${k.card('Danh sách đơn hàng', `${dk(f.to) >= dk(TODAY) ? `<div class="ord-act"><button class="vbtn primary" data-fw-new="${esc(f.code)}">Thêm đơn hàng</button></div>` : ''}${k.table([['Mã đơn hàng', 170], ['Ngày đặt', 120], ['Nội dung', 380], ['Giá trị (VNĐ)', 150, 'r'], ['Trạng thái', 200, 'c']], ordersOf(f),
+        (o) => `<td><a class="link" href="#" data-fw-order="${esc(f.code)}|${esc(o[0])}">${esc(o[0])}</a></td><td class="num">${esc(o[1])}</td><td>${k.clamp(o[2])}</td><td class="r num">${vnd(o[3])}</td><td class="c">${ordBadge(o[4])}</td>`)}`, `${ordersOf(f).length} đơn hàng`)}</div>`;
   }
   function orderDlg(fc, oc) {
     const f = FW.find((x) => x.code === fc), o = ordersOf(f).find((x) => x[0] === oc), k = K();
     const i = ORD_ST.indexOf(o[4]), next = i >= 0 && i < ORD_ST.length - 1 ? ORD_ST[i + 1] : null;
     const steps = `<ol class="ord-steps">${ORD_ST.map((st, j) => `<li class="${i < 0 || j <= i ? 'done' : ''}${j === i ? ' cur' : ''}">${esc(st)}</li>`).join('')}</ol>`;
-    const m = vModal({ title: 'Chi tiết đơn hàng ' + o[0], size: 'w580', body: `${steps}<div class="ginfo">${k.kv('Thỏa thuận khung', esc(f.code))}${k.kv('Nhà thầu', esc(nccName(f.ncc)))}${k.kv('Ngày đặt', esc(o[1]))}${k.kv('Giá trị', ty(o[3], 2) + ' tỷ đồng')}
+    const m = vModal({ title: 'Chi tiết đơn hàng ' + o[0], size: 'w580', body: `${steps}<div class="ginfo">${k.kv('Thỏa thuận khung', esc(f.code))}${k.kv('Đối tác', esc(nccName(f.ncc)))}${k.kv('Ngày đặt', esc(o[1]))}${k.kv('Giá trị', vndT(o[3]))}
       ${k.kv('Nội dung', esc(o[2]), 'full')}${k.kv('Trạng thái', ordBadge(o[4]))}${k.kv('Địa điểm giao', esc(f.unit))}</div>
       <p class="tb-hint">Luồng đơn hàng giả lập (P-81 — chưa có BPMN): Chờ nhà thầu xác nhận → Đang giao → Đã giao đủ → Đã thanh toán.</p>`,
       actions: `<button class="vbtn secondary" data-close>Đóng</button>${next ? `<button class="vbtn primary" id="ord-next">Chuyển: ${esc(next)}</button>` : ''}` });
@@ -1288,14 +1336,14 @@
     const f = FW.find((x) => x.code === fc), left = r2(f.value - called(f));
     const m = vModal({ title: 'Thêm đơn hàng', size: 'w580', body: `
         <div class="vfield" id="od-f1"><div class="lr"><label>Nội dung đơn hàng</label><span class="req">*</span></div><textarea class="vctl ta" id="od-c" rows="3" maxlength="1000" placeholder="Nhập hàng hoá / dịch vụ gọi"></textarea><p class="msg" hidden>Bạn cần nhập Nội dung đơn hàng.</p></div>
-        <div class="vfield" id="od-f2"><div class="lr"><label>Giá trị đơn hàng (tỷ đồng)</label><span class="req">*</span></div><input class="vctl" id="od-v" type="number" step="0.001" min="0" placeholder="Nhập giá trị"><p class="msg" hidden></p></div>
-        <p class="tb-hint">Giá trị còn lại của thỏa thuận khung: ${ty(left, 2)} tỷ đồng.</p>`,
+        <div class="vfield" id="od-f2"><div class="lr"><label>Giá trị đơn hàng (VNĐ)</label><span class="req">*</span></div><input class="vctl" id="od-v" inputmode="decimal" placeholder="Nhập giá trị (VNĐ)"><p class="msg" hidden></p></div>
+        <p class="tb-hint">Giá trị còn lại của thỏa thuận khung: ${vndT(left)}.</p>`,
       actions: '<button class="vbtn secondary" data-close>Hủy</button><button class="vbtn primary" id="od-ok">Lưu</button>' });
     m.el.querySelector('#od-ok').onclick = () => {
-      const c = m.el.querySelector('#od-c').value.trim(), v = Number(m.el.querySelector('#od-v').value || 0);
+      const c = m.el.querySelector('#od-c').value.trim(), v = vndIn(m.el.querySelector('#od-v').value) || 0;
       const f1 = m.el.querySelector('#od-f1'), f2 = m.el.querySelector('#od-f2');
       f1.classList.toggle('invalid', !c); f1.querySelector('.msg').hidden = !!c;
-      const e2 = !(v > 0) ? 'Bạn cần nhập Giá trị đơn hàng.' : v > left + 1e-9 ? `Giá trị đơn hàng vượt giá trị còn lại ${ty(left, 2)} tỷ đồng của thỏa thuận khung.` : '';
+      const e2 = !(v > 0) ? 'Bạn cần nhập Giá trị đơn hàng.' : v > left + 1e-9 ? `Giá trị đơn hàng vượt giá trị còn lại ${vndT(left)} của thỏa thuận khung.` : '';
       f2.classList.toggle('invalid', !!e2); f2.querySelector('.msg').hidden = !e2; f2.querySelector('.msg').textContent = e2;
       if (!c || e2) return;
       U.ord = U.ord || {};
@@ -1310,6 +1358,18 @@
 
   /* ---------- Sự kiện ---------- */
   document.addEventListener('submit', (e) => { if (e.target.matches('[data-hd-form]')) { e.preventDefault(); saveHd(); } });
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('#hd-draft')) { saveDraft(); return; }
+    const fd = e.target.closest('[data-hd-fdel]');
+    if (fd) { grab(); F.files = (F.files || []).filter((f) => f.id !== fd.dataset.hdFdel); rerender(); }
+  });
+  document.addEventListener('change', (e) => {
+    if (e.target.id !== 'hd-file') return;
+    grab();
+    const now = Flow.dateOf(Flow.state.clock);
+    [...e.target.files].forEach((f) => { F.fseq = (F.fseq || 0) + 1; F.files.push({ id: 'f' + F.fseq, name: f.name, size: Math.max(1, Math.round(f.size / 1024)).toLocaleString('vi-VN') + ' KB', at: now }); });
+    rerender();
+  });
   /* T79 G7: từ khóa lọc Hàng hóa đã nhận (đổi khi rời ô / Enter). */
   document.addEventListener('change', (e) => { const x = e.target.closest && e.target.closest('[data-hd-rf-kw]'); if (x) { (RF[x.dataset.hdRfKw] = RF[x.dataset.hdRfKw] || { dot: null, kw: '' }).kw = x.value; rerender(); } });
   document.addEventListener('click', async (e) => {
@@ -1349,10 +1409,13 @@
   function route(parts) {
     const [a, b] = parts;
     if (a === 'thoa-thuan-khung') return b ? fwDetail(decodeURIComponent(b)) : fwList();
-    return b === 'create' ? hdForm() : b ? hdDetail(decodeURIComponent(b)) : hdList();
+    return b === 'create' || b === 'nhap' ? hdForm() : b ? hdDetail(decodeURIComponent(b)) : hdList();
   }
-  function enter(parts) { if (parts[0] === 'hop-dong' && parts[1] === 'create') resetForm(parts[2] && decodeURIComponent(parts[2])); }
-  function reset() { U = { hd: [], add: {}, ord: {}, ordSt: {} }; persist(); }
+  function enter(parts) {
+    if (parts[0] === 'hop-dong' && parts[1] === 'create') resetForm(parts[2] && decodeURIComponent(parts[2]));
+    if (parts[0] === 'hop-dong' && parts[1] === 'nhap') openDraft(decodeURIComponent(parts[2] || ''));
+  }
+  function reset() { U = { hd: [], add: {}, ord: {}, ordSt: {}, drafts: [] }; persist(); }
   /* Cho Tổng quan / Báo cáo (S4: cùng một nguồn dữ liệu). */
   /* Mở một tab của Chi tiết hợp đồng (công cụ demo). */
   const setTab = (code, tab) => K().setTab('hd:' + code, tab);
