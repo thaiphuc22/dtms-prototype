@@ -1293,12 +1293,21 @@
     return `<div class="pg">
       ${head({ title: 'Chi tiết hồ sơ', back: vm.isHd ? 'hop-dong/' + encodeURIComponent(vm.hd) : vm.isKdt ? kdtBackOf(window.App.detailFrom(), vm.kdt) : vm.sample ? backOf(window.App.detailFrom()) : true, lg: true, info, right: `<button type="button" class="vbtn secondary" data-go="${esc(vm.key)}/bpmn">Xem BPMN</button>` })}
       ${caseBar(vm)}
-      ${'' /* [Review KĐT 28/11 huylx4 #218] Chi tiết hồ sơ KĐT có dải tab như Chi tiết KĐT (Thông tin chung = nội dung profile-detail; các tab còn lại đọc KĐT của hồ sơ). #226: hồ sơ phê duyệt KĐT chỉ có Thông tin chung · Tài liệu & văn bản · Thành phần tham gia. */}
-      ${((main) => (vm.isKdt && Flow.findKdt(vm.kdt) ? window.Ycbg.tabs(vm.kdt, main, vm.kind === 'KDT' ? Object.assign({}, window.KdtB2.tabOpt, { list: window.KdtB2.tabOpt.list.filter(([k]) => ['info', 'tai-lieu', 'thanh-phan'].includes(k)) }) : window.KdtB2.tabOpt) : main))(`<div class="dgrid"><div class="dmain">
+      ${vm.isKdt && Flow.findKdt(vm.kdt) ? kdtCaseTabs(vm) : `<div class="dgrid"><div class="dmain">
         ${generalInfo(vm, 2)}${compareCard(vm)}
         ${vm.isKdt ? kdtStepsCard(vm, vm.steps) : `<section class="vcard"><h3>Quy trình</h3>${UI.vSteps({ id: vm.code, steps: vm.steps })}</section>`}
         ${filesCard(vm)}${outsCard(vm)}
-      </div>${historyCard(vm.history, 'drail')}</div>`)}</div>`;
+      </div>${historyCard(vm.history, 'drail')}</div>`}</div>`;
+  }
+  /* [Review KĐT 28/11 huylx4 #218, #226] Chi tiết hồ sơ KĐT có dải tab như Chi tiết KĐT (các tab đọc KĐT của hồ sơ); hồ sơ phê duyệt KĐT chỉ Thông tin chung ·
+     Tài liệu & văn bản · Thành phần tham gia. [Người dùng 28/11] Quy trình + Lịch sử hồ sơ chuyển sang tab <b>Tiến trình</b> (như Chi tiết ĐXMS, luong.js 'tien-trinh');
+     Thông tin chung còn thông tin hồ sơ, Danh sách tài liệu, Văn bản đầu ra. */
+  function kdtCaseTabs(vm) {
+    const o = window.KdtB2.tabOpt, keep = vm.kind === 'KDT' ? ['info', 'tai-lieu', 'thanh-phan'] : null;
+    const list = o.list.filter(([k]) => !keep || keep.includes(k));
+    list.splice(1, 0, ['tien-trinh', 'Tiến trình']);
+    const prog = `<div class="dgrid"><div class="dmain">${kdtStepsCard(vm, vm.steps)}</div>${historyCard(vm.history, 'drail')}</div>`;
+    return window.Ycbg.tabs(vm.kdt, generalInfo(vm, 3) + compareCard(vm) + filesCard(vm) + outsCard(vm), Object.assign({}, o, { list, bodies: Object.assign({}, o.bodies, { 'tien-trinh': () => prog }) }));
   }
 
   /* Chi tiết BPMN (profile-bpmn): Thông tin chung 3 cột + card "Bước hiện tại" với sơ đồ 520px; "Xem quy trình" quay về chi tiết. */
@@ -1313,7 +1322,7 @@
     /* T59 #46: ĐXMS — Thông tin chung cùng hàm vẽ tab Thông tin chung của Chi tiết ĐXMS (tabInfo0); KĐT / hợp đồng giữ generalInfo. */
     const gen = vm.dxmsCode && window.Luong && window.Luong.tabInfo0 ? window.Luong.tabInfo0(vm.dxmsCode) : generalInfo(vm, 3);
     return `<div class="pg">
-      ${head({ title: 'Chi tiết BPMN', back: vm.key, info, right: `<button type="button" class="vbtn primary" data-go="${esc(vm.key)}">Xem quy trình</button>` })}
+      ${head({ title: 'Chi tiết BPMN', back: vm.key, info, right: `<button type="button" class="vbtn primary" data-go="${esc(vm.key)}${vm.isKdt ? '/tien-trinh' : ''}">Xem quy trình</button>` })}
       ${gen}
       <section class="vcard" data-bp-card><div class="bp-h"><h2>Bước hiện tại: ${esc(vm.step)}</h2><p>${esc(vm.proc || procLabel(vm.flow, vm.flowLabel))}</p></div>
         <div class="bp-wrap">${BpmnView.html(vm.key, vm.active, 520, opts)}${sel ? bpInfo(vm, sel) : ''}</div>
@@ -1435,11 +1444,16 @@
     if (!c) return null;
     return c.live && Flow.state.kdt && code === Flow.state.code ? kdtLiveVm() : kdtSampleVm(Object.assign({}, c, { title: c.title || (Flow.findKdt(c.kdt) || {}).title }));
   }
+  let kdtTabCase = null;
   function kdtCaseDetail(code, sub) {
     const c = Flow.kdtCases().find((x) => x.code === code);
     if (!c) return `<div class="pg">${head({ title: 'Chi tiết hồ sơ', back: 'kdt', lg: true, info: SCR20_INFO })}<section class="vcard pad24"><div class="empty-t">Không tìm thấy hồ sơ.</div></section></div>`;
     /* Hồ sơ MS14 tạo khi chuyển luồng (luồng chưa dựng) mở như hồ sơ mẫu. */
     const vm = kdtCaseVm(code);
+    /* Xem quy trình từ Chi tiết BPMN → mở tab Tiến trình một lần rồi bỏ đuôi /tien-trinh khỏi URL (đổi tab sau đó không bị đặt lại). */
+    /* Mở hồ sơ khác → về tab Thông tin chung (trạng thái tab của Ycbg.tabs gắn theo mã KĐT, các hồ sơ cùng KĐT dùng chung). */
+    if (kdtTabCase !== code) { kdtTabCase = code; window.Ycbg.setTab(vm.kdt, 'info'); }
+    if (sub === 'tien-trinh') { window.Ycbg.setTab(vm.kdt, 'tien-trinh'); history.replaceState(null, '', '#/' + kdtCaseHref(code)); }
     return sub === 'bpmn' ? bpmnPage(vm) : detailPage(vm);
   }
 

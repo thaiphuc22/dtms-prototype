@@ -3,6 +3,12 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-11-28 — Chi tiết hồ sơ KĐT: tab Tiến trình (nhánh `kdt/tien-trinh-ho-so`)
+
+- Người dùng 28/11: Chi tiết hồ sơ chủ trương / phê duyệt KĐT chuyển Quy trình + Lịch sử hồ sơ sang tab **Tiến trình** (sau Thông tin chung, như Chi tiết ĐXMS); Thông tin chung còn thông tin hồ sơ (3 cột), Danh sách tài liệu, Văn bản đầu ra. Xem BPMN → Xem quy trình quay về tab Tiến trình (`#/ho-so-kdt/<mã>/tien-trinh`); mở hồ sơ khác về Thông tin chung.
+- File dùng chung: `js/screens.js` (chỉ nhánh hồ sơ KĐT), `js/ycbg.js` (thêm `Ycbg.setTab`).
+- E2E: sửa kdt-ho-so, t45, kdt-review-2811.
+
 ## 2026-11-28 — Sửa theo kho comment review 28/11 huylx4 (nhánh `kdt/review-28-11`)
 
 - **Danh sách KĐT** (#189, #203, #204): bỏ cột Ngày gửi thẩm định (cả CSV), bỏ lọc Khối đơn vị; Sửa khi Bản nháp / Chưa khởi tạo / Dừng xử lý chủ trương, Xoá khi Bản nháp / Chưa khởi tạo. `#/kdt/<mã>/edit` của KĐT không sửa được mở Chi tiết.

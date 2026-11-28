@@ -529,5 +529,7 @@
   /* D-95: dữ liệu cho bảng Văn bản đầu ra gộp của SCR-97 — phiên bản Tờ trình và văn bản phê duyệt. */
   const versions = (code) => { const g = dataOf(code); return g ? versionsOf(g) : []; };
   const results = (code) => { const g = dataOf(code); return g ? resultRows(g) : []; };
-  window.Ycbg = { list, detail, tabs, tabBody, versions, results, ycbgOf, allYcbg, dataOf, basisOf, TAB_INFO, YST, table, ord, emptyCard, addDays, dkey, csv };
+  /* Mở sẵn một tab (vd Xem quy trình từ Chi tiết BPMN của hồ sơ KĐT → tab Tiến trình). */
+  const setTab = (code, tab) => { TAB.code = code; TAB.tab = tab; };
+  window.Ycbg = { list, detail, tabs, setTab, tabBody, versions, results, ycbgOf, allYcbg, dataOf, basisOf, TAB_INFO, YST, table, ord, emptyCard, addDays, dkey, csv };
 })();

@@ -42,20 +42,30 @@ test('#211, #212: Danh sách hồ sơ chủ trương bỏ lọc Khối đơn v�
 test('#217–#225: Chi tiết hồ sơ KĐT có tab như Chi tiết KĐT; Thông tin chung bỏ Nhánh hồ sơ, Mã KĐT, Phạm vi; Người tạo, Tổng mức vốn dự kiến, Lĩnh vực, Tính chất tài sản, Hình thành TSCĐ', async ({ page }) => {
   await fresh(page, '#/ho-so-kdt/HS-2026-0039');
   const tabs = await page.locator('main .dx-tabs .tab').allInnerTexts();
-  for (const t of ['Thông tin chung', 'Căn cứ & hạng mục', 'Rà soát tồn kho', 'Yêu cầu báo giá', 'Phân loại & định danh', 'Tài liệu & văn bản', 'Thành phần tham gia']) expect(tabs).toContain(t);
+  for (const t of ['Thông tin chung', 'Tiến trình', 'Căn cứ & hạng mục', 'Rà soát tồn kho', 'Yêu cầu báo giá', 'Phân loại & định danh', 'Tài liệu & văn bản', 'Thành phần tham gia']) expect(tabs).toContain(t);
   const gi = page.locator('main section.gen').first();
   for (const t of ['Nhánh hồ sơ', 'Mã KĐT', 'Phạm vi', 'Người phụ trách', 'Tổng mức vốn thực tế']) await expect(gi).not.toContainText(t);
   for (const t of ['Loại hồ sơChủ trương KĐT', 'Người tạo', 'Tổng mức vốn dự kiến', 'Lĩnh vực', 'Tính chất tài sản', 'Hình thành TSCĐ']) await expect(gi).toContainText(t);
   await page.locator('[data-dtab="phan-loai"]').click();
   await expect(page.locator('main section.vcard', { has: page.locator('h3', { hasText: 'Kết quả phân loại' }) })).not.toContainText('Nhánh hồ sơ');
+  // Người dùng 28/11: Quy trình + Lịch sử hồ sơ ở tab Tiến trình (như Chi tiết ĐXMS); Thông tin chung không còn hai khối này.
   await page.locator('[data-dtab="info"]').click();
-  await expect(page.locator('main')).toContainText('Lịch sử');
+  await expect(page.locator('main')).not.toContainText('Lịch sử hồ sơ');
+  await page.locator('[data-dtab="tien-trinh"]').click();
+  await expect(page.locator('main')).toContainText('Lịch sử hồ sơ');
+  await expect(page.locator('main section.vcard h3', { hasText: 'Quy trình' })).toHaveCount(1);
+  // Xem BPMN → Xem quy trình quay về tab Tiến trình.
+  await page.locator('.pg-head .r .vbtn', { hasText: 'Xem BPMN' }).click();
+  await page.locator('.pg-head .r .vbtn', { hasText: 'Xem quy trình' }).click();
+  await expect(page.locator('main .dx-tabs .tab.on')).toHaveText('Tiến trình');
+  await page.locator('[data-dtab="info"]').click();
+  await expect(page.locator('main .dx-tabs .tab.on')).toHaveText('Thông tin chung');
   expect(page.errors).toEqual([]);
 });
 
 test('#226: Chi tiết hồ sơ phê duyệt KĐT có tab Thông tin chung, Tài liệu & văn bản, Thành phần tham gia', async ({ page }) => {
   await fresh(page, '#/ho-so-kdt/HS-2026-0039-2');
-  await expect(page.locator('main .dx-tabs .tab')).toHaveText(['Thông tin chung', 'Tài liệu & văn bản', 'Thành phần tham gia']);
+  await expect(page.locator('main .dx-tabs .tab')).toHaveText(['Thông tin chung', 'Tiến trình', 'Tài liệu & văn bản', 'Thành phần tham gia']);
   await page.locator('[data-dtab="tai-lieu"]').click();
   await expect(page.locator('main')).toContainText('Danh sách tài liệu');
   await page.locator('[data-dtab="thanh-phan"]').click();
