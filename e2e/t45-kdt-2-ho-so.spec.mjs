@@ -131,10 +131,12 @@ test('Hồ sơ chủ trương 0032 tới bước 48 → KĐT Đã phê duyệt c
 
   // Chi tiết hồ sơ KĐT: bước 1–48 kế thừa (caption), Lịch sử không lặp việc của hồ sơ chủ trương.
   await go(page, '#/ho-so-kdt/HS-2026-0032-2');
+  await page.locator('[data-dtab="tien-trinh"]').click(); // Người dùng 28/11: Quy trình + Lịch sử ở tab Tiến trình
   await expect(page.locator('[data-kdt-inherit]')).toHaveText('Bước 1–48 · Kế thừa từ hồ sơ chủ trương HS-2026-0032');
   const t1 = await page.evaluate(() => BPMN_FLOWS.MS13.tasks[1].name);
   await expect(page.locator('.drail')).not.toContainText(t1);
-  await expect(page.locator('.dmain section').nth(3)).toContainText('BM-01');
+  await page.locator('[data-dtab="info"]').click();
+  await expect(page.locator('main section.vcard', { has: page.locator('h3', { hasText: 'Văn bản đầu ra' }) })).toContainText('BM-01');
   await expect(page.locator('.sb-nav [data-go="ho-so-pd-kdt"]')).toHaveClass(/active/);
   await go(page, '#/kdt');
   await expect(page.locator('.vtable tbody tr', { hasText: K }).locator('.vbadge')).toHaveText('Đang thực hiện phê duyệt'); // review 27/11 #147
@@ -240,6 +242,7 @@ test('Tổng mức vốn KĐT lệch luồng chủ trương: thanh vàng, hộp 
   await expect(gi).toContainText('Luồng KĐTMS14 · KĐT thông thường');
   await expect(gi).toContainText('Bổ sung buồng đo thứ hai theo kết luận thẩm định chủ trương.');
   await expect(gi).toContainText('Tổng mức vốn KĐT (gồm VAT)170.000.000.000 VNĐ');
+  await page.locator('[data-dtab="tien-trinh"]').click(); // Người dùng 28/11: Quy trình + Lịch sử ở tab Tiến trình
   await expect(page.locator('[data-kdt-inherit]')).toContainText('Kế thừa từ hồ sơ chủ trương HS-2026-0032');
   expect(await mainText(page)).not.toMatch(BA);
   expect(await page.evaluate(() => { const c = Flow.kdtCases().find((x) => x.code === 'HS-2026-0032-2'); return [c.flow, c.task, c.lech.from, c.lech.to]; })).toEqual(['MS14', 46, 'MS13', 'MS14']);
