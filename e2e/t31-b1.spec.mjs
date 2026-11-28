@@ -73,7 +73,7 @@ test('K1, K2: Danh sách hồ sơ KĐT — Số / Ngày tờ trình, lọc Trạ
     await page.locator('[data-hk="adv"]').click();
     for (const id of ['hkf-branch', 'hkf-cqcm', 'hkf-rvSt']) await expect(page.locator(`[data-vsel="${id}"]`)).toHaveCount(0);
     await expect(page.locator('[data-hkf="rvFrom"], [data-hkf="ttFrom"]')).toHaveCount(0);
-    await expect(page.locator('.adv label', { hasText: /^Loại KĐT$/ })).toHaveCount(1);
+    await expect(page.locator('.adv label', { hasText: /^Mức độ KĐT$/ })).toHaveCount(1);
     await pick(page, 'hkf-st', 'processing');
     await page.keyboard.press('Escape'); // T56: form ngắn hơn (khoảng ngày gộp) — đóng panel chọn nhiều trước khi bấm Tìm kiếm
     await submit(page);

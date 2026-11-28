@@ -544,7 +544,7 @@
         /* T59 #53: bỏ khối Theo trạng thái — [T59 #53] ['Theo trạng thái', 'st'], — thay bằng Top 5 điểm nghẽn quy trình KĐT (MS13 / MS14) đặt đầu tiên. */
         groups: [['Top 5 điểm nghẽn quy trình KĐT', null, null, null, 'neck', { fams: ['MS13', 'MS14'], top: 5 }], ['Theo loại hồ sơ đang chạy', 'hsKind', (k) => HS_KDT[k], Object.keys(HS_KDT)], ['Theo đơn vị', 'unit'], ['Theo lĩnh vực', 'field', (k) => K().cat('linh-vuc', k)], ['Theo loại khoản đầu tư', 'type', (k) => K().cat('loai-kdt', k)],
           ['Theo tính chất khoản đầu tư', 'nature', (k) => K().cat('tinh-chat-tai-san', k)], ['Theo nhóm phân loại', 'group']], count: true,
-        cols: ['code', 'title', 'unit', 'field', col('Loại KĐT', 160, '', (r) => esc(K().cat('loai-kdt', r.type)), (r) => r.type, (r) => K().cat('loai-kdt', r.type)), col('Nhóm', 120, '', (r) => esc(r.group), (r) => r.group), col('Loại hồ sơ đang chạy', 220, '', (r) => esc(HS_KDT[r.hsKind]), (r) => r.hsKind, (r) => HS_KDT[r.hsKind]), 'fund', 'st', 'value', 'date'] },
+        cols: ['code', 'title', 'unit', 'field', col('Loại khoản đầu tư', 180, '', (r) => esc(K().cat('loai-kdt', r.type)), (r) => r.type, (r) => K().cat('loai-kdt', r.type)), col('Mức độ KĐT', 130, '', (r) => esc(r.group), (r) => r.group), col('Loại hồ sơ đang chạy', 220, '', (r) => esc(HS_KDT[r.hsKind]), (r) => r.hsKind, (r) => HS_KDT[r.hsKind]), 'fund', 'st', 'value', 'date'] },
     ] },
     lcnt: { title: 'Báo cáo lựa chọn nhà thầu', bl: 'Báo cáo lựa chọn nhà thầu (STT 546–585)', list: [
       { key: 'khlcnt', title: 'Báo cáo KHLCNT', kinds: ['KHLCNT'], rows: (fx) => fx.kh,

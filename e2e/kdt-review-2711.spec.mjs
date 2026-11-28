@@ -13,7 +13,7 @@ const first = async (page, id) => {
   if (await page.locator('.vsel-panel').count()) await page.keyboard.press('Escape');
 };
 
-test('#125–#128, #99, #102: Thêm mới KĐT — bỏ Loại, Hình thức trình ký; Loại biểu mẫu và Loại KĐT tách hai ô; Thời gian là khoảng ngày; Tổng mức vốn VNĐ tự tính', async ({ page }) => {
+test('#125–#128, #99, #102: Thêm mới KĐT — bỏ Loại, Hình thức trình ký; Loại biểu mẫu và Mức độ KĐT tách hai ô; Thời gian là khoảng ngày; Tổng mức vốn VNĐ tự tính', async ({ page }) => {
   await fresh(page, '#/kdt/create');
   const lab = (t) => page.locator('main .vfield > .lr label', { hasText: new RegExp(`^${t}$`) });
   await expect(lab('Loại')).toHaveCount(0);
@@ -22,9 +22,11 @@ test('#125–#128, #99, #102: Thêm mới KĐT — bỏ Loại, Hình thức tr�
   await expect(page.locator('#k-tpl')).toHaveValue(/^Chưa xác định/);
   await expect(page.locator('#k-form')).toHaveValue(/^Chưa xác định/);
   await expect(lab('Loại biểu mẫu')).toHaveCount(1);
-  await expect(lab('Loại KĐT')).toHaveCount(1);
-  await expect(lab('Phân loại KĐT')).toHaveCount(0); // #149 (người dùng 27/11): bỏ trường danh mục Loại khoản đầu tư
-  await expect(page.locator('[data-vsel="k-type"]')).toHaveCount(0);
+  // Người dùng 28/11: Đơn giản / Thông thường / Phức tạp = Mức độ KĐT; trường danh mục giữ tên Loại khoản đầu tư (QT-8.6.5).
+  await expect(lab('Mức độ KĐT')).toHaveCount(1);
+  await expect(lab('Loại khoản đầu tư')).toHaveCount(1);
+  await expect(lab('Loại KĐT')).toHaveCount(0);
+  await expect(lab('Phân loại KĐT')).toHaveCount(0);
   await expect(lab('Tổng mức vốn dự kiến \\(VNĐ\\)')).toHaveCount(1);
   await expect(page.locator('#k-est')).toBeDisabled();
   // Chọn đề tài → hệ thống bóc tách → Tổng mức vốn dự kiến tự điền; sửa Giá trị dự tính thì cập nhật tại chỗ.
@@ -66,6 +68,7 @@ test('#147, #146: Lưu nháp KĐT → Bản nháp, không lập được hồ s�
   await first(page, 'k-nv');
   await first(page, 'k-unit');
   await first(page, 'k-field');
+  await first(page, 'k-type');
   await first(page, 'k-nature');
   await page.locator('#k-save').click();
   await expect(page).toHaveURL(/#\/kdt$/);
@@ -75,7 +78,7 @@ test('#147, #146: Lưu nháp KĐT → Bản nháp, không lập được hồ s�
   expect(page.errors).toEqual([]);
 });
 
-test('#123, #145: Danh sách KĐT mở hồ sơ từ cột Hồ sơ chủ trương / phê duyệt; Chi tiết KĐT ghi trạng thái mới, Loại KĐT; không còn Loại khoản đầu tư (danh mục)', async ({ page }) => {
+test('#123, #145: Danh sách KĐT mở hồ sơ từ cột Hồ sơ chủ trương / phê duyệt; Chi tiết KĐT ghi trạng thái mới, Mức độ KĐT, Loại khoản đầu tư', async ({ page }) => {
   await fresh(page, '#/kdt');
   const r = row(page, 'KĐT-2026-0039');
   await expect(r.locator('td').nth(8)).toHaveText('HS-2026-0039');
@@ -84,16 +87,17 @@ test('#123, #145: Danh sách KĐT mở hồ sơ từ cột Hồ sơ chủ trươ
   await go(page, '#/kdt/' + encodeURIComponent('KĐT-2026-0012'));
   const gi = page.locator('.ginfo').first();
   await expect(gi).toContainText('Trạng tháiHoàn thành phê duyệt');
-  await expect(gi).toContainText('Loại KĐTĐơn giản');
-  await expect(gi).not.toContainText('Phân loại KĐT');
+  await expect(gi).toContainText('Mức độ KĐTĐơn giản');
+  await expect(gi).toContainText('Loại khoản đầu tư');
+  await expect(gi).not.toContainText('Loại KĐT');
   await expect(gi).not.toContainText('Nhóm KĐT');
   expect(page.errors).toEqual([]);
 });
 
-test('#142, #145: Danh sách hồ sơ chủ trương — cột Loại KĐT; hồ sơ Lưu nháp là Bản nháp, Gửi thì Đang xử lý', async ({ page }) => {
+test('#142, #145: Danh sách hồ sơ chủ trương — cột Mức độ KĐT; hồ sơ Lưu nháp là Bản nháp, Gửi thì Đang xử lý', async ({ page }) => {
   await fresh(page, '#/ho-so-ct-kdt');
   const ths = await page.locator('main .vtable thead th').allTextContents();
-  expect(ths).toContain('Loại KĐT');
+  expect(ths).toContain('Mức độ KĐT');
   expect(ths).not.toContain('Nhóm KĐT');
   await go(page, '#/ho-so-ct-kdt/create');
   await page.locator('[data-vsel="kc-kdt"]').click();

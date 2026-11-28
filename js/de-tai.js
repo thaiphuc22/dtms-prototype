@@ -446,7 +446,7 @@
   function kdtTab(r) {
     const K = window.Kdt, list0 = kdtOf(r.code).map((x) => Object.assign({ m: K.meta(x) }, x));
     return `<section class="vcard" data-dt-kdt><h3>KĐT liên quan</h3>
-      ${table([['Trạng thái', 200, 'c'], ['Mã KĐT', 150], ['Tên KĐT', 340], ['Đơn vị đề xuất', 200], ['Nhóm KĐT', 170], ['Tổng mức vốn (tỷ đồng)', 170, 'r'], ['Người tạo', 170], ['Ngày cập nhật', 140]], list0,
+      ${table([['Trạng thái', 200, 'c'], ['Mã KĐT', 150], ['Tên KĐT', 340], ['Đơn vị đề xuất', 200], ['Mức độ KĐT', 170], ['Tổng mức vốn (tỷ đồng)', 170, 'r'], ['Người tạo', 170], ['Ngày cập nhật', 140]], list0,
     (x) => `<td class="c">${badge(K.KDT_STAGE[x.m.stage][0], K.KDT_STAGE[x.m.stage][1])}</td><td><a class="link" data-go="kdt/${encodeURIComponent(x.code)}">${esc(x.code)}</a></td><td>${clamp(x.title)}</td>
         <td>${clamp(x.unit)}</td><td>${x.m.group ? esc(D.kdtGroups[x.m.group]) : dash}</td><td class="r num">${x.m.value != null ? ty(x.m.value) : dash}</td>
         <td>${clamp(x.creator)}</td><td class="num">${esc(x.updated)}</td>`, 'Chưa có KĐT')}</section>`;

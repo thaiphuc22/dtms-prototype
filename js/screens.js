@@ -1487,7 +1487,7 @@
       <section class="vcard pad24 gen">${ci.isKdt ? kdtGenHead(ci) : '<h3>Thông tin chung</h3>'}<div class="ginfo c3">
         ${ci.isHd || ci.isKdt ? kv('Mã hồ sơ', esc(ci.code)) + kv('Tên hồ sơ', esc(ci.name)) : ''}${ci.isHd ? kv('Mã hợp đồng', hdRef(ci.hd)) : ci.isKdt ? kv('Mã KĐT', kdtRef(ci.kdt)) + kv('Loại hồ sơ', esc(kdtKindText(ci.kind))) : kv('Mã ĐXMS', dxmsRef(ci.dxms)) + kv('Tên đề xuất mua sắm', esc(ci.name))}
         ${kv('Công việc', esc(t.name + (tok.cqcm ? ' — ' + cqcmUnit(tok.cqcm) : '')))}${kv('Người xử lý', esc(persona(tok.who).name))}${kv('Hạn xử lý', Flow.dateOf(tok.since + Math.max(1, Math.ceil((f.nlv || 0.5) * 2))))}
-        ${kv(ci.isHd ? 'Đơn vị quản lý' : 'Đơn vị đề xuất', esc(ci.unit))}${kv(ci.isKdt ? 'Tổng mức vốn (gồm VAT)' : ci.isHd ? 'Giá trị hợp đồng (gồm thuế GTGT)' : 'Tổng giá trị (gồm VAT)', ty(ci.total) + ' tỷ đồng')}${ci.isHd ? kv('Nhà thầu', esc(hdNccName(ci.ncc))) : ci.isKdt ? kv('Nhóm KĐT', esc(kdtGroupText(ci))) : kv('Mức ưu tiên', esc(ci.priority))}</div></section>
+        ${kv(ci.isHd ? 'Đơn vị quản lý' : 'Đơn vị đề xuất', esc(ci.unit))}${kv(ci.isKdt ? 'Tổng mức vốn (gồm VAT)' : ci.isHd ? 'Giá trị hợp đồng (gồm thuế GTGT)' : 'Tổng giá trị (gồm VAT)', ty(ci.total) + ' tỷ đồng')}${ci.isHd ? kv('Nhà thầu', esc(hdNccName(ci.ncc))) : ci.isKdt ? kv('Mức độ KĐT', esc(kdtGroupText(ci))) : kv('Mức ưu tiên', esc(ci.priority))}</div></section>
       <section class="vcard pad24"><div class="bp-h"><h2>Bước hiện tại: ${esc(t.name + (ci.isKdt && kdtRoundOf(tok.task) ? ` (${kdtRoundOf(tok.task)})` : ''))}</h2><p>${esc(ci.isHd ? `${ci.flow} — ${D.hdProcesses[ci.flow].name}` : ci.isKdt ? kdtProcText('MS13') : procLabel(ci.flow, ci.flowLabel))}</p></div>
         ${BpmnView.html('task/' + tok.id, [String(tok.task)], 500, ci.isHd ? { page: D.hdProcesses[ci.flow].page, focus: [String(tok.task)] } : ci.isKdt ? { page: 'MS13', focus: [String(tok.task)] } : undefined)}</section></div>`;
   }
@@ -1512,7 +1512,7 @@
   const kdtFactors = (ci) => {
     const k = Flow.findKdt(ci.kdt) || {}, cat = (key, code) => ((window.Catalog ? window.Catalog.rows(key) : []).find((r) => r.code === code) || {}).name || code || '-';
     const kv = (a, b) => `<div><div class="k">${a}</div><div class="v clamp">${esc(b)}</div></div>`;
-    return kv('Lĩnh vực', cat('linh-vuc', k.field)) + kv('Loại KĐT', cat('loai-kdt', k.type)) + kv('Tính chất tài sản', cat('tinh-chat-tai-san', k.nature));
+    return kv('Lĩnh vực', cat('linh-vuc', k.field)) + kv('Loại khoản đầu tư', cat('loai-kdt', k.type)) + kv('Tính chất tài sản', cat('tinh-chat-tai-san', k.nature));
   };
 
   /* Bước của vht-steps: task người dùng của quy trình theo thứ tự BPMN. */

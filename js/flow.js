@@ -271,7 +271,7 @@
     const conds = [
       { label: 'Mức vốn thuộc MS13', ok: group === 'MS13' },
       { label: 'Tính chất tài sản: Nguyên chiếc', ok: k.nature === 'NGUYEN_CHIEC' },
-      { label: 'Loại KĐT: Trang bị nội bộ', ok: k.type === 'TBNB' }];
+      { label: 'Loại khoản đầu tư: Trang bị nội bộ', ok: k.type === 'TBNB' }];
     return { total, factors: k, rule, ms13: rs.find((r) => fits(r) && r.procs.includes('MS13')) || null, group, conds, merge: conds.every((c) => c.ok) };
   }
   /* Thẩm quyền phê duyệt (bước 13, D-33): đọc danh mục Phân cấp thẩm quyền KĐT theo 04 yếu tố + tổng mức vốn thực tế; ghi vars.cap

@@ -19,7 +19,7 @@
 ## Quyết định chờ người tích hợp chốt
 
 <!-- Q-KDT-01 — câu hỏi; phương án; đề xuất. Người tích hợp duyệt → thành D-xxx trong STATE.md của cds-vht, ghi mã D ở đây. -->
-- **Q-KDT-01** — ĐÃ CHỐT (người dùng 27/11): "Loại KĐT" = Đơn giản / Thông thường / Phức tạp; **bỏ hẳn** trường danh mục "Loại khoản đầu tư" khỏi Thêm mới / Chi tiết KĐT, hồ sơ chủ trương / phê duyệt, tab Phân loại. Ảnh hưởng quy trình → DX-KDT-01.
+- **Q-KDT-01** — ĐÃ CHỐT (người dùng 28/11): Đơn giản / Thông thường / Phức tạp tên **Mức độ KĐT** (trước Nhóm KĐT; không dùng "Loại KĐT" vì trùng nghĩa); trường danh mục giữ tên QT-8.6.5 **Loại khoản đầu tư** (5 loại — dùng cho cấp xử lý BB-1509 §2.5 / UQ-GUQ §1.2.2, CQCM thẩm định, điều kiện gộp, báo cáo), bắt buộc ở Thêm mới KĐT; không hiện ở hồ sơ (#138), không cột / bộ lọc ở danh sách (#148). Đổi nhãn cả eForm, văn bản, Chi tiết hồ sơ, Báo cáo, Đề tài / dự án.
 - **Q-KDT-02** — ĐÃ CHỐT (người dùng 27/11): cột Hồ sơ chủ trương / phê duyệt hiện hồ sơ hiệu lực (đang xử lý → hoàn thành). Không có hồ sơ hiệu lực (một hay nhiều hồ sơ, đều Dừng xử lý / Đã chuyển quy trình) → mã hồ sơ gần nhất kèm trạng thái "(Dừng xử lý)"; nhiều hồ sơ cùng loại → "+n", di chuột xem đủ danh sách; chưa có hồ sơ → "-".
 - **Q-KDT-03** — #126, #140, #164, #170 VNĐ ở ô Tổng mức vốn của các form và cột Tổng mức vốn KĐT của Danh sách hồ sơ phê duyệt; bảng bóc tách, Danh sách KĐT, Danh sách hồ sơ chủ trương, báo cáo vẫn tỷ đồng. Có đổi đơn vị toàn phân hệ không? (chờ)
 - **Q-KDT-04** — ĐÃ CHỐT (người dùng 27/11): trạng thái hồ sơ KĐT thống nhất theo ĐXMS — hồ sơ kết thúc do chuyển luồng là **Đã chuyển quy trình** (Bước hiện tại "Kết thúc — đã chuyển quy trình"); giữ thêm Bản nháp (#142).
@@ -27,7 +27,7 @@
 
 ## Đề xuất đổi quy trình
 
-- **DX-KDT-01** — Bỏ trường danh mục "Loại khoản đầu tư" (người dùng 27/11, #149). **Hiện trạng:** trường này là một trong 04 yếu tố định danh (bước 12 "Xác nhận 04 yếu tố định danh"), dùng cho: thẩm quyền phê duyệt (danh mục Phân cấp thẩm quyền KĐT — BĐS, PTVT, Kinh doanh luôn cấp Tập đoàn), điều kiện gộp BM-00 ("Loại KĐT: Trang bị nội bộ"), eForm bước 4 / 12, văn bản BM-01 / BM-03 / BM-14 / BM-18 ("Phân loại KĐT"), báo cáo KĐT ("Giá trị theo loại khoản đầu tư"). **Đề xuất:** còn 03 yếu tố + mức giá trị; BA chốt (a) thẩm quyền cấp Tập đoàn cho BĐS / PTVT / Kinh doanh lấy theo gì (Lĩnh vực? Tính chất tài sản?), (b) điều kiện gộp thứ ba thay "Trang bị nội bộ", (c) đổi tên bước 12 / mục văn bản. **Prototype hiện tại:** màn KĐT không còn trường; engine, eForm, văn bản, báo cáo (file dùng chung / phân hệ khác) chưa đổi — KĐT mới tạo không có giá trị nên thẩm quyền mặc định VHT, điều kiện gộp thứ ba luôn Không.
+- ~~DX-KDT-01~~ — bỏ trường Loại khoản đầu tư: **huỷ** (người dùng 28/11 giữ trường).
 
 ## Đã xong
 

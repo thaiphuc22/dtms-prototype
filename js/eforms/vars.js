@@ -784,13 +784,13 @@ ${v.danhMucHang.map((r) => `- ${r.hang} — ${r.sl} ${r.dvt}`).join('\n')}`,
     const n = tok.task, k = kd(), v = {}, total = D.caseInfo.total, cs = Flow.cqcmSel(), m = R().meeting || {};
     v.kdtLabel = `Tổng mức vốn thực tế ${ty(total)} tỷ (gồm VAT, sau khi trừ tồn kho) — gửi Ban Tài chính và TTMS xác nhận trước khi hệ thống xác định nhóm khoản đầu tư.`;
     /* 11 */
-    v.kdtTomTat = `**Mã KĐT:** ${k.code || ''} · **Tên KĐT:** ${k.title || ''}\n**Loại KĐT:** ${catName('loai-kdt', k.type)} · **Tính chất tài sản:** ${catName('tinh-chat-tai-san', k.nature)}\n**Tổng mức vốn thực tế (gồm VAT):** ${ty(total)} tỷ đồng · **Nguồn vốn:** ${D.caseInfo.fund}`;
+    v.kdtTomTat = `**Mã KĐT:** ${k.code || ''} · **Tên KĐT:** ${k.title || ''}\n**Loại khoản đầu tư:** ${catName('loai-kdt', k.type)} · **Tính chất tài sản:** ${catName('tinh-chat-tai-san', k.nature)}\n**Tổng mức vốn thực tế (gồm VAT):** ${ty(total)} tỷ đồng · **Nguồn vốn:** ${D.caseInfo.fund}`;
     v.danhMuc = buyItems().map((i) => ({ n: i.n, hang: i.name, sl: `${i.buy} ${i.uom}`, thanhTien: ty(i.amount), loai: i.cost || '' }));
     v.tscd = u.tscd !== false;
     v.tscdNote = u.tscdNote || '';
     /* 12 */
     const r = Flow.kdtCheck(), f = r.factors, bad = u.factorBad || {};
-    v.yeuTo = [['field', 'Lĩnh vực', catName('linh-vuc', f.field), 'Khoản đầu tư'], ['type', 'Loại KĐT', catName('loai-kdt', f.type), 'Khoản đầu tư'],
+    v.yeuTo = [['field', 'Lĩnh vực', catName('linh-vuc', f.field), 'Khoản đầu tư'], ['type', 'Loại khoản đầu tư', catName('loai-kdt', f.type), 'Khoản đầu tư'],
       ['total', 'Tổng mức vốn thực tế (gồm VAT)', ty(r.total) + ' tỷ đồng', 'Báo giá đã chốt'], ['nature', 'Tính chất tài sản', catName('tinh-chat-tai-san', f.nature), 'Khoản đầu tư']]
       .map(([key, yt, gt, ng]) => ({ key, yeuTo: yt, giaTri: gt, nguon: ng, dung: !bad[key] }));
     const ts = Flow.state.tokens.some((t) => String(t.task) === '11'), tsDone = Flow.lastOf(11);
@@ -811,7 +811,7 @@ ${v.danhMucHang.map((r) => `- ${r.hang} — ${r.sl} ${r.dvt}`).join('\n')}`,
     const dd = R().doc || {};
     v.aiSoan = aiRows('aiSoan', [['phuongAn', 'Phương án kỹ thuật – công nghệ', dd.tech], ['phuongPhap', 'Phương pháp tính', dd.method], ['hieuQua', 'Đánh giá hiệu quả', dd.effect], ['toChuc', 'Tổ chức thực hiện', dd.org]]
       .map(([key, muc, goiY]) => ({ key, muc, goiY: goiY || '', nguon: 'AI soạn theo cấu trúc tờ trình KĐT' })), 'Chấp nhận');
-    v.hinhThuc = `**Tổng mức vốn thực tế:** ${ty(total)} tỷ đồng · **Loại KĐT:** ${catName('loai-kdt', k.type)} · **Tính chất tài sản:** ${catName('tinh-chat-tai-san', k.nature)}\n**Hình thức dự kiến:** ${D.kdtBranches[r.merge ? 'BM00' : '2GD']}`;
+    v.hinhThuc = `**Tổng mức vốn thực tế:** ${ty(total)} tỷ đồng · **Loại khoản đầu tư:** ${catName('loai-kdt', k.type)} · **Tính chất tài sản:** ${catName('tinh-chat-tai-san', k.nature)}\n**Hình thức dự kiến:** ${D.kdtBranches[r.merge ? 'BM00' : '2GD']}`;
     /* 18–20 */
     v.bm00Nguon = [['A. Chủ trương (mục 1–7)', `Căn cứ ${(basisDoc() || {}).no || ''}, thông tin cơ bản của hồ sơ`], ['B. Quy mô, phương pháp tính (mục 8, 10)', `Danh mục sau trừ tồn kho (${R().rstk}), ${D.quotes.length} báo giá`], ['B. Kế hoạch, tổ chức thực hiện (mục 11–13)', 'Tiến độ trong căn cứ']]
       .map(([phan, nguon]) => ({ phan, nguon, trangThai: 'Đã điền' }));
