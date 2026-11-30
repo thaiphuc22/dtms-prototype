@@ -190,7 +190,7 @@
       <div class="grid3">
         ${txt('code', 'Mã KĐT')}${txt('title', 'Tên KĐT')}
         ${sel('nv', 'Đề tài / dự án', { placeholder: 'Chọn đề tài / dự án', options: nvOptions() })}
-        ${sel('unit', 'Đơn vị đề xuất', { options: unitsOf(null).map((u) => ({ value: u, label: u })) })}
+        ${sel('unit', 'Đơn vị đề xuất', { options: [...new Set(Flow.kdtAll().map((x) => x.unit).filter(Boolean))].map((u) => ({ value: u, label: u })) }) /* [30/11] chỉ đơn vị có trên bảng (trước: cả đơn vị của ĐXMS) */}
         ${sel('creator', 'Người tạo', { placeholder: 'Chọn người tạo', options: creatorsOf(Flow.kdtAll()).map((u) => ({ value: u, label: u })) })}
         ${sel('field', 'Lĩnh vực', { searchable: false, options: catOptions('field') })}
         ${sel('group', 'Mức độ KĐT', { multi: true, searchable: false, options: [{ value: 'NONE', label: 'Chưa xác định' }].concat(Object.entries(GROUP).map(([v, label]) => ({ value: v, label }))) })}
@@ -213,11 +213,13 @@
       ['Hồ sơ chủ trương', 160], ['Hồ sơ phê duyệt', 160], ['Mức độ KĐT', 150], ['Tổng mức vốn (VNĐ)', 190, 'r'], ['Ngày tạo', 130], ['Ngày cập nhật', 140]];
     /* [#123, người dùng 27/11] hồ sơ hiệu lực (đang xử lý / hoàn thành) → mã hồ sơ; chỉ có hồ sơ không hiệu lực (Dừng xử lý, Đã chuyển quy trình) → mã hồ sơ gần nhất
        kèm trạng thái mờ; nhiều hồ sơ cùng loại → di chuột xem đủ danh sách; chưa có hồ sơ → "-". */
-    const hsCell = (h) => (!h ? dash : `<span title="${esc(h.all.length > 1 ? 'Các hồ sơ: ' + h.all.map((c) => `${c.code} (${CASE_ST[caseStKey(c)][0]})`).join('; ') : '')}"><a class="link" data-go="ho-so-kdt/${encodeURIComponent(h.c.code)}">${esc(h.c.code)}</a>${h.eff ? '' : ` <span class="faint" data-hs-off>(${esc(CASE_ST[caseStKey(h.c)][0])})</span>`}${h.all.length > 1 ? ` <span class="faint">+${h.all.length - 1}</span>` : ''}</span>`);
+    /* [Kho comment 30/11 huylx4 #247, #248] dòng 2 của ô = trạng thái của hồ sơ đang hiện (Bản nháp / Đang xử lý / Hoàn thành / Đã chuyển quy trình / Dừng xử lý) —
+       thay "(trạng thái)" chỉ ghi khi hồ sơ không hiệu lực (27/11). */
+    const hsCell = (h) => (!h ? dash : `<span title="${esc(h.all.length > 1 ? 'Các hồ sơ: ' + h.all.map((c) => `${c.code} (${CASE_ST[caseStKey(c)][0]})`).join('; ') : '')}"><a class="link" data-go="ho-so-kdt/${encodeURIComponent(h.c.code)}">${esc(h.c.code)}</a>${h.all.length > 1 ? ` <span class="faint">+${h.all.length - 1}</span>` : ''}</span><div class="faint" data-hs-st${h.eff ? '' : ' data-hs-off'}>${esc(CASE_ST[caseStKey(h.c)][0])}</div>`);
     const body = rows.slice(from, from + L.size).map((x, i) => `<tr class="click" data-go="${href(x.code)}" data-code="${esc(x.code)}">
         <td class="ord">${from + i + 1}</td><td class="c"><div class="acts">${canEdit(x.st) ? iconBtn('edit', 'Sửa', `data-go="${href(x.code)}/edit"`) : ''}${canEdit(x.st) && canDel(x.st) ? '<span class="sep"></span>' : ''}${canDel(x.st) ? iconBtn('del', 'Xoá', `data-del-kdt="${esc(x.code)}"`) : ''}</div></td>
         <td class="c">${stBadge(x.st)}</td><td><a class="link" data-go="${href(x.code)}">${esc(x.code)}</a></td><td>${clamp(x.title)}</td><td>${nvsCell(nvsOf(x))}</td><td>${clamp(x.unit)}</td><td>${clamp(x.creator)}</td>
-        <td>${hsCell(x.ctCase)}</td><td>${hsCell(x.pdCase)}</td><td>${x.group ? esc(GROUP[x.group] || x.group) : dash}</td>
+        <td>${hsCell(x.ctCase)}</td><td>${hsCell(x.pdCase)}</td><td>${esc(x.group ? GROUP[x.group] || x.group : 'Chưa xác định') /* [30/11 người dùng: giá trị bảng thống nhất với bộ lọc / Excel] trước: "-" */}</td>
         <td class="r num">${x.value != null ? vnd(x.value) : dash}</td><td class="num">${esc(x.created || '')}</td><td class="num">${esc(x.updated)}</td></tr>`).join('');
     const info = {
       scr: 'SCR-54', name: 'Danh sách khoản đầu tư', uc: 'UC-05-01 · WBS PH09 #172, 173 · UR-COM-01, UR-COM-09 · IA-DXMS dòng 10–12 (plan T31 K1, K2; D-67)',
@@ -486,12 +488,12 @@
   }
   /* [Review 28/11 huylx4 #206, GIẢ LẬP Q-KDT-06] Loại khoản đầu tư tự điền, không sửa, theo Loại dự án / đề tài của các đề tài đầu vào:
      KHCN → Khoa học công nghệ; SXKD → Kinh doanh; Hoạt động TX → Trang bị nội bộ; Dự án đầu tư mua sắm tài sản → Trang bị nội bộ; Dự án đầu tư xây dựng… → Bất động sản.
-     Không suy được (loại khác / các đề tài ra loại khác nhau / chưa chọn đề tài) → người lập chọn như trước. Thật: cột ánh xạ Loại dự án → Loại khoản đầu tư ở danh mục SCR-34. */
+     [Kho comment 30/11 huylx4 #206, người dùng 30/11 "trong mọi trường hợp"] trường luôn khoá: các đề tài khác loại → lấy theo đề tài đầu tiên ánh xạ được
+     (GIẢ LẬP Q-KDT-06); chưa chọn đề tài → trống. Trước 30/11: không suy được thì người lập chọn. Thật: cột ánh xạ Loại dự án → Loại khoản đầu tư ở danh mục SCR-34. */
   function typeOfNvs(nvs) {
     const one = (n) => { if (!n) return null; if (n.loai === 'KHCN') return 'KHCN'; if (n.loai === 'SXKD') return 'SXKD'; if (n.loai === 'Hoạt động TX') return 'TBNB';
       if (n.loai === 'Dự án đầu tư') return /xây dựng/i.test(n.loaiCt || '') ? 'BDS' : /mua sắm tài sản/i.test(n.loaiCt || '') ? 'TBNB' : null; return null; };
-    const ts = [...new Set((nvs || []).map((c) => one(D.nvOf(c))))];
-    return ts.length === 1 && ts[0] ? ts[0] : null;
+    return (nvs || []).map((c) => one(D.nvOf(c))).find(Boolean) || null;
   }
   const notFound = (title) => `<div class="pg">${head({ title, back: 'kdt', lg: true })}<section class="vcard pad24"><div class="empty-t">Không tìm thấy khoản đầu tư.</div></section></div>`;
 
@@ -528,13 +530,13 @@
        [Review 27/11 #125] bỏ ô Loại (chỉ đọc theo đề tài) — chỉ chọn Đề tài / dự án; ô chọn vẫn ghi Loại trong nhãn. */
     const nvTop = `<div class="grid3">${field('Đề tài / dự án', vSelect({ id: 'k-nv', multi: true, clear: true, value: v.nvs, searchable: true, placeholder: 'Chọn đề tài / dự án', invalid: !!err.nv,
       options: nvOptions(true), onChange: (val) => { setNvs(val || [], lock); rerender(); } }), { req: true, err: err.nv, cls: 'span2' })}</div>`;
-    const tAuto = lock ? null : typeOfNvs(v.nvs);
-    if (tAuto) { v.type = tAuto; delete err.type; }
-    const cat = (k, label) => field(label, vSelect({ id: 'k-' + k, value: v[k], placeholder: 'Chọn ' + label.toLowerCase(), invalid: !!err[k], disabled: lock || (k === 'type' && !!tAuto), options: catOptions(k, v[k]), onChange: upd(k) }), { req: true, err: err[k] });
+    if (!lock) { v.type = typeOfNvs(v.nvs); if (v.type) delete err.type; }
+    const cat = (k, label) => field(label, vSelect({ id: 'k-' + k, value: v[k], placeholder: k === 'type' ? 'Hệ thống tự điền theo đề tài / dự án' : 'Chọn ' + label.toLowerCase(), invalid: !!err[k], disabled: lock || k === 'type', options: catOptions(k, v[k]), onChange: upd(k) }), { req: true, err: err[k] });
     const canDraft = !edit || !!x.draft;
     const info = {
       scr: 'SCR-55', name: edit ? 'Chỉnh sửa khoản đầu tư' : 'Thêm mới khoản đầu tư', uc: 'UC-05-01 · WBS PH09 #175 · UR-KDT-01, UR-KDT-02, UR-KDT-11 · IA-DXMS dòng 13 (plan T31 K3, K4; D-68, D-69)',
       notes: [
+        '<b>Kho comment 30/11 (huylx4 #206; người dùng 30/11 "trong mọi trường hợp"):</b> <b>Loại khoản đầu tư</b> luôn khoá, hệ thống điền theo căn cứ (Đề tài / dự án) — các đề tài khác loại thì lấy theo đề tài đầu tiên (GIẢ LẬP Q-KDT-06), chưa chọn đề tài thì trống. Không còn trường hợp người lập tự chọn (thay câu "không suy được thì người lập chọn" ở mục 28/11 dưới đây).',
         '<b>Kho comment 28/11 (huylx4 #206, #209):</b> bỏ ô <b>Loại biểu mẫu</b> (nhánh hồ sơ — xem ở hồ sơ / Chi tiết KĐT). <b>Loại khoản đầu tư</b> hệ thống tự điền theo Loại dự án / đề tài của đề tài đầu vào, không sửa — <b>GIẢ LẬP Q-KDT-06</b>: KHCN → Khoa học công nghệ; SXKD → Kinh doanh; Hoạt động TX, Dự án đầu tư mua sắm tài sản → Trang bị nội bộ; Dự án đầu tư xây dựng → Bất động sản. Không suy được (loại khác, các đề tài khác loại, chưa chọn đề tài) thì người lập chọn. Đề tài / dự án không có trường Loại khoản đầu tư nên phải có bảng ánh xạ ở danh mục SCR-34.',
         '<b>Kho comment 27/11 (huylx4 #125–#128, minhnh57 #99, #102):</b> bỏ ô Loại ở đầu card bóc tách và ô Hình thức trình ký (hình thức chọn khi trình ký — khối ký chung D-34); <b>Tổng mức vốn dự kiến</b> hệ thống tự điền = Σ Giá trị dự tính đã bóc tách, hiện theo <b>VNĐ</b> (lưu tỷ đồng như danh sách / báo cáo); <b>Thời gian thực hiện</b> = khoảng ngày Ngày bắt đầu – Ngày kết thúc (vht-calendar); <b>Loại biểu mẫu</b> (BM00 / BM01→BM03) và <b>Mức độ KĐT</b> (Đơn giản / Thông thường / Phức tạp, trước là Nhóm KĐT) tách hai ô chỉ đọc — hệ thống xác định sau bước 12. Hình thành gói thầu chọn Hình thành / Không hình thành gói thầu. Trường danh mục giữ tên đúng QT-8.6.5 <b>Loại khoản đầu tư</b> (người dùng 28/11, #149). Tiền trên mọi màn KĐT theo <b>VNĐ</b> (Q-KDT-03, người dùng 28/11): danh sách, bóc tách (ô Giá trị dự tính nhập VNĐ), chi tiết, CSV; eForm, văn bản, báo cáo giữ tỷ đồng.',
         '<b>Lưu nháp</b> (#147 trạng thái Bản nháp): chỉ cần Tên KĐT, KĐT ở trạng thái Bản nháp, chưa lập được hồ sơ; <b>Lưu</b> kiểm đủ trường bắt buộc → Chưa khởi tạo. Thật: cờ trạng thái của bản ghi KĐT (API lưu nháp / lưu).',
@@ -584,7 +586,7 @@
       if (!v.nvs.length) err.nv = 'Bạn cần chọn Đề tài / dự án.';
       if (!v.unit) err.unit = 'Bạn cần chọn Đơn vị đề xuất.';
       if (!v.field) err.field = 'Bạn cần chọn Lĩnh vực.';
-      if (!v.type) err.type = 'Bạn cần chọn Loại khoản đầu tư.';
+      if (!v.type && v.nvs.length) err.type = 'Không xác định được Loại khoản đầu tư từ Đề tài / dự án đã chọn.'; /* [#206 30/11] trường khoá — không còn "Bạn cần chọn" */
       if (!v.nature) err.nature = 'Bạn cần chọn Tính chất tài sản.';
     }
     const pe = periodErr(v);
@@ -943,6 +945,8 @@
       scr: 'SCR-25', name: kd ? 'Thêm mới hồ sơ phê duyệt KĐT' : 'Thêm mới hồ sơ chủ trương KĐT', uc: 'UC-05-01 · WBS PH09 #175, 176; PH02 #29, 30 · UR-KDT-01, UR-KDT-02, UR-KDT-11',
       bpmn: kd ? 'MS13 task 50 (49 là AI) — một màn' : 'MS13 task 01–05 (02, 03 là AI / tích hợp) — một màn',
       notes: [
+        kd ? '<b>Kho comment 30/11 (huylx4 #239, #240; người dùng 30/11):</b> thêm <b>Loại khoản đầu tư</b> và <b>Hình thành tài sản cố định</b> như hồ sơ chủ trương — chỉ xem, kế thừa KĐT / hồ sơ chủ trương (Hình thành TSCĐ đã khai báo ở hồ sơ chủ trương, Ban Tài chính xác nhận ở bước 11). <b>Tổng mức vốn KĐT</b> khoá, lấy theo <b>Tờ trình chủ trương đã phê duyệt</b> (tổng mức vốn của hồ sơ chủ trương đã chọn) — không nhập tay nữa, nên luồng KĐT tính theo đúng giá trị chủ trương; luật lệch luồng / Giải trình (D-103) vẫn giữ trong mã cho trường hợp tổng mức vốn chủ trương rơi vào luồng khác.'
+          : '<b>Kho comment 30/11 (huylx4 #237):</b> thêm <b>Loại khoản đầu tư</b> chỉ xem, lấy theo KĐT đã chọn (căn cứ đầu vào — Loại khoản đầu tư của KĐT hệ thống điền theo Đề tài / dự án, Q-KDT-06). Thay mục #138 (27/11: hồ sơ không hiện Loại khoản đầu tư).',
         kd ? '<b>Kho comment 27/11 (Nhi #160–#165):</b> đầu card bóc tách chọn <b>Hồ sơ chủ trương</b> đã phê duyệt (KĐT suy theo hồ sơ chủ trương — bỏ ô Khoản đầu tư); bảng bóc tách kế thừa, không sửa; bỏ ô Loại, ô Luồng (luồng hệ thống vẫn tính theo Tổng mức vốn KĐT, lệch luồng vẫn hiện thanh vàng + Giải trình); <b>Tổng mức vốn KĐT nhập theo VNĐ</b>; bỏ dòng Tổng giá trị dự tính dưới bảng. ' +
           '<b>Kho comment 27/11 (Nhi #157, #158):</b> bỏ card <b>Nội dung tờ trình KĐT</b> và <b>Phụ lục kèm theo Tờ trình</b> — Gửi hoàn thành bước 50 với nội dung để trống, eForm bước 50 lấy mặc định kế thừa BM-01 của chủ trương; phụ lục (nếu có) tải ở Danh sách tài liệu. Bỏ ô Loại ở đầu card bóc tách; Thời gian thực hiện là khoảng ngày; Hình thành gói thầu chọn Hình thành / Không hình thành gói thầu.'
           : '<b>Kho comment 27/11 (huylx4 #129–#140, #144, #146, #159):</b> đầu card bóc tách <b>chọn Khoản đầu tư đã khai báo</b> (thay Đề tài / dự án — đề tài, bảng bóc tách, Lĩnh vực, Tính chất tài sản lấy theo KĐT); danh sách chỉ có KĐT <b>Chưa khởi tạo</b> hoặc <b>Dừng xử lý chủ trương</b>. Bảng bóc tách kế thừa KĐT: bỏ cột Thao tác, hàng chọn Loại chi phí / Khoản mục / Thêm vào KĐT; Số lượng đề xuất, Giá trị dự tính khoá (sửa ở Chỉnh sửa KĐT); <b>Hình thành gói thầu</b> chọn Hình thành / Không hình thành gói thầu. Thông tin chung bỏ Khoản đầu tư (đã chọn ở trên) và Loại KĐT (danh mục — theo KĐT); <b>Tổng mức vốn dự kiến</b> hệ thống tự điền theo tổng Giá trị dự tính, hiện VNĐ. Bỏ card Phụ lục kèm theo Tờ trình (phụ lục tải ở Danh sách tài liệu). Thời gian thực hiện là khoảng ngày (#99).',
@@ -1011,13 +1015,13 @@
           ${field('Loại hồ sơ', vSelect({ id: 'kc-kind', value: C.kind, disabled: !!C.from || !!ed, invalid: !!err.kind, options: kindOpts,
     onChange: (val) => { C.kind = val; C.err = {}; const b = blockOf(x, val); if (b) C.err.kind = b; rerender(); } }), { req: true, err: err.kind })}
           ${kd ? field('Tờ trình chủ trương đã phê duyệt', ro('kc-ctdoc', ctDocText(C.parent, x), 'Theo hồ sơ chủ trương đã chọn'))
-      + field('Tổng mức vốn KĐT (VNĐ)', `<input class="vctl" id="kc-est" maxlength="25" placeholder="Nhập tổng mức vốn KĐT" value="${esc(estShow)}" ${estErr ? 'aria-invalid="true"' : ''} ${ed || !choices.length ? 'disabled' : ''}>`, { req: true, err: estErr })
+      + field('Tổng mức vốn KĐT (VNĐ)', `<input class="vctl" id="kc-est" maxlength="25" placeholder="Nhập tổng mức vốn KĐT" value="${esc(estShow)}" ${estErr ? 'aria-invalid="true"' : ''} disabled>`, { req: true, err: estErr }) /* [#240 30/11] khoá — theo Tờ trình chủ trương đã phê duyệt (ctTotal của hồ sơ chủ trương) */
     : field('Quy trình', ro('kc-proc', 'MS13 · MS14 · MS15 — hệ thống xác định sau bước 12'))}
           ${field('Đơn vị đề xuất', ro('kc-unit', x.unit))}
           ${field('Người tạo', ro('kc-creator', ed ? Flow.state.creator : persona(Flow.state.persona).name))}
           ${field('Ngày tạo', ro('kc-created', today()))}
-          ${cat('field', 'Lĩnh vực', !kd) /* [#213] nhãn Lĩnh vực */}${'' /* [#138] hồ sơ không hiện Loại khoản đầu tư — lấy theo KĐT */}${cat('nature', 'Tính chất tài sản')}
-          ${kd ? '' : field('Hình thành tài sản cố định', vSelect({ id: 'kc-tscd', value: v.tscd || null, placeholder: 'Chọn Có / Không', searchable: false, options: ['Có', 'Không'].map((p) => ({ value: p, label: p })), onChange: upd('tscd') })) /* [#216] ĐVĐX khai báo; Ban Tài chính xác nhận ở bước 11 */}
+          ${cat('field', 'Lĩnh vực', !kd) /* [#213] nhãn Lĩnh vực */}${cat('type', 'Loại khoản đầu tư') /* [#237, #239 30/11] chỉ xem, theo KĐT (thay #138 27/11: không hiện) */}${cat('nature', 'Tính chất tài sản')}
+          ${field('Hình thành tài sản cố định', vSelect({ id: 'kc-tscd', value: v.tscd || null, placeholder: kd ? 'Theo hồ sơ chủ trương' : 'Chọn Có / Không', searchable: false, disabled: kd, options: ['Có', 'Không'].map((p) => ({ value: p, label: p })), onChange: upd('tscd') })) /* [#216] ĐVĐX khai báo; Ban Tài chính xác nhận ở bước 11. [#239 30/11] hồ sơ phê duyệt: chỉ xem, kế thừa */}
           ${kd ? '' : field('Tổng mức vốn dự kiến (VNĐ)' + tagIf('est'), `<input class="vctl" id="kc-xest" value="${esc(vnd(estNum(v.est)))}" placeholder="Hệ thống tính theo tổng Giá trị dự tính đã bóc tách" ${err.xest ? 'aria-invalid="true"' : ''} disabled>`, { req: true, err: err.xest })}
           ${periodField(v, err.period).replace(/id="k-(start|end)"/g, 'id="kc-$1"')}
           ${field('Mật', vSelect({ id: 'kc-sec', value: v.secret, disabled: kd && v.secret === 'Có', options: ['Không', 'Có'].map((p) => ({ value: p, label: p })), onChange: upd('secret') }))}

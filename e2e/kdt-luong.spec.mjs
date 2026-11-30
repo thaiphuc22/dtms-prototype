@@ -686,6 +686,7 @@ test('Tuyến Tập đoàn: công văn 64 → TGĐ VHT ký 65 → các Ban nhậ
     .toEqual(['approved', 'CT_OK', [await page.evaluate(() => Flow.state.code)]]);
   await page.evaluate(() => { location.hash = '#/ho-so-kdt/' + encodeURIComponent(Flow.state.code); });
   const main = page.locator('main');
+  await page.locator('[data-dtab="tai-lieu"]').click(); // [30/11 #243–#246] Văn bản đầu ra ở tab Tài liệu & văn bản
   await expect(main).toContainText('CV-TD Công văn trình Tập đoàn (đã ký)');
   await expect(main).toContainText('BM-01 Tờ trình chủ trương KĐT (đã phê duyệt) — cấp Tập đoàn');
   expect(await page.evaluate(() => EVars.doc('BM-01').html)).toContain('Tổng Giám đốc Tập đoàn · Đã ký');
@@ -707,6 +708,7 @@ test('Tuyến Tập đoàn: hồ sơ gộp KĐT-2026-0031 — Ban ĐTXD lập BM
   await page.evaluate(() => { location.hash = '#/kdt'; });
   await expect(page.locator('.vtable tbody tr', { hasText: 'KĐT-2026-0031' }).locator('.vbadge').first()).toHaveText('Hoàn thành phê duyệt');
   await page.evaluate(() => { location.hash = '#/ho-so-kdt/' + encodeURIComponent(Flow.state.code); });
+  await page.locator('[data-dtab="tai-lieu"]').click(); // [30/11 #243–#246]
   await expect(page.locator('main')).toContainText('BM-18 Quyết định phê duyệt KĐT — cấp Tập đoàn');
   expect(await page.evaluate(() => EVars.doc('BM-18').html)).toContain('QĐ-VTG · Tổng Giám đốc Tập đoàn');
   expect(page.errors).toEqual([]);

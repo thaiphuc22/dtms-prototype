@@ -1301,13 +1301,14 @@
   }
   /* [Review KĐT 28/11 huylx4 #218, #226] Chi tiết hồ sơ KĐT có dải tab như Chi tiết KĐT (các tab đọc KĐT của hồ sơ); hồ sơ phê duyệt KĐT chỉ Thông tin chung ·
      Tài liệu & văn bản · Thành phần tham gia. [Người dùng 28/11] Quy trình + Lịch sử hồ sơ chuyển sang tab <b>Tiến trình</b> (như Chi tiết ĐXMS, luong.js 'tien-trinh');
-     Thông tin chung còn thông tin hồ sơ, Danh sách tài liệu, Văn bản đầu ra. */
+     Thông tin chung còn thông tin hồ sơ, Danh sách tài liệu, Văn bản đầu ra. [Kho comment 30/11 huylx4 #243–#246] bỏ Danh sách tài liệu, Văn bản đầu ra khỏi
+     Thông tin chung (đã có ở tab Tài liệu & văn bản) — filesCard(vm) + outsCard(vm). */
   function kdtCaseTabs(vm) {
     const o = window.KdtB2.tabOpt, keep = vm.kind === 'KDT' ? ['info', 'tai-lieu', 'thanh-phan'] : null;
     const list = o.list.filter(([k]) => !keep || keep.includes(k));
     list.splice(1, 0, ['tien-trinh', 'Tiến trình']);
     const prog = `<div class="dgrid"><div class="dmain">${kdtStepsCard(vm, vm.steps)}</div>${historyCard(vm.history, 'drail')}</div>`;
-    return window.Ycbg.tabs(vm.kdt, generalInfo(vm, 3) + compareCard(vm) + filesCard(vm) + outsCard(vm), Object.assign({}, o, { list, bodies: Object.assign({}, o.bodies, { 'tien-trinh': () => prog }) }));
+    return window.Ycbg.tabs(vm.kdt, generalInfo(vm, 3) + compareCard(vm), Object.assign({}, o, { list, bodies: Object.assign({}, o.bodies, { 'tien-trinh': () => prog }) }));
   }
 
   /* Chi tiết BPMN (profile-bpmn): Thông tin chung 3 cột + card "Bước hiện tại" với sơ đồ 520px; "Xem quy trình" quay về chi tiết. */

@@ -3,6 +3,15 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-11-30 — Sửa theo kho comment review 30/11 huylx4, phuctd7 (nhánh `kdt/review-30-11`)
+
+- **Danh sách KĐT** (#247, #248): ô Hồ sơ chủ trương / Hồ sơ phê duyệt có dòng 2 là trạng thái hồ sơ (Bản nháp / Đang xử lý / Hoàn thành / Đã chuyển quy trình / Dừng xử lý); "+n" và di chuột xem đủ giữ nguyên. #205 (placeholder): không sửa (người dùng 30/11).
+- **Thêm mới / Chỉnh sửa KĐT** (#206, người dùng 30/11 "trong mọi trường hợp"): Loại khoản đầu tư luôn khoá, hệ thống điền theo Đề tài / dự án; các đề tài khác loại → theo đề tài đầu tiên (GIẢ LẬP Q-KDT-06). Bỏ lỗi "Bạn cần chọn Loại khoản đầu tư".
+- **Thêm mới hồ sơ chủ trương KĐT** (#237): thêm Loại khoản đầu tư chỉ xem, theo KĐT (thay #138). **Hồ sơ phê duyệt KĐT** (#239, #240): thêm Loại khoản đầu tư, Hình thành tài sản cố định (chỉ xem, kế thừa); Tổng mức vốn KĐT khoá, lấy theo Tờ trình chủ trương đã phê duyệt (người dùng 30/11) — luồng lệch chủ trương không còn đường vào từ màn (luật D-103 giữ trong mã).
+- **Chi tiết KĐT, Chi tiết hồ sơ KĐT** (#241, #242, #250): bỏ tab Kết quả & triển khai. **Chi tiết hồ sơ KĐT** (#243–#246, `js/screens.js` — file dùng chung, chỉ `kdtCaseTabs`): tab Thông tin chung bỏ Danh sách tài liệu, Văn bản đầu ra (xem ở tab Tài liệu & văn bản). Tab Tài liệu & văn bản: văn bản đầu ra kế thừa (BM-01 ở hồ sơ phê duyệt) không lặp dòng.
+- **Bộ lọc ↔ bảng (người dùng 30/11):** Mức độ KĐT chưa xác định hiện "Chưa xác định" như bộ lọc / Excel (Danh sách KĐT, hai danh sách hồ sơ; trước "-", T56 Q9); lọc Đơn vị đề xuất của Danh sách KĐT chỉ còn đơn vị có trên bảng (trước gồm cả đơn vị của ĐXMS).
+- E2E: sửa kdt, kdt-ho-so, kdt-luong, kdt-review-2711, b2-backlog, t56, t45 (ca lệch luồng → ca Tổng mức vốn KĐT khoá).
+
 ## 2026-11-28 — Chi tiết hồ sơ KĐT: tab Tiến trình (nhánh `kdt/tien-trinh-ho-so`)
 
 - Người dùng 28/11: Chi tiết hồ sơ chủ trương / phê duyệt KĐT chuyển Quy trình + Lịch sử hồ sơ sang tab **Tiến trình** (sau Thông tin chung, như Chi tiết ĐXMS); Thông tin chung còn thông tin hồ sơ (3 cột), Danh sách tài liệu, Văn bản đầu ra. Xem BPMN → Xem quy trình quay về tab Tiến trình (`#/ho-so-kdt/<mã>/tien-trinh`); mở hồ sơ khác về Thông tin chung.

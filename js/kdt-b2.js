@@ -89,7 +89,7 @@
         ['Tên hồ sơ', 320, '', (c) => clamp(c.title), (c) => c.title],
         ['Đề tài / dự án', 260, '', nvsCell, (c) => c.nvs.map((v) => K.nvText(v)).join('; ')],
         ['Đơn vị đề xuất', 200, '', (c) => clamp(c.unit), (c) => c.unit],
-        ['Mức độ KĐT', 200, '', (c) => (c.flow ? esc(D.kdtGroups[c.flow]) : dash), (c) => (c.flow ? D.kdtGroups[c.flow] : 'Chưa xác định')],
+        ['Mức độ KĐT', 200, '', (c) => esc(c.flow ? D.kdtGroups[c.flow] : 'Chưa xác định') /* [30/11] như bộ lọc / Excel, trước "-" */, (c) => (c.flow ? D.kdtGroups[c.flow] : 'Chưa xác định')],
       ].concat([total, /* [Review 28/11 #212] bỏ cột Nhánh hồ sơ */
         ['Bước hiện tại', 240, '', (c) => clamp(c.step), (c) => c.step || ''],
         /* [#172, #173, người dùng 27/11] bỏ cột Số tờ trình, Ngày tờ trình (cả hai danh sách; bộ lọc Ngày tờ trình đã bỏ ở #155, #181). */
@@ -291,12 +291,14 @@
   }
 
   const TAB_LIST = [['info', 'Thông tin chung'], ['can-cu', 'Căn cứ & hạng mục'], ['ton-kho', 'Rà soát tồn kho'], ['ycbg', 'Yêu cầu báo giá'],
-    ['phan-loai', 'Phân loại & định danh'], ['tai-lieu', 'Tài liệu & văn bản'], ['thanh-phan', 'Thành phần tham gia'], ['ket-qua-kdt', 'Kết quả & triển khai']];
+    ['phan-loai', 'Phân loại & định danh'], ['tai-lieu', 'Tài liệu & văn bản'], ['thanh-phan', 'Thành phần tham gia']];
+  /* [Kho comment 30/11 huylx4 #241, #242; phuctd7 #250] bỏ tab ['ket-qua-kdt', 'Kết quả & triển khai'] ở Chi tiết KĐT và Chi tiết hồ sơ KĐT — thân tab (tabKetQua) giữ trong mã. */
   const TAB_INFO = [
     'Tab theo Backlog W1_T10 › Quản lý KĐT (T16 B2): app-tabs như Chi tiết ĐXMS; tab Thông tin chung giữ bố cục task-create mode detail. Các tab khác chỉ xem — dữ liệu do các bước MS13 ghi (S2, S4).',
     'Căn cứ & hạng mục (bước 1, 5), Rà soát tồn kho (bước 6, 7), Yêu cầu báo giá (bước 8–10): cùng cơ chế với ĐXMS (B1) — cần dev bảng giữ chỗ căn cứ, API giữ chỗ tồn kho + snapshot, bảng YCBG.',
     'Phân loại & định danh: 04 yếu tố (3 trường của KĐT + tổng mức vốn thực tế), xác nhận TSCĐ (bước 11, Ban Tài chính), xác nhận 04 yếu tố (bước 12, TTMS); nhóm theo Ngưỡng phân luồng (SCR-40); 3 điều kiện gộp BM-00; cấp thẩm quyền MS13 = kết quả bước 13 theo danh mục Phân cấp thẩm quyền KĐT (SCR-100, D-33, giả lập P-90); MS14 / MS15 theo QT-8.6.5 (chú thích 7: chủ trương KĐT thông thường / phức tạp do Chủ tịch / TGĐ Tập đoàn quyết định, HĐĐT tham mưu).',
     'Thành phần tham gia: CQCM phối hợp do ĐVĐX chọn ở bước 22 (gộp) hoặc 41 / 52 (hai giai đoạn), CQCM chủ trì xác nhận danh sách ở bước 23 / 42 / 53 (BPMN 12/10). Backlog "Quản lý Tổ chuyên gia" của KĐT: MS13 không có bước lập Tổ chuyên gia — Tổ chuyên gia hiện ở Gói thầu (P-75).',
+    '<b>Kho comment 30/11 (huylx4 #241, #242; phuctd7 #250):</b> bỏ tab <b>Kết quả & triển khai</b> (văn bản phê duyệt xem ở tab Tài liệu & văn bản; KHLCNT lập từ KĐT xem ở Kế hoạch LCNT). Mô tả tab dưới đây là lịch sử.',
     'Kết quả & triển khai: kết quả phê duyệt chủ trương (BM-01 / BM-00), Quyết định phê duyệt KĐT (BM-18 / BM-00), tổng mức vốn và nguồn vốn được duyệt, chỉ đạo dừng (hồ sơ Dừng theo chỉ đạo), KHLCNT lập từ KĐT. Nút Lập KHLCNT trên hàng tiêu đề khi KĐT đã phê duyệt.',
     '<b>T45 (D-103)</b>: KĐT có hai hồ sơ. Căn cứ & hạng mục, Rà soát tồn kho, Yêu cầu báo giá, Phân loại & định danh (bước 1–12) đọc <b>hồ sơ chủ trương</b>; Phân loại thêm Hồ sơ phê duyệt KĐT, Tổng mức vốn KĐT và luồng tính lại theo Tổng mức vốn KĐT (Flow.kdtLuong — cùng ngưỡng với cổng phân luồng), tag Luồng khác chủ trương khi lệch. Thành phần tham gia: vòng chủ trương (41) / gộp (22) trên hồ sơ chủ trương, vòng KĐT (52) trên hồ sơ phê duyệt KĐT. Kết quả tách hai card: <b>Kết quả phê duyệt chủ trương</b> (BM-01, gộp BM-00) và <b>Kết quả phê duyệt KĐT</b> (BM-14, BM-18; gộp: BM-00 duyệt cả KĐT); Văn bản đầu ra có cột Loại hồ sơ.',
   ];
@@ -305,9 +307,12 @@
   function tabTaiLieu(g) {
     const x = g.x, hs = window.Kdt.meta(x).hs;
     const vms = hs.map((c) => ({ c, vm: S.kdtCaseVm(c.code) })).filter((o) => o.vm);
-    const outs = vms.flatMap(({ c, vm }) => (vm.outs || []).map((r) => Object.assign({ c }, r)));
-    /* Hồ sơ phê duyệt KĐT kế thừa tệp căn cứ / tồn kho / báo giá của hồ sơ chủ trương → mỗi tệp một dòng, ghi theo hồ sơ chủ trương (hồ sơ gốc). */
-    const seen = new Set(), files = vms.slice().sort((p, q) => (kindOf(p.c) === 'CT' ? 0 : 1) - (kindOf(q.c) === 'CT' ? 0 : 1))
+    /* Hồ sơ phê duyệt KĐT kế thừa tệp căn cứ / tồn kho / báo giá của hồ sơ chủ trương → mỗi tệp một dòng, ghi theo hồ sơ chủ trương (hồ sơ gốc).
+       [30/11 — tab này thay Văn bản đầu ra ở Thông tin chung của Chi tiết hồ sơ, #243–#246] văn bản đầu ra cũng một dòng mỗi văn bản: BM-01 kế thừa
+       ở hồ sơ phê duyệt KĐT không lặp lại (trước: BM-01 hai dòng). */
+    const ctFirst = vms.slice().sort((p, q) => (kindOf(p.c) === 'CT' ? 0 : 1) - (kindOf(q.c) === 'CT' ? 0 : 1));
+    const seenO = new Set(), outs = ctFirst.flatMap(({ c, vm }) => (vm.outs || []).map((r) => Object.assign({ c }, r))).filter((r) => !seenO.has(r.name) && seenO.add(r.name));
+    const seen = new Set(), files = ctFirst
       .flatMap(({ c, vm }) => (vm.files || []).map((r) => Object.assign({ c }, r))).filter((r) => !seen.has(r.name) && seen.add(r.name));
     const dl = (name, label) => `<button type="button" class="vbtn icon ghost" aria-label="${label}" title="${label}" data-dl="${esc(name)}">${icon(label === 'Tải xuống PDF' ? 'file' : 'download')}</button>`;
     const pdf = (name) => String(name).replace(/\.(docx?|xlsx?|pdf)$/i, '') + '.pdf';

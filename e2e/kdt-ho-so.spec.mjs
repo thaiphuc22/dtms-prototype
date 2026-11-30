@@ -38,7 +38,7 @@ test('SCR-20 KĐT: mọi mã hồ sơ ở Danh sách hồ sơ của 13 KĐT mở
       await page.locator(`[data-kdt-profiles] tbody a.link[data-go="ho-so-kdt/${code}"]`).first().click();
       await expect(page).toHaveURL(new RegExp(`#/ho-so-kdt/${code}$`));
       await expect(page.locator('.pg-title')).toHaveText('Chi tiết hồ sơ');
-      expect(await card(page)).toEqual(['Thông tin chung', 'Danh sách tài liệu', 'Văn bản đầu ra']); // Quy trình ở tab Tiến trình
+      expect(await card(page)).toEqual(['Thông tin chung']); // Quy trình ở tab Tiến trình; [30/11 #243–#246] tài liệu, văn bản ở tab Tài liệu & văn bản
       await expect(page.locator('main .dx-tabs .tab').nth(1)).toHaveText('Tiến trình');
       await expect(page.locator('.ginfo')).not.toContainText('Mã KĐT'); // Review 28/11 #219–#224
       // T45 (D-103): hồ sơ <mã>-2 là hồ sơ phê duyệt KĐT, còn lại là hồ sơ phê duyệt chủ trương KĐT.
@@ -70,8 +70,10 @@ test('SCR-20 KĐT mẫu: tiến độ, lịch sử, văn bản đầu ra theo b�
   // T45 (D-103): HS-2026-0012 là hồ sơ chủ trương (BM-01); BM-14, BM-18 thuộc hồ sơ phê duyệt KĐT HS-2026-0012-2.
   await expect(gi).toContainText('Loại hồ sơChủ trương KĐT');
   await expect(gi).not.toContainText('Phạm vi');
-  await expect(OUT(page)).toContainText('BM-01');
-  await expect(OUT(page)).not.toContainText('BM-18');
+  await expect(OUT(page)).toHaveCount(0); // [30/11 #243–#246] bỏ khỏi Thông tin chung — xem ở tab Tài liệu & văn bản
+  await page.locator('[data-dtab="tai-lieu"]').click();
+  await expect(OUT(page).locator('tbody tr', { hasText: 'BM-01' })).toContainText('HS-2026-0012');
+  await expect(OUT(page).locator('tbody tr', { hasText: 'BM-18' })).toContainText('HS-2026-0012-2'); // văn bản của mọi hồ sơ của KĐT, cột Hồ sơ
   await page.locator('[data-dtab="tien-trinh"]').click(); // Người dùng 28/11: Quy trình + Lịch sử ở tab Tiến trình
   await expect(page.locator('.vsteps .vsteps-c.active')).toHaveCount(0);
   await expect(page.locator('.drail .vtl li')).not.toHaveCount(0);
@@ -83,6 +85,7 @@ test('SCR-20 KĐT mẫu: tiến độ, lịch sử, văn bản đầu ra theo b�
   await expect(gi).toContainText('Trạng tháiHoàn thành');
   await expect(gi).toContainText('Tổng mức vốn KĐT (gồm VAT)138.500.000.000 VNĐ');
   await expect(gi).toContainText('Hồ sơ chủ trươngHS-2026-0012');
+  await page.locator('[data-dtab="tai-lieu"]').click(); // [30/11 #243–#246]
   await expect(OUT(page)).toContainText('BM-18 Quyết định phê duyệt KĐT');
   await page.locator('[data-dtab="tien-trinh"]').click(); // Người dùng 28/11: Quy trình + Lịch sử ở tab Tiến trình
   await expect(page.locator('[data-kdt-inherit]')).toContainText('Kế thừa từ hồ sơ chủ trương HS-2026-0012');
@@ -140,6 +143,7 @@ test('SCR-20 KĐT đang chạy: cảnh K5 (bước 27 của khối chung, vòng 
   await expect(page.locator('.ginfo')).toContainText('Trạng tháiHoàn thành');
   await expect(page.locator('.ginfo')).toContainText('Loại hồ sơPhê duyệt KĐT');
   await expect(page.locator('.ginfo')).toContainText(`Hồ sơ chủ trương${code}`);
+  await page.locator('[data-dtab="tai-lieu"]').click(); // [30/11 #243–#246]
   const outs = await OUT(page).locator('tbody td:nth-child(3)').allInnerTexts();
   expect(outs.map((x) => x.slice(0, 5))).toEqual(['BM-01', 'BM-14', 'BM-18']);
   await page.locator('[data-dtab="tien-trinh"]').click(); // Người dùng 28/11: Quy trình + Lịch sử ở tab Tiến trình

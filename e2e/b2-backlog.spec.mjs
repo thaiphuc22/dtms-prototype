@@ -106,10 +106,10 @@ test('YCBG KĐT: danh sách theo hồ sơ KĐT đã qua bước 8, chi tiết, x
   expect(page.errors).toEqual([]);
 });
 
-test('Chi tiết KĐT: 8 tab — căn cứ, tồn kho, YCBG, phân loại, thành phần, kết quả; KĐT đã duyệt có KHLCNT', async ({ page }) => {
+test('Chi tiết KĐT: 7 tab — căn cứ, tồn kho, YCBG, phân loại, tài liệu, thành phần; KĐT đã duyệt có KHLCNT', async ({ page }) => {
   await as(page, 'minh', KDT('KĐT-2026-0012'));
   const tabs = page.locator('.dx-tabs [data-dtab]');
-  await expect(tabs).toHaveText(['Thông tin chung', 'Căn cứ & hạng mục', 'Rà soát tồn kho', 'Yêu cầu báo giá', 'Phân loại & định danh', 'Tài liệu & văn bản', 'Thành phần tham gia', 'Kết quả & triển khai']);
+  await expect(tabs).toHaveText(['Thông tin chung', 'Căn cứ & hạng mục', 'Rà soát tồn kho', 'Yêu cầu báo giá', 'Phân loại & định danh', 'Tài liệu & văn bản', 'Thành phần tham gia']); // [30/11 #241] bỏ tab Kết quả & triển khai
   await expect(page.locator('[data-kdt-profiles]')).toBeVisible();
   await tabs.filter({ hasText: 'Căn cứ & hạng mục' }).click();
   await expect(card(page, 'Căn cứ hình thành KĐT')).toContainText('2318/QĐ-VHT');
@@ -126,12 +126,7 @@ test('Chi tiết KĐT: 8 tab — căn cứ, tồn kho, YCBG, phân loại, thàn
   await expect(card(page, 'Cấp có thẩm quyền phê duyệt')).toContainText('UQ-GUQ §1.2.2');
   await tabs.filter({ hasText: 'Thành phần tham gia' }).click();
   await expect(card(page, 'CQCM tham gia thẩm định').locator('tbody tr')).toHaveCount(2);
-  await tabs.filter({ hasText: 'Kết quả & triển khai' }).click();
-  // T45: tab Kết quả tách chủ trương / KĐT.
-  await expect(card(page, 'Kết quả phê duyệt chủ trương')).toContainText('HS-2026-0012');
-  await expect(card(page, 'Kết quả phê duyệt KĐT')).toContainText('138.500.000.000 VNĐ');
-  await expect(card(page, 'Kết quả phê duyệt KĐT')).toContainText('HS-2026-0012-2');
-  await expect(card(page, 'Triển khai mua sắm')).toContainText('KHLCNT-2026-0013');
+  // [30/11 #241] bỏ tab Kết quả & triển khai (trước: Kết quả phê duyệt chủ trương / KĐT, Triển khai mua sắm).
   // 12/11: Văn bản đầu ra chuyển sang tab Tài liệu & văn bản (như Chi tiết ĐXMS).
   await tabs.filter({ hasText: 'Tài liệu & văn bản' }).click();
   await expect(card(page, 'Văn bản đầu ra').locator('tbody tr')).toHaveCount(3);
@@ -139,13 +134,10 @@ test('Chi tiết KĐT: 8 tab — căn cứ, tồn kho, YCBG, phân loại, thàn
   // Đã có KHLCNT → không còn nút Lập KHLCNT
   await expect(page.locator('.pg-head', { hasText: 'Lập KHLCNT' })).toHaveCount(0);
   expect(await mainText(page)).not.toMatch(BA);
-  // KĐT chưa có hồ sơ: các tab báo trống; KĐT dừng theo chỉ đạo có khối chỉ đạo
+  // KĐT chưa có hồ sơ: các tab báo trống ([30/11 #241] khối Chỉ đạo dừng nằm ở tab Kết quả & triển khai đã bỏ)
   await go(page, KDT('KĐT-2026-0033'));
   await page.locator('.dx-tabs [data-dtab="phan-loai"]').click();
   await expect(page.locator('main .empty-t')).toContainText('KĐT chưa có hồ sơ');
-  await go(page, KDT('KĐT-2026-0021'));
-  await page.locator('.dx-tabs [data-dtab="ket-qua-kdt"]').click();
-  await expect(card(page, 'Chỉ đạo dừng / bàn giao xử lý')).toBeVisible();
   expect(page.errors).toEqual([]);
 });
 
@@ -177,8 +169,6 @@ test('KHLCNT: Lập KHLCNT từ KĐT đã duyệt → giá trị được duyệ
   // KĐT đã có KHLCNT → hết nút Lập KHLCNT; tab Kết quả & triển khai liệt kê KHLCNT mới
   await go(page, KDT('KĐT-2026-0015'));
   await expect(page.locator('.pg-head [data-go^="khlcnt/create"]')).toHaveCount(0);
-  await page.locator('.dx-tabs [data-dtab="ket-qua-kdt"]').click();
-  await expect(card(page, 'Triển khai mua sắm')).toContainText('KHLCNT-2026-0021');
   // Danh sách: không có cột Thao tác (D-43); dự thảo mới hiện trong danh sách
   await go(page, '#/khlcnt');
   await expect(page.locator('main .vtable th', { hasText: 'Thao tác' })).toHaveCount(0);
