@@ -9,7 +9,7 @@ const asAdmin = async (page, hash) => {
   await page.evaluate(() => Flow.setPersona('qt'));
   await page.evaluate((h) => { location.hash = h; }, hash);
 };
-// Gán nhóm quyền trên màn Chỉnh sửa người dùng (chưa lưu) — để hộp thoại phạm vi mở được Thao tác được phép.
+// Gán nhóm quyền trên màn Chỉnh sửa người dùng (chưa lưu) — để hộp thoại phạm vi lưu được (phân hệ có vai trò).
 const giveGroups = async (page, names) => {
   await page.locator('[data-vsel="pq-ue-groups"]').click();
   for (const n of names) await page.locator('.vsel-panel .vsel-opt', { hasText: n }).click();
@@ -65,28 +65,40 @@ test('Chỉnh sửa người dùng: gán nhóm quyền, bảng tóm tắt; nhóm
   await expect(sum).toHaveCount(2);
   await expect(sum.first()).toContainText('Lãnh đạo phê duyệt');
   await page.locator('[data-pq-ue-save]').click();
-  await expect(page.locator('.toast')).toContainText('Cập nhật thành công');
+  await expect(page.locator('.toast')).toContainText('Cập nhật người dùng thành công');
   await page.locator('.sb-nav [data-go="iam/nguoi-dung"]').click();
   await expect(row(page, 'Phạm Minh Đức').locator('.pq-gtag')).toHaveText(['Nhóm Lãnh đạo đơn vị']);
-  // AC-0353-05: nhóm đã gán bị ngưng hoạt động
+  // Rà soát 30/11 (#259): nhóm đã gán bị ngưng hoạt động ẩn khỏi thông tin người dùng, liên kết vẫn giữ khi lưu
+  await page.locator('#pq-kw').fill('thủy');
+  await page.locator('#pq-kw').press('Enter');
+  await expect(row(page, 'Trần Thị Thủy').locator('.pq-gtag')).toHaveText(['Nhóm Người lao động']);
   await page.evaluate(() => { location.hash = '#/iam/nguoi-dung/u02'; });
-  await expect(page.locator('[data-vsel="pq-ue-groups"]')).toContainText('Nhóm Chuyên viên (Ngưng hoạt động)');
+  await expect(page.locator('[data-vsel="pq-ue-groups"]')).toContainText('Nhóm Người lao động');
+  await expect(page.locator('[data-vsel="pq-ue-groups"]')).not.toContainText('Nhóm Chuyên viên');
   await expect(page.locator('[data-pq-ue] .vcard').nth(1).locator('tbody')).not.toContainText('Nhóm Chuyên viên');
-  // AC-0353-06: email trống
+  await page.locator('[data-pq-ue-save]').click();
+  const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('dtms-proto-phan-quyen')).users.find((u) => u.id === 'u02').groups);
+  expect(kept).toEqual(['NQ_CV', 'NQ_NLD']);
+  // AC-0353-06: email trống — chỉ người dùng hệ thống (Local) sửa được Email; SSO chỉ đọc
+  await page.evaluate(() => { location.hash = '#/iam/nguoi-dung/u05'; });
+  await expect(page.locator('.pg-title')).toContainText('Chỉnh sửa người dùng hệ thống');
   await page.locator('[data-pq-f="email"]').fill('');
   await page.locator('[data-pq-ue-save]').click();
   await expect(page.locator('main')).toContainText('Bạn cần nhập Email');
   expect(page.errors).toEqual([]);
 });
 
-test('Phạm vi dữ liệu Theo phạm vi: Phân hệ, đối tượng, người thuộc phòng ban, Xem luôn kèm, đổi phân hệ xoá lựa chọn', async ({ page }) => {
+test('Phạm vi dữ liệu Theo phạm vi: Phân hệ, đối tượng, người thuộc phòng ban, không có Thao tác được phép, đổi phân hệ xoá lựa chọn', async ({ page }) => {
   await asAdmin(page, '#/iam/nguoi-dung/u04');
   await giveGroups(page, ['Nhóm Lãnh đạo đơn vị', 'Nhóm Người lao động']);
   await page.locator('[data-pq-line-add]').click();
   const dlg = page.locator('.vmodal');
   // AC-0354-01: mặc định
   await expect(dlg.locator('.pq-kc.on')).toContainText('Theo phạm vi');
-  await expect(dlg.locator('[data-pq-op="Xem"] .pq-cb')).toHaveClass(/on/);
+  // Rà soát 30/11 (#262): không có khối Thao tác được phép; thao tác theo vai trò (Lãnh đạo phê duyệt: Xem, Xử lý)
+  await expect(dlg.locator('[data-pq-op]')).toHaveCount(0);
+  await expect(dlg).not.toContainText('Thao tác được phép');
+  await expect(dlg.locator('[data-pq-fnote]')).toContainText('Xem, Xử lý');
   // Chưa chọn đối tượng
   await dlg.locator('[data-pq-dlg-save]').click();
   await expect(dlg).toContainText('Bạn cần chọn Đối tượng quản lý');
@@ -95,30 +107,32 @@ test('Phạm vi dữ liệu Theo phạm vi: Phân hệ, đối tượng, ngườ
   await expect(dlg.locator('[data-pq-up-tg="HS"]')).toContainText('Khối cơ quan - TCT CNC');
   await dlg.locator('[data-pq-dlg-save]').click();
   await expect(dlg).toContainText('Bạn cần chọn Loại hồ sơ');
-  // AC-0354-02: bỏ Loại hồ sơ, chọn Nhiệm vụ, tất cả người dùng, Xem + Xử lý
+  // AC-0354-02: bỏ Loại hồ sơ, chọn Nhiệm vụ, tất cả người dùng
   await dlg.locator('[data-pq-obj="HS"]').click();
   await dlg.locator('[data-pq-obj="NV"]').click();
   await dlg.locator('[data-vsel="pq-d-who"]').click();
   await page.locator('.vsel-panel .vsel-opt', { hasText: 'Dữ liệu của tất cả người dùng' }).click();
-  await dlg.locator('[data-pq-op="Xử lý"]').click();
-  // AC-0354-06: bỏ Xem khi đã có thao tác khác → Xem vẫn chọn
-  await dlg.locator('[data-pq-op="Xem"]').click();
-  await expect(dlg.locator('[data-pq-op="Xem"] .pq-cb')).toHaveClass(/on/);
   await dlg.locator('[data-pq-dlg-save]').click();
   await expect(page.locator('.vmodal')).toHaveCount(0);
   const line = page.locator('.pq-st tbody tr').first();
   await expect(line).toContainText('Theo phạm vi');
   await expect(line).toContainText('Gồm các đơn vị con');
   await expect(line).toContainText('Thấy toàn bộ hồ sơ trong nhiệm vụ');
-  await expect(line.locator('.pq-op')).toHaveText(['Xem', 'Xử lý']);
+  // Rà soát 30/11 (#260): bảng phạm vi không có cột Thao tác được phép
+  await expect(page.locator('.pq-st thead')).not.toContainText('Thao tác được phép');
+  await expect(line.locator('.pq-op')).toHaveCount(0);
   await expect(line).toContainText('Hiệu lực');
-  // AC-0354-08: ĐTMS · Đề xuất mua sắm → nhãn Đơn vị đề xuất, Mức nhạy tối đa Thường
+  // AC-0354-08: ĐTMS · Đề xuất mua sắm → nhãn Đơn vị đề xuất; Độ mật Thường (rà soát 30/11, #263: thay Mức nhạy tối đa)
   await page.locator('[data-pq-line-add]').click();
   await dlg.locator('[data-vsel="pq-d-mod"]').click();
   await page.locator('.vsel-panel .vsel-opt', { hasText: 'ĐTMS' }).click();
   await dlg.locator('[data-pq-obj="DX"]').click();
   await expect(dlg.locator('[data-pq-dk="units:DX"] label')).toHaveText('Đơn vị đề xuất');
+  await expect(dlg.locator('[data-pq-dk="sens:DX"] label')).toHaveText('Độ mật');
   await expect(dlg.locator('[data-vsel="pq-d-sens-DX"]')).toContainText('Thường');
+  await dlg.locator('[data-vsel="pq-d-sens-DX"]').click();
+  await expect(page.locator('.vsel-panel .vsel-opt')).toHaveText(['Thường', 'Mật']);
+  await page.locator('.vsel-panel .vsel-opt', { hasText: 'Thường' }).click();
   // AC-0354-04 / 05: người thuộc phòng ban theo đơn vị; đổi đơn vị bỏ người không còn thuộc
   await dlg.locator('[data-vsel="pq-d-who"]').click();
   await page.locator('.vsel-panel .vsel-opt', { hasText: 'thuộc phòng ban' }).click();
@@ -151,7 +165,7 @@ test('Phạm vi dữ liệu Theo phạm vi: Phân hệ, đối tượng, ngườ
   expect(page.errors).toEqual([]);
 });
 
-test('Phạm vi dữ liệu Theo bản ghi cụ thể: tìm, chọn, Tạo chỉ khi có nhiệm vụ; xoá dòng hỏi xác nhận; Hủy hỏi rời trang', async ({ page }) => {
+test('Phạm vi dữ liệu Theo bản ghi cụ thể: tìm, chọn; thao tác theo vai trò; xoá dòng hỏi xác nhận; Hủy hỏi rời trang', async ({ page }) => {
   await asAdmin(page, '#/iam/nguoi-dung/u05');
   await page.locator('[data-pq-line-add]').click();
   const dlg = page.locator('.vmodal');
@@ -163,11 +177,11 @@ test('Phạm vi dữ liệu Theo bản ghi cụ thể: tìm, chọn, Tạo chỉ
   await dlg.locator('#pq-rec-kw').fill('radar');
   await expect(dlg.locator('[data-pq-rec="NV-2026-014"]')).toContainText('Chủ trì: Trung tâm Radar');
   await expect(dlg.locator('[data-pq-rec="HS-0231"]')).toContainText('Thuộc NV-2026-014 · Radar tầm xa');
-  // AC-0355-03 / 04
+  // Thao tác trên bản ghi theo vai trò Thư ký khoa học (Xem, Thêm, Sửa), không chọn trên dòng
   await dlg.locator('[data-pq-rec="HS-0231"]').click();
-  await expect(dlg.locator('[data-pq-op="Tạo"]')).toHaveCount(0);
   await dlg.locator('[data-pq-rec="NV-2026-014"]').click();
-  await expect(dlg.locator('[data-pq-op="Tạo"]')).toHaveCount(1);
+  await expect(dlg.locator('[data-pq-op]')).toHaveCount(0);
+  await expect(dlg.locator('[data-pq-fnote]')).toContainText('Xem, Thêm, Sửa');
   await dlg.locator('[data-pq-dlg-save]').click();
   const line = page.locator('.pq-st tbody tr').nth(1);
   await expect(line).toContainText('Theo bản ghi cụ thể');
@@ -324,7 +338,7 @@ test('Vai trò: thêm mới (mã viết hoa, trùng mã), Toàn quyền, chỉnh
   expect(page.errors).toEqual([]);
 });
 
-test('Theo bản ghi cụ thể: thao tác theo đối tượng của bản ghi đã chọn; đổi kiểu về Theo phạm vi có đơn vị mặc định', async ({ page }) => {
+test('Theo bản ghi cụ thể: thao tác theo vai trò của phân hệ; đổi kiểu về Theo phạm vi có đơn vị mặc định', async ({ page }) => {
   await asAdmin(page, '#/iam/nguoi-dung/u04');
   await giveGroups(page, ['Nhóm Lãnh đạo đơn vị', 'Nhóm Người lao động']);
   await page.locator('[data-pq-line-add]').click();
@@ -333,11 +347,10 @@ test('Theo bản ghi cụ thể: thao tác theo đối tượng của bản ghi 
   await page.locator('.vsel-panel .vsel-opt', { hasText: 'ĐTMS' }).click();
   await dlg.locator('[data-pq-kind="BG"]').click();
   await dlg.locator('[data-pq-rec="DA-2026-019"]').click();
-  // Đề tài / dự án chỉ khai báo Xem, Sửa
-  await expect(dlg.locator('[data-pq-op]')).toHaveText(['Xem', 'Sửa']);
+  // ĐTMS: Chỉ huy đơn vị đề xuất (Xem, Xử lý) — không đổi theo bản ghi đã chọn
+  await expect(dlg.locator('[data-pq-fnote]')).toContainText('phân hệ ĐTMS: Xem, Xử lý');
   await dlg.locator('[data-pq-rec="ĐXMS-2026-0117"]').click();
-  await expect(dlg.locator('[data-pq-op]')).toHaveText(['Xem', 'Sửa', 'Xóa', 'Xử lý', 'Tạo']);
-  await dlg.locator('[data-pq-op="Tạo"]').click();
+  await expect(dlg.locator('[data-pq-fnote]')).toContainText('phân hệ ĐTMS: Xem, Xử lý');
   // Sang Theo phạm vi: đơn vị mặc định; quay lại Theo bản ghi
   await dlg.locator('[data-pq-kind="PV"]').click();
   await dlg.locator('[data-pq-obj="DX"]').click();
@@ -345,7 +358,7 @@ test('Theo bản ghi cụ thể: thao tác theo đối tượng của bản ghi 
   expect(page.errors).toEqual([]);
 });
 
-test('Đơn vị chọn trên cây: chọn cha thì con đã gồm và bỏ con đã chọn; cảnh báo thao tác chưa có trong nhóm quyền (AC-0354-13, 14)', async ({ page }) => {
+test('Đơn vị chọn trên cây: chọn cha thì con đã gồm và bỏ con đã chọn; phân hệ chưa có vai trò thì khóa Lưu (AC-0354-14)', async ({ page }) => {
   await asAdmin(page, '#/iam/nguoi-dung/u04');
   // Phạm Minh Đức chưa có nhóm quyền → gán Nhóm Lãnh đạo đơn vị (Lãnh đạo phê duyệt: Xem, Xử lý)
   await page.locator('[data-vsel="pq-ue-groups"]').click();
@@ -362,24 +375,20 @@ test('Đơn vị chọn trên cây: chọn cha thì con đã gồm và bỏ con 
   await expect(dlg.locator('[data-pq-up-tg="NV"] .pq-chip')).toHaveText(['Tổng công ty Công nghiệp Công nghệ cao Viettel']);
   await expect(dlg.locator('.pq-up-t')).toContainText('Phòng Công nghệ thông tin · đã gồm');
   await expect(dlg.locator('.pq-up-t [data-pq-du="NV|cntt"]')).toHaveCount(0);
-  // AC-0354-13
+  // Có vai trò của phân hệ: báo thao tác theo vai trò, Lưu được
   await expect(dlg.locator('[data-pq-fwarn]')).toHaveCount(0);
-  await dlg.locator('[data-pq-op="Xóa"]').click();
-  await expect(dlg.locator('[data-pq-dk="ops"] [data-pq-fwarn]')).toContainText('Vai trò hiện có của Phạm Minh Đức trong phân hệ Quản lý khoa học công nghệ không có quyền Xóa');
-  await expect(dlg.locator('[data-pq-op="Xóa"]')).toHaveClass(/warn/);
+  await expect(dlg.locator('[data-pq-fnote]')).toContainText('Phạm Minh Đức làm được thao tác theo vai trò trong nhóm quyền của phân hệ Quản lý khoa học công nghệ: Xem, Xử lý');
   await expect(dlg.locator('[data-pq-dlg-save]')).toBeEnabled();
   // AC-0354-14
   await dlg.locator('[data-vsel="pq-d-mod"]').click();
   await page.locator('.vsel-panel .vsel-opt', { hasText: 'HRTOOL' }).click();
-  const off = dlg.locator('[data-pq-dk="ops"]');
-  await expect(off.locator('[data-pq-fwarn]')).toContainText('Phạm Minh Đức chưa có vai trò nào của phân hệ HRTOOL');
-  await expect(off.locator('[data-pq-op]')).toHaveCount(0);
-  await expect(off.locator('.pq-opt.dis')).toHaveCount(5);
+  await expect(dlg.locator('[data-pq-fwarn]')).toContainText('Phạm Minh Đức chưa có vai trò nào của phân hệ HRTOOL');
+  await expect(dlg.locator('[data-pq-fnote]')).toHaveCount(0);
   await expect(dlg.locator('[data-pq-dlg-save]')).toBeDisabled();
   expect(page.errors).toEqual([]);
 });
 
-test('Đối tượng quản lý chọn nhiều: mỗi đối tượng có đơn vị riêng theo quan hệ; thao tác là hợp, áp theo đối tượng; dòng hiện đủ từng đối tượng', async ({ page }) => {
+test('Đối tượng quản lý chọn nhiều: mỗi đối tượng có đơn vị riêng theo quan hệ; dòng hiện đủ từng đối tượng', async ({ page }) => {
   await asAdmin(page, '#/iam/nguoi-dung/u04');
   await giveGroups(page, ['Nhóm Lãnh đạo đơn vị', 'Nhóm Người lao động']);
   await page.locator('[data-pq-line-add]').click();
@@ -395,12 +404,8 @@ test('Đối tượng quản lý chọn nhiều: mỗi đối tượng có đơn
   await dlg.locator('.pq-up-t [data-pq-du="VB|pkhcn"]').first().click();
   await expect(dlg.locator('[data-pq-up-tg="NV"] .pq-chip')).toHaveText(['Khối cơ quan - TCT CNC']);
   await expect(dlg.locator('[data-pq-up-tg="VB"] .pq-chip')).toHaveText(['Phòng Khoa học công nghệ']);
-  // Thao tác = hợp của hai đối tượng (Nhiệm vụ có Xử lý, Văn bản pháp quy không)
-  await expect(dlg.locator('[data-pq-op]')).toHaveText(['Xem', 'Sửa', 'Xóa', 'Xử lý', 'Tạo']);
-  await expect(dlg.locator('[data-pq-dk="ops"]')).toContainText('Mỗi thao tác áp cho đối tượng đã chọn có khai báo thao tác đó.');
   await dlg.locator('[data-vsel="pq-d-who"]').click();
   await page.locator('.vsel-panel .vsel-opt', { hasText: 'Dữ liệu của tất cả người dùng' }).click();
-  await dlg.locator('[data-pq-op="Sửa"]').click();
   await dlg.locator('[data-pq-dlg-save]').click();
   await expect(page.locator('.vmodal')).toHaveCount(0);
   const line = page.locator('.pq-st tbody tr').first();
@@ -414,5 +419,76 @@ test('Đối tượng quản lý chọn nhiều: mỗi đối tượng có đơn
   // Bỏ tick một đối tượng thì bỏ phần riêng của nó
   await dlg.locator('[data-pq-obj="VB"]').click();
   await expect(dlg.locator('[data-pq-dk="units:VB"]')).toHaveCount(0);
+  expect(page.errors).toEqual([]);
+});
+
+test('Rà soát 30/11: cột mới, cây có đơn vị Local, Local có Xóa, nhóm ngưng hoạt động ẩn, Loại hồ sơ mới', async ({ page }) => {
+  await asAdmin(page, '#/iam/nguoi-dung');
+  // #266: Số điện thoại cạnh Email, Chức danh cạnh Đơn vị, Chức danh khoa học + Lĩnh vực sau Nhóm quyền
+  await expect(page.locator('main .pq-ut thead th')).toHaveText(['STT', 'Thao tác', 'Họ và tên', 'Loại tài khoản', 'Mã nhân viên', 'Email', 'Số điện thoại',
+    'Đơn vị', 'Chức danh', 'Nhóm quyền', 'Chức danh khoa học', 'Lĩnh vực']);
+  const hung = row(page, 'Nguyễn Văn Hùng');
+  await expect(hung).toContainText('0912345101');
+  await expect(hung).toContainText('Nghiên cứu viên');
+  await expect(hung).toContainText('Tiến sĩ');
+  await expect(hung).toContainText('Radar');
+  // #259: Cao Văn Thịnh chỉ có Nhóm Chuyên gia phản biện (ngưng hoạt động) → không hiện nhóm
+  await expect(row(page, 'Cao Văn Thịnh').locator('.pq-gtag')).toHaveCount(0);
+  // #267: cây đơn vị có đơn vị Local
+  await expect(page.locator('.pq-tree-c [data-pq-unit-l="lc-hdkh"]')).toContainText('Hội đồng Khoa học công nghệ');
+  await expect(page.locator('.pq-tree-c [data-pq-unit-l="lc-hdkh"] .pq-type')).toHaveText('Local');
+  await page.locator('[data-pq-unit="lc-hdkh"]').click();
+  await expect(page.locator('main .pq-ut tbody tr')).toHaveCount(1);
+  await expect(row(page, 'Kiều Thị Thanh')).toHaveCount(1);
+  await page.locator('[data-pq-unit="lc-hdkh"]').click();
+  // #264: Local có Chỉnh sửa và Xóa; SSO chỉ Chỉnh sửa
+  await expect(row(page, 'Kiều Thị Thanh').locator('[data-pq-u-del]')).toHaveCount(1);
+  await expect(hung.locator('[data-pq-u-del]')).toHaveCount(0);
+  await row(page, 'Kiều Thị Thanh').locator('[data-pq-u-del]').click();
+  await expect(page.locator('.vconfirm')).toContainText('Kiều Thị Thanh - thanhkt43');
+  await page.locator('#cf-ok').click();
+  await expect(page.locator('.toast').last()).toContainText('Xóa người dùng thành công');
+  await expect(row(page, 'Kiều Thị Thanh')).toHaveCount(0);
+  await expect(page.locator('[data-pq-tab="Local"] .n')).toHaveText('4');
+  // Chỉnh sửa người dùng SSO (theo FE IAM): thông tin đồng bộ chỉ đọc; sửa Chức danh khoa học, Lĩnh vực
+  await page.evaluate(() => { location.hash = '#/iam/nguoi-dung/u07'; });
+  await expect(page.locator('.pg-title')).toContainText('Chỉnh sửa người dùng SSO');
+  const info = page.locator('[data-pq-ue] .vcard').first();
+  await expect(info.locator('.pq-ava-lg')).toHaveText('HM');
+  for (const [l, v] of [['Họ và tên', 'Hoàng Thị Mai'], ['Số điện thoại', '0912345107'], ['Học hàm', 'Phó giáo sư'], ['Học vị', 'Tiến sĩ']]) {
+    const f = info.locator('.vfield', { has: page.locator('label', { hasText: new RegExp(`^${l}$`) }) });
+    await expect(f.locator('input')).toHaveValue(v);
+    await expect(f.locator('input')).toBeDisabled();
+  }
+  await expect(page.locator('[data-vsel="pq-ue-position"]')).toHaveClass(/dis/);
+  await expect(info.locator('[data-pq-f]')).toHaveCount(0);
+  await page.locator('[data-vsel="pq-ue-field"]').click();
+  await page.locator('.vsel-panel .vsel-opt', { hasText: 'Điện tử' }).click();
+  await page.locator('[data-pq-ue-save]').click();
+  await expect(page.locator('.toast').last()).toContainText('Cập nhật người dùng thành công');
+  // Chỉnh sửa người dùng hệ thống (Local): Thông tin chung đủ trường; Đơn vị chọn được đơn vị Local; kiểm như FE IAM
+  await page.evaluate(() => { location.hash = '#/iam/nguoi-dung/u21'; });
+  await expect(page.locator('.pg-title')).toContainText('Chỉnh sửa người dùng hệ thống');
+  await expect(page.locator('[data-pq-f="username"]')).toHaveValue('nhunglth40');
+  await expect(page.locator('[data-pq-f="phone"]')).toHaveValue('0912345121');
+  await expect(page.locator('[data-pq-f="dob"]')).toHaveValue('30/01/1995');
+  await expect(page.locator('[data-vsel="pq-ue-gender"]')).toContainText('Nữ');
+  await expect(page.locator('[data-vsel="pq-ue-position"]')).toContainText('Kỹ sư');
+  await expect(page.locator('[data-vsel="pq-ue-field"]')).toContainText('Radar');
+  await expect(page.locator('[data-vsel="pq-ue-unit"]')).toContainText('Tổ dự án phòng thí nghiệm siêu cao tần (Local)');
+  await page.locator('[data-pq-f="code"]').fill('NV01');
+  await page.locator('[data-pq-f="phone"]').fill('abc');
+  await page.locator('[data-pq-f="dob"]').fill('01/01/2999');
+  await page.locator('[data-pq-ue-save]').click();
+  await expect(page.locator('main')).toContainText('Mã nhân viên chỉ được nhập số.');
+  await expect(page.locator('main')).toContainText('Số điện thoại phải gồm 10 chữ số và bắt đầu bằng 03, 05, 07, 08 hoặc 09.');
+  await expect(page.locator('main')).toContainText('Ngày sinh không được lớn hơn ngày hiện tại.');
+  // #261: Loại hồ sơ có 7 loại
+  await page.evaluate(() => { location.hash = '#/iam/nguoi-dung/u06'; });
+  await page.locator('[data-pq-line-add]').click();
+  const dlg = page.locator('.vmodal');
+  await dlg.locator('[data-pq-obj="HS"]').click();
+  await dlg.locator('[data-vsel="pq-d-dt-HS"]').click();
+  await expect(page.locator('.vsel-panel .vsel-opt')).toHaveText(['Chủ trương', 'Xét duyệt', 'Điều chỉnh', 'Dừng', 'Tạm dừng', 'Nghiệm thu', 'Quyết toán']);
   expect(page.errors).toEqual([]);
 });

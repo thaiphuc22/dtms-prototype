@@ -2,6 +2,14 @@
 
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 
+## 2026-11-30 — Rà soát comment Trang Đặng #259–#267 (nhánh `phan-quyen/prototype`)
+
+- **Bỏ Thao tác được phép khỏi phạm vi dữ liệu** (#260, #262): dòng phạm vi chỉ quyết định thấy bản ghi nào; thao tác trên bản ghi thấy được theo vai trò trong nhóm quyền (BR-PQ-C-01 hai tầng), bước quy trình theo giao việc (BR-PQ-C-10), điều kiện trạng thái ở bộ xử lý hành động. Bảng phạm vi bỏ cột; hộp thoại thay khối thao tác bằng dòng báo thao tác lấy từ vai trò; phân hệ chưa có vai trò vẫn khóa [Lưu]. Hệ quả mất cấu hình "đơn vị A sửa, đơn vị B chỉ xem" → Q-PQ-02.
+- **Độ mật** thay Mức nhạy tối đa (#263), hai giá trị Thường / Mật; **Loại hồ sơ** = Chủ trương, Xét duyệt, Điều chỉnh, Dừng, Tạm dừng, Nghiệm thu, Quyết toán (#261).
+- Quản lý người dùng: cột Số điện thoại, Chức danh, Chức danh khoa học, Lĩnh vực (#266); tài khoản Local có Chỉnh sửa + Xóa (#264); nhóm quyền đã xóa / ngưng hoạt động ẩn khỏi thông tin người dùng, liên kết vẫn giữ (#259); cây đơn vị có đơn vị Local gắn nhãn (#267). Chỉnh sửa người dùng thêm Số điện thoại, Chức danh, Lĩnh vực.
+- **Chỉnh sửa người dùng theo FE IAM hiện hành** (`users/sso/edit`, `users/system/edit`): SSO — "Chỉnh sửa người dùng SSO", avatar, thông tin đồng bộ chỉ đọc (gồm Chức danh, Học hàm, Học vị), chỉ sửa Chức danh khoa học, Lĩnh vực; Local — "Chỉnh sửa người dùng hệ thống", Thông tin chung: Mã nhân viên (chỉ số), Tài khoản, Họ và tên, Email, Số điện thoại (10 số, bắt buộc), Giới tính, Ngày sinh, Đơn vị (cây), Chức danh (bắt buộc), Chức danh khoa học, Lĩnh vực. Lĩnh vực chọn một. Giữ Phân quyền theo nhóm quyền thay khối "Phân quyền theo chức danh" của FE (BR-PQ-C-03).
+- E2E `phan-quyen.spec.mjs` 13 ca (sửa 7 ca theo mô hình mới, thêm 1 ca rà soát).
+
 ## 2026-11-30 — Prototype phân quyền theo SRS Phân quyền hệ thống V0.3 (nhánh `phan-quyen/prototype`)
 
 - Phân hệ **Người dùng tập trung** có khung riêng (sidebar theo mockup 26/11): ô phân hệ ở `#/phan-he` mở `#/iam/nguoi-dung` (route cũ `ph/he-iam` chuyển hướng). Chỉ vai Quản trị hệ thống / toàn quyền vào được; vai khác thấy trang không có quyền.

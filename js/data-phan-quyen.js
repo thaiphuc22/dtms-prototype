@@ -7,7 +7,8 @@
   const D = window.D;
   const PQ = {};
 
-  /* ---------- Cây đơn vị (unit.parent_id). off = đơn vị ngưng hoạt động: luật có đơn vị này thành Không hiệu lực (BR-PQ-C-14). ---------- */
+  /* ---------- Cây đơn vị (unit.parent_id). off = đơn vị ngưng hoạt động: luật có đơn vị này thành Không hiệu lực (BR-PQ-C-14).
+     local = đơn vị Local tạo ở màn Quản lý đơn vị (unit.source = LOCAL), nằm chung cây với đơn vị đồng bộ từ SSO (người dùng 30/11, #267). ---------- */
   PQ.units = [
     { id: 'tct', name: 'Tổng công ty Công nghiệp Công nghệ cao Viettel', parent: null },
     { id: 'bgd', name: 'Ban Giám đốc', parent: 'tct' },
@@ -21,6 +22,9 @@
     { id: 'ttdl', name: 'Trung tâm Đo lường', parent: 'k1', off: true },
     { id: 'ttms', name: 'Trung tâm Mua sắm', parent: 'tct' },
     { id: 'vnc', name: 'Viện Nghiên cứu điện tử', parent: 'tct' },
+  { id: 'lc-hdkh', name: 'Hội đồng Khoa học công nghệ', parent: 'tct', local: true },
+  { id: 'lc-tcg', name: 'Tổ chuyên gia phản biện', parent: 'lc-hdkh', local: true },
+  { id: 'lc-tdan', name: 'Tổ dự án phòng thí nghiệm siêu cao tần', parent: 'ttra', local: true },
   ];
 
   /* ---------- Phân hệ (module) ---------- */
@@ -74,69 +78,89 @@
     { code: 'NQ_NLD', name: 'Nhóm Người lao động', desc: 'Người lao động chấm công, xem bảng lương của mình.', active: true, roles: ['HR_NLD'], by: 'Đặng Thu Trang', at: '15/11/2026 13:00' },
   ];
 
-  /* ---------- Danh mục chức danh khoa học (users.academic_title_id), mức nhạy (data_sensitivity_level — câu hỏi 16: Thường / Mật) ---------- */
-  PQ.titles = ['Kỹ sư', 'Thạc sĩ', 'Tiến sĩ', 'Phó Giáo sư', 'Giáo sư'];
+  /* ---------- Danh mục chức danh khoa học (users.academic_title_id), chức danh (users.position_id — đồng bộ từ SSO với tài khoản SSO),
+     lĩnh vực (users.domain — danh mục Lĩnh vực của Danh mục dùng chung, chọn một như FE IAM), độ mật (data_sensitivity_level — câu hỏi 16: Thường / Mật) ---------- */
+  PQ.titles = ['Giáo sư', 'Phó giáo sư', 'Tiến sĩ', 'Thạc sĩ'];
+  PQ.positions = ['Giám đốc', 'Phó Giám đốc', 'Trưởng phòng', 'Phó Trưởng phòng', 'Giám đốc trung tâm', 'Nghiên cứu viên', 'Kỹ sư', 'Chuyên viên', 'Chuyên gia'];
+  PQ.fields = ['Vô tuyến', 'Radar', 'Điện tử', 'Công nghệ thông tin', 'Đo lường', 'Quản lý khoa học', 'Tài chính'];
   PQ.sens = ['Thường', 'Mật'];
+  PQ.genders = ['Nam', 'Nữ'];
 
   /* ---------- Người dùng (users). type SSO / Local; LDAP hiện như SSO (câu hỏi 3). groups = user_permission_group ---------- */
-  const U = (id, name, type, code, unit, groups, o) => Object.assign({ id, name, type, code, unit, groups, email: code.replace(/\d+$/, '') + '@vht.com.vn', phone: '', title: '', scopes: [] }, o || {});
+  const U = (id, name, type, code, unit, groups, o) => Object.assign({ id, name, type, code, unit, groups, email: code.replace(/\d+$/, '') + '@vht.com.vn', phone: '', title: '', position: '', field: '', rank: '', degree: '', gender: '', dob: '', username: '', scopes: [] }, o || {});
   PQ.users = [
-    U('u01', 'Nguyễn Văn Hùng', 'SSO', 'hungnv12', 'ttra', ['NQ_CNNV', 'NQ_TKKH'], { phone: '0912 345 101', title: 'Tiến sĩ' }),
-    U('u02', 'Trần Thị Thủy', 'SSO', 'thuytt08', 'cntt', ['NQ_CV', 'NQ_NLD'], { phone: '0912 345 102', title: 'Thạc sĩ' }),
-    U('u03', 'Lê Quang Huy', 'SSO', 'huylq21', 'kcq', ['NQ_TKKH'], { phone: '0912 345 103', ldap: true }),
-    U('u04', 'Phạm Minh Đức', 'SSO', 'ducpm05', 'kcq', [], { phone: '0912 345 104' }),
-    U('u05', 'Ngô Thị Lan', 'Local', 'lannt24', 'cntt', ['NQ_TKKH'], { phone: '0912 345 105' }),
-    U('u06', 'Vũ Đình Khoa', 'Local', 'khoavd21', 'tckt', ['NQ_CVKHCN'], { phone: '0912 345 106' }),
-    U('u07', 'Hoàng Thị Mai', 'SSO', 'maiht20', 'bgd', ['NQ_LDDV'], { phone: '0912 345 107', title: 'Phó Giáo sư' }),
-    U('u08', 'Đỗ Thanh Hà', 'SSO', 'hadt22', 'pkhcn', ['NQ_CVKHCN'], { phone: '0912 345 108' }),
-    U('u09', 'Bùi Quốc Tuấn', 'SSO', 'tuanbq23', 'ttvt', ['NQ_CNNV', 'NQ_LDDV'], { phone: '0912 345 109', title: 'Tiến sĩ' }),
-    U('u10', 'Đặng Hữu Phúc', 'SSO', 'phucdh25', 'kcq', ['NQ_TKKH'], { phone: '0912 345 110' }),
-    U('u11', 'Trần Thị Bích', 'SSO', 'bichtt17', 'pkhcn', ['NQ_TKKH', 'NQ_CVKHCN'], { phone: '0912 345 111' }),
-    U('u12', 'Lê Hoàng Dũng', 'Local', 'dunglh18', 'cntt', ['NQ_QTHT'], { phone: '0912 345 112' }),
-    U('u13', 'Phạm Văn Hải', 'SSO', 'haipv23', 'cntt', ['NQ_NLD'], { phone: '0912 345 113' }),
-    U('u14', 'Trịnh Văn Hùng', 'SSO', 'hungtv34', 'cntt', ['NQ_NLD'], { phone: '0912 345 114' }),
-    U('u15', 'Mai Thu Hằng', 'SSO', 'hangmt36', 'cntt', ['NQ_NLD'], { phone: '0912 345 115' }),
-    U('u16', 'Nguyễn Văn An', 'SSO', 'annv16', 'ttra', ['NQ_CNNV'], { phone: '0912 345 116', title: 'Thạc sĩ' }),
-    U('u17', 'Đặng Thu Trang', 'SSO', 'trangdt02', 'cntt', ['NQ_QTHT'], { phone: '0912 345 117' }),
-    U('u18', 'Nguyễn Văn Minh', 'SSO', 'minhnv31', 'ttvt', ['NQ_DVDX'], { phone: '0912 345 118' }),
-    U('u19', 'Phạm Thị Lan', 'SSO', 'lanpt27', 'ttms', ['NQ_TTMS'], { phone: '0912 345 119' }),
-    U('u20', 'Trần Đức Hải', 'SSO', 'haitd29', 'ttvt', ['NQ_LDDV'], { phone: '0912 345 120' }),
-    U('u21', 'Lý Thị Hồng Nhung', 'Local', 'nhunglth40', 'tckt', ['NQ_NLD'], { phone: '0912 345 121' }),
-    U('u22', 'Cao Văn Thịnh', 'SSO', 'thinhcv41', 'vnc', ['NQ_CGPB'], { phone: '0912 345 122', title: 'Giáo sư' }),
-    U('u23', 'Tô Minh Châu', 'SSO', 'chautm42', 'ttdl', [], { phone: '0912 345 123' }),
-    U('u24', 'Kiều Thị Thanh', 'Local', 'thanhkt43', 'pkhcn', ['NQ_CVKHCN'], { phone: '0912 345 124' }),
-    U('u25', 'Hồ Đức Thắng', 'SSO', 'thanghd44', 'ttra', ['NQ_NLD'], { phone: '0912 345 125' }),
-    U('u26', 'Đinh Quang Vinh', 'SSO', 'vinhdq45', 'ttms', ['NQ_TTMS'], { phone: '0912 345 126' }),
+    U('u01', 'Nguyễn Văn Hùng', 'SSO', 'hungnv12', 'ttra', ['NQ_CNNV', 'NQ_TKKH'], { phone: '0912345101', title: 'Tiến sĩ' }),
+    U('u02', 'Trần Thị Thủy', 'SSO', 'thuytt08', 'cntt', ['NQ_CV', 'NQ_NLD'], { phone: '0912345102', title: 'Thạc sĩ' }),
+    U('u03', 'Lê Quang Huy', 'SSO', 'huylq21', 'kcq', ['NQ_TKKH'], { phone: '0912345103', ldap: true }),
+    U('u04', 'Phạm Minh Đức', 'SSO', 'ducpm05', 'kcq', [], { phone: '0912345104' }),
+    U('u05', 'Ngô Thị Lan', 'Local', 'lannt24', 'cntt', ['NQ_TKKH'], { phone: '0912345105' }),
+    U('u06', 'Vũ Đình Khoa', 'Local', 'khoavd21', 'tckt', ['NQ_CVKHCN'], { phone: '0912345106' }),
+    U('u07', 'Hoàng Thị Mai', 'SSO', 'maiht20', 'bgd', ['NQ_LDDV'], { phone: '0912345107', title: 'Phó giáo sư' }),
+    U('u08', 'Đỗ Thanh Hà', 'SSO', 'hadt22', 'pkhcn', ['NQ_CVKHCN'], { phone: '0912345108' }),
+    U('u09', 'Bùi Quốc Tuấn', 'SSO', 'tuanbq23', 'ttvt', ['NQ_CNNV', 'NQ_LDDV'], { phone: '0912345109', title: 'Tiến sĩ' }),
+    U('u10', 'Đặng Hữu Phúc', 'SSO', 'phucdh25', 'kcq', ['NQ_TKKH'], { phone: '0912345110' }),
+    U('u11', 'Trần Thị Bích', 'SSO', 'bichtt17', 'pkhcn', ['NQ_TKKH', 'NQ_CVKHCN'], { phone: '0912345111' }),
+    U('u12', 'Lê Hoàng Dũng', 'Local', 'dunglh18', 'cntt', ['NQ_QTHT'], { phone: '0912345112' }),
+    U('u13', 'Phạm Văn Hải', 'SSO', 'haipv23', 'cntt', ['NQ_NLD'], { phone: '0912345113' }),
+    U('u14', 'Trịnh Văn Hùng', 'SSO', 'hungtv34', 'cntt', ['NQ_NLD'], { phone: '0912345114' }),
+    U('u15', 'Mai Thu Hằng', 'SSO', 'hangmt36', 'cntt', ['NQ_NLD'], { phone: '0912345115' }),
+    U('u16', 'Nguyễn Văn An', 'SSO', 'annv16', 'ttra', ['NQ_CNNV'], { phone: '0912345116', title: 'Thạc sĩ' }),
+    U('u17', 'Đặng Thu Trang', 'SSO', 'trangdt02', 'cntt', ['NQ_QTHT'], { phone: '0912345117' }),
+    U('u18', 'Nguyễn Văn Minh', 'SSO', 'minhnv31', 'ttvt', ['NQ_DVDX'], { phone: '0912345118' }),
+    U('u19', 'Phạm Thị Lan', 'SSO', 'lanpt27', 'ttms', ['NQ_TTMS'], { phone: '0912345119' }),
+    U('u20', 'Trần Đức Hải', 'SSO', 'haitd29', 'ttvt', ['NQ_LDDV'], { phone: '0912345120' }),
+    U('u21', 'Lý Thị Hồng Nhung', 'Local', 'nhunglth40', 'lc-tdan', ['NQ_NLD'], { phone: '0912345121' }),
+    U('u22', 'Cao Văn Thịnh', 'SSO', 'thinhcv41', 'vnc', ['NQ_CGPB'], { phone: '0912345122', title: 'Giáo sư' }),
+    U('u23', 'Tô Minh Châu', 'SSO', 'chautm42', 'ttdl', [], { phone: '0912345123' }),
+    U('u24', 'Kiều Thị Thanh', 'Local', 'thanhkt43', 'lc-tcg', ['NQ_CVKHCN'], { phone: '0912345124' }),
+    U('u25', 'Hồ Đức Thắng', 'SSO', 'thanghd44', 'ttra', ['NQ_NLD'], { phone: '0912345125' }),
+    U('u26', 'Đinh Quang Vinh', 'SSO', 'vinhdq45', 'ttms', ['NQ_TTMS'], { phone: '0912345126' }),
   ];
+  /* Chức danh, lĩnh vực của người dùng mẫu (lĩnh vực chọn một — lấy phần tử đầu). */
+  const PF = {
+    u01: ['Nghiên cứu viên', ['Radar']], u02: ['Kỹ sư', ['Công nghệ thông tin']], u03: ['Chuyên viên', ['Quản lý khoa học']], u04: ['Chuyên viên', []],
+    u05: ['Kỹ sư', ['Công nghệ thông tin']], u06: ['Chuyên viên', ['Tài chính']], u07: ['Phó Giám đốc', ['Vô tuyến', 'Radar']], u08: ['Chuyên viên', ['Quản lý khoa học']],
+    u09: ['Giám đốc trung tâm', ['Vô tuyến']], u10: ['Chuyên viên', ['Quản lý khoa học']], u11: ['Phó Trưởng phòng', ['Quản lý khoa học']], u12: ['Kỹ sư', ['Công nghệ thông tin']],
+    u13: ['Kỹ sư', ['Công nghệ thông tin']], u14: ['Kỹ sư', ['Công nghệ thông tin']], u15: ['Kỹ sư', ['Công nghệ thông tin']], u16: ['Nghiên cứu viên', ['Radar', 'Điện tử']],
+    u17: ['Trưởng phòng', ['Công nghệ thông tin']], u18: ['Chuyên viên', ['Vô tuyến']], u19: ['Chuyên viên', []], u20: ['Phó Giám đốc', ['Vô tuyến']],
+    u21: ['Kỹ sư', ['Radar']], u22: ['Chuyên gia', ['Điện tử']], u23: ['Kỹ sư', ['Đo lường']], u24: ['Chuyên gia', ['Quản lý khoa học']], u25: ['Kỹ sư', ['Radar']], u26: ['Chuyên viên', []],
+  };
+  PQ.users.forEach((u) => { const f = PF[u.id]; if (f) { u.position = f[0]; u.field = f[1][0] || ''; } });
+  /* Tài khoản SSO: Học hàm, Học vị đồng bộ từ SSO (chỉ đọc ở màn Chỉnh sửa người dùng SSO). */
+  const RD = { u01: ['', 'Tiến sĩ'], u02: ['', 'Thạc sĩ'], u07: ['Phó giáo sư', 'Tiến sĩ'], u09: ['', 'Tiến sĩ'], u11: ['', 'Thạc sĩ'], u16: ['', 'Thạc sĩ'], u20: ['', 'Thạc sĩ'], u22: ['Giáo sư', 'Tiến sĩ'] };
+  PQ.users.filter((u) => u.type === 'SSO').forEach((u) => { const r = RD[u.id] || ['', 'Kỹ sư']; u.rank = r[0]; u.degree = r[1]; });
+  /* Tài khoản Local (người dùng hệ thống): Tài khoản đăng nhập riêng, Mã nhân viên chỉ gồm số (FE IAM system-user), Giới tính, Ngày sinh. */
+  const LC = { u05: ['100524', 'Nữ', '12/03/1990'], u06: ['100621', 'Nam', '05/08/1987'], u12: ['101218', 'Nam', '21/11/1992'], u21: ['102140', 'Nữ', '30/01/1995'], u24: ['102443', 'Nữ', '17/06/1979'] };
+  PQ.users.filter((u) => u.type === 'Local').forEach((u) => { const l = LC[u.id]; u.username = u.code; if (l) { u.code = l[0]; u.gender = l[1]; u.dob = l[2]; } });
 
   /* ---------- Đối tượng dữ liệu theo phân hệ (SRS mục 2.5, data_object.definition) ----------
-     rels: quan hệ đơn vị (nhãn trường Đơn vị); self: có "Dữ liệu về chính người dùng"; sens: có Mức nhạy tối đa; docTypes: chọn Loại hồ sơ;
+     rels: quan hệ đơn vị (nhãn trường Đơn vị); self: có "Dữ liệu về chính người dùng"; sens: có Độ mật; docTypes: chọn Loại hồ sơ;
      agg: bảng tổng hợp gom sẵn — chỉ lọc theo Đơn vị (BR-PQ-04-17); kind: loại bản ghi ở kiểu Theo bản ghi cụ thể. */
   PQ.objects = {
     KHCN: [
-      { id: 'NV', name: 'Nhiệm vụ', hint: 'Thấy nhiệm vụ và toàn bộ hồ sơ bên trong nhiệm vụ', rels: ['Đơn vị chủ trì'], ops: ['Xem', 'Sửa', 'Xóa', 'Xử lý', 'Tạo'] },
-      { id: 'HS', name: 'Loại hồ sơ', hint: 'Chọn loại hồ sơ nào thì thấy toàn bộ dữ liệu của loại hồ sơ đó', rels: ['Đơn vị chủ trì'], docTypes: true, ops: ['Xem', 'Sửa', 'Xóa', 'Xử lý', 'Tạo'] },
-      { id: 'HD', name: 'Hội đồng', hint: 'Thấy hội đồng xét hồ sơ thuộc đơn vị', rels: ['Đơn vị chủ trì'], ops: ['Xem', 'Sửa', 'Xử lý'] },
-      { id: 'VB', name: 'Văn bản pháp quy', hint: 'Thấy văn bản do đơn vị xây dựng', rels: ['Đơn vị xây dựng'], ops: ['Xem', 'Sửa', 'Xóa', 'Tạo'] },
-      { id: 'SP', name: 'Sản phẩm nghiên cứu, sở hữu trí tuệ, công bố', hint: 'Thấy sản phẩm của nhiệm vụ thuộc đơn vị', rels: ['Đơn vị chủ trì'], ops: ['Xem', 'Sửa', 'Xóa', 'Tạo'] },
+      { id: 'NV', name: 'Nhiệm vụ', hint: 'Thấy nhiệm vụ và toàn bộ hồ sơ bên trong nhiệm vụ', rels: ['Đơn vị chủ trì'] },
+      { id: 'HS', name: 'Loại hồ sơ', hint: 'Chọn loại hồ sơ nào thì thấy toàn bộ dữ liệu của loại hồ sơ đó', rels: ['Đơn vị chủ trì'], docTypes: true },
+      { id: 'HD', name: 'Hội đồng', hint: 'Thấy hội đồng xét hồ sơ thuộc đơn vị', rels: ['Đơn vị chủ trì'] },
+      { id: 'VB', name: 'Văn bản pháp quy', hint: 'Thấy văn bản do đơn vị xây dựng', rels: ['Đơn vị xây dựng'] },
+      { id: 'SP', name: 'Sản phẩm nghiên cứu, sở hữu trí tuệ, công bố', hint: 'Thấy sản phẩm của nhiệm vụ thuộc đơn vị', rels: ['Đơn vị chủ trì'] },
     ],
     DTMS: [
-      { id: 'DX', name: 'Đề xuất mua sắm', hint: 'Thấy đề xuất cùng yêu cầu báo giá, rà soát tồn kho của đề xuất', rels: ['Đơn vị đề xuất'], sens: true, ops: ['Xem', 'Sửa', 'Xóa', 'Xử lý', 'Tạo'] },
-      { id: 'KDT', name: 'Khoản đầu tư', hint: 'Thấy khoản đầu tư và hồ sơ của khoản đầu tư', rels: ['Đơn vị của khoản đầu tư'], sens: true, ops: ['Xem', 'Sửa', 'Xóa', 'Xử lý', 'Tạo'] },
-      { id: 'DA', name: 'Đề tài / dự án', hint: 'Thấy đề tài / dự án do đơn vị chủ trì', rels: ['Đơn vị chủ trì'], sens: true, ops: ['Xem', 'Sửa'] },
+      { id: 'DX', name: 'Đề xuất mua sắm', hint: 'Thấy đề xuất cùng yêu cầu báo giá, rà soát tồn kho của đề xuất', rels: ['Đơn vị đề xuất'], sens: true },
+      { id: 'KDT', name: 'Khoản đầu tư', hint: 'Thấy khoản đầu tư và hồ sơ của khoản đầu tư', rels: ['Đơn vị của khoản đầu tư'], sens: true },
+      { id: 'DA', name: 'Đề tài / dự án', hint: 'Thấy đề tài / dự án do đơn vị chủ trì', rels: ['Đơn vị chủ trì'], sens: true },
     ],
     HRTOOL: [
-      { id: 'HNV', name: 'Nhiệm vụ', hint: 'Thấy nhiệm vụ và phân bổ nhân công của nhiệm vụ', rels: ['Đơn vị chủ trì', 'Đơn vị phân bổ'], ops: ['Xem', 'Sửa', 'Xóa', 'Tạo'] },
-      { id: 'CC', name: 'Chấm công', hint: 'Thấy bảng chấm công của người lao động thuộc đơn vị', rels: ['Đơn vị của người lao động'], self: true, ops: ['Xem', 'Sửa', 'Xử lý'] },
-      { id: 'BL', name: 'Bảng lương', hint: 'Thấy dòng lương của người lao động thuộc đơn vị', rels: ['Đơn vị của người lao động'], self: true, ops: ['Xem', 'Sửa'] },
-      { id: 'BC', name: 'Báo cáo tổng hợp', hint: 'Số liệu CPNC, PBNC, bảng điều khiển tính sẵn theo đơn vị', rels: ['Đơn vị của dòng tổng hợp'], agg: true, ops: ['Xem'] },
+      { id: 'HNV', name: 'Nhiệm vụ', hint: 'Thấy nhiệm vụ và phân bổ nhân công của nhiệm vụ', rels: ['Đơn vị chủ trì', 'Đơn vị phân bổ'] },
+      { id: 'CC', name: 'Chấm công', hint: 'Thấy bảng chấm công của người lao động thuộc đơn vị', rels: ['Đơn vị của người lao động'], self: true },
+      { id: 'BL', name: 'Bảng lương', hint: 'Thấy dòng lương của người lao động thuộc đơn vị', rels: ['Đơn vị của người lao động'], self: true },
+      { id: 'BC', name: 'Báo cáo tổng hợp', hint: 'Số liệu CPNC, PBNC, bảng điều khiển tính sẵn theo đơn vị', rels: ['Đơn vị của dòng tổng hợp'], agg: true },
     ],
   };
   /* Danh mục loại hồ sơ của phân hệ Quản lý khoa học công nghệ. */
-  PQ.docTypes = ['Chủ trương', 'Xét duyệt', 'Thuyết minh nhiệm vụ', 'Báo cáo giữa kỳ', 'Báo cáo nghiệm thu', 'Thanh lý'];
+  PQ.docTypes = ['Chủ trương', 'Xét duyệt', 'Điều chỉnh', 'Dừng', 'Tạm dừng', 'Nghiệm thu', 'Quyết toán'];
 
   /* ---------- Bản ghi để chọn kiểu Theo bản ghi cụ thể (tìm ở phân hệ sở hữu; quản trị thấy toàn bộ — BR-PQ-02-06) ----------
-     kind: nhãn thẻ; parent: có bản ghi con nên cho thao tác Tạo (BR-PQ-02-07); sub: dòng phụ. */
+     kind: nhãn thẻ; parent: bản ghi cha — thấy cả bản ghi con bên trong; sub: dòng phụ. */
   PQ.records = {
     KHCN: [
       { id: 'NV-2026-014', kind: 'Nhiệm vụ', obj: 'NV', name: 'Radar tầm xa', sub: 'Chủ trì: Trung tâm Radar', parent: true },
@@ -168,24 +192,25 @@
   };
 
   /* ---------- Dòng phạm vi dữ liệu mẫu (data_scope_line + rule + condition) ----------
-     kind PV = Theo phạm vi { obj, docTypes, rel, units, who: CREATOR | ALL | DEPT | SELF, people, sens }; BG = Theo bản ghi cụ thể { recs }. */
-  const L = (module, kind, o, ops) => Object.assign({ module, kind, ops }, o);
+     kind PV = Theo phạm vi { obj, docTypes, rel, units, who: CREATOR | ALL | DEPT | SELF, people, sens }; BG = Theo bản ghi cụ thể { recs }.
+     Dòng chỉ quyết định thấy bản ghi nào; thao tác trên bản ghi theo vai trò trong nhóm quyền (người dùng 30/11, #260, #262). */
+  const L = (module, kind, o) => Object.assign({ module, kind }, o);
   const set = (id, lines) => { PQ.users.find((u) => u.id === id).scopes = lines; };
-  set('u01', [L('KHCN', 'PV', { obj: 'NV', rel: 'Đơn vị chủ trì', units: ['ttra'], who: 'ALL' }, ['Xem', 'Xử lý']),
-    L('KHCN', 'BG', { recs: ['NV-2026-021'] }, ['Xem', 'Sửa', 'Xóa', 'Tạo'])]);
-  set('u02', [L('HRTOOL', 'PV', { obj: 'BL', rel: 'Đơn vị của người lao động', units: [], who: 'SELF' }, ['Xem']),
-    L('DTMS', 'PV', { obj: 'DX', rel: 'Đơn vị đề xuất', units: ['cntt'], who: 'DEPT', people: ['u12', 'u05', 'u14'], sens: 'Thường' }, ['Xem', 'Sửa'])]);
-  set('u05', [L('KHCN', 'BG', { recs: ['HS-0231'] }, ['Xem'])]);
-  set('u06', [L('KHCN', 'PV', { obj: 'HS', docTypes: ['Báo cáo giữa kỳ'], rel: 'Đơn vị chủ trì', units: ['tckt'], who: 'CREATOR' }, ['Xem'])]);
-  set('u07', [L('KHCN', 'PV', { obj: 'NV', rel: 'Đơn vị chủ trì', units: ['tct'], who: 'ALL' }, ['Xem', 'Xử lý']),
-    L('DTMS', 'PV', { obj: 'DX', rel: 'Đơn vị đề xuất', units: ['tct'], who: 'ALL', sens: 'Mật' }, ['Xem', 'Xử lý'])]);
-  set('u09', [L('KHCN', 'PV', { obj: 'NV', rel: 'Đơn vị chủ trì', units: ['ttvt', 'ttdl'], who: 'ALL' }, ['Xem', 'Sửa', 'Tạo'])]);
-  set('u18', [L('DTMS', 'PV', { obj: 'DX', rel: 'Đơn vị đề xuất', units: ['ttvt'], who: 'ALL', sens: 'Thường' }, ['Xem', 'Sửa', 'Xử lý', 'Tạo'])]);
-  set('u19', [L('DTMS', 'PV', { obj: 'DX', rel: 'Đơn vị đề xuất', units: ['tct'], who: 'ALL', sens: 'Mật' }, ['Xem', 'Sửa', 'Xử lý']),
-    L('DTMS', 'PV', { obj: 'KDT', rel: 'Đơn vị của khoản đầu tư', units: ['tct'], who: 'ALL', sens: 'Thường' }, ['Xem'])]);
-  set('u13', [L('HRTOOL', 'PV', { obj: 'CC', rel: 'Đơn vị của người lao động', units: [], who: 'SELF' }, ['Xem', 'Sửa']),
-    L('HRTOOL', 'PV', { obj: 'BL', rel: 'Đơn vị của người lao động', units: [], who: 'SELF' }, ['Xem'])]);
-  set('u17', [L('HRTOOL', 'PV', { obj: 'BC', rel: 'Đơn vị của dòng tổng hợp', units: ['tct'] }, ['Xem'])]);
+  set('u01', [L('KHCN', 'PV', { obj: 'NV', rel: 'Đơn vị chủ trì', units: ['ttra'], who: 'ALL' }),
+    L('KHCN', 'BG', { recs: ['NV-2026-021'] })]);
+  set('u02', [L('HRTOOL', 'PV', { obj: 'BL', rel: 'Đơn vị của người lao động', units: [], who: 'SELF' }),
+    L('DTMS', 'PV', { obj: 'DX', rel: 'Đơn vị đề xuất', units: ['cntt'], who: 'DEPT', people: ['u12', 'u05', 'u14'], sens: 'Thường' })]);
+  set('u05', [L('KHCN', 'BG', { recs: ['HS-0231'] })]);
+  set('u06', [L('KHCN', 'PV', { obj: 'HS', docTypes: ['Nghiệm thu'], rel: 'Đơn vị chủ trì', units: ['tckt'], who: 'CREATOR' })]);
+  set('u07', [L('KHCN', 'PV', { obj: 'NV', rel: 'Đơn vị chủ trì', units: ['tct'], who: 'ALL' }),
+    L('DTMS', 'PV', { obj: 'DX', rel: 'Đơn vị đề xuất', units: ['tct'], who: 'ALL', sens: 'Mật' })]);
+  set('u09', [L('KHCN', 'PV', { obj: 'NV', rel: 'Đơn vị chủ trì', units: ['ttvt', 'ttdl'], who: 'ALL' })]);
+  set('u18', [L('DTMS', 'PV', { obj: 'DX', rel: 'Đơn vị đề xuất', units: ['ttvt'], who: 'ALL', sens: 'Thường' })]);
+  set('u19', [L('DTMS', 'PV', { obj: 'DX', rel: 'Đơn vị đề xuất', units: ['tct'], who: 'ALL', sens: 'Mật' }),
+    L('DTMS', 'PV', { obj: 'KDT', rel: 'Đơn vị của khoản đầu tư', units: ['tct'], who: 'ALL', sens: 'Thường' })]);
+  set('u13', [L('HRTOOL', 'PV', { obj: 'CC', rel: 'Đơn vị của người lao động', units: [], who: 'SELF' }),
+    L('HRTOOL', 'PV', { obj: 'BL', rel: 'Đơn vị của người lao động', units: [], who: 'SELF' })]);
+  set('u17', [L('HRTOOL', 'PV', { obj: 'BC', rel: 'Đơn vị của dòng tổng hợp', units: ['tct'] })]);
 
   D.PQ = PQ;
 })();

@@ -9,7 +9,7 @@
 
 ## Now
 
-2026-11-30 — `phan-quyen/prototype`: dựng 6 màn SCR-PQ-01…06 theo SRS V0.3; VERIFY — chờ người tích hợp duyệt, commit, merge / deploy.
+2026-11-30 — `phan-quyen/prototype`: dựng 6 màn SCR-PQ-01…06 theo SRS V0.3; sửa theo comment Trang Đặng #259–#267 (bỏ Thao tác được phép khỏi phạm vi dữ liệu, Độ mật, Loại hồ sơ, cột người dùng, xóa Local, đơn vị Local). VERIFY — chờ người tích hợp duyệt, commit, merge / deploy; SRS 43 cần cập nhật theo (BR-PQ-02-01, 02-07, thành phần 16, AC-0354-06/13, AC-0355-03/04, mức nhạy → độ mật).
 
 ## Việc đang làm
 
@@ -31,6 +31,8 @@
 ## Quyết định chờ người tích hợp chốt
 
 - ❓ P-PQ-01: xóa vai trò đang thuộc nhóm quyền — source không chặn; prototype GIẢ LẬP chặn, báo tên nhóm. Cần chốt với khách / dev.
+
+- ❓ Q-PQ-02 (#260, #262): bỏ Thao tác được phép trên dòng phạm vi → không còn cấu hình "đơn vị A được sửa, đơn vị B chỉ xem" cho cùng một người; người có vai trò Sửa sửa được mọi bản ghi thấy được (trong giới hạn luật nghiệp vụ). Cần khách xác nhận chấp nhận; nếu khách vẫn cần phân biệt thì phải đưa lại thao tác theo dòng.
 
 - DTMS_CN_0360 (áp quyền ở các phân hệ) không có màn riêng — prototype chưa lọc danh sách ĐXMS / KĐT theo dòng phạm vi đã cấu hình.
 

@@ -59,6 +59,15 @@
     return `<span class="pq-ava ${sm ? 'sm' : ''}" style="background:${c}">${esc(ch)}</span>`;
   }
   const typeTag = (u) => `<span class="pq-type ${u.type === 'Local' ? 'local' : 'sso'}">${u.type}</span>`;
+  /* Đơn vị Local (tạo ở Quản lý đơn vị) nằm chung cây với đơn vị SSO, gắn nhãn Local (người dùng 30/11, #267). */
+  const unitTag = (u) => (u.local ? ' <span class="pq-type local">Local</span>' : '');
+  const unitLabel = (u) => `${u.name}${u.local ? ' (Local)' : ''}`;
+  /* Ô chọn Đơn vị dạng cây (vht-tree-select của FE IAM): lùi đầu dòng theo cấp. */
+  const unitTreeOpts = (keep) => { const out = []; const walk = (id, lv) => PQ.units.filter((x) => x.parent === id && (!x.off || x.id === keep)).forEach((x) => { out.push({ value: x.id, label: `${'\u2003'.repeat(lv)}${unitLabel(x)}`, short: unitLabel(x) }); walk(x.id, lv + 1); }); walk(null, 0); return out; };
+  /* Avatar lớn của màn Chỉnh sửa người dùng (FE IAM: tròn 120px, nền hồng nhạt, chữ đỏ — chữ cái đầu của tên). */
+  const bigAva = (u) => { const w = u.name.trim().split(/\s+/); return `<div class="pq-ava-lg">${esc(((w[0] || '')[0] || '') + ((w[w.length - 1] || '')[0] || '')).toUpperCase()}</div>`; };
+  /* Chỉ nhóm quyền còn hoạt động hiện trên thông tin người dùng; nhóm đã xóa / ngưng hoạt động ẩn đi (người dùng 30/11, #259). */
+  const liveGroups = (codes) => codes.filter((c) => (group(c) || {}).active);
   const CHK = '<svg viewBox="0 0 16 16" width="12" height="12" fill="none"><path d="m3.5 8.2 3 3 6-6.4" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const MINUS = '<svg viewBox="0 0 16 16" width="12" height="12"><path d="M4 8h8" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>';
   const cb = (st, attrs, dis) => `<span class="pq-cb ${st === true ? 'on' : st === 'part' ? 'part' : ''} ${dis ? 'dis' : ''}" role="checkbox" aria-checked="${st === 'part' ? 'mixed' : !!st}" tabindex="0" ${attrs || ''}>${st === true ? CHK : st === 'part' ? MINUS : ''}</span>`;
@@ -86,7 +95,7 @@
     const on = UL.units.includes(u.id), part = !on && desc(u.id).some((x) => UL.units.includes(x));
     return `<li><div class="pq-tn" style="padding-left:${level * 20}px">
         ${ch.length ? `<button type="button" class="pq-tg ${open ? 'open' : ''}" data-pq-tg="${u.id}" aria-label="${open ? 'Thu gọn' : 'Mở rộng'}">${icon('chev')}</button>` : '<span class="pq-tg-sp"></span>'}
-        ${cb(on ? true : part ? 'part' : false, `data-pq-unit="${u.id}"`)}<span class="pq-tn-l" data-pq-unit-l="${u.id}">${esc(u.name)}</span></div>
+        ${cb(on ? true : part ? 'part' : false, `data-pq-unit="${u.id}"`)}<span class="pq-tn-l" data-pq-unit-l="${u.id}">${esc(u.name)}${unitTag(u)}</span></div>
       ${ch.length && open ? `<ul>${ch.map((k) => treeNode(k, level + 1)).join('')}</ul>` : ''}</li>`;
   }
   function userRows(withTab) {
@@ -96,8 +105,14 @@
       && (!withTab || UL.tab === 'ALL' || u.type === UL.tab)).sort(byName);
   }
   function groupTags(u) {
-    return u.groups.length ? `<div class="pq-tags">${u.groups.map((c) => { const g = group(c); return g ? `<span class="pq-gtag ${g.active ? '' : 'off'}">${esc(g.name)}</span>` : ''; }).join('')}</div>` : dash;
+    const gs = liveGroups(u.groups).map(group);
+    return gs.length ? `<div class="pq-tags">${gs.map((g) => `<span class="pq-gtag">${esc(g.name)}</span>`).join('')}</div>` : dash;
   }
+  const fieldsTxt = (u) => (u.field ? esc(u.field) : dash);
+  const txt = (v) => (v ? esc(v) : dash);
+  /* Thao tác trên dòng: tài khoản SSO chỉ Chỉnh sửa (đồng bộ từ SSO, không xóa ở đây); tài khoản Local có Chỉnh sửa và Xóa (người dùng 30/11, #264). */
+  const userActs = (u) => `<div class="acts"><button type="button" class="vbtn icon ghost" data-go="iam/nguoi-dung/${u.id}" aria-label="Chỉnh sửa" title="Chỉnh sửa">${icon('edit')}</button>${u.type === 'Local'
+    ? `<button type="button" class="vbtn icon ghost" data-pq-u-del="${u.id}" aria-label="Xóa" title="Xóa">${icon('del')}</button>` : ''}</div>`;
   function userList() {
     const all = userRows(false), list = userRows(true);
     const pages = Math.max(1, Math.ceil(list.length / UL.size));
@@ -110,22 +125,28 @@
       notes: [
         'Một bảng gồm tài khoản SSO và Local (BR-PQ-01-01); tài khoản LDAP hiện như SSO — Lê Quang Huy (câu hỏi 3). Cây đơn vị, từ khóa, tab Loại tài khoản kết hợp AND, đổi điều kiện về trang 1 (BR-PQ-01-02).',
         'Tick một đơn vị = đơn vị đó và mọi đơn vị con (BR-PQ-01-03); nút cha hiện dấu − khi chỉ một phần nút con được chọn. Từ khóa tìm trong email, họ và tên, số điện thoại (BR-PQ-01-04). Sắp theo Họ và tên tăng dần (câu hỏi 9). Cỡ trang mặc định 20.',
-        'Cột Nhóm quyền hiện <b>tên nhóm quyền</b> (mockup hiện tên vai trò); nhóm ngưng hoạt động hiện mờ. Bút chì hoặc Mã nhân viên mở màn Chỉnh sửa người dùng.',
+        'Cột Nhóm quyền hiện <b>tên nhóm quyền</b> (mockup hiện tên vai trò); nhóm đã xóa, ngưng hoạt động <b>không hiện</b> (rà soát 30/11) — liên kết người dùng ↔ nhóm vẫn giữ, bật lại nhóm thì hiện lại. Bút chì hoặc Mã nhân viên mở màn Chỉnh sửa người dùng.',
+        'Cột (rà soát 30/11): Số điện thoại cạnh Email; Chức danh cạnh Đơn vị (tài khoản SSO đồng bộ từ SSO); Chức danh khoa học, Lĩnh vực sau Nhóm quyền. Lĩnh vực lấy danh mục Lĩnh vực của Danh mục dùng chung, mỗi người một lĩnh vực (như FE IAM).',
+        'Thao tác: tài khoản <b>Local</b> có Chỉnh sửa và Xóa; tài khoản SSO chỉ Chỉnh sửa (vòng đời tài khoản do SSO quản lý). Xóa người dùng Local hỏi xác nhận, gỡ luôn nhóm quyền và phạm vi dữ liệu của người đó.',
+        'Cây đơn vị gồm đơn vị đồng bộ từ SSO và đơn vị <b>Local</b> (tạo ở Quản lý đơn vị, gắn nhãn Local) — ví dụ Hội đồng Khoa học công nghệ, Tổ dự án phòng thí nghiệm siêu cao tần dưới Trung tâm Radar. Đơn vị Local cũng chọn được ở trường Đơn vị của người dùng và ở phạm vi dữ liệu.',
         'Bỏ nút Tìm kiếm nâng cao: source <code>sso-user-list</code> đang tắt nút này, SRS để điều kiện ngoài phạm vi. [+ Thêm mới] mở trang Đang phát triển (Thêm người dùng Local ngoài phạm vi SRS).',
         'Dữ liệu mẫu 26 người (số trên tab tính từ dữ liệu mẫu, không phải 1000 / 812 / 188 của AC-0352-01). Vai không phải Quản trị hệ thống mở màn thấy trang không có quyền (AC-0352-06) — đổi vai ở menu avatar.',
       ],
       src: 'repo-khcn-iam-fe identification/users/sso-user/pages/list · /identification/sso-user',
     };
-    const table = `<div class="vtable-vp"><table class="vtable pq-ut"><thead><tr><th class="ord">STT</th><th class="c" style="width:72px">Thao tác</th><th style="min-width:190px">Họ và tên</th>
-        <th class="c" style="width:110px">Loại tài khoản</th><th style="width:130px">Mã nhân viên</th><th style="min-width:200px">Email</th><th style="min-width:190px">Đơn vị</th><th style="min-width:220px">Nhóm quyền</th></tr></thead>
+    const table = `<div class="vtable-vp"><table class="vtable pq-ut"><thead><tr><th class="ord">STT</th><th class="c" style="width:90px">Thao tác</th><th style="min-width:190px">Họ và tên</th>
+        <th class="c" style="width:110px">Loại tài khoản</th><th style="width:130px">Mã nhân viên</th><th style="min-width:200px">Email</th><th style="min-width:130px">Số điện thoại</th>
+        <th style="min-width:190px">Đơn vị</th><th style="min-width:150px">Chức danh</th><th style="min-width:220px">Nhóm quyền</th><th style="min-width:140px">Chức danh khoa học</th><th style="min-width:170px">Lĩnh vực</th></tr></thead>
       <tbody>${rows.map((u, i) => `<tr><td class="ord">${from + i + 1}</td>
-        <td class="c"><button type="button" class="vbtn icon ghost" data-go="iam/nguoi-dung/${u.id}" aria-label="Chỉnh sửa" title="Chỉnh sửa">${icon('edit')}</button></td>
+        <td class="c">${userActs(u)}</td>
         <td><span class="pq-who">${ava(u)}<span>${esc(u.name)}</span></span></td><td class="c">${typeTag(u)}</td>
-        <td><a class="link-red" data-go="iam/nguoi-dung/${u.id}">${esc(u.code)}</a></td><td>${esc(u.email)}</td><td>${esc(unit(u.unit).name)}</td><td>${groupTags(u)}</td></tr>`).join('')
-        || `<tr><td class="vtable-empty" colspan="8"><img src="assets/empty-table.svg" alt="">Chưa có dữ liệu</td></tr>`}</tbody></table></div>`;
+        <td><a class="link-red" data-go="iam/nguoi-dung/${u.id}">${esc(u.code)}</a></td><td>${esc(u.email)}</td><td>${txt(u.phone)}</td>
+        <td>${esc(unit(u.unit).name)}</td><td>${txt(u.position)}</td><td>${groupTags(u)}</td><td>${txt(u.title)}</td><td>${fieldsTxt(u)}</td></tr>`).join('')
+        || `<tr><td class="vtable-empty" colspan="12"><img src="assets/empty-table.svg" alt="">Chưa có dữ liệu</td></tr>`}</tbody></table></div>`;
     const grid = rows.length ? `<div class="pq-grid">${rows.map((u) => `<article class="pq-card"><div class="t">${ava(u)}<div><b>${esc(u.name)}</b><span>${esc(u.email)}</span></div>
-        <button type="button" class="vbtn icon ghost" data-go="iam/nguoi-dung/${u.id}" aria-label="Chỉnh sửa">${icon('edit')}</button></div>
-        <div class="kv"><span>Mã nhân viên</span><a class="link-red" data-go="iam/nguoi-dung/${u.id}">${esc(u.code)}</a><span>Loại tài khoản</span>${typeTag(u)}<span>Đơn vị</span><b>${esc(unit(u.unit).name)}</b></div>${groupTags(u)}</article>`).join('')}</div>`
+        ${userActs(u)}</div>
+        <div class="kv"><span>Mã nhân viên</span><a class="link-red" data-go="iam/nguoi-dung/${u.id}">${esc(u.code)}</a><span>Loại tài khoản</span>${typeTag(u)}<span>Số điện thoại</span><b>${txt(u.phone)}</b>
+          <span>Đơn vị</span><b>${esc(unit(u.unit).name)}</b><span>Chức danh</span><b>${txt(u.position)}</b><span>Lĩnh vực</span><b>${fieldsTxt(u)}</b></div>${groupTags(u)}</article>`).join('')}</div>`
       : `<div class="vtable-empty"><img src="assets/empty-table.svg" alt="">Chưa có dữ liệu</div>`;
     return `<div class="pg" data-pq-ul>${head({ title: 'Quản lý người dùng', info })}
       <div class="pq-ul">
@@ -141,6 +162,19 @@
           ${pager({ id: 'pq-ul', total: list.length, page: UL.page, size: UL.size, open: UL.psOpen })}
         </section></div></div>`;
   }
+  async function deleteUser(id) {
+    const u = user(id);
+    if (!u || u.type !== 'Local') return;
+    /* Câu theo FE IAM (SYSTEM_USER.DELETE_DIALOG): "{Họ và tên} - {Tài khoản}". */
+    const hl = `${u.name} - ${u.username || u.code}`;
+    const ok = await window.Catalog.confirm({ sev: 'danger', title: 'Bạn chắc chắn muốn xoá không?', desc: `Bạn có chắc chắn muốn xóa người dùng: ${hl} không? Hành động này không thể hoàn tác`, hl, cancel: 'Hủy', ok: 'Xoá' });
+    if (!ok) return;
+    db().users = db().users.filter((x) => x.id !== id);
+    db().users.forEach((x) => (x.scopes || []).forEach((l) => { if (l.people) l.people = l.people.filter((p) => p !== id); }));
+    save();
+    toast('Xóa người dùng thành công', 'ok');
+    rerender();
+  }
   function toggleUnit(id) {
     const on = UL.units.includes(id), set = new Set(UL.units);
     if (on) { [id, ...desc(id), ...ancestors(id)].forEach((x) => set.delete(x)); } else { [id, ...desc(id)].forEach((x) => set.add(x)); }
@@ -153,7 +187,8 @@
   function initUE(id) {
     const u = user(id);
     if (!u) return null;
-    return { id, f: { name: u.name, code: u.code, unit: u.unit, email: u.email, title: u.title || null }, groups: u.groups.slice(), scopes: clone(u.scopes || []), errs: {}, dirty: false };
+    return { id, f: { name: u.name, code: u.code, username: u.username || '', unit: u.unit, email: u.email, phone: u.phone || '', gender: u.gender || null, dob: u.dob || '',
+      position: u.position || null, title: u.title || null, field: u.field || null }, groups: u.groups.slice(), scopes: clone(u.scopes || []), errs: {}, dirty: false };
   }
   function summaryRows(codes) {
     const out = [];
@@ -183,7 +218,7 @@
       : `<div><span class="faint">${many ? `${esc(o.name)} · ` : ''}${esc(i.rel || (o.rels || [])[0] || 'Đơn vị')}:</span> ${i.units.map((id) => `<b class="${unit(id).off ? 'off' : ''}">${esc(unit(id).name)}${unit(id).off ? ' (Ngưng hoạt động)' : ''}</b>`).join(', ')}</div>`);
     const units = its.every(({ i }) => !i.units.length) ? '<span class="faint">Không áp dụng</span>'
       : `<div class="pq-cellu">${its.map(uRow).join('')}<span class="pq-sub-tag">Gồm các đơn vị con</span></div>`;
-    const objTxt = its.map(({ i, o }) => `<div class="pq-cello"><b>${esc(o.name)}</b>${o.id === 'NV' ? '<div class="faint">Thấy toàn bộ hồ sơ trong nhiệm vụ</div>' : ''}${(i.docTypes || []).length ? `<div class="faint">${esc(i.docTypes.join(', '))}</div>` : ''}${i.sens ? `<div class="faint">Mức nhạy tối đa: ${esc(i.sens)}</div>` : ''}</div>`).join('');
+    const objTxt = its.map(({ i, o }) => `<div class="pq-cello"><b>${esc(o.name)}</b>${o.id === 'NV' ? '<div class="faint">Thấy toàn bộ hồ sơ trong nhiệm vụ</div>' : ''}${(i.docTypes || []).length ? `<div class="faint">${esc(i.docTypes.join(', '))}</div>` : ''}${i.sens ? `<div class="faint">Độ mật: ${esc(i.sens)}</div>` : ''}</div>`).join('');
     let who = its.every(({ o }) => o.agg) ? '<span class="faint">Không áp dụng</span>' : esc((WHO[l.who] || ['-'])[0]);
     if (l.who === 'DEPT') {
       const ps = (l.people || []).map(user).filter(Boolean);
@@ -197,67 +232,99 @@
     const u = user(id), F = UE.f, E = UE.errs;
     const fld = (k, label, ctl, req, span) => `<div class="vfield ${E[k] ? 'invalid' : ''} ${span || ''}"><div class="lr"><label>${label}</label>${req ? '<span class="req">*</span>' : ''}</div>${ctl}${E[k] ? `<p class="msg">${esc(E[k])}</p>` : ''}</div>`;
     const inp = (k, max) => `<input class="vctl" data-pq-f="${k}" maxlength="${max}" value="${esc(F[k] || '')}" ${E[k] ? 'aria-invalid="true"' : ''}>`;
-    const gOpts = db().groups.filter((g) => g.active || UE.groups.includes(g.code))
-      .map((g) => ({ value: g.code, label: g.active ? g.name : `${g.name} (Ngưng hoạt động)`, disabled: !g.active }));
+    const gOpts = db().groups.filter((g) => g.active).map((g) => ({ value: g.code, label: g.name }));
+    /* Nhóm đã gán mà bị ngưng hoạt động: ẩn khỏi ô chọn nhưng giữ liên kết khi lưu (#259). Nhóm đã xóa: bỏ. */
+    const hiddenG = UE.groups.filter((c) => group(c) && !group(c).active);
     const sum = summaryRows(UE.groups);
     const info = {
       scr: 'SCR-PQ-02', name: 'Chỉnh sửa người dùng', uc: 'SRS Phân quyền hệ thống V0.3 · DTMS_CN_0353, 0354, 0355, 0356 (UC-NGD-03…07)',
       notes: [
         'Ba khối: Thông tin người dùng, Phân quyền theo nhóm quyền, Phân quyền dữ liệu. [Lưu] ở đầu trang ghi cả ba khối một lần (BR-PQ-02-02); hộp thoại phạm vi chỉ thêm / sửa dòng trên trang. [Hủy] khi còn thay đổi chưa lưu hỏi xác nhận rời trang. Chưa có mockup toàn màn (câu hỏi 8) — bố cục theo SRS 3.1.2.1.2.',
-        '<b>Nhóm quyền</b>: chỉ chọn mới nhóm đang hoạt động; nhóm đã gán mà ngưng hoạt động vẫn hiện thẻ "(Ngưng hoạt động)", không cấp quyền, bỏ được (BR-PQ-02-01, AC-0353-05: Trần Thị Thủy). Bảng tóm tắt tính lại ngay khi đổi nhóm.',
+        '<b>Thông tin người dùng theo FE IAM hiện hành</b> (rà soát 30/11): tài khoản <b>SSO</b> — tiêu đề "Chỉnh sửa người dùng SSO"; Họ và tên, Mã nhân viên, Email, Số điện thoại, Đơn vị, Chức danh, Học hàm, Học vị đồng bộ từ SSO nên chỉ đọc; chỉ sửa Chức danh khoa học, Lĩnh vực. Tài khoản <b>Local</b> — tiêu đề "Chỉnh sửa người dùng hệ thống", khối Thông tin chung: Mã nhân viên (chỉ số, tối đa 15), Tài khoản (tối đa 50), Họ và tên (tối đa 150), Email, Số điện thoại (10 số), Giới tính, Ngày sinh (không lớn hơn hôm nay), Đơn vị (cây, gồm đơn vị Local), Chức danh, Chức danh khoa học, Lĩnh vực; mật khẩu không sửa ở đây (Đổi mật khẩu ở màn chi tiết).',
+        '<b>Khác FE IAM</b>: FE hiện có khối "Phân quyền theo chức danh" (vai trò theo chức danh, chỉ đọc). SRS Phân quyền V0.3 thay bằng <b>Phân quyền theo nhóm quyền</b> — không gán quyền qua chức danh (BR-PQ-C-03); Chức danh giữ là thông tin người dùng.',
+        '<b>Nhóm quyền</b>: chỉ chọn mới nhóm đang hoạt động. Nhóm đã gán mà sau đó bị xóa / ngưng hoạt động <b>ẩn khỏi ô chọn và bảng tóm tắt</b>, không cấp quyền (rà soát 30/11 — thay cho thẻ "(Ngưng hoạt động)" của BR-PQ-02-01); liên kết vẫn giữ khi lưu, bật lại nhóm thì người dùng có lại quyền. Trần Thị Thủy đang có Nhóm Chuyên viên ngưng hoạt động.',
+        '<b>Hai tầng, rà soát 30/11</b>: Phân quyền theo nhóm quyền quyết định người dùng <b>làm được thao tác gì</b> (Xem, Thêm, Sửa, Xóa, Xử lý theo vai trò); Phân quyền dữ liệu chỉ quyết định <b>thấy bản ghi nào</b>. Không còn "Thao tác được phép" trên dòng phạm vi. Thao tác thực hiện được trên một bản ghi = bản ghi thấy được (khớp ít nhất một dòng) AND vai trò có quyền đó (BR-PQ-C-01) AND luật nghiệp vụ của bản ghi cho phép (trạng thái, bước quy trình — kiểm ở bộ xử lý hành động).',
+        '<b>Xử lý</b> một bước quy trình không cấp qua phạm vi: người được giao việc / xử lý bước luôn thấy và xử lý đúng bản ghi đó (ngoại lệ tự động BR-PQ-C-10). Tạo bản ghi con trong bản ghi cha (hồ sơ trong nhiệm vụ) cần thấy bản ghi cha và vai trò có quyền Thêm.',
+        'Hệ quả cần khách xác nhận (Q-PQ-02): không còn cấu hình "đơn vị A được sửa, đơn vị B chỉ xem" cho cùng một người — người có vai trò Sửa thì sửa được mọi bản ghi thấy được, trong giới hạn luật nghiệp vụ. Dữ liệu cũ: cột thao tác của dòng phạm vi bỏ khi chuyển đổi.',
         '<b>Phân quyền dữ liệu</b>: trong một dòng các trường kết hợp AND, giữa các dòng OR; mặc định từ chối. Dòng có đơn vị ngưng hoạt động hiện "Không hiệu lực" (BR-PQ-C-14) — xem Bùi Quốc Tuấn (Trung tâm Đo lường).',
-        '<b>Đối tượng quản lý chọn nhiều</b> (người dùng 30/11, mockup là radio): mỗi đối tượng được tick có Đơn vị theo quan hệ, Loại hồ sơ, Mức nhạy riêng ngay bên dưới; Người dùng và Thao tác dùng chung — thao tác áp cho đối tượng có khai báo thao tác đó (BR-PQ-02-04, 02-07).',
-        '<b>Hộp thoại phạm vi</b> (rà soát 30/11): Đơn vị chọn trên cây — chọn cha thì con "đã gồm"; <b>Dữ liệu về chính người dùng</b> không lọc theo đơn vị, ẩn trường Đơn vị (câu hỏi 21); người dùng chưa có vai trò của phân hệ thì khóa Thao tác được phép và [Lưu], kèm cảnh báo trong trường; thiếu thao tác thì ô tô vàng và cảnh báo dưới ô (AC-0354-13, 14); Theo bản ghi cụ thể — thao tác theo đối tượng của bản ghi đã chọn.',
-        'Họ và tên tài khoản SSO sửa được hay chỉ đọc: câu hỏi 5 (prototype cho sửa). Không có ủy quyền — khách không vận hành (30/11).',
+        '<b>Đối tượng quản lý chọn nhiều</b> (người dùng 30/11, mockup là radio): mỗi đối tượng được tick có Đơn vị theo quan hệ, Loại hồ sơ, Độ mật riêng ngay bên dưới; Người dùng dùng chung cho dòng (BR-PQ-02-04).',
+        '<b>Hộp thoại phạm vi</b> (rà soát 30/11): Đơn vị chọn trên cây (gồm đơn vị Local) — chọn cha thì con "đã gồm"; <b>Dữ liệu về chính người dùng</b> không lọc theo đơn vị, ẩn trường Đơn vị (câu hỏi 21); <b>Loại hồ sơ</b>: Chủ trương, Xét duyệt, Điều chỉnh, Dừng, Tạm dừng, Nghiệm thu, Quyết toán; <b>Độ mật</b> (thay Mức nhạy tối đa) hai giá trị Thường, Mật. Người dùng chưa có vai trò nào của phân hệ thì khóa [Lưu] kèm cảnh báo — phạm vi không có tác dụng khi chưa có quyền chức năng (AC-0354-14).',
+        'Họ và tên tài khoản SSO: chỉ đọc theo FE IAM (câu hỏi 5 của SRS). Không có ủy quyền — khách không vận hành (30/11).',
         'Thật: be/sso <code>users</code>, <code>user_permission_group</code>, <code>data_scope_line</code> / <code>data_scope_rule</code> / <code>data_scope_rule_unit</code> / <code>data_scope_condition</code>; lưu xong tăng số phiên bản phạm vi, phát sự kiện <code>iam.data-scope.changed</code>.',
       ],
-      src: 'repo-khcn-iam-fe identification/users/sso-user/pages/edit · /identification/sso-user/edit/:id',
+      src: 'repo-khcn-iam-fe identification/users/sso-user/pages/edit (/identification/users/sso/edit/:id), system-user/pages/create (/identification/users/system/edit/:id)',
     };
+    /* Khối thông tin theo FE IAM: SSO chỉ đọc trừ Chức danh khoa học, Lĩnh vực; Local (người dùng hệ thống) sửa được đủ. */
+    const ro = (label, v, req) => `<div class="vfield"><div class="lr"><label>${label}</label>${req ? '<span class="req">*</span>' : ''}</div><input class="vctl" value="${esc(v || '')}" disabled></div>`;
+    const sel = (k, label, opts, ph, req, o) => fld(k, label, vSelect(Object.assign({ id: `pq-ue-${k}`, value: F[k], clear: !req, searchable: true, invalid: !!E[k], placeholder: ph,
+      options: opts.map((t) => (typeof t === 'string' ? { value: t, label: t } : t)), onChange: (v) => { F[k] = v; UE.dirty = true; delete E[k]; rerender(); } }, o || {})), req);
+    const tail2 = `${sel('title', 'Chức danh khoa học', PQ.titles, 'Chọn chức danh')}${sel('field', 'Lĩnh vực', PQ.fields, 'Chọn lĩnh vực')}`;
+    const infoSec = u.type === 'SSO'
+      ? `<section class="vcard"><h2>Thông tin người dùng</h2><div class="pq-uinfo">${bigAva(u)}<div class="grid3">
+        ${ro('Họ và tên', u.name)}${ro('Mã nhân viên', u.code)}${ro('Email', u.email)}${ro('Số điện thoại', u.phone)}${ro('Đơn vị', unit(u.unit).name)}
+        ${sel('position', 'Chức danh', PQ.positions, 'Chọn chức danh', true, { disabled: true })}${ro('Học hàm', u.rank)}${ro('Học vị', u.degree)}${tail2}</div></div>
+        <p class="pq-note">Thông tin đồng bộ từ hệ thống SSO. Chỉ sửa được Chức danh khoa học và Lĩnh vực.</p></section>`
+      : `<section class="vcard"><h2>Thông tin chung</h2><div class="pq-uinfo">${bigAva(u)}<div class="grid3">
+        ${fld('code', 'Mã nhân viên', inp('code', 15), true)}${fld('username', 'Tài khoản', inp('username', 50), true)}${fld('name', 'Họ và tên', inp('name', 150), true)}
+        ${fld('email', 'Email', inp('email', 255), true)}${fld('phone', 'Số điện thoại', inp('phone', 10), true)}${sel('gender', 'Giới tính', PQ.genders, 'Chọn giới tính', false, { searchable: false })}
+        ${fld('dob', 'Ngày sinh', window.UI.vDate('data-pq-f="dob"', F.dob, { invalid: !!E.dob }))}
+        ${sel('unit', 'Đơn vị', unitTreeOpts(F.unit), 'Chọn đơn vị', true)}${sel('position', 'Chức danh', PQ.positions, 'Chọn chức danh', true)}${tail2}</div></div></section>`;
     const scRows = UE.scopes.map((l, i) => {
       const c = lineCells(l);
       return `<tr><td class="ord">${i + 1}</td><td class="c"><div class="acts"><button type="button" class="vbtn icon ghost" data-pq-line-edit="${i}" aria-label="Sửa" title="Sửa">${icon('edit')}</button>
           <button type="button" class="vbtn icon ghost" data-pq-line-del="${i}" aria-label="Xóa" title="Xóa">${icon('del')}</button></div></td>
-        <td>${esc(modName(l.module))}</td><td>${l.kind === 'BG' ? 'Theo bản ghi cụ thể' : 'Theo phạm vi'}</td><td>${c.units}</td><td>${c.obj}</td><td>${c.who}</td><td>${opTags(l.ops)}</td>
+        <td>${esc(modName(l.module))}</td><td>${l.kind === 'BG' ? 'Theo bản ghi cụ thể' : 'Theo phạm vi'}</td><td>${c.units}</td><td>${c.obj}</td><td>${c.who}</td>
         <td class="c">${lineOk(l) ? badge('Hiệu lực', 'success') : badge('Không hiệu lực', 'default')}</td></tr>`;
     }).join('');
     return `<div class="pg" data-pq-ue>
-      ${head({ title: 'Chỉnh sửa người dùng', info, right: '<button type="button" class="vbtn secondary" data-pq-ue-cancel>Hủy</button><button type="button" class="vbtn primary" data-pq-ue-save>Lưu</button>' })}
-      <section class="vcard"><h2>Thông tin người dùng</h2><div class="grid3">
-        ${fld('name', 'Họ và tên', inp('name', 255), true)}${fld('code', 'Mã nhân viên', inp('code', 50), true)}
-        ${fld('type', 'Loại tài khoản', `<div class="pq-ro">${typeTag(u)}${u.type === 'SSO' ? '<span class="faint">Đồng bộ từ hệ thống SSO</span>' : ''}</div>`)}
-        ${fld('unit', 'Đơn vị', vSelect({ id: 'pq-ue-unit', value: F.unit, searchable: true, invalid: !!E.unit, placeholder: 'Chọn đơn vị', options: PQ.units.filter((x) => !x.off || x.id === F.unit).map((x) => ({ value: x.id, label: x.name })), onChange: (v) => { F.unit = v; UE.dirty = true; delete E.unit; rerender(); } }), true)}
-        ${fld('email', 'Email', inp('email', 255), true)}
-        ${fld('title', 'Chức danh khoa học', vSelect({ id: 'pq-ue-title', value: F.title, clear: true, placeholder: 'Chọn chức danh khoa học', options: PQ.titles.map((t) => ({ value: t, label: t })), onChange: (v) => { F.title = v; UE.dirty = true; rerender(); } }))}
-      </div></section>
+      ${head({ title: u.type === 'SSO' ? 'Chỉnh sửa người dùng SSO' : 'Chỉnh sửa người dùng hệ thống', info, right: '<button type="button" class="vbtn secondary" data-pq-ue-cancel>Hủy</button><button type="button" class="vbtn primary" data-pq-ue-save>Lưu</button>' })}
+      ${infoSec}
       <section class="vcard"><h2>Phân quyền theo nhóm quyền</h2>
-        ${fld('groups', 'Nhóm quyền', vSelect({ id: 'pq-ue-groups', multi: true, searchable: true, value: UE.groups, placeholder: 'Chọn nhóm quyền', options: gOpts, onChange: (v) => { UE.groups = v; UE.dirty = true; rerender(); } }), false, 'pq-w')}
+        ${fld('groups', 'Nhóm quyền', vSelect({ id: 'pq-ue-groups', multi: true, searchable: true, value: liveGroups(UE.groups), placeholder: 'Chọn nhóm quyền', options: gOpts, onChange: (v) => { UE.groups = v.concat(hiddenG); UE.dirty = true; rerender(); } }), false, 'pq-w')}
         <p class="pq-note">Quyền chức năng lấy từ các nhóm quyền đã gán: người dùng được làm thao tác gì (xem, thêm, sửa, xóa…) trong từng phân hệ.</p>
         <div class="vtable-vp"><table class="vtable"><thead><tr><th class="ord">STT</th><th style="width:220px">Phân hệ</th><th style="width:240px">Nhóm quyền</th><th>Vai trò</th><th style="width:280px">Thao tác được phép</th></tr></thead>
           <tbody>${sum.map((s, i) => `<tr><td class="ord">${i + 1}</td><td>${esc(modName(s.m))}</td><td>${esc(s.g.name)}</td><td>${esc(s.rs.map((r) => r.name).join(', '))}</td><td>${opTags(s.ops)}</td></tr>`).join('')
             || '<tr><td class="vtable-empty" colspan="5"><img src="assets/empty-table.svg" alt="">Chưa có dữ liệu</td></tr>'}</tbody></table></div></section>
       <section class="vcard"><div class="vcard-h"><h2>Phân quyền dữ liệu</h2><button type="button" class="vbtn red" data-pq-line-add>${icon('add')} Thêm phạm vi dữ liệu</button></div>
-        <p class="pq-note">Quyết định người dùng thấy và thao tác trên bản ghi nào. Các trường trong một dòng kết hợp theo điều kiện AND, các dòng kết hợp theo điều kiện OR. Mặc định từ chối: chưa cấu hình thì không thấy dữ liệu.</p>
+        <p class="pq-note">Quyết định người dùng thấy bản ghi nào; thao tác trên bản ghi thấy được (sửa, xóa, xử lý…) theo nhóm quyền ở khối trên. Các trường trong một dòng kết hợp theo điều kiện AND, các dòng kết hợp theo điều kiện OR. Mặc định từ chối: chưa cấu hình thì không thấy dữ liệu.</p>
         <div class="vtable-vp"><table class="vtable pq-st"><thead><tr><th class="ord">STT</th><th class="c" style="width:90px">Thao tác</th><th style="width:150px">Phân hệ</th><th style="width:140px">Kiểu phân quyền</th>
-          <th style="min-width:240px">Đơn vị (gồm đơn vị con)</th><th style="min-width:200px">Đối tượng quản lý</th><th style="min-width:200px">Người dùng</th><th style="width:170px">Thao tác được phép</th><th class="c" style="width:140px">Trạng thái</th></tr></thead>
-          <tbody>${scRows || '<tr><td class="vtable-empty" colspan="9"><img src="assets/empty-table.svg" alt="">Chưa có dữ liệu</td></tr>'}</tbody></table></div></section>
+          <th style="min-width:240px">Đơn vị (gồm đơn vị con)</th><th style="min-width:200px">Đối tượng quản lý</th><th style="min-width:200px">Người dùng</th><th class="c" style="width:140px">Trạng thái</th></tr></thead>
+          <tbody>${scRows || '<tr><td class="vtable-empty" colspan="8"><img src="assets/empty-table.svg" alt="">Chưa có dữ liệu</td></tr>'}</tbody></table></div></section>
     </div>`;
   }
   function saveUE() {
-    const F = UE.f, E = {};
-    ['name', 'code', 'email'].forEach((k) => { F[k] = String(F[k] || '').trim(); });
-    if (!F.name) E.name = 'Bạn cần nhập Họ và tên';
-    if (!F.code) E.code = 'Bạn cần nhập Mã nhân viên';
-    else if (db().users.some((x) => x.id !== UE.id && norm(x.code) === norm(F.code))) E.code = 'Mã nhân viên đã tồn tại.';
-    if (!F.unit) E.unit = 'Bạn cần chọn Đơn vị';
-    if (!F.email) E.email = 'Bạn cần nhập Email';
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(F.email)) E.email = 'Email không đúng định dạng';
+    const F = UE.f, E = {}, u0 = user(UE.id);
+    if (u0.type !== 'SSO') {
+      /* Người dùng hệ thống (Local): kiểm như FE IAM system-user (system-user-form-validators). */
+      ['name', 'code', 'username', 'email', 'phone', 'dob'].forEach((k) => { F[k] = String(F[k] || '').trim(); });
+      if (!F.code) E.code = 'Bạn cần nhập Mã nhân viên';
+      else if (!/^\d+$/.test(F.code)) E.code = 'Mã nhân viên chỉ được nhập số.';
+      else if (db().users.some((x) => x.id !== UE.id && norm(x.code) === norm(F.code))) E.code = 'Mã nhân viên đã tồn tại.';
+      if (!F.username) E.username = 'Bạn cần nhập Tài khoản';
+      else if (!/^[A-Za-z0-9._-]+$/.test(F.username)) E.username = 'Tài khoản chỉ được chứa chữ cái không dấu, chữ số, dấu chấm, gạch dưới, gạch ngang.';
+      else if (db().users.some((x) => x.id !== UE.id && norm(x.username || '') === norm(F.username))) E.username = 'Tài khoản đã tồn tại.';
+      if (!F.name) E.name = 'Bạn cần nhập Họ và tên';
+      else if (!/^[\p{L} ]+$/u.test(F.name)) E.name = 'Họ và Tên chỉ được chứa chữ cái và khoảng trắng.';
+      if (!F.email) E.email = 'Bạn cần nhập Email';
+      else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(F.email)) E.email = 'Email không đúng định dạng.';
+      if (!F.phone) E.phone = 'Bạn cần nhập Số điện thoại';
+      else if (!/^0[35789]\d{8}$/.test(F.phone)) E.phone = 'Số điện thoại phải gồm 10 chữ số và bắt đầu bằng 03, 05, 07, 08 hoặc 09.';
+      if (F.dob) {
+        const m = F.dob.match(/^(\d{2})\/(\d{2})\/(\d{4})$/), d = m && new Date(+m[3], +m[2] - 1, +m[1]);
+        if (!m || d.getMonth() !== +m[2] - 1) E.dob = 'Ngày sinh không đúng định dạng dd/mm/yyyy.';
+        else if (d > new Date()) E.dob = 'Ngày sinh không được lớn hơn ngày hiện tại.';
+      }
+      if (!F.unit) E.unit = 'Bạn cần chọn Đơn vị';
+      if (!F.position) E.position = 'Bạn cần chọn Chức danh';
+    }
     UE.errs = E;
     if (Object.keys(E).length) { rerender(); return; }
     const u = user(UE.id);
-    Object.assign(u, { name: F.name, code: F.code, unit: F.unit, email: F.email, title: F.title || '' });
-    u.groups = UE.groups.slice(); u.scopes = clone(UE.scopes);
+    Object.assign(u, { title: F.title || '', field: F.field || '' });
+    if (u.type !== 'SSO') Object.assign(u, { name: F.name, code: F.code, username: F.username, unit: F.unit, email: F.email, phone: F.phone, gender: F.gender || '', dob: F.dob, position: F.position || '' });
+    u.groups = UE.groups.filter((c) => group(c)); u.scopes = clone(UE.scopes);
     save(); UE.dirty = false;
-    toast('Cập nhật thành công', 'ok');
+    toast('Cập nhật người dùng thành công', 'ok');
     rerender();
   }
   async function leave(dirty, to) {
@@ -270,9 +337,9 @@
 
   /* ---------- Hộp thoại Thêm / Sửa phạm vi dữ liệu (DTMS_CN_0354, 0355, 0356) ----------
      Người dùng 30/11: Đối tượng quản lý chọn nhiều (checkbox); đối tượng được tick hiện ngay bên dưới phần riêng của nó —
-     Quan hệ đơn vị, Đơn vị theo quan hệ (chủ trì / xây dựng / đề xuất…), Loại hồ sơ, Mức nhạy. Người dùng, Thao tác được phép chung cho dòng. */
+     Quan hệ đơn vị, Đơn vị theo quan hệ (chủ trì / xây dựng / đề xuất…), Loại hồ sơ, Độ mật. Người dùng chung cho dòng.
+     Rà soát 30/11 (#260, #262): dòng phạm vi không có Thao tác được phép — chỉ quyết định thấy bản ghi nào; thao tác theo vai trò. */
   const MODS = () => PQ.modules.filter((m) => (PQ.objects[m.id] || []).length);
-  const OPS = ['Xem', 'Sửa', 'Xóa', 'Xử lý', 'Tạo'];
   let DLG = null, dlgM = null;
   const itemOf = (id) => DLG.items.find((i) => i.obj === id);
   const selObjs = () => DLG.items.map((i) => objOf(DLG.module, i.obj)).filter(Boolean);
@@ -280,25 +347,13 @@
   const selfOk = () => { const na = selObjs().filter((o) => !o.agg); return na.length > 0 && na.every((o) => o.self); };
   function openLine(idx) {
     const l = idx == null ? null : normLine(clone(UE.scopes[idx]));
-    DLG = Object.assign({ module: MODS()[0].id, kind: 'PV', items: [], who: null, people: [], recs: [], ops: ['Xem'] }, l || {},
+    DLG = Object.assign({ module: MODS()[0].id, kind: 'PV', items: [], who: null, people: [], recs: [] }, l || {},
       { idx, recKw: '', pKw: '', pMore: false, errs: {}, uPanel: null, uClosed: new Set() });
     dlgM = vModal({ title: idx == null ? 'Thêm phạm vi dữ liệu' : 'Sửa phạm vi dữ liệu', body: '<div data-pq-dlg></div>', size: 'md' });
     dlgM.el.querySelector('.vmodal').classList.add('pq-dlg');
     drawDlg();
     dlgM.el.addEventListener('click', onDlgClick);
     dlgM.el.addEventListener('input', onDlgInput);
-  }
-  function opsAvail() {
-    if (DLG.kind === 'BG') {
-      /* BR-PQ-02-07: thao tác theo nhóm thao tác đối tượng của bản ghi đã chọn khai báo; Tạo chỉ khi có bản ghi cha (AC-0355-03 / 04). */
-      const recs = DLG.recs.map((r) => recOf(DLG.module, r)).filter(Boolean);
-      const objs = recs.length ? [...new Set(recs.map((r) => r.obj))] : (PQ.objects[DLG.module] || []).map((x) => x.id);
-      const all = ['Xem', 'Sửa', 'Xóa', 'Xử lý'].filter((x) => objs.some((id) => (objOf(DLG.module, id) || { ops: [] }).ops.includes(x)));
-      return recs.some((r) => r.parent) ? all.concat('Tạo') : all;
-    }
-    /* Nhiều đối tượng: hợp các thao tác; mỗi thao tác chỉ áp cho đối tượng có khai báo thao tác đó. */
-    const os = selObjs();
-    return os.length ? OPS.filter((x) => os.some((o) => o.ops.includes(x))) : OPS;
   }
   const unitsUnder = (ids) => { const s = new Set(); ids.forEach((id) => [id, ...desc(id)].forEach((x) => s.add(x))); return s; };
   function dlgHtml() {
@@ -316,8 +371,8 @@
           `Bắt buộc chọn ít nhất 1 đơn vị, gồm cả các đơn vị con. Lọc ${esc(x.name.toLowerCase())} theo ${esc(it.rel.toLowerCase())}. Mặc định đơn vị của người dùng.`);
         if (x.docTypes) h += fld(`dt:${x.id}`, 'Loại hồ sơ', vSelect({ id: `pq-d-dt-${x.id}`, multi: true, value: it.docTypes, placeholder: 'Chọn loại hồ sơ', invalid: !!E[`dt:${x.id}`],
           options: PQ.docTypes.map((t) => ({ value: t, label: t })), onChange: (v) => { it.docTypes = v; delete DLG.errs[`dt:${x.id}`]; drawDlg(); } }), true);
-        if (x.sens) h += fld(`sens:${x.id}`, 'Mức nhạy tối đa', vSelect({ id: `pq-d-sens-${x.id}`, value: it.sens || 'Thường', options: PQ.sens.map((s) => ({ value: s, label: s })), onChange: (v) => { it.sens = v; drawDlg(); } }), true,
-          'Thấy bản ghi có mức nhạy không vượt mức này. Người tạo bản ghi luôn thấy bản ghi của mình.');
+        if (x.sens) h += fld(`sens:${x.id}`, 'Độ mật', vSelect({ id: `pq-d-sens-${x.id}`, value: it.sens || 'Thường', options: PQ.sens.map((s) => ({ value: s, label: s })), onChange: (v) => { it.sens = v; drawDlg(); } }), true,
+          'Thường: chỉ thấy bản ghi độ mật Thường. Mật: thấy cả bản ghi Thường và Mật. Người tạo bản ghi luôn thấy bản ghi của mình.');
         if (x.agg) h += '<div class="pq-info">Báo cáo tổng hợp tính sẵn theo đơn vị nên chỉ lọc theo đơn vị; không dùng trường Người dùng.</div>';
         return h ? `<div class="pq-objcfg">${h}</div>` : '';
       };
@@ -343,10 +398,10 @@
     }
     return `${fld('module', 'Phân hệ', vSelect({ id: 'pq-d-mod', value: DLG.module, options: MODS().map((m) => ({ value: m.id, label: m.name })), onChange: (v) => {
       if (v === DLG.module) return;
-      Object.assign(DLG, { module: v, items: [], who: null, people: [], recs: [], ops: ['Xem'], errs: {}, uPanel: null }); drawDlg(); } }), true)}
+      Object.assign(DLG, { module: v, items: [], who: null, people: [], recs: [], errs: {}, uPanel: null }); drawDlg(); } }), true)}
       <div class="vfield"><div class="lr"><label>Kiểu phân quyền dữ liệu</label><span class="req">*</span></div><div class="pq-kcs">${kindCard('PV', 'Theo phạm vi', 'Lọc theo Đơn vị, Đối tượng, Người dùng')}${kindCard('BG', 'Theo bản ghi cụ thể', 'Chọn từng bản ghi')}</div></div>
       ${body}
-      ${opsField(E)}
+      ${funcNote()}
       <div class="vmodal-acts"><button type="button" class="vbtn secondary" data-close>Hủy</button><button type="button" class="vbtn primary" data-pq-dlg-save ${funcState().none ? 'disabled' : ''}>Lưu</button></div>`;
   }
   /* Thành phần 22: Multi-select cây đơn vị của từng đối tượng. Chọn đơn vị cha thì đơn vị con hiện "đã gồm", không chọn riêng; chọn cha bỏ các con đã chọn trước. */
@@ -357,7 +412,7 @@
       return `<li><div class="pq-tn" style="padding-left:${lv * 20}px">
           ${ch.length ? `<button type="button" class="pq-tg ${open ? 'open' : ''}" data-pq-dtg="${key(u.id)}" aria-label="${open ? 'Thu gọn' : 'Mở rộng'}">${icon('chev')}</button>` : '<span class="pq-tg-sp"></span>'}
           ${cb(on ? true : desc(u.id).some((x) => sel.includes(x)) ? 'part' : false, inc ? '' : `data-pq-du="${key(u.id)}"`, inc)}
-          <span class="pq-tn-l ${inc ? 'faint' : ''}" ${inc ? '' : `data-pq-du="${key(u.id)}"`}>${esc(u.name)}${u.off ? ' (Ngưng hoạt động)' : ''}${inc ? ' · đã gồm' : ''}</span></div>
+          <span class="pq-tn-l ${inc ? 'faint' : ''}" ${inc ? '' : `data-pq-du="${key(u.id)}"`}>${esc(u.name)}${u.off ? ' (Ngưng hoạt động)' : ''}${inc ? ' · đã gồm' : ''}</span>${unitTag(u)}</div>
         ${ch.length && open ? `<ul>${ch.map((k) => node(k, lv + 1)).join('')}</ul>` : ''}</li>`;
     };
     const open = DLG.uPanel === it.obj;
@@ -371,28 +426,22 @@
     const s = unitsUnder(dlgUnits()); DLG.people = DLG.people.filter((p) => s.has((user(p) || {}).unit));
     delete DLG.errs[`units:${it.obj}`];
   }
-  /* Thành phần 16 + BR-PQ-C-01 (hai tầng): quyền chức năng của người dùng trong phân hệ đang chọn, theo nhóm quyền đang chọn trên trang (nhóm đang hoạt động).
-     none: chưa có vai trò nào của phân hệ → khóa Thao tác được phép và [Lưu] (người dùng 30/11). lack(x): vai trò không có thao tác x (Tạo ứng với Thêm). */
+  /* BR-PQ-C-01 (hai tầng): quyền chức năng của người dùng trong phân hệ đang chọn, theo nhóm quyền đang chọn trên trang (nhóm đang hoạt động).
+     none: chưa có vai trò nào của phân hệ → phạm vi không có tác dụng, khóa [Lưu] kèm cảnh báo (AC-0354-14). */
+  const FOPS = ['Xem', 'Thêm', 'Sửa', 'Xóa', 'Xử lý'];
   function funcState() {
     const rs = UE.groups.map(group).filter((g) => g && g.active).flatMap((g) => g.roles).map(role).filter((r) => r && r.module === DLG.module);
     const have = new Set(rs.flatMap((r) => r.ops));
-    return { none: !rs.length, lack: (x) => !have.has(x === 'Tạo' ? 'Thêm' : x) };
+    return { none: !rs.length, ops: FOPS.filter((x) => have.has(x)) };
   }
-  function opsField(E) {
-    const fs = funcState(), avail = opsAvail(), others = DLG.ops.some((x) => x !== 'Xem'), who = esc(UE.f.name || 'Người dùng'), mod = esc(modName(DLG.module));
+  /* Thay khối Thao tác được phép (rà soát 30/11): chỉ báo thao tác người dùng làm được trên bản ghi thấy được, lấy từ vai trò — không chọn ở đây. */
+  function funcNote() {
+    const fs = funcState(), who = esc(UE.f.name || 'Người dùng'), mod = esc(modName(DLG.module));
     if (fs.none) {
-      return `<div class="vfield pq-ops-off" data-pq-dk="ops"><div class="lr"><label>Thao tác được phép</label><span class="req">*</span></div>
-        <div class="pq-warn" data-pq-fwarn><b>Chưa chọn được thao tác</b><br>${who} chưa có vai trò nào của phân hệ ${mod}, nên chưa thể cấp quyền thao tác trên dữ liệu của phân hệ này.
-          Hãy gán cho người dùng nhóm quyền có vai trò của phân hệ ${mod} ở khối <b>Phân quyền theo nhóm quyền</b>, rồi thêm phạm vi dữ liệu.</div>
-        <div class="pq-ops">${avail.map((x) => `<span class="pq-opt dis">${cb(false, '', true)}<span>${x}</span></span>`).join('')}</div></div>`;
+      return `<div class="pq-warn" data-pq-fwarn><b>Chưa có quyền chức năng</b><br>${who} chưa có vai trò nào của phân hệ ${mod}, nên phạm vi dữ liệu của phân hệ này chưa có tác dụng.
+        Hãy gán cho người dùng nhóm quyền có vai trò của phân hệ ${mod} ở khối <b>Phân quyền theo nhóm quyền</b>, rồi thêm phạm vi dữ liệu.</div>`;
     }
-    const miss = DLG.ops.filter((x) => avail.includes(x) && fs.lack(x));
-    const box = `<div class="pq-ops">${avail.map((x) => { const on = DLG.ops.includes(x), lock = x === 'Xem' && others, warn = on && fs.lack(x);
-      return `<label class="pq-opt ${lock ? 'lock' : ''} ${warn ? 'warn' : ''}" data-pq-op="${x}">${cb(on, '', lock)}<span>${x}</span></label>`; }).join('')}</div>`;
-    const hint = `Chọn thao tác bất kỳ thì Xem được chọn kèm.${DLG.kind === 'PV' && DLG.items.length > 1 ? ' Mỗi thao tác áp cho đối tượng đã chọn có khai báo thao tác đó.' : ''}`;
-    return `<div class="vfield ${E.ops ? 'invalid' : ''}" data-pq-dk="ops"><div class="lr"><label>Thao tác được phép</label><span class="req">*</span></div>${box}
-      ${miss.length ? `<div class="pq-warn" data-pq-fwarn>Vai trò hiện có của ${who} trong phân hệ ${mod} không có quyền <b>${esc(miss.join(', '))}</b>, nên ${miss.length > 1 ? 'các thao tác này' : 'thao tác này'} trên dòng phạm vi sẽ không thực hiện được. Gán thêm nhóm quyền có quyền ${esc(miss.map((x) => (x === 'Tạo' ? 'Thêm' : x)).join(', '))} nếu cần.</div>` : ''}
-      ${E.ops ? `<p class="msg">${esc(E.ops)}</p>` : `<p class="msg hint">${hint}</p>`}</div>`;
+    return `<div class="pq-info" data-pq-fnote>Phạm vi chỉ quyết định ${who} thấy bản ghi nào. Trên bản ghi thấy được, ${who} làm được thao tác theo vai trò trong nhóm quyền của phân hệ ${mod}: <b>${esc(fs.ops.join(', '))}</b>.</div>`;
   }
   function peoplePanel() {
     const E = DLG.errs, s = unitsUnder(dlgUnits()), k = norm(DLG.pKw.trim());
@@ -427,7 +476,7 @@
     const t = e.target;
     const kd = t.closest('[data-pq-kind]');
     if (kd) {
-      if (DLG.kind !== kd.dataset.pqKind) { DLG.kind = kd.dataset.pqKind; DLG.errs = {}; trimOps(); }
+      if (DLG.kind !== kd.dataset.pqKind) { DLG.kind = kd.dataset.pqKind; DLG.errs = {}; }
       drawDlg(); return;
     }
     const ob = t.closest('[data-pq-obj]');
@@ -443,7 +492,7 @@
       if (DLG.items.length && !selObjs().some((x) => !x.agg)) { DLG.who = null; DLG.people = []; }
       const s = unitsUnder(dlgUnits()); DLG.people = DLG.people.filter((p) => s.has((user(p) || {}).unit));
       if (DLG.uPanel === o.id && !itemOf(o.id)) DLG.uPanel = null;
-      delete DLG.errs.obj; trimOps(); drawDlg(); return;
+      delete DLG.errs.obj; drawDlg(); return;
     }
     const rl = t.closest('[data-pq-rel]'); if (rl) { const [id, r] = split(rl.dataset.pqRel); itemOf(id).rel = r; drawDlg(); return; }
     const dux = t.closest('[data-pq-du-x]'); if (dux) { const [id, u] = split(dux.dataset.pqDuX), it = itemOf(id); setUnits(it, it.units.filter((x) => x !== u)); drawDlg(); return; }
@@ -455,17 +504,9 @@
       drawDlg(); return;
     }
     const ut = t.closest('[data-pq-up-tg]'); if (ut) { DLG.uPanel = DLG.uPanel === ut.dataset.pqUpTg ? null : ut.dataset.pqUpTg; drawDlg(); return; }
-    const op = t.closest('[data-pq-op]');
-    if (op) {
-      e.preventDefault();
-      const x = op.dataset.pqOp, on = DLG.ops.includes(x);
-      if (x === 'Xem' && on && DLG.ops.length > 1) return;
-      DLG.ops = on ? DLG.ops.filter((y) => y !== x) : [...new Set(DLG.ops.concat(x, 'Xem'))];
-      delete DLG.errs.ops; drawDlg(); return;
-    }
     const rc = t.closest('[data-pq-rec]');
-    if (rc) { const id = rc.dataset.pqRec; DLG.recs = DLG.recs.includes(id) ? DLG.recs.filter((x) => x !== id) : DLG.recs.concat(id); delete DLG.errs.recs; trimOps(); drawDlg(); return; }
-    const rx = t.closest('[data-pq-rec-x]'); if (rx) { DLG.recs = DLG.recs.filter((x) => x !== rx.dataset.pqRecX); trimOps(); drawDlg(); return; }
+    if (rc) { const id = rc.dataset.pqRec; DLG.recs = DLG.recs.includes(id) ? DLG.recs.filter((x) => x !== id) : DLG.recs.concat(id); delete DLG.errs.recs; drawDlg(); return; }
+    const rx = t.closest('[data-pq-rec-x]'); if (rx) { DLG.recs = DLG.recs.filter((x) => x !== rx.dataset.pqRecX); drawDlg(); return; }
     const pr = t.closest('[data-pq-p]');
     if (pr) { const id = pr.dataset.pqP; DLG.people = DLG.people.includes(id) ? DLG.people.filter((x) => x !== id) : DLG.people.concat(id); delete DLG.errs.people; drawDlg(); return; }
     const px = t.closest('[data-pq-p-x]'); if (px) { DLG.people = DLG.people.filter((x) => x !== px.dataset.pqPX); drawDlg(); return; }
@@ -479,8 +520,6 @@
     }
     if (t.closest('[data-pq-dlg-save]')) saveLine();
   }
-  /* Tạo chỉ có khi bản ghi đã chọn có bản ghi cha (BR-PQ-02-07, AC-0355-03 / 04). */
-  function trimOps() { const a = opsAvail(); DLG.ops = DLG.ops.filter((x) => a.includes(x)); if (!DLG.ops.length) DLG.ops = ['Xem']; }
   function saveLine() {
     if (funcState().none) return;
     const E = {}, os = selObjs(), nonAgg = os.filter((o) => !o.agg);
@@ -494,12 +533,10 @@
       if (nonAgg.length && !DLG.who) E.who = 'Bạn cần chọn Người dùng';
       if (DLG.who === 'DEPT' && !DLG.people.length) E.people = 'Bắt buộc chọn ít nhất 1 người dùng.';
     } else if (!DLG.recs.length) E.recs = 'Bạn cần chọn Bản ghi';
-    const ops = DLG.ops.filter((x) => opsAvail().includes(x));
-    if (!ops.length) E.ops = 'Bạn cần chọn Thao tác được phép';
     DLG.errs = E;
     if (Object.keys(E).length) { drawDlg(); return; }
-    const line = DLG.kind === 'BG' ? { module: DLG.module, kind: 'BG', recs: DLG.recs.slice(), ops }
-      : { module: DLG.module, kind: 'PV', ops,
+    const line = DLG.kind === 'BG' ? { module: DLG.module, kind: 'BG', recs: DLG.recs.slice() }
+      : { module: DLG.module, kind: 'PV',
         items: DLG.items.map((it) => { const o = objOf(DLG.module, it.obj);
           return { obj: it.obj, rel: it.rel, units: DLG.who === 'SELF' && o.self ? [] : it.units.slice(), ...(o.docTypes ? { docTypes: it.docTypes.slice() } : {}), ...(o.sens ? { sens: it.sens || 'Thường' } : {}) }; }),
         ...(nonAgg.length ? { who: DLG.who } : {}), ...(DLG.who === 'DEPT' ? { people: DLG.people.slice() } : {}) };
@@ -827,6 +864,7 @@
       const un = t.closest('[data-pq-unit], [data-pq-unit-l]'); if (un) { toggleUnit(un.dataset.pqUnit || un.dataset.pqUnitL); rerender(); return; }
       const tb = t.closest('[data-pq-tab]'); if (tb) { UL.tab = tb.dataset.pqTab; UL.page = 1; rerender(); return; }
       const vw = t.closest('[data-pq-view]'); if (vw) { UL.view = vw.dataset.pqView; rerender(); return; }
+      const ud = t.closest('[data-pq-u-del]'); if (ud) { deleteUser(ud.dataset.pqUDel); return; }
       if (t.closest('[data-pager="pq-ul"]')) {
         const b = t.closest('[data-pg]'), s = t.closest('[data-ps]');
         if (b) UL.page = Number(b.dataset.pg); else if (s) { UL.size = Number(s.dataset.ps); UL.page = 1; UL.psOpen = false; } else if (t.closest('[data-ps-open]')) UL.psOpen = !UL.psOpen; else return;
@@ -958,6 +996,8 @@
 .pq-card .kv { display: grid; grid-template-columns: 110px 1fr; gap: 6px 8px; font-size: 13px; } .pq-card .kv > span { color: #76777A; }
 .pq-note { margin: 0; font-size: 14px; line-height: 20px; color: #5D5E61; } .pq-h2 { margin: 0 0 4px; font-size: 16px; font-weight: 600; }
 .pq-ro { display: flex; align-items: center; gap: 8px; height: 36px; } .pq-w { max-width: 760px; }
+.pq-uinfo { display: flex; gap: 16px; align-items: flex-start; margin-top: 12px; } .pq-uinfo > .grid3 { flex: 1; min-width: 0; }
+.pq-ava-lg { flex-shrink: 0; width: 120px; height: 120px; border-radius: 999px; background: #FFE5EA; color: #EE0033; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 600; }
 .pq-cellu b { font-weight: 500; } .pq-cellu b.off { color: #909094; }
 .pq-sub-tag { display: inline-flex; margin-top: 4px; padding: 0 6px; border-radius: 6px; background: #EEF4FF; color: #1D4ED8; font-size: 12px; line-height: 20px; }
 .pq-st td { vertical-align: top; padding-top: 12px; padding-bottom: 12px; }
