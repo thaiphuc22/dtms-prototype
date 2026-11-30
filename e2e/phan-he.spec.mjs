@@ -40,9 +40,11 @@ test('Truy cập: Danh mục dùng chung mở sidebar riêng; Đầu tư mua s�
   await expect(page).toHaveURL(/#\/viec-cua-toi$/);
   await expect(page.locator('.sb-head .t')).toHaveText('Đầu tư mua sắm');
   await page.locator('.topbar .brand').click();
+  /* Người dùng tập trung (phan-quyen.js): sidebar riêng; vai không phải Quản trị hệ thống thấy trang không có quyền. */
   await page.locator('[data-ss="iam"]').click();
-  await expect(page.locator('main')).toContainText('Tính năng đang được phát triển');
-  await expect(page.locator('.sidebar')).toHaveCount(0);
+  await expect(page).toHaveURL(/#\/iam\/nguoi-dung$/);
+  await expect(page.locator('.sb-head .t')).toHaveText('Người dùng tập trung');
+  await expect(page.locator('main')).toContainText('Bạn không được phép truy cập vào nội dung này');
   expect(page.errors).toEqual([]);
 });
 

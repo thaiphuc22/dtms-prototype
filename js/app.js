@@ -5,7 +5,10 @@
 
   let collapsed = false;
   let demoOpen = false;
-  const openGroups = new Set(D.menu.concat(D.dmdcMenu, D.sxMenu || []).filter((m) => m.open).map((m) => m.label));
+  const openGroups = new Set(D.menu.concat(D.dmdcMenu, D.sxMenu || [], ...Object.values(window.AppShells || {}).map((x) => x.menu || [])).filter((m) => m.open).map((m) => m.label));
+  /* Khung của phân hệ cắm ngoài (vd Người dùng tập trung — phan-quyen.js): window.AppShells[app] = { product, head: [icon, nhãn], menu, home, title }.
+     Route đăng ký qua AppRoutes với app = khoá của khung; topbar, sidebar, chuông, đổi tài khoản, tiêu đề tab theo khung. */
+  const shellOf = (app) => (window.AppShells || {})[app];
   try { collapsed = localStorage.getItem('dtms-proto-sb') === '1'; } catch (e) { /* bỏ qua */ }
 
   const route = () => (location.hash.replace(/^#\/?/, '') || 'viec-cua-toi');
@@ -58,7 +61,7 @@
   }
 
   function topbar(app) {
-    const prod = app === 'dmdc' ? { code: 'DMDC', name: 'Danh mục dùng chung' } : app === 'sx' ? D.sxProduct : D.product;
+    const prod = shellOf(app) ? shellOf(app).product : app === 'dmdc' ? { code: 'DMDC', name: 'Danh mục dùng chung' } : app === 'sx' ? D.sxProduct : D.product;
     const p = persona(Flow.state.persona);
     /* T71 S9: chuông của phân hệ Sản xuất = việc chờ xử lý + công việc quá hạn / sắp đến hạn của người dùng (sx-cong-viec.js). */
     const n = app === 'sx' ? window.SxFlow.pending(p.id) + (window.SxCv ? window.SxCv.remindCount(p.id) : 0) : Flow.pendingCount(p.id);
@@ -67,7 +70,7 @@
         <span class="brand-text"><span>${prod.code}</span><span>${prod.name}</span></span></a>
       <div class="topbar-right">
         ${window.Tour ? window.Tour.topBtn() : ''}
-        <button class="bell" aria-label="Thông báo" data-go="${app === 'sx' ? 'sx/viec-cua-toi' : 'viec-cua-toi'}">${icon('bell')}${n ? `<span class="count">${n}</span>` : ''}</button>
+        <button class="bell" aria-label="Thông báo" data-go="${shellOf(app) ? shellOf(app).home : app === 'sx' ? 'sx/viec-cua-toi' : 'viec-cua-toi'}">${icon('bell')}${n ? `<span class="count">${n}</span>` : ''}</button>
         <span class="rule"></span>
         <button class="who" id="who">${avatar(p.id)}<span class="who-text"><span>${esc(p.name)}</span><span class="r">${esc(p.role)}</span></span></button></div></header>`;
   }
@@ -89,10 +92,11 @@
   function sidebar(act, app) {
     const dm = app === 'dmdc', sx = app === 'sx';
     /* Danh mục dùng chung: mục phẳng và nhóm Đầu tư mua sắm cùng lọc theo vai (P-36). */
-    const items = dm ? D.dmdcMenu.filter((m) => (m.dmdc ? window.Catalog.canSee(m.dmdc) : !m.dmdcGroup || m.children.some((k) => window.Catalog.canSee(k.dmdc))))
+    const sh = shellOf(app);
+    const items = sh ? sh.menu : dm ? D.dmdcMenu.filter((m) => (m.dmdc ? window.Catalog.canSee(m.dmdc) : !m.dmdcGroup || m.children.some((k) => window.Catalog.canSee(k.dmdc))))
       : sx ? D.sxMenu
         : window.Luong.menu().filter((m) => !m.hidden && !(m.show && !D.show[m.show]));
-    const head = dm ? ['danh_muc_dung_chung', 'Danh mục dùng chung'] : sx ? ['phan_he_hang_hoa', 'Quản lý sản xuất'] : ['phan_he_mua_sam', 'Đầu tư mua sắm'];
+    const head = sh ? sh.head : dm ? ['danh_muc_dung_chung', 'Danh mục dùng chung'] : sx ? ['phan_he_hang_hoa', 'Quản lý sản xuất'] : ['phan_he_mua_sam', 'Đầu tư mua sắm'];
     return `<aside class="sidebar ${collapsed ? 'collapsed' : ''}">
       <div class="sb-head"><span class="ic">${icon(head[0])}</span><span class="t">${head[1]}</span></div>
       <div class="sb-rule"></div>
@@ -112,7 +116,7 @@
   }
 
   /* Route cũ của Quy trình BPMN / Ma trận hành động trước khi tách menu Quản trị quy trình (D-2); E-Form, Khoản đầu tư trước khi có màn thật (D-4, D-9). */
-  const MOVED = { 'ph/quy-trinh': 'quy-trinh', 'ph/ma-tran': 'ma-tran/display-rule', 'ma-tran': 'ma-tran/display-rule', 'ph/dieu-chinh': 'ho-so-dxms', 'ph/eform': 'eform', 'ph/kdt': 'kdt', 'ph/ycbg': 'ycbg',
+  const MOVED = { 'ph/he-iam': 'iam/nguoi-dung', 'ph/quy-trinh': 'quy-trinh', 'ph/ma-tran': 'ma-tran/display-rule', 'ma-tran': 'ma-tran/display-rule', 'ph/dieu-chinh': 'ho-so-dxms', 'ph/eform': 'eform', 'ph/kdt': 'kdt', 'ph/ycbg': 'ycbg',
     'ph/ho-so-kdt': 'ho-so-ct-kdt', 'ho-so-kdt': 'ho-so-ct-kdt', 'ph/ycbg-kdt': 'ycbg', 'ycbg-kdt': 'ycbg', 'ph/khlcnt': 'khlcnt', 'ph/goi-thau': 'goi-thau', 'ph/ds-cam': 'nha-thau', 'ph/cong-khai-thau': 'cong-khai-thau',
     'ph/hop-dong': 'hop-dong', 'ph/po': 'thoa-thuan-khung', 'ph/mau-thong-bao': 'mau-thong-bao', 'ph/kenh-thong-bao': 'kenh-thong-bao', 'ph/trigger-thong-bao': 'trigger-thong-bao',
     'ph/bao-cao': 'bao-cao/tong-hop', 'ph/bao-cao-dxms': 'bao-cao/dxms', 'ph/bao-cao-kdt': 'bao-cao/kdt', 'ph/bao-cao-lcnt': 'bao-cao/lcnt', 'ph/bao-cao-hop-dong': 'bao-cao/hop-dong', 'ph/bao-cao-tien-do': 'bao-cao/tien-do', 'bao-cao': 'bao-cao/tong-hop' };
@@ -301,7 +305,7 @@
     }
     window.scrollTo(0, 0);
     if (window.BpmnView) window.BpmnView.mount();
-    document.title = app === 'sx' ? 'QLSX' : 'ĐTMS';
+    document.title = shellOf(app) ? shellOf(app).title : app === 'sx' ? 'QLSX' : 'ĐTMS';
   }
 
   /* Trang Thêm mới (rule B6) luôn mở với form trống: 'dxms' = SCR-28 Thêm mới ĐXMS, 'hs' = SCR-25 Thêm mới hồ sơ. */
@@ -321,7 +325,7 @@
     Flow.setPersona(id);
     toast(`Đã chuyển tài khoản: <b>${esc(persona(id).name)}</b> — ${esc(persona(id).role)}`, 'info');
     /* T71: đang ở phân hệ Quản lý sản xuất thì về trang đầu của phân hệ, không sang Việc của tôi của ĐTMS. */
-    if (!stay) location.hash = appOf(route()) === 'sx' ? '#/sx/viec-cua-toi' : '#/viec-cua-toi'; else render();
+    if (!stay) location.hash = shellOf(appOf(route())) ? '#/' + shellOf(appOf(route())).home : appOf(route()) === 'sx' ? '#/sx/viec-cua-toi' : '#/viec-cua-toi'; else render();
   }
 
   async function act(tokenId, idx) {
@@ -530,7 +534,7 @@
       return;
     }
     /* Reset luồng không đụng dữ liệu DMDC, E-Form, thầu, hợp đồng, thông báo; khôi phục riêng ở đây. */
-    if (t.closest('#reset-eform')) { window.Catalog.reset(); window.EForm.reset(); window.Thau.reset(); window.CongKhai.reset(); window.HopDong.reset(); window.ThongBao.reset(); window.MaTran.reset(); window.QuyTrinh.resetSync(); D.duToanReset(); demoOpen = false; render(); toast('Đã khôi phục dữ liệu DMDC, E-Form, thầu, hợp đồng, thông báo, quy trình, luật hiển thị, dự toán đề tài / dự án.'); return; }
+    if (t.closest('#reset-eform')) { window.Catalog.reset(); window.EForm.reset(); window.Thau.reset(); window.CongKhai.reset(); window.HopDong.reset(); window.ThongBao.reset(); window.MaTran.reset(); window.QuyTrinh.resetSync(); D.duToanReset(); if (window.PhanQuyen) window.PhanQuyen.reset(); demoOpen = false; render(); toast('Đã khôi phục dữ liệu DMDC, E-Form, thầu, hợp đồng, thông báo, quy trình, luật hiển thị, dự toán đề tài / dự án, phân quyền.'); return; }
     const a = t.closest('[data-act]');
     if (a && !a.disabled) { act(a.dataset.act, Number(a.dataset.choice)); return; }
     const rs = t.closest('[data-run-sample]');

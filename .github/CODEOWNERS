@@ -15,6 +15,8 @@
 
 # quan-tri — Quản trị (quy trình, ma trận, eForm, DMDC, thông báo, trình ký): chưa giao BA (thuộc người tích hợp)
 
+# phan-quyen — Người dùng tập trung — Phân quyền: chưa giao BA (thuộc người tích hợp)
+
 # sx — Quản lý sản xuất
 /changelog/sx.md @Akira2201 @thaiphuc22
 /state/sx.md @Akira2201 @thaiphuc22

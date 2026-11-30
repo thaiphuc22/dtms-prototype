@@ -1,0 +1,17 @@
+# Nhật ký — Người dùng tập trung — Phân quyền (`phan-quyen`)
+
+> Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
+
+## 2026-11-30 — Prototype phân quyền theo SRS Phân quyền hệ thống V0.3 (nhánh `phan-quyen/prototype`)
+
+- Phân hệ **Người dùng tập trung** có khung riêng (sidebar theo mockup 26/11): ô phân hệ ở `#/phan-he` mở `#/iam/nguoi-dung` (route cũ `ph/he-iam` chuyển hướng). Chỉ vai Quản trị hệ thống / toàn quyền vào được; vai khác thấy trang không có quyền.
+- 4 màn SCR-PQ-01…04: Quản lý người dùng (cây đơn vị gồm đơn vị con, tab SSO / Local, dạng bảng / lưới); Chỉnh sửa người dùng (nhóm quyền + bảng tóm tắt quyền chức năng, phạm vi dữ liệu Theo phạm vi / Theo bản ghi cụ thể với Phân hệ, quan hệ đơn vị, Dữ liệu về chính người dùng, Mức nhạy tối đa, Thao tác được phép); Danh sách / Thêm mới nhóm quyền; Chỉnh sửa nhóm quyền (vai trò theo phân hệ, gán / bỏ người dùng).
+- Dữ liệu `js/data-phan-quyen.js` (đối tượng dữ liệu theo phân hệ = SRS mục 2.5); lưu localStorage `dtms-proto-phan-quyen`, khôi phục bằng nút khôi phục dữ liệu demo.
+- File dùng chung: `js/app.js` (chỗ cắm khung `window.AppShells`, chuyển hướng `ph/he-iam`, khôi phục dữ liệu), `js/phan-he.js` (đường dẫn ô phân hệ), `index.html`, `modules.json`, `.github/CODEOWNERS`, `e2e/phan-he.spec.mjs`.
+- **Quản lý vai trò** (người dùng 30/11 "làm theo cách 1" → "không nhìn thấy chức năng CRUD vai trò"): đủ thao tác như `role-management` của IAM. SCR-PQ-05 Danh sách vai trò `#/iam/vai-tro` — [Thêm mới], tìm, Tìm kiếm nâng cao (Mã, Tên, Phân hệ), panel chi tiết (✓ / ✕ theo nhóm chức năng, khối Thuộc nhóm quyền — phần thêm), chân panel [Xóa] / [Chỉnh sửa]. SCR-PQ-06 Thêm mới / Chỉnh sửa vai trò `#/iam/vai-tro/them-moi`, `/<mã>` — Mã tự viết hoa, Phân hệ, Toàn quyền + ô chọn quyền theo nhóm chức năng. Vai trò lưu cùng kho, nhóm quyền thấy ngay vai trò mới. P-PQ-01: chặn xóa vai trò đang thuộc nhóm quyền (GIẢ LẬP).
+- Chỉnh sửa nhóm quyền: rê chuột lên thẻ ở cột Thao tác của vai trò hiện nhóm chức năng có thao tác đó, ví dụ "Xóa: Hồ sơ" (người dùng 30/11, chọn đề xuất 2; cột vẫn chỉ đọc — sửa ở Quản lý vai trò).
+- Rà soát hộp thoại phạm vi (người dùng 30/11): Theo bản ghi cụ thể — Thao tác được phép lấy theo đối tượng của bản ghi đã chọn (trước cho Xóa / Xử lý cả với đề tài / dự án); đổi sang Theo phạm vi khi chưa có đơn vị thì đặt đơn vị của người dùng; đổi kiểu bỏ thao tác kiểu mới không có.
+- Theo rà soát (người dùng "Đồng ý theo đề xuất"): Đơn vị chọn trên cây (chọn cha thì con đã gồm, bỏ con đã chọn); Dữ liệu về chính người dùng ẩn Đơn vị, dòng hiện "Không áp dụng" (SRS câu hỏi 21 `DTMS_Q_0837`); cảnh báo thao tác / phân hệ chưa có trong nhóm quyền của người dùng (SRS AC-0354-13, 14).
+- **Đối tượng quản lý chọn nhiều** (người dùng 30/11): ô chọn thay radio; đối tượng được tick hiện ngay dưới Quan hệ đơn vị, Đơn vị theo quan hệ (chủ trì / xây dựng / đề xuất…), Loại hồ sơ, Mức nhạy của riêng nó; Người dùng, Thao tác dùng chung (thao tác là hợp, áp cho đối tượng có khai báo). Dòng lưu `items`; dòng cũ một đối tượng tự chuyển. SRS BR-PQ-02-04, thành phần 19, AC-0354-15.
+- Thao tác được phép (người dùng 30/11): người dùng chưa có vai trò nào của phân hệ → khóa toàn bộ ô thao tác và [Lưu], cảnh báo nằm trong trường, nêu tên người, phân hệ, cách gán nhóm quyền; có vai trò nhưng thiếu thao tác → vẫn chọn, ô tô vàng, cảnh báo ngay dưới ô thao tác. SRS thành phần 16, AC-0354-13, 14.
+- E2E mới `e2e/phan-quyen.spec.mjs` (12 ca, theo AC-0352…0359 + màn vai trò).

@@ -8,7 +8,7 @@
 
   /* Theo SUBSYSTEMS (subsystem.constants.ts). Phân hệ ngoài ĐTMS / DMDC mở trang Đang phát triển; COMING_SOON khoá nút. */
   const SUBSYSTEMS = [
-    { key: 'iam', name: 'Người dùng tập trung', description: 'Quản lý người dùng, đơn vị, vai trò và phân quyền truy cập', path: 'ph/he-iam', icon: 'phan_he_iam', color: '#6847BF', bg: '#EDE9FE' },
+    { key: 'iam', name: 'Người dùng tập trung', description: 'Quản lý người dùng, đơn vị, vai trò và phân quyền truy cập', path: 'iam/nguoi-dung', icon: 'phan_he_iam', color: '#6847BF', bg: '#EDE9FE' },
     { key: 'common-catalog', name: 'Danh mục dùng chung', description: 'Quản lý và chuẩn hoá các danh mục dùng chung trên toàn hệ thống', path: 'dmdc', icon: 'danh_muc_dung_chung', color: '#008E50', bg: '#D1FAE5' },
     { key: 'process-management', name: 'Quản trị khoa học công nghệ', description: 'Quản lý toàn trình nhiệm vụ KHCN từ chủ trương đến nghiệm thu, quyết toán', path: 'ph/he-khcn', icon: 'phan_he_quy_trinh', color: '#EE0033', bg: '#FCE7F3' },
     { key: 'labour-cost', name: 'Quản lý nhân công', description: 'Quản lý nhân sự, chấm công, phân bổ nguồn lực và bảng lương', path: 'ph/he-nhan-cong', icon: 'vai_tro_thuc_hien', color: '#DBA000', bg: '#FFEDD5' },
