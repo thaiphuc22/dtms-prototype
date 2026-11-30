@@ -81,7 +81,9 @@ test('#147, #146: Lưu nháp KĐT → Bản nháp, không lập được hồ s�
 test('#123, #145: Danh sách KĐT mở hồ sơ từ cột Hồ sơ chủ trương / phê duyệt; Chi tiết KĐT ghi trạng thái mới, Mức độ KĐT, Loại khoản đầu tư', async ({ page }) => {
   await fresh(page, '#/kdt');
   const r = row(page, 'KĐT-2026-0039');
-  await expect(r.locator('td').nth(8)).toHaveText('HS-2026-0039');
+  await expect(r.locator('td').nth(8).locator('a')).toHaveText('HS-2026-0039');
+  await expect(r.locator('td').nth(8).locator('[data-hs-st]')).toHaveText('Hoàn thành'); // [30/11 #247] trạng thái dòng 2
+  await expect(r.locator('td').nth(9).locator('[data-hs-st]')).toHaveText('Đang xử lý'); // [30/11 #248]
   await r.locator('td').nth(9).locator('a').click();
   await expect(page).toHaveURL(/#\/ho-so-kdt\/HS-2026-0039-2$/);
   await go(page, '#/kdt/' + encodeURIComponent('KĐT-2026-0012'));
@@ -128,10 +130,13 @@ test('#123: cột Hồ sơ chủ trương khi không có hồ sơ hiệu lực �
   await page.locator('[data-pager="kdt"] .pgn[data-pg="2"]').click();
   // 0021: một hồ sơ chủ trương đã dừng (không hiệu lực).
   const c21 = row(page, 'KĐT-2026-0021').locator('td').nth(8);
-  await expect(c21).toHaveText('HS-2026-0021 (Dừng xử lý)');
+  // [30/11 #247, #248] trạng thái hồ sơ ở dòng 2 của ô (trước: "HS-2026-0021 (Dừng xử lý)" trên một dòng).
+  await expect(c21.locator('a')).toHaveText('HS-2026-0021');
+  await expect(c21.locator('[data-hs-st]')).toHaveText('Dừng xử lý');
   // 0018: hồ sơ MS13 đã chuyển quy trình + hồ sơ mới đang xử lý → hồ sơ hiệu lực, +1, danh sách khi di chuột.
   const c18 = row(page, 'KĐT-2026-0018').locator('td').nth(8);
-  await expect(c18).toHaveText('HS-2026-0019 +1');
+  await expect(c18.locator('span[title]').first()).toHaveText('HS-2026-0019 +1');
+  await expect(c18.locator('[data-hs-st]')).toHaveText('Đang xử lý');
   await expect(c18.locator('span[title]').first()).toHaveAttribute('title', 'Các hồ sơ: HS-2026-0019 (Đang xử lý); HS-2026-0018 (Đã chuyển quy trình)');
   // Chưa có hồ sơ phê duyệt → "-".
   await expect(row(page, 'KĐT-2026-0021').locator('td').nth(9)).toHaveText('-');

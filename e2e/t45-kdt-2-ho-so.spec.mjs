@@ -135,7 +135,7 @@ test('Hồ sơ chủ trương 0032 tới bước 48 → KĐT Đã phê duyệt c
   await expect(page.locator('[data-kdt-inherit]')).toHaveText('Bước 1–48 · Kế thừa từ hồ sơ chủ trương HS-2026-0032');
   const t1 = await page.evaluate(() => BPMN_FLOWS.MS13.tasks[1].name);
   await expect(page.locator('.drail')).not.toContainText(t1);
-  await page.locator('[data-dtab="info"]').click();
+  await page.locator('[data-dtab="tai-lieu"]').click(); // [30/11 #243–#246] Văn bản đầu ra ở tab Tài liệu & văn bản
   await expect(page.locator('main section.vcard', { has: page.locator('h3', { hasText: 'Văn bản đầu ra' }) })).toContainText('BM-01');
   await expect(page.locator('.sb-nav [data-go="ho-so-pd-kdt"]')).toHaveClass(/active/);
   await go(page, '#/kdt');
@@ -158,13 +158,17 @@ test('Hồ sơ chủ trương 0032 tới bước 48 → KĐT Đã phê duyệt c
   await go(page, '#/kdt');
   await expect(page.locator('.vtable tbody tr', { hasText: K }).locator('.vbadge')).toHaveText('Hoàn thành phê duyệt');
   await go(page, '#/kdt/' + enc(K));
+  await page.locator('[data-dtab="info"]').click(); // tab đang chọn (Tài liệu & văn bản ở Chi tiết hồ sơ) giữ theo KĐT
   const prof = page.locator('[data-kdt-profiles] tbody tr');
   await expect(prof).toHaveCount(2);
   await expect(prof.filter({ hasText: 'HS-2026-0032-2' })).toContainText('Phê duyệt KĐT');
   await expect(prof.filter({ hasText: 'HS-2026-0032-2' }).locator('.vbadge')).toHaveText('Hoàn thành');
-  await page.locator('.dx-tabs [data-dtab]', { hasText: 'Kết quả' }).click();
-  await expect(page.locator('main section.vcard', { has: page.locator('h3', { hasText: 'Kết quả phê duyệt chủ trương' }) })).toContainText('HS-2026-0032');
-  await expect(page.locator('main section.vcard', { has: page.locator('h3', { hasText: 'Kết quả phê duyệt KĐT' }) })).toContainText('HS-2026-0032-2');
+  // [30/11 #241] bỏ tab Kết quả & triển khai — văn bản phê duyệt của hai hồ sơ ở tab Tài liệu & văn bản.
+  await page.locator('[data-dtab="tai-lieu"]').click();
+  const outs = page.locator('main section.vcard', { has: page.locator('h3', { hasText: 'Văn bản đầu ra' }) });
+  await expect(outs.locator('tbody tr', { hasText: 'BM-01' })).toContainText('HS-2026-0032');
+  await expect(outs.locator('tbody tr', { hasText: 'BM-18' })).toContainText('HS-2026-0032-2');
+  await expect(page.locator('.dx-tabs [data-dtab="ket-qua-kdt"]')).toHaveCount(0);
   expect(await mainText(page)).not.toMatch(BA);
   expect(page.errors).toEqual([]);
 });
@@ -198,58 +202,19 @@ test('Gộp BM-00 (0031 chạy tới kết thúc, 0015 mẫu) → KĐT Đã phê
   expect(page.errors).toEqual([]);
 });
 
-test('Tổng mức vốn KĐT lệch luồng chủ trương: thanh vàng, hộp xác nhận bắt buộc Giải trình, tag trên hồ sơ; ra MS15 chặn Lưu', async ({ page }) => {
+// [Kho comment 30/11 huylx4 #240, người dùng 30/11] Tổng mức vốn KĐT khoá, lấy theo Tờ trình chủ trương đã phê duyệt — không còn nhập tay,
+// nên ca lệch luồng (nhập 170 tỷ → MS14, Giải trình; 1.200 tỷ → MS15 chặn Lưu) không còn đường vào từ màn. Luật lệch luồng (D-103) giữ trong mã.
+test('Tổng mức vốn KĐT khoá theo Tờ trình chủ trương đã phê duyệt: không nhập, không lệch luồng', async ({ page }) => {
   await fresh(page, '#/kdt');
   await ctEnd(page);
   await go(page, '#/kdt/' + enc(K) + '/tao-ho-so');
-  const est = page.locator('#kc-est'), save = page.locator('#kc-save'), bar = page.locator('[data-kc-lech]');
-  // MS15: báo dưới ô, chặn Lưu.
-  await est.fill('1.200.000.000.000'); // review 27/11 #164: nhập VNĐ
-  await expect(save).toBeDisabled();
-  await expect(errOf(page, 'kc-est')).toContainText('Tổng mức vốn KĐT thuộc MS15 · KĐT phức tạp');
-  // Trong ngưỡng MS13: không cảnh báo.
-  await est.fill('100.000.000.000');
-  await expect(save).toBeEnabled();
-  await expect(bar).toHaveCount(0);
-  await expect(errOf(page, 'kc-est')).toHaveCount(0);
-  // Vượt ngưỡng MS13 (160 tỷ, Viễn thông - CNTT) → MS14: thanh vàng ngay khi nhập.
-  await est.fill('170.000.000.000');
-  await expect(bar).toContainText('Luồng KĐT: MS14 · KĐT thông thường khác luồng chủ trương: MS13 · KĐT đơn giản (hồ sơ HS-2026-0032)');
+  const est = page.locator('#kc-est');
+  await expect(est).toBeDisabled();
+  const ct = await page.evaluate((k) => { const c = Flow.kdtCtChoices(k)[0]; return Math.round(c.total * 1e9).toLocaleString('vi-VN'); }, K);
+  await expect(est).toHaveValue(ct);
+  await expect(page.locator('[data-kc-lech]')).toHaveCount(0);
+  await expect(page.locator('#kc-save')).toBeEnabled();
   expect(await mainText(page)).not.toMatch(BA);
-  const n = await page.evaluate(() => Flow.kdtCases().length);
-  await save.click();
-  const dlg = page.locator('.overlay', { hasText: 'Xác nhận luồng KĐT khác luồng chủ trương' });
-  await expect(dlg).toBeVisible();
-  await expect(dlg).toContainText('cần giải trình');
-  expect(await dlg.innerText()).not.toMatch(BA);
-  // Tăng quy mô: Giải trình bắt buộc.
-  await dlg.locator('#kc-lech-ok').click();
-  await expect(dlg.locator('#kc-rf')).toHaveClass(/invalid/);
-  await expect(dlg.locator('#kc-rf .msg')).toHaveText('Bạn cần nhập Giải trình.');
-  // Hủy: không tạo hồ sơ.
-  await dlg.locator('[data-close]').first().click();
-  await expect(dlg).toHaveCount(0);
-  await expect(page).toHaveURL(/\/tao-ho-so$/);
-  expect(await page.evaluate(() => Flow.kdtCases().length)).toBe(n);
-  await save.click();
-  await dlg.locator('#kc-reason').fill('Bổ sung buồng đo thứ hai theo kết luận thẩm định chủ trương.');
-  await dlg.locator('#kc-lech-ok').click();
-  // MS14 (luồng chưa chạy được): hồ sơ "Đang xử lý" ở bước 46, mở Chi tiết hồ sơ có tag.
-  await expect(page).toHaveURL(/#\/ho-so-kdt\/HS-2026-0032-2$/);
-  await expect(page.locator('[data-lech-tag]')).toHaveText('Luồng khác chủ trương');
-  const gi = page.locator('.ginfo');
-  await expect(gi).toContainText('Quy trìnhMS14 · KĐT thông thường');
-  await expect(gi).toContainText('Luồng KĐTMS14 · KĐT thông thường');
-  await expect(gi).toContainText('Bổ sung buồng đo thứ hai theo kết luận thẩm định chủ trương.');
-  await expect(gi).toContainText('Tổng mức vốn KĐT (gồm VAT)170.000.000.000 VNĐ');
-  await page.locator('[data-dtab="tien-trinh"]').click(); // Người dùng 28/11: Quy trình + Lịch sử ở tab Tiến trình
-  await expect(page.locator('[data-kdt-inherit]')).toContainText('Kế thừa từ hồ sơ chủ trương HS-2026-0032');
-  expect(await mainText(page)).not.toMatch(BA);
-  expect(await page.evaluate(() => { const c = Flow.kdtCases().find((x) => x.code === 'HS-2026-0032-2'); return [c.flow, c.task, c.lech.from, c.lech.to]; })).toEqual(['MS14', 46, 'MS13', 'MS14']);
-  await go(page, '#/ho-so-pd-kdt');
-  await expect(page.locator('tr[data-code="HS-2026-0032-2"]')).toContainText('170.000.000.000'); // review 27/11 #168, #170
-  // Hồ sơ chủ trương đã có hồ sơ KĐT dùng → không còn hồ sơ chủ trương để chọn.
-  expect(await page.evaluate((k) => Flow.kdtCtChoices(k).length, K)).toBe(0);
   expect(page.errors).toEqual([]);
 });
 
@@ -399,7 +364,9 @@ test('Thêm mới hồ sơ chủ trương KĐT (khuôn SCR-96): chọn KĐT-2026
   await expect(page.locator('[data-kc-cost] [data-vsel="kc-kdt"]')).toHaveCount(1);
   await expect(page.locator('[data-kc-chung] [data-vsel="kc-kdt"]')).toHaveCount(0);
   await expect(page.locator('[data-vsel="kc-nv"]')).toHaveCount(0);
-  await expect(page.locator('[data-vsel="kc-type"]')).toHaveCount(0);
+  // [30/11 #237] Loại khoản đầu tư hiện lại, chỉ xem, theo KĐT (thay #138).
+  await expect(page.locator('[data-vsel="kc-type"]')).toHaveClass(/dis/);
+  await expect(page.locator('[data-vsel="kc-tscd"]')).not.toHaveClass(/dis/); // hồ sơ chủ trương: ĐVĐX khai báo Hình thành TSCĐ
   // #146: chỉ KĐT Chưa khởi tạo / Dừng xử lý chủ trương.
   await page.locator('[data-vsel="kc-kdt"]').click();
   const opts = await page.locator('.vsel-panel [data-opt]').evaluateAll((os) => os.map((o) => o.dataset.opt));
@@ -463,7 +430,7 @@ test('Thêm mới hồ sơ chủ trương KĐT (khuôn SCR-96): chọn KĐT-2026
   expect(page.errors).toEqual([]);
 });
 
-test('Thêm mới hồ sơ phê duyệt KĐT (khuôn SCR-96): KĐT-2026-0023 chọn sẵn, kế thừa chủ trương; 170 tỷ → thanh vàng + Giải trình; Gửi hoàn thành 50 → việc 51', async ({ page }) => {
+test('Thêm mới hồ sơ phê duyệt KĐT (khuôn SCR-96): KĐT-2026-0023 chọn sẵn, kế thừa chủ trương; Tổng mức vốn KĐT khoá theo chủ trương; Gửi hoàn thành 50 → việc 51', async ({ page }) => {
   await fresh(page, '#/ho-so-pd-kdt/create');
   await expect(page.locator('.pg-title')).toHaveText('Thêm mới hồ sơ phê duyệt KĐT');
   await expect(page.locator('[data-vsel="kc-parent"]')).toContainText('KĐT-2026-0023');
@@ -481,16 +448,12 @@ test('Thêm mới hồ sơ phê duyệt KĐT (khuôn SCR-96): KĐT-2026-0023 ch�
   // Review 27/11 Nhi #157, #158: bỏ card Nội dung tờ trình KĐT và Phụ lục kèm theo Tờ trình.
   await expect(page.locator('[data-kc-bm03], [data-kc-plcard]')).toHaveCount(0);
   expect(await mainText(page)).not.toMatch(BA);
-  // Lệch luồng: thanh vàng, Giải trình bắt buộc khi tăng quy mô.
-  await page.locator('#kc-est').fill('170.000.000.000');
-  await expect(page.locator('[data-kc-lech]')).toContainText('MS14 · KĐT thông thường');
-  await page.locator('#kc-save').click();
-  const dlg = page.locator('.overlay', { hasText: 'Xác nhận luồng KĐT khác luồng chủ trương' });
-  await dlg.locator('#kc-lech-ok').click();
-  await expect(dlg.locator('#kc-rf .msg')).toHaveText('Bạn cần nhập Giải trình.');
-  await dlg.locator('[data-close]').first().click();
-  await expect(page).toHaveURL(/#\/ho-so-pd-kdt\/create$/);
-  await page.locator('#kc-est').fill('52.600.000.000');
+  // [30/11 #239, #240] Tổng mức vốn KĐT khoá theo Tờ trình chủ trương đã phê duyệt (trước: nhập 170 tỷ → lệch luồng + Giải trình);
+  // Loại khoản đầu tư, Hình thành TSCĐ chỉ xem như hồ sơ chủ trương.
+  await expect(page.locator('#kc-est')).toBeDisabled();
+  await expect(page.locator('[data-vsel="kc-type"]')).toHaveClass(/dis/);
+  await expect(page.locator('[data-vsel="kc-type"]')).toContainText('Khoa học công nghệ');
+  await expect(page.locator('[data-vsel="kc-tscd"]')).toHaveClass(/dis/);
   await expect(page.locator('[data-kc-lech]')).toHaveCount(0);
   await page.locator('#kc-save').click();
   await expect(page).toHaveURL(/#\/task\//);
