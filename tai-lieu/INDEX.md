@@ -46,7 +46,7 @@
 | Mã | Tài liệu | Bản đọc |
 |---|---|---|
 | QT-8.6.5 | Quy trình thẩm định, phê duyệt Khoản đầu tư (KĐT) | [`_md/QT-8.6.5.md`](_md/QT-8.6.5.md) |
-| BM-8.6.5 | Biểu mẫu hồ sơ KĐT | [`_md/BM-8.6.5.md`](_md/BM-8.6.5.md) |
+| BM-8.6.5 | Biểu mẫu hồ sơ KĐT (Hướng dẫn về biểu mẫu hồ sơ trình thẩm định và phê duyệt KĐT) | [`_md/BM-8.6.5.md`](_md/BM-8.6.5.md) |
 | QC-12868 | Quy chế quản lý hoạt động đầu tư (QĐ 12868/QĐ-CNVTQĐ) | [`_md/QC-12868.md`](_md/QC-12868.md) |
 | HD-1971 | Hướng dẫn 1971/HD-ĐTXD-ĐT 12/11/2025: phân loại Dự án đầu tư, Khoản đầu tư, Đề xuất mua sắm theo QC-12868 | [`_md/HD-1971.md`](_md/HD-1971.md) |
 | DG-MS13 | Diễn giải luồng MS13 – Khoản đầu tư đơn giản, bản 12/10/2026 (v1.0, viết lại toàn bộ): 78 bước (74 chính + 75–78 hình thức ký dùng chung). Thêm bước 13 xác định thẩm quyền (cấp duy | [`_md/DG-MS13.md`](_md/DG-MS13.md) |
