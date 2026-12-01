@@ -3,6 +3,14 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-12-01 — Kho comment 01/12 hienvd #293, #294, #295 (nhánh `thau/comment-1201`)
+
+- Thêm mới / Chỉnh sửa KHLCNT (SCR-79): bỏ ô **Giá trị được duyệt**, **Văn bản phê duyệt** (#293, #294).
+- Chi tiết KHLCNT, tab Thông tin chung: thêm khối **Văn bản phê duyệt** — mỗi đối tượng nguồn một dòng (văn bản, ngày ban hành, giá trị được duyệt, Tải);
+  khối Kiểm soát giá trị bỏ dòng Văn bản phê duyệt (#294).
+- **Người phụ trách** tìm trên người dùng SSO theo họ tên / tên đăng nhập, nhãn "Họ tên (tên đăng nhập) - Đơn vị" (#295; thật: API tìm người dùng IAM).
+- Cùng nhánh: hợp đồng #296–#298 (xem `changelog/hop-dong.md`). e2e mới `e2e/t80-comment-0112.spec.mjs`; sửa `b2-backlog`, `thau-review-2711` theo #293.
+
 ## 2026-12-01 — Trường chi tiết từng tab Chi tiết gói thầu theo 4 tệp Convert (hienvd #227, #229, #231, #232) — nhánh `thau/comment-1130`
 
 - Thông tin chung thêm thẻ Văn bản và kết quả (QĐ KHLCNT, ngày phát hành, QĐ KQLCNT, nhà thầu / giá trúng thầu, người / ngày tạo) và Thông tin hợp đồng.

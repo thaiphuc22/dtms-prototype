@@ -226,19 +226,18 @@ test('Giả lập P-80: ngưỡng cảnh báo là tham số hệ thống (thỏa
   expect(page.errors).toEqual([]);
 });
 
-test('Giả lập P-81: Thêm đơn hàng chặn vượt giá trị còn lại; đơn mới chuyển bước Chờ xác nhận → Đang giao', async ({ page }) => {
+// Kho comment 01/12 hienvd #297, #298: bỏ nút Thêm đơn hàng (đơn hàng sinh từ nhà cung cấp của gói thầu); Chi tiết đơn hàng có bảng Hàng hoá.
+test('Giả lập P-81: đơn hàng từ nhà cung cấp của gói thầu, Chi tiết đơn hàng có bảng hàng hoá, chuyển bước Chờ xác nhận → Đang giao', async ({ page }) => {
   await as(page, 'minh', '#/thoa-thuan-khung/TTK-2026-0003');
-  await page.locator('[data-fw-new]').click();
-  await page.locator('#od-c').fill('Linh kiện bổ sung lô RRU tháng 12');
-  await page.locator('#od-v').fill('4.000.000.000'); // Review 28/11 #195, #196: phân hệ Hợp đồng theo VNĐ
-  await page.locator('#od-ok').click();
-  await expect(page.locator('.vmodal')).toContainText('vượt giá trị còn lại 3.300.000.000 VNĐ');
-  await page.locator('#od-v').fill('2.000.000.000');
-  await page.locator('#od-ok').click();
-  expect(await lastToast(page)).toContain('ĐH-2026-0003-05');
-  await expect(card(page, 'Giá trị thỏa thuận khung')).toContainText('1.300.000.000 VNĐ');
-  await page.locator('[data-fw-order="TTK-2026-0003|ĐH-2026-0003-05"]').click();
+  await expect(page.locator('[data-fw-new]')).toHaveCount(0);
+  await expect(card(page, 'Danh sách đơn hàng')).toContainText('nhà cung cấp của gói thầu GT-2025-0177');
+  await page.locator('[data-fw-order="TTK-2026-0003|ĐH-2026-0003-01"]').click();
+  await expect(page.locator('.vmodal tbody tr')).toHaveCount(4);
+  await expect(page.locator('.vmodal')).toContainText('TPS54360BDDAR');
+  await expect(page.locator('.vmodal')).toContainText('Tổng cộng: 6.200.000.000 VNĐ');
+  await page.locator('.vmodal [data-close]').first().click();
+  await page.locator('[data-fw-order="TTK-2026-0003|ĐH-2026-0003-04"]').click();
   await page.locator('#ord-next').click();
-  await expect(card(page, 'Danh sách đơn hàng').locator('tbody tr').filter({ hasText: 'ĐH-2026-0003-05' })).toContainText('Đang giao');
+  await expect(card(page, 'Danh sách đơn hàng').locator('tbody tr').filter({ hasText: 'ĐH-2026-0003-04' })).toContainText('Đang giao');
   expect(page.errors).toEqual([]);
 });

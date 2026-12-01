@@ -147,7 +147,8 @@ test('KHLCNT: Lập KHLCNT từ KĐT đã duyệt → giá trị được duyệ
   await page.locator('.pg-head [data-go^="khlcnt/create"]').click();
   await expect(page).toHaveURL(/#\/khlcnt\/create\/KDT\//);
   await expect(page.locator('[data-vsel="kh-kind"]')).toContainText('Khoản đầu tư');
-  await expect(page.locator('#kh-approved')).toHaveValue('8,60');
+  // Kho comment 01/12 hienvd #293: bỏ ô Giá trị được duyệt khỏi form (giá trị ở Chi tiết, khối Kiểm soát giá trị).
+  await expect(page.locator('#kh-approved')).toHaveCount(0);
   await expect(page.locator('#kh-title')).toHaveValue(/^KHLCNT /);
   // Chỉ đối tượng đã phê duyệt
   await page.locator('[data-vsel="kh-src"]').click();

@@ -301,6 +301,29 @@
         ['ĐH-2026-0004-03', '14/05/2026', 'Bộ phát Wi-Fi 7 cho khu thử nghiệm', 0.9, 'Đang giao']] },
   ];
 
+  /* [Kho comment 01/12 hienvd #298] hàng hoá của đơn hàng: [Part number, Hàng hoá / dịch vụ, ĐVT, Số lượng, Đơn giá (tỷ đồng)] — dữ liệu đơn hàng nhà cung cấp gửi.
+     Đơn không có dòng mẫu: tách Nội dung đơn hàng theo dấu phẩy, chia đều giá trị (ordItems). */
+  const ORD_ITEMS = {
+    'ĐH-2026-0003-01': [['GRM188R71H104KA93D', 'Tụ gốm MLCC 0.1µF 50V 0603', 'Cái', 20000, 0.0000021], ['RC0603FR-0710KL', 'Điện trở 10kΩ 1% 0603', 'Cái', 30000, 0.0000009],
+      ['TPS54360BDDAR', 'IC nguồn DC-DC 60V 3.5A', 'Cái', 2400, 0.0012], ['LTM4644EY', 'Module nguồn µModule 4 kênh 4A', 'Cái', 600, 0.0051]],
+    'ĐH-2026-0003-02': [['XCZU9EG-2FFVB1156I', 'FPGA Zynq UltraScale+ ZU9EG', 'Cái', 40, 0.165], ['MT40A1G16TB-062E', 'Bộ nhớ DDR4 16Gb', 'Cái', 400, 0.0045]],
+    'ĐH-2026-0003-03': [['QPL9547TR7', 'Khuếch đại tạp âm thấp LNA 0.6–6 GHz', 'Cái', 1500, 0.0021], ['B39242B9413P810', 'Bộ lọc SAW băng n78', 'Cái', 3000, 0.0012], ['SMA-KE-F', 'Đầu nối RF SMA cái', 'Cái', 5000, 0.00011]],
+    'ĐH-2026-0003-04': [['ADRV9029BBCZ', 'Bộ thu phát RF tích hợp 4T4R', 'Cái', 40, 0.098], ['LMK04828BISQ', 'IC đồng bộ xung nhịp', 'Cái', 80, 0.0135]],
+  };
+  function ordItems(o) {
+    const ls = ORD_ITEMS[o[0]];
+    if (ls) {
+      const rows = ls.map(([pn, name, uom, qty, price]) => ({ pn, name, uom, qty, price, value: qty * price }));
+      /* Tổng thành tiền = giá trị đơn hàng: dòng cuối nhận phần chênh. */
+      const last = rows[rows.length - 1];
+      last.value = o[3] - rows.slice(0, -1).reduce((s, r) => s + r.value, 0);
+      last.price = last.value / last.qty;
+      return rows;
+    }
+    const parts = String(o[2]).split(/,\s*/).filter(Boolean);
+    return parts.map((name) => ({ pn: '', name: name.charAt(0).toUpperCase() + name.slice(1), uom: 'Gói', qty: 1, price: r2(o[3] / parts.length), value: r2(o[3] / parts.length) }));
+  }
+
   /* Số lượng theo hạng mục (chỉ số dòng items) của từng biên bản bàn giao / nghiệm thu — dữ liệu biên bản do MS23.02 / 23.03 ghi. */
   const QTY = {
     'HĐ-2025-0187': { 'BG-01': [[0, 3]], 'BG-02': [[1, 2], [2, 2]], 'NT-01': [[0, 3]] },
@@ -795,6 +818,18 @@
     return na.length ? Object.assign({}, s, { cap: r2(na.reduce((a, x) => a + x.value, 0)), basis: `${s.doc} · ${na[0].kh}: phần không áp dụng LCNT — ${na.map((x) => x.name).join('; ')}`, naName: na[0].name }) : null;
   }
   const ttrList = () => Flow.dxmsAll().map((x) => ttrSrc(x.code)).filter((s) => s && !all().some((h) => h.src === 'TTR' && h.originText === s.code));
+  /* [Kho comment 01/12 hienvd #296] hàng hoá của hợp đồng nguồn Tờ trình ĐXMS: sao chép các dòng bóc tách chi phí của ĐXMS (tab Căn cứ & hạng mục —
+     Khoản mục chi phí, ĐVT, Số lượng đề xuất, Giá trị dự tính), đơn giá = giá trị / số lượng. Thật: đọc bảng bóc tách của ĐXMS đã phê duyệt. */
+  function ttrGoods(code) {
+    const x = Flow.findDxms(code);
+    if (!x) return [];
+    const lines = x.nv ? D.duToanOf(x.nv) : [];
+    const own = (x.cost || []).length ? x.cost : window.DeTai.costOf(x);
+    return own.map((r) => { const l = lines.find((y) => y.id === (r.line || r.id)) || {}, m = Object.assign({}, l, r), qty = m.qty == null ? 1 : Number(m.qty) || 1;
+      return { name: m.item || m.name || '', uom: m.uom || 'Gói', qty, price: r2((Number(m.value) || 0) / qty), value: Number(m.value) || 0 }; }).filter((r) => r.name);
+  }
+  const goodsCard = (rows, sub) => K().card('Danh sách hàng hoá / dịch vụ / công việc', K().table([['Hàng hoá / dịch vụ / công việc', 380], ['Đơn vị tính', 110], ['Số lượng', 100, 'r'], ['Đơn giá (VNĐ)', 160, 'r'], ['Thành tiền (VNĐ)', 170, 'r']], rows,
+    (r) => `<td>${K().clamp(r.name)}</td><td>${esc(r.uom)}</td><td class="r num">${ty(r.qty, 0)}</td><td class="r num">${vnd(r.price)}</td><td class="r num">${vnd(r.value)}</td>`), sub);
   function resetForm(pkg) { F.err = {}; F.draft = null; F.files = []; F.fseq = 0; F.v = { srcK: 'KQ', pkg: pkg || null, title: '', unit: null, cur: 'VND', dx: null, km: [], ncc: null, val: '', type: null, payer: PAYERS[0], focal: null, kcs: null, note: '' }; if (pkg) fill(pkg); }
   function fill(pkg) {
     const g = T().pkOf(pkg);
@@ -856,7 +891,7 @@
           ${k.field('Loại hợp đồng', vSelect({ id: 'hd-type', value: v.type, placeholder: 'Chọn loại hợp đồng', invalid: !!err.type, options: k.catOpts('loai-hop-dong'), onChange: ch('type') }), { req: true, err: err.type })}`;
     const kcsOpts = [KCS_HH, 'Đơn vị sử dụng'].map((x) => ({ value: x, label: x }));
     const kcsDef = ttr || !g || T().pkExtra(g).field === 'Hàng hóa' ? KCS_HH : 'Đơn vị sử dụng';
-    const alloc = ttr ? (ttrAlloc(v) ? allocCard(allocOf({ code: '', value: vndIn(v.val) || 0, originText: v.dx, alloc: ttrAlloc(v) }), 'Phân bổ nguồn vốn / đề tài, dự án (theo ĐXMS và khoản mục đã chọn)', 'Chia đều giá trị hợp đồng cho các khoản mục đã chọn') : '')
+    const alloc = ttr ? (v.dx ? goodsCard(ttrGoods(v.dx), 'Sao chép từ bảng bóc tách chi phí của ĐXMS đã phê duyệt; đơn giá, khối lượng cập nhật khi thương thảo và Nhập Phụ lục 1') : '') + (ttrAlloc(v) ? allocCard(allocOf({ code: '', value: vndIn(v.val) || 0, originText: v.dx, alloc: ttrAlloc(v) }), 'Phân bổ nguồn vốn / đề tài, dự án (theo ĐXMS và khoản mục đã chọn)', 'Chia đều giá trị hợp đồng cho các khoản mục đã chọn') : '')
       : g ? k.card('Hạng mục hợp đồng (sao chép từ phạm vi gói thầu)', k.table([['Hàng hoá / dịch vụ / công việc', 460], ['Đơn vị tính', 140], ['Khối lượng', 120, 'r']], g.items || [],
         (r) => `<td>${k.clamp(r[0])}</td><td>${esc(r[1])}</td><td class="r num">${ty(r[2], 0)}</td>`), 'Đơn giá cập nhật khi thương thảo')
         + (tr0 ? traoCard(tr0, 'Sao chép từ thư trao hợp đồng của gói (MS19 bước 22), chỉ xem') : '')
@@ -932,7 +967,8 @@
     if (ttr) {
       U.hd.unshift(Object.assign({ code, src: 'TTR', pkgText: '-', khText: '-', originText: v.dx, title: v.title.trim(), ncc: v.ncc, type: v.type, form: null, value: r2(val), cap: sx.cap, cur: v.cur, vat: 10, unit: v.unit,
         owner: persona(Flow.state.persona).name, st: 'TT', created: now, updated: now, exec: 'Theo hợp đồng', alloc: ttrAlloc(v), ctkt: `CTKT-${code.slice(3).replace('-', '')}.pdf`,
-        items: [[v.title.trim().replace(/^Hợp đồng /, ''), 'Gói', 1, r2(val)]], neg: { rounds: [], check: [], versions: [], diff: [], sign: [] } }, staff));
+        /* #296: hàng hoá sao chép từ ĐXMS; ĐXMS không có dòng bóc tách thì một dòng theo tên hợp đồng như trước. */
+        items: ttrGoods(v.dx).length ? ttrGoods(v.dx).map((r) => [r.name, r.uom, r.qty, r.price]) : [[v.title.trim().replace(/^Hợp đồng /, ''), 'Gói', 1, r2(val)]], neg: { rounds: [], check: [], versions: [], diff: [], sign: [] } }, staff));
     } else {
       const g = T().pkOf(v.pkg), win = g.bidders.find((b) => b[0] === g.winner), q = (g.items || []).reduce((s, r) => s + r[2], 0) || 1;
       U.hd.unshift(Object.assign({ code, src: 'KQ', pkg: g.code, mau: g.mau || T().mauGoiY(g), title: v.title.trim(), ncc: g.winner, type: g.contract, form: g.form, value: win[1], cap: g.price, cur: v.cur, vat: 10, unit: v.unit,
@@ -1308,21 +1344,29 @@
     if (!f) return `<div class="pg">${head({ title: 'Xem chi tiết thỏa thuận khung', back: 'thoa-thuan-khung', lg: true })}${k.emptyCard('Thông tin chung', 'Không tìm thấy thỏa thuận khung.')}</div>`;
     const c = called(f), left = r2(f.value - c);
     const info = { scr: 'SCR-87', name: 'Chi tiết thỏa thuận khung', uc: 'Backlog W1_T10 › Thỏa thuận khung & Đơn hàng (dòng 465–469)',
-      notes: ['Khuôn task-create (detail). Bấm mã đơn hàng mở hộp thoại chi tiết (vht-modal). Giá trị đã gọi = tổng đơn hàng; còn lại = giá trị khung − đã gọi.'], q: ['P-81'], src: 'task-management/components/task-create (mode detail)' };
+      notes: ['Khuôn task-create (detail). Bấm mã đơn hàng mở hộp thoại chi tiết (vht-modal). Giá trị đã gọi = tổng đơn hàng; còn lại = giá trị khung − đã gọi.',
+        '<b>Review 01/12 (hienvd #297, #298):</b> bỏ nút <b>Thêm đơn hàng</b> — đơn hàng sinh từ nhà cung cấp của gói thầu tương ứng (nhà thầu trúng thầu của gói thầu ở Căn cứ gửi đơn hàng, hệ thống nhận và gắn vào thỏa thuận khung; BE vẫn chặn tổng đã gọi vượt giá trị khung). Kênh nhận (cổng nhà cung cấp / tích hợp) chưa có trong tài liệu — GIẢ LẬP P-81. Hộp thoại Chi tiết đơn hàng thêm bảng <b>Hàng hoá</b> (Part number, ĐVT, Số lượng, Đơn giá, Thành tiền; tổng = giá trị đơn hàng).'],
+      q: ['P-81'], src: 'task-management/components/task-create (mode detail)' };
     return `<div class="pg">${head({ title: 'Xem chi tiết thỏa thuận khung', back: 'thoa-thuan-khung', lg: true, info })}
       ${k.card('Thông tin chung', `<div class="ginfo c3">${k.kv('Mã thỏa thuận khung', esc(f.code))}${k.kv('Tên thỏa thuận khung', esc(f.title), 'span2')}${k.kv('Đối tác', esc(nccName(f.ncc)))}${k.kv('Căn cứ', esc(f.basis), 'span2')}
         ${k.kv('Hiệu lực từ', esc(f.from))}${k.kv('Hiệu lực đến', esc(f.to))}${k.kv('Tình trạng', badge(...fwSt(f)))}${k.kv('Đơn vị quản lý', esc(f.unit))}</div>`)}
       ${k.card('Giá trị thỏa thuận khung', `<div class="ginfo c3">${k.kv('Giá trị khung', vndT(f.value))}${k.kv('Đã gọi (tổng đơn hàng)', vnd(c) + ' VNĐ (' + Math.round(c / f.value * 100) + '%)')}${k.kv('Còn lại', vndT(left))}</div>
         <div class="hd-bar" role="img" aria-label="Đã gọi ${Math.round(c / f.value * 100)}%"><span style="width:${Math.round(c / f.value * 100)}%"></span></div>`)}
-      ${k.card('Danh sách đơn hàng', `${dk(f.to) >= dk(TODAY) ? `<div class="ord-act"><button class="vbtn primary" data-fw-new="${esc(f.code)}">Thêm đơn hàng</button></div>` : ''}${k.table([['Mã đơn hàng', 170], ['Ngày đặt', 120], ['Nội dung', 380], ['Giá trị (VNĐ)', 150, 'r'], ['Trạng thái', 200, 'c']], ordersOf(f),
+      ${'' /* [Kho comment 01/12 hienvd #297] bỏ nút Thêm đơn hàng (trước: data-fw-new khi còn hiệu lực) — đơn hàng sinh từ nhà cung cấp của gói thầu. orderNewDlg giữ trong mã. */}
+      ${k.card('Danh sách đơn hàng', `<p class="cap mb8">Đơn hàng do ${esc(nccName(f.ncc))} — nhà cung cấp của gói thầu ${esc((/GT-\d{4}-\d{4}/.exec(f.basis) || [''])[0])} gửi.</p>${k.table([['Mã đơn hàng', 170], ['Ngày đặt', 120], ['Nội dung', 380], ['Giá trị (VNĐ)', 150, 'r'], ['Trạng thái', 200, 'c']], ordersOf(f),
         (o) => `<td><a class="link" href="#" data-fw-order="${esc(f.code)}|${esc(o[0])}">${esc(o[0])}</a></td><td class="num">${esc(o[1])}</td><td>${k.clamp(o[2])}</td><td class="r num">${vnd(o[3])}</td><td class="c">${ordBadge(o[4])}</td>`)}`, `${ordersOf(f).length} đơn hàng`)}</div>`;
   }
   function orderDlg(fc, oc) {
     const f = FW.find((x) => x.code === fc), o = ordersOf(f).find((x) => x[0] === oc), k = K();
     const i = ORD_ST.indexOf(o[4]), next = i >= 0 && i < ORD_ST.length - 1 ? ORD_ST[i + 1] : null;
     const steps = `<ol class="ord-steps">${ORD_ST.map((st, j) => `<li class="${i < 0 || j <= i ? 'done' : ''}${j === i ? ' cur' : ''}">${esc(st)}</li>`).join('')}</ol>`;
-    const m = vModal({ title: 'Chi tiết đơn hàng ' + o[0], size: 'w580', body: `${steps}<div class="ginfo">${k.kv('Thỏa thuận khung', esc(f.code))}${k.kv('Đối tác', esc(nccName(f.ncc)))}${k.kv('Ngày đặt', esc(o[1]))}${k.kv('Giá trị', vndT(o[3]))}
-      ${k.kv('Nội dung', esc(o[2]), 'full')}${k.kv('Trạng thái', ordBadge(o[4]))}${k.kv('Địa điểm giao', esc(f.unit))}</div>
+    /* [Kho comment 01/12 hienvd #298] thêm bảng Hàng hoá của đơn hàng; hộp thoại rộng 980px cho bảng. */
+    const items = ordItems(o);
+    const goods = `<h4 class="mt16 mb8">Hàng hoá</h4>${k.table([['Ký mã hiệu / Part number', 190], ['Hàng hoá / dịch vụ', 260], ['ĐVT', 70], ['Số lượng', 90, 'r'], ['Đơn giá (VNĐ)', 130, 'r'], ['Thành tiền (VNĐ)', 140, 'r']], items,
+      (r) => `<td>${r.pn ? esc(r.pn) : k.dash}</td><td>${k.clamp(r.name)}</td><td>${esc(r.uom)}</td><td class="r num">${Number(r.qty).toLocaleString('vi-VN')}</td><td class="r num">${vnd(r.price)}</td><td class="r num">${vnd(r.value)}</td>`)}
+      <div class="r mt8"><b>Tổng cộng: ${vndT(items.reduce((s, r) => s + r.value, 0))}</b></div>`;
+    const m = vModal({ title: 'Chi tiết đơn hàng ' + o[0], size: 'docv', body: `${steps}<div class="ginfo c3">${k.kv('Thỏa thuận khung', esc(f.code))}${k.kv('Đối tác', esc(nccName(f.ncc)))}${k.kv('Ngày đặt', esc(o[1]))}${k.kv('Giá trị', vndT(o[3]))}
+      ${k.kv('Trạng thái', ordBadge(o[4]))}${k.kv('Địa điểm giao', esc(f.unit))}${k.kv('Nội dung', esc(o[2]), 'span3')}</div>${goods}
       <p class="tb-hint">Luồng đơn hàng giả lập (P-81 — chưa có BPMN): Chờ nhà thầu xác nhận → Đang giao → Đã giao đủ → Đã thanh toán.</p>`,
       actions: `<button class="vbtn secondary" data-close>Đóng</button>${next ? `<button class="vbtn primary" id="ord-next">Chuyển: ${esc(next)}</button>` : ''}` });
     const b = m.el.querySelector('#ord-next');
@@ -1421,7 +1465,7 @@
   /* Mở một tab của Chi tiết hợp đồng (công cụ demo). */
   const setTab = (code, tab) => K().setTab('hd:' + code, tab);
   const openTab = (code, tab) => { setTab(code, tab); location.hash = '#/hop-dong/' + encodeURIComponent(code); };
-  window.HopDong = { mauHd, planOf, find: hdOf, kit: K, pkgOf: (h) => (h.pkg ? T().pkOf(h.pkg) : null), checkRows, setTab, openTab, route, enter, reset, byPkg, all, eff, prog, paidSum, remain, advOf, accSum, lateMs, guarWarn, doneRate, HD_ST, PAY_ST, FW, called, ordersOf, hdSoon, warnDays, TODAY, days, dk,
+  window.HopDong = { mauHd, ttrGoods, ordItems, planOf, find: hdOf, kit: K, pkgOf: (h) => (h.pkg ? T().pkOf(h.pkg) : null), checkRows, setTab, openTab, route, enter, reset, byPkg, all, eff, prog, paidSum, remain, advOf, accSum, lateMs, guarWarn, doneRate, HD_ST, PAY_ST, FW, called, ordersOf, hdSoon, warnDays, TODAY, days, dk,
     /* T79: dùng ở eForm MS22 bước 1, MS23.02 bước 3. */
     isImport, staffOf, ntLoai, PAYERS, KCS_HH,
     /* T80 L3: dùng ở eForm MS22 (người đại diện nhà thầu, thư trao hợp đồng). */

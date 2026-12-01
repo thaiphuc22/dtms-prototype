@@ -1,0 +1,47 @@
+// Kho comment 01/12 (hienvd #293–#296): Thêm mới KHLCNT bỏ Giá trị được duyệt / Văn bản phê duyệt (chuyển sang Chi tiết), Người phụ trách tìm
+// theo người dùng SSO; Thêm mới hợp đồng nguồn Tờ trình ĐXMS có bảng hàng hoá. #297, #298 (thỏa thuận khung, đơn hàng) ở b3-backlog.spec.mjs.
+import { test, expect } from '@playwright/test';
+import { fresh } from './helpers.mjs';
+
+const goto = (page, hash) => page.evaluate((h) => { location.hash = h; }, hash);
+const pick = async (page, id, opt) => { await page.locator(`[data-vsel="${id}"]`).click(); await page.locator(`.vsel-panel [data-opt="${opt}"]`).click(); };
+const card = (page, title) => page.locator('main .vcard').filter({ has: page.locator('h3', { hasText: title }) });
+
+test('#293, #294, #295: form Thêm mới KHLCNT bỏ hai ô nguồn; Người phụ trách tìm theo họ tên / tên đăng nhập SSO; Chi tiết có khối Văn bản phê duyệt', async ({ page }) => {
+  await fresh(page, '#/khlcnt');
+  await goto(page, '#/khlcnt/create');
+  const form = page.locator('main form[data-kh-form]');
+  await expect(form).not.toContainText('Giá trị được duyệt');
+  await expect(form).not.toContainText('Văn bản phê duyệt');
+  await page.locator('[data-vsel="kh-owner"]').click();
+  await page.locator('.vsel-panel .vsel-filter input').fill('hungnv12');
+  await expect(page.locator('.vsel-panel [data-opt]')).toHaveCount(1);
+  await expect(page.locator('.vsel-panel [data-opt]')).toContainText('Nguyễn Văn Hùng (hungnv12)');
+  await page.locator('.vsel-panel .vsel-filter input').fill('minhnv');
+  await expect(page.locator('.vsel-panel [data-opt]').first()).toContainText('Nguyễn Văn Minh (minhnv) - Trung tâm Vô tuyến');
+  await page.keyboard.press('Escape');
+  await goto(page, '#/khlcnt/' + encodeURIComponent('KHLCNT-2026-0009'));
+  const vb = card(page, 'Văn bản phê duyệt');
+  await expect(vb.locator('tbody tr')).toHaveCount(1);
+  await expect(vb.locator('thead')).toContainText('Ngày ban hành');
+  await expect(card(page, 'Kiểm soát giá trị')).not.toContainText('Văn bản phê duyệt');
+  expect(page.errors).toEqual([]);
+});
+
+test('#296: Thêm mới hợp đồng nguồn Tờ trình ĐXMS có bảng hàng hoá sao chép từ ĐXMS, lưu thành hạng mục hợp đồng', async ({ page }) => {
+  await fresh(page, '#/hop-dong/create');
+  await goto(page, '#/hop-dong/create');
+  await pick(page, 'hd-srck', 'TTR');
+  await expect(card(page, 'Danh sách hàng hoá / dịch vụ / công việc')).toHaveCount(0);
+  await page.locator('[data-vsel="hd-dx"]').click();
+  const opt = page.locator('.vsel-panel [data-opt]').first();
+  const dx = await opt.getAttribute('data-opt');
+  await opt.click();
+  const goods = card(page, 'Danh sách hàng hoá / dịch vụ / công việc');
+  await expect(goods.locator('thead')).toContainText('Đơn giá (VNĐ)');
+  const n = await goods.locator('tbody tr').count();
+  expect(n).toBeGreaterThan(0);
+  const want = await page.evaluate((c) => window.HopDong && window.HopDong.ttrGoods ? window.HopDong.ttrGoods(c).length : null, dx);
+  if (want != null) expect(n).toBe(want);
+  expect(page.errors).toEqual([]);
+});

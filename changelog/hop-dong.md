@@ -3,6 +3,14 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-12-01 — Kho comment 01/12 hienvd #296, #297, #298 (nhánh `thau/comment-1201`)
+
+- Thêm mới hợp đồng (SCR-85), nguồn Tờ trình ĐXMS: thêm bảng **Danh sách hàng hoá / dịch vụ / công việc** sao chép từ bảng bóc tách chi phí của ĐXMS
+  (ĐVT, Số lượng, Đơn giá, Thành tiền); Lưu ghi thành hạng mục hợp đồng thay một dòng "Gói" (#296).
+- Chi tiết thỏa thuận khung (SCR-87): bỏ nút **Thêm đơn hàng** — đơn hàng sinh từ nhà cung cấp của gói thầu ở Căn cứ (#297; kênh nhận vẫn GIẢ LẬP P-81).
+- Hộp thoại Chi tiết đơn hàng: thêm bảng **Hàng hoá** (Part number, ĐVT, Số lượng, Đơn giá, Thành tiền, Tổng cộng = giá trị đơn hàng), rộng 980px (#298).
+- e2e: `b3-backlog` ca P-81 viết lại theo #297, #298; `t80-comment-0112` ca #296.
+
 ## 2026-12-01 — Review 30/11 Nhi #251, #252 (nhánh `thau/comment-1130`)
 
 - **Thêm mới hợp đồng (SCR-85):** Nguồn hình thành hai loại **Gói thầu** / **Tờ trình ĐXMS**; ô Gói thầu (bỏ "(đã có KQLCNT)"). Nhập từ dữ liệu cũ chỉ còn ở bộ lọc danh sách. E2E `hop-dong-t79` sửa nhãn.
