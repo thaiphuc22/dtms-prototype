@@ -31,7 +31,8 @@ test('luồng đang chạy MS01: lần thẩm định + lần kiểm tra lại, 
   const pc = panel(page, 1).locator('[data-tdh-cq="PC"]');
   await expect(pc).toContainText('Đã ký');
   await expect(pc.locator('[data-tdh-kl]')).toContainText('Yêu cầu sửa');
-  await expect(pc.locator('[data-tdh-file]')).toContainText('Xem / Tải');
+  await expect(pc.locator('[data-tdh-file] button.vbtn.icon')).toHaveCount(2); // Xem, Tải xuống — nút icon (01/12)
+  await expect(page.locator('[data-tdh-panel="1"] thead th').nth(1)).toHaveText('Phiếu BM-04'); // sau STT
   await pc.locator('[data-tdh-row]').click();
   await expect(panel(page, 1).locator('.td-det')).toContainText('Biện pháp thực hiện');
   expect(page.errors).toEqual([]);
@@ -60,8 +61,8 @@ test('ai thấy gì: CQCM khác không mở phiếu; ĐVĐX chưa thấy kết l
   await page.evaluate(() => { Flow.state.persona = 'hoa'; }); // chuyên viên Ban Pháp chế
   await go(page, code);
   await page.locator('[data-tdh-lan="1"]').click();
-  await expect(panel(page, 1).locator('[data-tdh-cq="PC"] [data-tdh-file]')).toContainText('Xem / Tải');
-  await expect(panel(page, 1).locator('[data-tdh-cq="TC"] [data-tdh-file]')).not.toContainText('Xem');
+  await expect(panel(page, 1).locator('[data-tdh-cq="PC"] [data-tdh-file] [aria-label="Xem"]')).toHaveCount(1);
+  await expect(panel(page, 1).locator('[data-tdh-cq="TC"] [data-tdh-file] button')).toHaveCount(0);
   await expect(panel(page, 1).locator('[data-tdh-cq="TC"] [data-tdh-row]')).toHaveCount(0);
   await expect(panel(page, 1).locator('[data-tdh-cq="TC"] [data-tdh-kl]')).toContainText('Yêu cầu sửa');
   // ĐVĐX: phiếu chưa ký (bước 20) không có kết luận

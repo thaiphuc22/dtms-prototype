@@ -5,7 +5,7 @@
    kết luận Đồng ý / Yêu cầu sửa — Q7, P-197), khu 4 là hàng nút của màn việc (Ghi lại = Lưu nháp eForm; Hủy thẩm định chờ DX-09). */
 (function () {
   const D = window.D, Flow = window.Flow;
-  const { esc, badge, persona, cqcmUnit, pad2 } = window.UI;
+  const { esc, badge, persona, cqcmUnit, pad2, icon } = window.UI;
   const dash = '<span class="dash">-</span>';
   const clamp = (v) => (v ? `<span class="clamp">${esc(v)}</span>` : dash);
   const table = (cols, rows, cell) => `<div class="vtable-vp"><table class="vtable"><thead><tr><th class="ord">STT</th>${cols.map(([h, w, a]) => `<th class="${a || ''}" style="width:${w}px;min-width:${w}px">${h}</th>`).join('')}</tr></thead>
@@ -288,6 +288,8 @@
   const ST_TONE = { 'Đang thẩm định': 'info', 'Đang kiểm tra lại': 'info', 'Chờ chỉ huy duyệt': 'warning', 'Chờ xác nhận ký': 'warning', 'Đang trình ký': 'warning',
     'Đã ký': 'success', 'Hoàn thành': 'success', 'Đã hủy': 'default', 'Không gửi lại': 'default' };
   const SIGNED = ['Đã ký', 'Hoàn thành'];
+  /* Icon Xem (pi-eye của PrimeIcons trong source), cùng nét với bộ icon 20px của ui.js. */
+  const EYE = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.5"/></svg>';
   const LAN_NAME = { TD: 'Thẩm định hồ sơ', KT: 'Kiểm tra lại hồ sơ hoàn chỉnh' };
   const V = { code: null, cq: null, st: null, closed: null, open: new Set() };
   const is = (h, k) => String(h.task) === k;
@@ -402,17 +404,18 @@
   function rowHtml(r, i, L, v) {
     const full = v.all || v.own === r.cqcm, other = v.own && v.own !== r.cqcm, signed = SIGNED.includes(r.st) || (r.carry && r.file);
     const kl = r.kl && (full || signed) ? badge(r.kl, r.kl === 'Đồng ý' ? 'success' : 'error') : dash;
-    const file = r.file && !other ? `<span style="display:inline-flex;gap:4px;align-items:center"><button type="button" class="link-btn" data-preview-doc="${esc(`${r.file}|${r.date || ''}|${L.doc}`)}">Xem</button> / <button type="button" class="link-btn" data-dl="${esc(r.file)}">Tải</button></span>` : dash;
+    /* Người dùng 01/12: cột Phiếu BM-04 đứng sau STT; Xem / Tải là nút icon như cột Thao tác (vbtn icon ghost; Xem = pi-eye của source). */
+    const file = r.file && !other ? `<span style="display:inline-flex;gap:4px;align-items:center"><button type="button" class="vbtn icon ghost" aria-label="Xem" title="Xem" data-preview-doc="${esc(`${r.file}|${r.date || ''}|${L.doc}`)}">${EYE}</button><button type="button" class="vbtn icon ghost" aria-label="Tải xuống" title="Tải xuống" data-dl="${esc(r.file)}">${icon('download')}</button></span>` : dash;
     const det = (full || (!other && signed)) && ((r.nok && r.nok.length) || r.back.length);
     const key = `${L.n}:${r.cqcm}`, on = V.open.has(key);
     const tg = det ? `<button type="button" class="vtt-tg" data-tdh-row="${esc(key)}" aria-label="${on ? 'Thu gọn' : 'Xem nội dung'}" aria-expanded="${on}">${on ? '<svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m5 12.5 5-5 5 5"/></svg>' : '<svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m5 7.5 5 5 5-5"/></svg>'}</button>` : '<span class="vtt-tg ghost"></span>';
     const st = `${badge(r.st, ST_TONE[r.st] || 'default')}${r.carry ? `<div class="cap">Giữ kết quả Lần ${pad2(r.carry)}</div>` : ''}`;
-    const tr = `<tr data-tdh-cq="${esc(r.cqcm)}"><td class="ord">${i + 1}</td><td><span class="vtt-inl">${tg}<span class="vtt-c">${esc(cqcmUnit(r.cqcm))}</span></span></td>
+    const tr = `<tr data-tdh-cq="${esc(r.cqcm)}"><td class="ord">${i + 1}</td><td class="c" data-tdh-file style="white-space:nowrap">${file}</td><td><span class="vtt-inl">${tg}<span class="vtt-c">${esc(cqcmUnit(r.cqcm))}</span></span></td>
       <td>${esc((persona(r.who) || {}).name || '')}</td><td class="c">${st}</td><td class="c" data-tdh-kl>${kl}</td><td class="num">${r.date ? esc(r.date) : dash}</td>
-      <td class="num ${r.late ? 'due-over' : ''}">${r.days == null ? dash : esc(fmtDays(r.days))}</td><td class="c" data-tdh-file style="white-space:nowrap">${file}</td></tr>`;
+      <td class="num ${r.late ? 'due-over' : ''}">${r.days == null ? dash : esc(fmtDays(r.days))}</td></tr>`;
     if (!det || !on) return tr;
     const nok = (r.nok || []).map((x) => `<li><b>${esc(x.muc)}:</b> ${esc(x.text || '')}</li>`).join('');
-    return `${tr}<tr class="td-det" data-tdh-det="${esc(key)}"><td></td><td colspan="7">${nok ? `<div class="cap">Nội dung chưa đạt</div><ul class="plain td-nok">${nok}</ul>` : ''}
+    return `${tr}<tr class="td-det" data-tdh-det="${esc(key)}"><td colspan="2"></td><td colspan="6">${nok ? `<div class="cap">Nội dung chưa đạt</div><ul class="plain td-nok">${nok}</ul>` : ''}
       ${r.back.map((b) => `<div class="cap mt8">Chỉ huy CQCM trả lại chuyên viên: ${esc(b)}</div>`).join('')}</td></tr>`;
   }
 
@@ -426,7 +429,7 @@
     const filt = `<div class="row" style="gap:12px">
       <div style="width:240px">${window.UI.vSelect({ id: 'tdh-cq', value: V.cq, clear: true, placeholder: 'Tất cả CQCM', options: cqs.map((id) => ({ value: id, label: cqcmUnit(id) })), onChange: (x) => { V.cq = x || null; window.App.render(); } })}</div>
       <div style="width:220px">${window.UI.vSelect({ id: 'tdh-st', value: V.st, clear: true, placeholder: 'Tất cả trạng thái', options: Object.keys(ST_TONE).filter((s) => sts.includes(s)).map((s) => ({ value: s, label: s })), onChange: (x) => { V.st = x || null; window.App.render(); } })}</div></div>`;
-    const cols = [['CQCM', 190], ['Người thẩm định', 160], ['Trạng thái xử lý', 160, 'c'], ['Kết luận', 120, 'c'], ['Ngày thẩm định', 120, 'num'], ['Số ngày xử lý', 110, 'num'], ['Phiếu BM-04', 100, 'c']];
+    const cols = [['Phiếu BM-04', 110, 'c'], ['CQCM', 190], ['Người thẩm định', 160], ['Trạng thái xử lý', 160, 'c'], ['Kết luận', 120, 'c'], ['Ngày thẩm định', 120, 'num'], ['Số ngày xử lý', 110, 'num']];
     const panel = (L, isCur) => {
       const open = !V.closed.has(String(L.n));
       const rows = L.rows.filter((r) => (!V.cq || r.cqcm === V.cq) && (!V.st || r.st === V.st));
