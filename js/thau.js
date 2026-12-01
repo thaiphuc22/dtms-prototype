@@ -55,6 +55,15 @@
   /* [Review 27/11 hienvd #121] một KHLCNT chọn được nhiều đối tượng nguồn cùng loại (nhiều ĐXMS / nhiều KĐT đã phê duyệt) — như gói thầu nhiều nguồn (T24 B3).
      k.srcs = [[loại, mã], …]; k.src giữ nguồn đầu tiên cho các màn đọc một nguồn (Hợp đồng, Báo cáo). Giá trị được duyệt = tổng các nguồn. */
   const srcsOf = (k) => (k.srcs && k.srcs.length ? k.srcs : [k.src]);
+  /* [Kho comment 01/12 hienvd #295] người dùng SSO để chọn Người phụ trách: persona của luồng mẫu (tên đăng nhập sinh theo quy ước VHT: tên + chữ đầu họ, đệm)
+     + người dùng SSO của Phân quyền hệ thống (D.PQ.users). Thật: API tìm người dùng IAM (họ tên / tên đăng nhập). */
+  function ssoUsers() {
+    const PQ = D.PQ || { users: [], units: [] }, unitName = (id) => (PQ.units.find((u) => u.id === id) || {}).name || id;
+    const login = (name) => { const w = window.UI.norm(name).split(/\s+/); return w.pop() + w.map((x) => x[0]).join(''); };
+    const ps = D.personas.filter((x) => !['admin', 'td'].includes(x.id) && !x.all && !x.simulated).map((x) => ({ name: x.name, code: login(x.name), unit: x.unit }));
+    const us = PQ.users.filter((u) => u.type === 'SSO').map((u) => ({ name: u.name, code: u.code, unit: unitName(u.unit) }));
+    return ps.concat(us.filter((u) => !ps.some((p) => p.name === u.name)));
+  }
   function srcAgg(kind, codes) {
     const xs = (codes || []).map((c) => srcInfo(kind, c)).filter(Boolean);
     if (xs.length <= 1) return xs[0] || null;
@@ -521,6 +530,7 @@
         'Theo task-create (mode create). Lưu = tạo KHLCNT ở trạng thái Dự thảo (Nháp, chưa chạy quy trình — THAU-TT-1311 §3.1); mở Chi tiết KHLCNT. Form này là bước 1–2 của MS18 (BPMN-MS18-TOBE); nút <b>Khởi tạo KHLCNT</b> ở Chi tiết khởi tạo quy trình, khoá Cấp phê duyệt, mở bước 3 (T67 T2, D-118). Chọn nhiều hồ sơ nguồn (BPMN bước 2) chưa dựng.',
         '<b>Đối tượng nguồn</b> chỉ liệt kê ĐXMS / KĐT đã phê duyệt (MS18 bước 2 "Kiểm tra căn cứ" — chặn ngay ở ô chọn). <b>Giá trị được duyệt</b> và văn bản phê duyệt lấy từ hồ sơ Hoàn thành gần nhất, chỉ xem; tổng giá trị các phần công việc phải khớp giá trị này (Điều 23 khoản 2e).',
         'Mỗi đối tượng nguồn chỉ có một KHLCNT đang hiệu lực; thay đổi sau phê duyệt làm bằng <b>Điều chỉnh KHLCNT</b>.',
+        '<b>Review 01/12 (hienvd #293, #294, #295):</b> bỏ ô <b>Giá trị được duyệt</b>, <b>Văn bản phê duyệt</b> khỏi form — văn bản phê duyệt của từng đối tượng nguồn hiện ở Chi tiết KHLCNT, tab Thông tin chung, khối <b>Văn bản phê duyệt</b>; giá trị được duyệt ở khối Kiểm soát giá trị. <b>Người phụ trách</b> tìm trên danh sách người dùng SSO theo họ tên / tên đăng nhập (API người dùng của IAM, như ô chọn người ở Phân quyền hệ thống); lưu tên đăng nhập.',
         '<b>Review 30/11:</b> <b>Lưu nháp</b> (hienvd #282) chỉ cần Tên → trạng thái Nháp; Lưu → Chưa khởi tạo. ĐXMS đã có bản điều chỉnh được phê duyệt không chọn được (#265 — chỉ bản hiệu lực mới nhất). Màn Chỉnh sửa (Sửa ở dòng Nháp, Cập nhật ở Chi tiết — #235) dùng chung form; KHLCNT đã khởi tạo MS18 chỉ sửa Tên, Người phụ trách.',
         '<b>Review 27/11 (hienvd #121):</b> Đối tượng nguồn chọn được nhiều ĐXMS (hoặc nhiều KĐT) đã phê duyệt — cùng một Loại đối tượng nguồn. Giá trị được duyệt = tổng giá trị được duyệt của các nguồn; Văn bản phê duyệt liệt kê theo từng nguồn; nguồn nào đã có KHLCNT thì chặn khi Lưu. Thật: trường multi-select của form, danh sách nguồn lưu JSON của KHLCNT.',
         '<b>Quy chế áp dụng</b> (thay hai ô Mua sắm thường xuyên / Áp dụng Luật Đấu thầu, theo hệ thống cũ — T24), không đổi sau khi tạo: Mua sắm thường xuyên → hệ thống kiểm tra nhu cầu 06–12 tháng và nguy cơ chia nhỏ gói (MS18 bước 2, Điều 22 khoản 1b); Theo luật → KHLCNT riêng kèm điều, khoản áp dụng (bước 4, Điều 22 khoản 3).',
@@ -542,12 +552,11 @@
           ${field('Tên KHLCNT', `<input class="vctl" id="kh-title" maxlength="500" placeholder="Nhập tên kế hoạch lựa chọn nhà thầu" value="${esc(v.title)}" ${err.title ? 'aria-invalid="true"' : ''}>`, { req: true, err: err.title, cls: 'span2' })}
           ${field('Loại đối tượng nguồn', vSelect({ id: 'kh-kind', value: v.kind, options: [{ value: 'DXMS', label: SRC.DXMS }, { value: 'KDT', label: SRC.KDT }, { value: 'DADT', label: SRC.DADT, disabled: true }], disabled: lock, onChange: upd('kind') }), { req: true })}
           ${field('Đối tượng nguồn', vSelect({ id: 'kh-src', multi: true, clear: true, value: v.srcs || [], searchable: true, placeholder: 'Chọn ' + SRC[v.kind].toLowerCase() + ' đã phê duyệt', invalid: !!err.src, options: opts, disabled: lock, onChange: upd('srcs') }), { req: true, err: err.src, cls: 'span2' })}
-          ${field('Giá trị được duyệt (tỷ đồng)', `<input class="vctl" id="kh-approved" value="${s ? ty(s.value, 2) : ''}" placeholder="Lấy từ đối tượng nguồn" disabled>`)}
-          ${field('Văn bản phê duyệt', `<input class="vctl" value="${esc(s ? s.doc : '')}" placeholder="Lấy từ đối tượng nguồn" disabled>`, { cls: 'span2' })}
+          ${'' /* [Kho comment 01/12 hienvd #293, #294] bỏ ô Giá trị được duyệt, Văn bản phê duyệt khỏi form — văn bản phê duyệt hiện ở Chi tiết (khối Văn bản phê duyệt), giá trị ở Kiểm soát giá trị. */}
           ${field('Đơn vị lập KHLCNT', `<input class="vctl" value="${esc(s ? s.unit : '')}" placeholder="Lấy từ đối tượng nguồn" disabled>`)}
           ${field('Quy chế áp dụng', vSelect({ id: 'kh-qc', value: v.qc, options: Object.entries(QC).map(([value, label]) => ({ value, label })), disabled: lock, onChange: upd('qc') }), { req: true })}
           ${field('Cấp phê duyệt', vSelect({ id: 'kh-level', value: v.level, options: Object.entries(LEVEL).map(([value, label]) => ({ value, label })), disabled: lock, onChange: upd('level') }), { req: true })}
-          ${field('Người phụ trách', vSelect({ id: 'kh-owner', value: v.owner, searchable: true, options: D.personas.filter((x) => !['admin', 'td'].includes(x.id)).map((x) => ({ value: x.name, label: `${x.name} - ${x.unit}` })), onChange: upd('owner') }), { req: true })}
+          ${field('Người phụ trách', vSelect({ id: 'kh-owner', value: v.owner, searchable: true, placeholder: 'Tìm theo họ tên, tên đăng nhập', panelWidth: 460, options: ssoUsers().map((x) => ({ value: x.name, label: `${x.name} (${x.code}) - ${x.unit}` })), onChange: upd('owner') }), { req: true })}
           ${field('Người lập', `<input class="vctl" value="${esc(edit ? (khOf(F.code) || {}).creator || '' : persona(Flow.state.persona).name)}" disabled>`)}
         </div></section></form>`;
   }
@@ -641,8 +650,16 @@
         ${kv('Bước hiện tại', esc(khStep(k)))}${kv('Phiên bản hiện hành', esc(curV))}${kv('Ngày cập nhật', esc(k.updated))}
         ${kv('Quy chế áp dụng', esc(QC[qcOf(k)]))}${kv('Cấp phê duyệt', esc(LEVEL[levelOf(k)]))}${kv('Người phụ trách', esc(ownerOf(k)))}
         ${kv('Số gói thầu', String(gs.length))}</div>`)
+      /* [Kho comment 01/12 hienvd #294] khối Văn bản phê duyệt (chuyển từ form Thêm mới): một dòng mỗi đối tượng nguồn — văn bản phê duyệt của hồ sơ Hoàn thành gần nhất. */
+      + card('Văn bản phê duyệt', table([['Đối tượng nguồn', 180], ['Văn bản phê duyệt', 360], ['Ngày ban hành', 130, 'c'], ['Giá trị được duyệt (tỷ đồng)', 200, 'r'], ['Tệp', 110, 'c']],
+        srcsOf(k).map(([kd, c]) => Object.assign({ kd, c }, srcInfo(kd, c) || {})), (r) => {
+          const m = /^(.*) ngày (\S+)$/.exec(r.doc || ''), name = m ? m[1] : r.doc, at = m ? m[2] : '';
+          return `<td><a class="link-red" href="#/${srcHref(r.kd, r.c)}">${esc(r.c)}</a></td><td>${clamp(name)}</td><td class="c">${at ? esc(at) : '<span class="dash">-</span>'}</td>
+            <td class="r num">${r.value != null ? money(r.value) : '<span class="dash">-</span>'}</td>
+            <td class="c">${name ? `<button type="button" class="link-btn" data-dl="${esc(`${r.c} - ${name}.pdf`)}">Tải</button>` : '<span class="dash">-</span>'}</td>`;
+        }))
       + card('Kiểm soát giá trị', `<div class="ginfo c3">
-        ${kv('Giá trị được duyệt của đối tượng nguồn', t.approved != null ? ty(t.approved, 2) + ' tỷ đồng' : null)}${kv('Văn bản phê duyệt', esc(s.doc), 'span2')}
+        ${kv('Giá trị được duyệt của đối tượng nguồn', t.approved != null ? ty(t.approved, 2) + ' tỷ đồng' : null)}
         ${kv('Tổng giá các gói thầu', ty(t.c, 2) + ' tỷ đồng')}${kv('Tổng giá trị các phần công việc', ty(t.all, 2) + ' tỷ đồng')}${kv('Chênh lệch', t.diff == null ? null : ty(t.diff, 2) + ' tỷ đồng')}
         ${kv('Kết quả đối chiếu', !gs.length && !t.all ? badge('Chưa lập phân bổ', 'default') : ok ? badge('Khớp giá trị được duyệt', 'success') : badge('Lệch giá trị được duyệt', 'error'))}</div>`);
     const partT = (title, rows, cols, cell, total) => card(title, table(cols, rows, cell, rows.length ? `<tfoot><tr><td></td><td colspan="${cols.length - 1}"><b>Cộng</b></td><td class="r num"><b>${ty(total, 2)}</b></td></tr></tfoot>` : ''));

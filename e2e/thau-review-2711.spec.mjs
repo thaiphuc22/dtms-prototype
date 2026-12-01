@@ -24,7 +24,8 @@ test('#121: Thêm mới KHLCNT — Đối tượng nguồn chọn nhiều ĐXMS;
   for (const c of free.slice(0, 2)) await opts.filter({ hasText: c }).first().click();
   await page.keyboard.press('Escape');
   const want = await page.evaluate((cs) => cs.reduce((a, c) => a + Thau.srcInfo('DXMS', c).value, 0), free.slice(0, 2));
-  await expect(page.locator('#kh-approved')).toHaveValue(want.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+  // Kho comment 01/12 hienvd #293, #294: form không còn Giá trị được duyệt / Văn bản phê duyệt — kiểm ở Chi tiết sau khi Lưu.
+  await expect(page.locator('#kh-approved')).toHaveCount(0);
   await page.locator('#kh-save').click();
   await expect(page).toHaveURL(/#\/khlcnt\/KHLCNT-/);
   const k = await page.evaluate(() => { const x = Thau.khAll()[0]; return { src: x.src, srcs: x.srcs }; });
@@ -32,6 +33,10 @@ test('#121: Thêm mới KHLCNT — Đối tượng nguồn chọn nhiều ĐXMS;
   expect(k.src).toEqual(['DXMS', free[0]]);
   const gi = card(page, 'Thông tin chung KHLCNT');
   for (const c of free.slice(0, 2)) await expect(gi).toContainText(c);
+  const vb = card(page, 'Văn bản phê duyệt');
+  await expect(vb.locator('tbody tr')).toHaveCount(2);
+  for (const c of free.slice(0, 2)) await expect(vb).toContainText(c);
+  await expect(card(page, 'Kiểm soát giá trị')).toContainText(want.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' tỷ đồng');
   // Nguồn đã có KHLCNT thì không chọn lại được ở KHLCNT mới.
   await go(page, '#/khlcnt/create');
   await page.locator('#kh-title').fill('KHLCNT thử trùng nguồn');
