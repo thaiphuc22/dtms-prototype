@@ -9,7 +9,7 @@
 
 | Mã | Tài liệu | Bản đọc |
 |---|---|---|
-| LNV | Luồng nghiệp vụ TTMS CĐS: 29 nghiệp vụ MS01–MS29, 149 luồng, pha, nhu cầu AI | [`_md/LNV.md`](_md/LNV.md) |
+| LNV | Luồng nghiệp vụ TTMS CĐS: 29 nghiệp vụ MS01–MS29, 149 luồng, pha, nhu cầu AI. Bản Drive sửa 27/11/2026 (thay 01/12): thêm cột D không tiêu đề ghi hiện trạng hệ thống cho 18 dòng MS | [`_md/LNV.md`](_md/LNV.md) |
 | BPMN-DTMS | BPMN chuẩn bản 12/10/2026, 12 trang: MS01, MS01 v1.1, MS02 ver1.1, MS13 (78 bước, thay MS13-TO BE), MS14 (75 bước, thay MS14-TO BE), MS22, MS23 - Tổng quan, MS23.01…04, MS24. So vớ | [`_md/BPMN-DTMS.md`](_md/BPMN-DTMS.md) |
 | BPMN-DTMS-1611 | Tệp BPMN ĐTMS người dùng nhận 16/11/2026, 15 trang. Chỉ dùng trang MS18, MS19 (là Tệp chuẩn của BPMN-MS18-TOBE, BPMN-MS19). 12 trang MS01…MS24 giống từng phần tử bản 05/11 (ĐTMS-05 | [`_md/BPMN-DTMS-1611.md`](_md/BPMN-DTMS-1611.md) |
 | SRS-COMMON | Bản trước — từ 27/11/2026 thay bằng SRS-TKC (D-153; chỉ dùng tra lịch sử, không làm căn cứ mới). Thiết kế dùng chung cho các SRS ĐTMS (bản riêng, mới hơn §4 chép trong SRS-QTQT / S | [`_md/SRS-COMMON.md`](_md/SRS-COMMON.md) |
@@ -61,9 +61,9 @@
 |---|---|---|
 | QC-12869 | Quy chế lựa chọn nhà thầu (QĐ 12869/QĐ-CNVTQĐ) | [`_md/QC-12869.md`](_md/QC-12869.md) |
 | QT-LCNT | Quy trình tổ chức lựa chọn nhà thầu (bản trình ký) | [`_md/QT-LCNT.md`](_md/QT-LCNT.md) |
-| BPMN-MS18 | BPMN MS18 KHLCNT (luồng tổng hợp + MS18.1–18.4). Bản nháp, nhưng là nguồn MS18 duy nhất | [`_md/BPMN-MS18.md`](_md/BPMN-MS18.md) |
+| BPMN-DTMS-1611 | Tệp BPMN ĐTMS người dùng nhận 16/11/2026, 15 trang. Chỉ dùng trang MS18, MS19 (là Tệp chuẩn của BPMN-MS18-TOBE, BPMN-MS19). 12 trang MS01…MS24 giống từng phần tử bản 05/11 (ĐTMS-05 | [`_md/BPMN-DTMS-1611.md`](_md/BPMN-DTMS-1611.md) |
 | THAU-TT-1311 | Diễn giải luồng nghiệp vụ Thầu TO-BE — trạng thái theo dõi tiến độ KHLCNT và LCNT (phiên bản 13/11/2026): trạng thái hai lớp (Giai đoạn lớn + Bước hiện tại), tự sinh từ task Camund | [`_md/THAU-TT-1311.md`](_md/THAU-TT-1311.md) |
-| HT-THAU-DG | Đặc tả trường (bản BA viết dở) màn KHLCNT hệ thống cũ: mục 1.1–1.3 có trường (Tìm kiếm, Thêm, Sửa tổng quan, Sửa chi tiết: tab Thông tin chung / Checklist / Gói thầu, form gói thầu | [`_md/HT-THAU-DG.md`](_md/HT-THAU-DG.md) |
+| HT-THAU-DG | Đặc tả trường màn KHLCNT hệ thống cũ, bản Drive sửa 13/11/2026 (thay 01/12; bản 30/10 vào _archive): mục 1.3.2 đủ 9 tab — Thông tin chung, Checklist, Gói thầu, form gói thầu, thêm  | [`_md/HT-THAU-DG.md`](_md/HT-THAU-DG.md) |
 | HT-THAU-XLS | Cấu trúc màn hình + đặc tả trường màn KHLCNT hệ thống cũ dạng bảng (nhận 16/11/2026), 2 sheet: *01_Cấu trúc màn hình* (16 mục: danh sách, Tìm kiếm, Thêm, Sửa tổng quan, Sửa chi tiế | [`_md/HT-THAU-XLS.md`](_md/HT-THAU-XLS.md) |
 | HT-THAU-ANH | Cùng mục lục với HT-THAU-DG nhưng thay chữ bằng ảnh chụp (≈ 50 ảnh, chính là bộ HT-THAU-IMG). Bản đọc chỉ có tiêu đề và chỗ đặt ảnh | [`_md/HT-THAU-ANH.md`](_md/HT-THAU-ANH.md) |
 | LNV-PDT | Luồng nghiệp vụ module Đầu tư (P.ĐT): 4 luồng chính ĐT01–04, 40 luồng thành phần | [`_md/LNV-PDT.md`](_md/LNV-PDT.md) |
@@ -120,7 +120,7 @@
 
 | Mã | Tài liệu | Bản đọc |
 |---|---|---|
-| SRS-DADT | SRS Quản lý đề tài / dự án (tài liệu thiết kế chi tiết) v1.9, 26/11/2026 (v1.9: câu Khác ảnh khối chỉ số; v1.8: T90 L8 — cắt phần đồng bộ DTMS_CN_0250 sang SRS 11, cập nhật bản tài | [`_md/SRS-DADT.md`](_md/SRS-DADT.md) |
+| SRS-DADT | SRS Quản lý đề tài / dự án (tài liệu thiết kế chi tiết) v1.11, 28/11/2026 (v1.11: T97 / D-156 — tab KĐT liên quan cột Mức độ KĐT, hồ sơ Đã chuyển quy trình; v1.10: T94 / D-153 — ch | [`_md/SRS-DADT.md`](_md/SRS-DADT.md) |
 | TPL-DADT-EX | Template xuất danh sách Đề tài / dự án của hệ thống cũ, 6 sheet: danh sách ĐT/DA; gói thầu + hợp đồng (có / không link gói thầu); tỉ lệ thực hiện ĐTMS; văn bản pháp lý; gói thầu ph | [`_md/TPL-DADT-EX.md`](_md/TPL-DADT-EX.md) |
 | TPL-DADT-IM | Template import Đề tài / dự án: 15 cột; sheet List (Loại, Nguồn vốn, Đơn vị, Trạng thái, Cấp phê duyệt) | [`_md/TPL-DADT-IM.md`](_md/TPL-DADT-IM.md) |
 | QT-8.6.2 | Quy trình lập, thẩm định, phê duyệt dự án đầu tư (DADT) — gộp 8.6.1 + 8.6.2 | [`_md/QT-8.6.2.md`](_md/QT-8.6.2.md) |
@@ -138,7 +138,7 @@
 | Mã | Tài liệu | Bản đọc |
 |---|---|---|
 | SRS-QTQT | SRS (tài liệu thiết kế chi tiết) Quản trị quy trình V1.0: Quản lý quy trình (3.1.1), Ma trận hành động (3.1.2), thiết kế dùng chung (§4). Nhận 07/10/2026 (Drive 16wNiNupFvBP2onqLDW | [`_md/SRS-QTQT.md`](_md/SRS-QTQT.md) |
-| SRS-DMDC | SRS Danh mục dùng chung (tài liệu thiết kế chi tiết) V0.6 dự thảo, 27/11/2026 (V0.6: tài liệu dẫn chiếu ghi bản hiện hành; V0.5: T90 L8 — cập nhật bản tài liệu tham khảo; V0.4: T90 | [`_md/SRS-DMDC.md`](_md/SRS-DMDC.md) |
+| SRS-DMDC | SRS Danh mục dùng chung (tài liệu thiết kế chi tiết) V0.7 dự thảo, 27/11/2026 (V0.7: T94 / D-153 — chương 4 dẫn chiếu Thiết kế dùng chung; V0.6: tài liệu dẫn chiếu ghi bản hiện hàn | [`_md/SRS-DMDC.md`](_md/SRS-DMDC.md) |
 | SRS-TB | SRS Quản lý mẫu thông báo (đợt 16/10), chép từ KHCN; VHT yêu cầu đổi sang ĐTMS qua DT-TDNV | [`_md/SRS-TB.md`](_md/SRS-TB.md) |
 | COMMON-TB | Bản trước — từ 27/11/2026 thay bằng SRS-TKC mục 3.2. Common thông báo: Chuông thông báo (đợt 16/10) | [`_md/COMMON-TB.md`](_md/COMMON-TB.md) |
 

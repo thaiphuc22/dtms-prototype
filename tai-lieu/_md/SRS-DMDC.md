@@ -1,10 +1,10 @@
-<!-- pk-source: ../docs/SRS/33-srs-dmdc/ĐTMS_SRS Danh mục dùng chung - V0.3.docx -->
-<!-- pk-sha256: 92069156b03d9ec858ed58d03d114bef2be7d2c452bf92e14ef26c76413f8a56 -->
-<!-- pk-generated: 2026-11-26 bởi scripts/pk-md.py — KHÔNG sửa tay; sửa/thay tệp nguồn rồi chạy lại. -->
+<!-- pk-source: ../docs/SRS/33-srs-dmdc/ĐTMS_SRS Danh mục dùng chung - V0.7.docx -->
+<!-- pk-sha256: fda5f1dca74155cc6bfc13234b1ba85fef5eedb8afdbff9007600dbe8f27025a -->
+<!-- pk-generated: 2026-11-27 bởi scripts/pk-md.py — KHÔNG sửa tay; sửa/thay tệp nguồn rồi chạy lại. -->
 
 # SRS-DMDC — bản đọc máy sinh
 
-> Nguồn: `project-knowledge/../docs/SRS/33-srs-dmdc/ĐTMS_SRS Danh mục dùng chung - V0.3.docx`. Trích dẫn thì ghi mã **SRS-DMDC** và tệp nguồn, không trích bản đọc này. Bảng/định dạng có thể lệch so với bản gốc — khi số liệu quan trọng, mở tệp gốc để đối chiếu.
+> Nguồn: `project-knowledge/../docs/SRS/33-srs-dmdc/ĐTMS_SRS Danh mục dùng chung - V0.7.docx`. Trích dẫn thì ghi mã **SRS-DMDC** và tệp nguồn, không trích bản đọc này. Bảng/định dạng có thể lệch so với bản gốc — khi số liệu quan trọng, mở tệp gốc để đối chiếu.
 
 **TẬP ĐOÀN CÔNG NGHIỆP - VIỄN THÔNG QUÂN ĐỘI VIETTEL**
 
@@ -18,9 +18,9 @@ Mã hiệu dự án: CNM.VHT.DTMS
 
 Mã hiệu tài liệu: CNM.VHT.DTMS_SRS_DMC
 
-Phiên bản: 0.3 (dự thảo)
+Phiên bản: 0.7 (dự thảo)
 
-Hà Nội, 26/11/2026
+Hà Nội, 27/11/2026
 
 **BẢNG GHI NHẬN THAY ĐỔI TÀI LIỆU**
 
@@ -31,6 +31,10 @@ Hà Nội, 26/11/2026
 | 11/11/2026 | Toàn bộ | A | Yêu cầu viết lại đặc tả Danh mục dùng chung theo bản dựng thử và mã nguồn ngày 11/11/2026; thay gói đặc tả phần Danh mục bản 27/10/2026 |  | Tạo mới tài liệu | 0.1 |
 | 18/11/2026 | Mục 3.4.2 (BR-DMC-21-01, 21-02, 21-03 mới; DTMS_CN_0313 thành phần 5, dữ liệu khởi tạo, AC-0313-07 – 10), 4 (investment_authority_rule.internal_it_system), 6 (câu hỏi 10) | M, A | Chạy thử DMN thẩm quyền khoản đầu tư của Web Modeler 18/11/2026: ngoại lệ hệ thống công nghệ thông tin phục vụ nhu cầu nội bộ của văn bản ủy quyền §1.2.2 | 0.1 | Thêm chiều Hệ thống CNTT phục vụ nội bộ vào bảng Phân cấp thẩm quyền khoản đầu tư; Trang bị nội bộ là hệ thống CNTT phục vụ nội bộ thì cấp Tập đoàn | 0.2 |
 | 26/11/2026 | Mục 3.3.13 (BR-DMC-19-01; DTMS_CN_0319 mục đích, thành phần 1, 3, nơi dùng, dữ liệu khởi tạo, AC-0319-01, 02, 04), 5 (basis_document_type), 6 (câu hỏi 9) | M | Quyết định Loại tài liệu căn cứ của ĐXMS nhập tự do, không bắt buộc ngày 26/11/2026 | 0.2 | ĐXMS không dùng danh mục Loại tài liệu căn cứ: bỏ phạm vi ĐXMS và hai loại chỉ gắn ĐXMS (QĐ giao nhiệm vụ / phê duyệt đề tài, dự án; Kế hoạch mua sắm năm được duyệt); kiểm loại bắt buộc chuyển sang lúc gửi hồ sơ; tạm giữ danh mục cho hồ sơ Phê duyệt, Điều chỉnh, sửa câu hỏi 9 | 0.3 |
+| 26/11/2026 | Mục 2.6.1, 2.6.2, 2.6.3 (khuôn), 3.2.3, phụ lục hiện trạng code (A7, A8, A13) | M | T90 L7 rà theo code ecat (D-106 khuôn màn theo code; D-145) | 0.3 | Thêm cột Mô tả (giữ Ngày cập nhật), phân trang 10/20/50, nút Quay lại; phụ lục A7, A8, A13, A16 | 0.4 |
+| 26/11/2026 | Mục 1.4 Tài liệu tham khảo (và chỗ dẫn chiếu bản) | M | T90 L8 rà chéo: dẫn chiếu tài liệu thiết kế chi tiết khác ghi bản cũ | 0.4 | Cập nhật số bản các tài liệu thiết kế chi tiết dẫn chiếu theo bản hiện hành | 0.5 |
+| 27/11/2026 | Mục 1.4 Tài liệu tham khảo (và chỗ dẫn chiếu tài liệu thiết kế chi tiết khác) | M | T90 L8: số bản cố định của tài liệu dẫn chiếu làm lệch dây chuyền mỗi khi một tài liệu lên bản (người dùng chọn 27/11/2026) | 0.5 | Tài liệu thiết kế chi tiết dẫn chiếu ghi "bản hiện hành" thay số bản | 0.6 |
+| 27/11/2026 | Mục 1.4 Tài liệu tham khảo, mục 3 (câu thông báo), mục 4 (và chỗ dẫn mục 4 cũ) | M, D | T94 / D-153: quy tắc giao diện dùng chung chỉ mô tả ở tài liệu Thiết kế dùng chung, tài liệu chức năng dẫn chiếu (người dùng 27/11/2026) | 0.6 | Bỏ các quy tắc chép lại Thiết kế dùng chung, giữ phần riêng của tài liệu; thêm tài liệu Thiết kế dùng chung vào Tài liệu tham khảo; chương 3: câu thông báo chung cũ đổi sang mã thông báo của Thiết kế dùng chung (TB008, TB012, Toast lỗi mục 3.1.12, trang không có quyền), giữ câu riêng phân hệ đã có | 0.7 |
 
 **TRANG KÝ**
 
@@ -85,10 +89,11 @@ Tài liệu mô tả chi tiết phân hệ **Danh mục dùng chung** phục v�
 
 | Tài liệu | Sử dụng |
 |----|----|
+| Tài liệu thiết kế chi tiết Thiết kế dùng chung, bản hiện hành | Quy tắc giao diện dùng chung, bộ mã thông báo VL, TB |
 | Bản dựng thử ĐTMS ngày 11/11/2026, phân hệ Danh mục dùng chung | Danh sách 21 danh mục, nhóm menu, trường riêng, luật trường, dữ liệu khởi tạo, bảng luật |
 | Mã nguồn phân hệ Danh mục dùng chung (ecat) ngày 10/11/2026 | Khuôn màn danh sách, tìm kiếm nâng cao, chi tiết và lịch sử thay đổi, hộp thoại; API; bảng dữ liệu; thông báo |
 | Gói đặc tả Danh mục dùng chung ĐTMS, bản 27/10/2026 | Quy tắc chung: mã duy nhất, Dừng hoạt động, chặn xóa khi đã tham chiếu, lịch sử, sự kiện thay đổi; mã chức năng |
-| Tài liệu thiết kế chi tiết Quản lý đề tài / dự án, bản 1.3 | Nơi dùng Cấp phê duyệt, Loại dự án / đề tài, Loại dự án (chi tiết), Nguồn vốn |
+| Tài liệu thiết kế chi tiết Quản lý đề tài / dự án, bản hiện hành | Nơi dùng Cấp phê duyệt, Loại dự án / đề tài, Loại dự án (chi tiết), Nguồn vốn |
 
 ## Mô tả tài liệu
 
@@ -233,10 +238,10 @@ Mọi danh mục ở mục 3.2 và 3.3 theo đúng khuôn này. Mục của từ
 | 14 | Trạng thái | Switch | Input | Theo dữ liệu | Bật = Đang hoạt động, tắt = Dừng hoạt động. Bấm thì mở xác nhận đổi trạng thái (2.6.4). Không có quyền 05 thì chỉ hiển thị. Mapping: cột status. |
 | 15 | Mã {tên} | Link | Input | Theo dữ liệu | Mở màn Chi tiết (2.6.3) khi có quyền 02, không có thì là chữ thường. Mapping: cột code. |
 | 16 | Tên {tên} | Text | Output | Theo dữ liệu | Tối đa 2 dòng, quá dài hiện tooltip. Mapping: cột name. |
-| 17 | Cột riêng | Theo danh mục | Output | Theo dữ liệu | Ghi ở mục của danh mục, đặt giữa Tên và Ngày cập nhật. |
-| 18 | Ngày cập nhật | Datetime \[DD/MM/YYYY HH:mm\] | Output | Theo dữ liệu | Mapping: cột updated_at. |
+| 17 | Cột riêng | Theo danh mục | Output | Theo dữ liệu | Ghi ở mục của danh mục, đặt giữa Tên và Mô tả. |
+| 18 | Mô tả; Ngày cập nhật | Text; Datetime \[DD/MM/YYYY HH:mm\] | Output | Theo dữ liệu | Hai cột cuối lưới, theo thứ tự này. Mô tả tối đa 2 dòng, quá dài hiện tooltip, trống thì "-". Mapping: cột description, updated_at. |
 |  | **Phân trang** |  |  |  |  |
-| 19 | Số bản ghi mỗi trang | Dropdown | Input | 10 | 10, 25, 50. Đổi thì về trang 1. |
+| 19 | Số bản ghi mỗi trang | Dropdown | Input | 10 | 10, 20, 50. Đổi thì về trang 1. |
 | 20 | Tổng số bản ghi, chuyển trang | Text, Button | Output, Input | – | "Tổng số bản ghi: {n}"; trang đầu, trước, số trang, sau, trang cuối. |
 
 - **Sắp xếp:** Mã tăng dần, trừ danh mục ghi khác. Không sắp theo cột khi bấm tiêu đề.
@@ -262,7 +267,7 @@ Kiểm tra khi rời ô và khi bấm \[Lưu\]. Lỗi hiện dưới ô.
 
 ### Chi tiết
 
-Màn riêng, mở từ link Mã. Đầu màn: \[Quay lại\] (về danh sách, giữ điều kiện tìm), tiêu đề "Chi tiết {tên}", \[Chỉnh sửa\] (quyền 04, mở hộp thoại 2.6.2; lưu xong tải lại màn Chi tiết).
+Màn riêng, mở từ link Mã. Đầu màn: nút ← trước tiêu đề (tooltip "Quay lại"; về danh sách, giữ điều kiện tìm), tiêu đề "Chi tiết {tên}", \[Chỉnh sửa\] có biểu tượng bút ở bên phải (quyền 04, mở hộp thoại 2.6.2; lưu xong tải lại màn Chi tiết).
 
 | STT | Tên | Kiểu dữ liệu | Mô tả |
 |----|----|----|----|
@@ -310,7 +315,7 @@ Hộp xác nhận mức nguy hiểm. Tiêu đề "Bạn có chắc chắn muốn
 | version khác hiện tại | Toast: "Dữ liệu đã có sự thay đổi trên hệ thống. Vui lòng làm mới dữ liệu và thử lại." |
 | Ngày cập nhật: Đến ngày nhỏ hơn Từ ngày | Inline: "Đến ngày phải lớn hơn hoặc bằng Từ ngày". Không tìm |
 | Chưa có bản ghi hoặc không khớp điều kiện | Lưới: "Không có dữ liệu" |
-| Không tải được danh sách | Tại vùng lưới: "Không thể tải dữ liệu. Vui lòng thử lại." Giữ điều kiện tìm |
+| Không tải được danh sách | Tại vùng lưới: TB008. Giữ điều kiện tìm |
 | Không có quyền | Màn: "Bạn chưa được cấp quyền truy cập chức năng này" |
 
 ### Tiêu chí chấp nhận của khuôn
@@ -321,7 +326,7 @@ Hộp xác nhận mức nguy hiểm. Tiêu đề "Bạn có chắc chắn muốn
 | AC-KC-02 | Có bản ghi tên "Đơn vị tư vấn" | Nhập "don vi tu", chờ 300 ms | Còn các dòng có Mã hoặc Tên chứa chuỗi; về trang 1 |
 | AC-KC-03 | Đã nhập Từ khóa | Mở khối nâng cao, chọn Trạng thái = Dừng hoạt động, \[Tìm kiếm\] | Chỉ các bản ghi Dừng hoạt động; Từ khóa không áp |
 | AC-KC-04 | Khối nâng cao: Từ ngày 10/11/2026, Đến ngày 01/11/2026 | \[Tìm kiếm\] | Inline "Đến ngày phải lớn hơn hoặc bằng Từ ngày", không tìm |
-| AC-KC-05 | Đã lọc, đang ở trang 2 | Mở Chi tiết một bản ghi, bấm \[Quay lại\] | Về danh sách, giữ điều kiện lọc và trang 2 |
+| AC-KC-05 | Đã lọc, đang ở trang 2 | Mở Chi tiết một bản ghi, bấm ← (Quay lại) | Về danh sách, giữ điều kiện lọc và trang 2 |
 | AC-KC-06 | Hộp thoại Thêm mới | Gõ "loại đặc biệt 1" vào Mã | Ô hiện "LOAIDACBIET1" |
 | AC-KC-07 | Hộp thoại Thêm mới | Bỏ trống Mã, Tên, bấm \[Lưu\] | Inline "Vui lòng nhập Mã {tên}", "Vui lòng nhập Tên {tên}"; không lưu |
 | AC-KC-08 | Có bản ghi mã "ABC" Dừng hoạt động | Thêm mã "abc", \[Lưu\] | Inline "Mã ABC đã tồn tại trong danh mục"; không lưu |
@@ -593,7 +598,7 @@ Dữ liệu khởi tạo (Tên): Nhà cung cấp hàng hoá; Nhà thầu xây l�
 |----|----|----|----|----|----|
 | 1 | Nhóm (hộp thoại, Chi tiết) | Dropdown một lựa chọn | Input | Rỗng | **Bắt buộc.** Số lượng, Đo lường, Thời gian. Mapping: wf_measurement_unit.unit_group (SO_LUONG, DO_LUONG, THOI_GIAN). |
 | 2 | Thứ tự hiển thị (hộp thoại, Chi tiết) | Number | Input | Rỗng | Số nguyên 1 – 9999, không bắt buộc. Placeholder "Nhập số thứ tự". Sai: "Thứ tự hiển thị phải là số nguyên từ 1 đến 9999". Mapping: wf_measurement_unit.display_order. |
-| 3 | Cột lưới | Text, Number | Output | – | Nhóm, Thứ tự hiển thị (giữa Tên và Ngày cập nhật). |
+| 3 | Cột lưới | Text, Number | Output | – | Nhóm, Thứ tự hiển thị (giữa Tên và Mô tả). |
 | 4 | Ô lọc nâng cao | Dropdown một lựa chọn | Input | Tất cả | Nhóm. **Bằng**. |
 
 ##### Nơi dùng, dữ liệu khởi tạo
@@ -1326,15 +1331,14 @@ Các phân hệ Đầu tư mua sắm đọc Nguồn vốn qua API ô chọn sẵ
 
 # THIẾT KẾ DÙNG CHUNG VÀ TÁI SỬ DỤNG
 
+Quy tắc giao diện chung theo Tài liệu thiết kế chi tiết Thiết kế dùng chung, bản hiện hành, mục 3.1 (trường điều khiển, lỗi tại trường, Toast và hộp thoại, bảng và phân trang, tìm kiếm, xóa, hủy chỉnh sửa, trạng thái hiển thị, tệp tải lên, lỗi kết nối và phiên). Bảng dưới chỉ ghi phần riêng của các màn danh mục hoặc chỗ khác tài liệu đó. Mã thông báo VL, TB và mã quy tắc BR-TKC trong tài liệu này là mã của Thiết kế dùng chung.
+
 | Mục | Quy tắc |
 |----|----|
-| Hiển thị giá trị | Không có giá trị thì "-". Ngày DD/MM/YYYY, ngày giờ DD/MM/YYYY HH:mm. Ô văn bản trong bảng tối đa 2 dòng; bị cắt thì di chuột hiện tooltip đủ nội dung |
 | Số tiền tỷ đồng | Hiện và nhập dạng Việt Nam: 1.000; 159,99. Tối đa 2 chữ số thập phân, không hiện ",00" |
-| Bảng | Căn trái chữ, mã, tên; căn giữa STT, Thao tác, Trạng thái, ngày; căn phải số. Cột STT, Thao tác, Trạng thái cố định khi cuộn ngang |
+| Bảng | Cột STT, Thao tác, Trạng thái cố định khi cuộn ngang |
 | Tag trạng thái | Đang hoạt động: xanh lá; Dừng hoạt động: xám; Chưa hiệu lực: vàng; Cấm: đỏ; Hạn chế: vàng |
-| Tìm kiếm | Không phân biệt hoa thường và dấu; tìm, phân trang ở máy chủ |
-| Trạng thái vùng dữ liệu | Đang tải: biểu tượng tải tại vùng lưới. Lỗi tải: "Không thể tải dữ liệu. Vui lòng thử lại." kèm nút thử lại |
-| Chống thao tác lặp | Khóa nút \[Lưu\], \[Có\], \[Xóa\], \[Xác nhận nhập\] khi đang gửi yêu cầu |
+| Tìm kiếm | Tìm, phân trang ở máy chủ |
 | Hiệu năng | Trả trang đầu danh sách dưới 2 giây với 50.000 bản ghi; API ô chọn dưới 500 ms; phân hệ dùng danh mục được lưu đệm ô chọn tối đa 5 phút hoặc tới khi nhận sự kiện thay đổi danh mục |
 | Nhật ký | Mọi thao tác ghi đổi dữ liệu ghi lịch sử (BR-DMC-C-04); thao tác đọc không ghi |
 
@@ -1592,7 +1596,7 @@ Phân cấp thẩm quyền khoản đầu tư. **Bảng mới**, bảng luật.
 
 ## Hiện trạng mã nguồn cần bổ sung
 
-Mã nguồn ngày 10/11/2026 đã có 12 danh mục ở phân hệ Danh mục dùng chung. Bảng dưới ghi chỗ mã nguồn chưa khớp tài liệu.
+Mã nguồn ngày 10/11/2026 (rà lại 26/11/2026) đã có 12 danh mục ở phân hệ Danh mục dùng chung. Bảng dưới ghi chỗ mã nguồn chưa khớp tài liệu.
 
 | \# | Điểm | Hiện trạng | Cần làm |
 |----|----|----|----|
@@ -1602,15 +1606,16 @@ Mã nguồn ngày 10/11/2026 đã có 12 danh mục ở phân hệ Danh mục d�
 | A4 | Nhãn đổi trạng thái | "Tắt / Bật trạng thái", nút Tắt / Bật; thông báo chặn xóa có chỗ ghi "Ngưng sử dụng" | "Dừng hoạt động" / "Kích hoạt", nút Không / Có (mục 2.6.4); thống nhất "Dừng hoạt động" |
 | A5 | Mã | Không tự viết hoa, bỏ dấu khi gõ | Theo BR-DMC-C-06 |
 | A6 | Mô tả | 500 ở 4 danh mục, 1000 ở 8 danh mục | 500 cho mọi danh mục |
-| A7 | Hộp thoại | Hỏi "Hủy thay đổi?", "Chưa có thay đổi nào để lưu" chỉ có ở Đơn vị tính, Tính chất, Hình thức bảo đảm | Mọi danh mục (mục 2.6.2) |
-| A8 | Lưới | Chưa có cột STT; tìm phân biệt dấu | Thêm STT; tìm không phân biệt dấu |
+| A7 | Hộp thoại | \[Hủy\] đóng ngay, không hỏi "Hủy thay đổi?", ở mọi danh mục (bỏ hỏi từ 12/11/2026); câu "Chưa có thay đổi nào để lưu" chỉ có ở Đơn vị tính, Tính chất, Hình thức bảo đảm | Mọi danh mục (mục 2.6.2) |
+| A8 | Lưới | Tìm phân biệt dấu (cột STT đã có) | Tìm không phân biệt dấu |
 | A9 | Khóa lạc quan | Có cột version nhưng màn không gửi | Gửi version khi sửa, đổi trạng thái, xóa (BR-DMC-C-05) |
 | A10 | Cột người tạo, cập nhật | update_by BINARY(16) hoặc created_by_id VARCHAR(255) | created_by, updated_by VARCHAR(255) (mục 5) |
 | A11 | Loại gói thầu | Thứ tự hiển thị có ở dịch vụ, không có trên màn; đổi trạng thái dùng /status; lịch sử nằm trong chi tiết, gộp thành STATUS_CHANGE | Hiện Thứ tự hiển thị; dùng toggle-status, histories như khuôn |
 | A12 | Trường riêng còn thiếu | – | Nhóm (Loại hàng hoá / dịch vụ, Đơn vị tính), Số chữ số thập phân và Ký hiệu bắt buộc (Tiền tệ), Cấp xử lý (Loại khoản đầu tư), Lĩnh vực đấu thầu (Loại gói thầu), Tên viết tắt (Hình thức lựa chọn nhà thầu), Bước đánh giá (Phương pháp đánh giá), hai phạm vi mới (Hình thức bảo đảm) |
-| A13 | Danh mục chưa có | – | Nhà cung cấp / Nhà thầu (cả nhập từ Excel), Lĩnh vực đầu tư, Cấp phê duyệt đề tài / dự án, Loại dự án / đề tài, Loại dự án (chi tiết), Loại tài liệu căn cứ, Ngưỡng phân luồng, Phân cấp thẩm quyền khoản đầu tư; màn Tổng quan theo mục 3.1 |
+| A13 | Danh mục chưa có | Ngưỡng phân luồng, Phân cấp thẩm quyền khoản đầu tư chưa có danh mục và API tra cứu: ngưỡng tạm đặt trong cấu hình dịch vụ Đầu tư mua sắm (ngưỡng ĐXMS 160 tỷ; ngưỡng KĐT theo Lĩnh vực, danh sách mã Lĩnh vực Viễn thông - CNTT và Loại Bất động sản mặc định rỗng) và trong bảng quyết định của bước 13 trên máy quy trình (kdt_phan_loai, kdt_tham_quyen, kdt_xac_dinh_phan_cap); giá trị khớp dữ liệu khởi tạo | Nhà cung cấp / Nhà thầu (cả nhập từ Excel), Lĩnh vực đầu tư, Cấp phê duyệt đề tài / dự án, Loại dự án / đề tài, Loại dự án (chi tiết), Loại tài liệu căn cứ, Ngưỡng phân luồng, Phân cấp thẩm quyền khoản đầu tư; màn Tổng quan theo mục 3.1 |
 | A14 | Tên menu | "Quản lý tính chất KĐT"; bốn danh mục có hậu tố "(chung VHT)" | Tên menu theo mục 2.1 |
 | A15 | Sự kiện | Đã có, đang tắt bằng cấu hình | Theo BR-DMC-C-07, câu hỏi 11 |
+| A16 | Cột lưới | Có Mô tả, không có Ngày cập nhật (bỏ từ 12/11/2026) | Hiện cả Mô tả và Ngày cập nhật (mục 2.6.1 thành phần 18) |
 
 ## Ngoài phạm vi
 
