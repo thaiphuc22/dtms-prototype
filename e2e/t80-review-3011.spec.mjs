@@ -99,6 +99,30 @@ test('Gói thầu: menu, dòng tổng, Tên KHLCNT, trạng thái rút gọn; b�
   expect(page.errors).toEqual([]);
 });
 
+test('Gói thầu: trường từng tab theo tệp Convert (chỉ định thầu, rút gọn, rộng rãi)', async ({ page }) => {
+  await fresh(page, '#/viec-cua-toi');
+  const t = (k) => page.locator(`.dx-tabs [data-ttab="${k}"]`).click();
+  await goto(page, '#/goi-thau/GT-2026-0043'); // chỉ định thầu rút gọn, đã có KQLCNT
+  await t('tp');
+  await expect(card(page, 'Tờ trình xin phê duyệt danh sách nhà thầu')).toContainText('Yêu cầu năng lực tài chính');
+  await expect(page.locator('main')).toContainText('Kết quả đánh giá năng lực, kinh nghiệm');
+  await t('dg');
+  await expect(card(page, 'Báo cáo kết quả thương thảo và đề xuất KQLCNT')).toContainText('Đặc thù của hợp đồng');
+  await t('bbtt');
+  await expect(page.locator('main')).toContainText('Nội dung thương thảo');
+  await t('ck');
+  await expect(card(page, 'Mốc văn bản')).toContainText('TTr phê duyệt danh sách nhà thầu');
+  await goto(page, '#/goi-thau/GT-2026-0022'); // chỉ định thầu
+  await t('bbbg');
+  await expect(page.locator('main')).toContainText('Đại diện bên giao');
+  await goto(page, '#/goi-thau/GT-2026-0021'); // rộng rãi, đã có hợp đồng
+  await expect(card(page, 'Thông tin hợp đồng')).toContainText('HĐ-2026-0052');
+  await t('ttky');
+  await expect(card(page, 'Thông tin chuyển giao để ký hợp đồng')).toContainText('Ngày hết hiệu lực HSDT');
+  expect(await page.locator('main').innerText()).not.toMatch(BA);
+  expect(page.errors).toEqual([]);
+});
+
 test('Hợp đồng: Nguồn hình thành Gói thầu / Tờ trình ĐXMS', async ({ page }) => {
   await fresh(page, '#/hop-dong/create');
   await expect(page.locator('main')).toContainText('Gói thầu');

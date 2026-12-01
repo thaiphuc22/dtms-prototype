@@ -1215,6 +1215,10 @@
         ['TTr thành lập Tổ chuyên gia', null, live ? atD(1) : null, s19(1)]];
       /* Nguồn theo quy trình con của hình thức: rộng rãi 1 túi 3.x, chỉ định thầu 7.x; hình thức khác một bước gộp (P-235) — mốc con chỉ có từ tin công khai. */
       const sub = route === '3' || route === '7', st = (a, b) => (route === '3' ? a : route === '7' ? b : String(route)), dOf = (n, v) => (live && sub && atD(n) ? v || atD(n) : null);
+      /* Review 01/12 (tệp Convert chỉ định thầu, chỉ định thầu rút gọn, mua sắm trực tiếp — hienvd #229, #231, #232): mốc riêng của hình thức. */
+      if (['CDT_RG', 'CDT_TT'].includes(g.form)) rows.push(['TTr phê duyệt danh sách nhà thầu', null, dOf(rg ? '7.5' : '7.1'), s19(rg ? '7.5' : '7.1')], ['QĐ phê duyệt danh sách nhà thầu', null, dOf(rg ? '7.5' : '7.1'), s19(rg ? '7.5' : '7.1')],
+        ['Ngày phát hành dự thảo hợp đồng (*)', null, dOf(rg ? '7.5' : '7.2', cu.lcNgayGuiTm || cu.lcNgayGui), s19(rg ? '7.5' : '7.2')]);
+      if (g.form === 'MSTT') rows.push(['Thư mời thầu', null, dOf('7.5', cu.lcNgayGuiTm), s19('7.5')]);
       if (hasBid && rg) {
         rows.push(['Thư mời thương thảo kèm dự thảo hợp đồng', null, dOf('7.5', cu.lcNgayGuiTm), s19('7.5')]);
       } else if (hasBid) {
@@ -1239,6 +1243,7 @@
       const tt = rg ? '7.4' : st('3.6', '7.4');
       if (hasBid && !rg) rows.push(['Thư mời thương thảo hợp đồng', null, dOf(tt), s19(tt)]);
       if (hasBid) rows.push(['Biên bản thương thảo hợp đồng', null, dOf(tt, cu.lcNgayTT), s19(tt)]);
+      if (['CDT_RG', 'CDT_TT'].includes(g.form)) rows.push(['Báo cáo kết quả thương thảo', null, dOf(tt, cu.lcNgayTT), s19(tt)]);
       const kq = pub('KQ');
       rows.push(['TTr thẩm định và xin phê duyệt KQLCNT', null, live ? atD(13) : g.kq ? g.kq[1] : null, s19(13)],
         ['QĐ phê duyệt KQLCNT', g.kq ? g.kq[0] : null, g.kq ? g.kq[1] : null, s19(17)], ['Thông báo KQLCNT', null, live ? atD(22) : kq && kq.pubAt, s19(22)],
@@ -1409,41 +1414,85 @@
     const ready = (n) => (live ? doneAt(n) : false);
     const lvAt = (n) => lv >= n || g.stx === 'KQ';
     const win = g.winner ? nccName(g.winner) : null, wb = g.winner && (g.bidders || []).find((b) => b[0] === g.winner);
-    const docTab = (title, rows, ok, file) => (ok ? card(title, `<div class="ginfo c3">${rows.map(([l, v, cls]) => kv(l, v == null || v === '' ? null : v, cls)).join('')}</div>`, file ? xuatG(file) : '') : emptyCard(title, 'Chưa có dữ liệu.'));
+    /* Review 01/12: trường từng tab theo tệp Convert hệ thống cũ (4 hình thức). Giá trị đọc từ gói / KHLCNT / danh mục nhà cung cấp / biến MS19 (lcHs, lcTrao);
+       ô soạn thảo tự do của hệ thống cũ = trường textarea của eForm bước tương ứng, giá trị gợi ý từ dữ liệu gói. Bước chưa tới → "Chưa có dữ liệu". */
+    const docTab = (title, rows, ok, file, extra) => (ok ? card(title, `<div class="ginfo c3">${rows.map(([l, v, cls]) => kv(l, v == null || v === '' ? null : v, cls)).join('')}</div>${extra || ''}`, file ? xuatG(file) : '') : emptyCard(title, 'Chưa có dữ liệu.'));
     const xuatG = (name) => `<button type="button" class="vbtn secondary" data-dl="${esc(name)}-${esc(g.code)}.docx">${icon('download')} Xuất Word</button> <button type="button" class="vbtn secondary" data-dl="${esc(name)}-${esc(g.code)}.pdf">${icon('download')} Xuất PDF</button>`;
+    const atDate = (n) => { const h = C && C.history.filter((y) => String(y.task) === String(n) && y.who).pop(); return h ? Flow.dateOf(h.t) : null; };
+    const st19 = (a3, a7) => (route === '7' ? a7 : a3);
+    const kqD = g.kq ? g.kq[1] : null, kqNo = g.kq ? g.kq[0] : null;
+    const ncc = (code) => (code ? D.nccOf(code) : {}), nt = g.winner || (g.short || [])[0] || ((g.bidders || [])[0] || [])[0] || (ref ? ref.rank[0][0] : null);
+    const ntInfo = (code) => { const n = ncc(code); return code ? [`Nhà thầu: ${n.name || code}`, `Đại diện: ${n.rep || n.contact || '-'}`, `Chức vụ: ${n.position || '-'}`, `Địa chỉ: ${n.address || '-'}`, `Mã số thuế: ${n.tax || '-'}`].map(esc).join('<br>') : null; };
+    const hs = lcHs(g, cu), giaTT = wb ? wb[1] : g.kq ? g.price : null;
+    const goods = table([['Danh mục hàng hoá / dịch vụ', 420], ['Đơn vị tính', 130], ['Khối lượng', 120, 'r']], g.items || [], (r) => `<td>${clamp(r[0])}</td><td>${esc(r[1])}</td><td class="r num">${ty(r[2], 0)}</td>`);
+    const canCu = esc(`Căn cứ ${(s.doc || '').split(';')[0] || 'văn bản phê duyệt đối tượng nguồn'}; Quyết định phê duyệt KHLCNT ${(k.docs && k.docs.bm03 || [])[0] || ''}.`);
     const tCheck = () => mocCard();
     /* hienvd #238: Xuất file Word / PDF ở Thành phần tham gia (Tờ trình thành lập Tổ chuyên gia). */
-    const tTcg = () => (lv < 1 ? tTp() : card('Tờ trình thành lập Tổ chuyên gia', `<div class="ginfo c3">${kv('Ngày tờ trình', live ? atDate(1) : null)}${kv('Số tờ trình', null)}${kv('Người soạn văn bản', esc(ownerOf(k)))}</div>`, xuatG('TTr-TL-TCG')) + tTp());
-    const atDate = (n) => { const h = C && C.history.filter((y) => String(y.task) === String(n) && y.who).pop(); return h ? Flow.dateOf(h.t) : null; };
+    const tTcg = () => (lv < 1 ? tTp() : card('Tờ trình thành lập Tổ chuyên gia', `<div class="ginfo c3">${kv('Ngày tờ trình thành lập Tổ chuyên gia', live ? atDate(1) : null)}${kv('Số tờ trình', null)}${kv('Người soạn văn bản', esc(ownerOf(k)))}</div>`
+      + table([['Họ và tên', 220], ['Chức vụ, vị trí trong Tổ chuyên gia', 280], ['Phân công công việc', 320]], lcTeam(g).filter((r) => r.to === 'Tổ chuyên gia'), (r) => `<td>${esc(r.ten)}</td><td>${esc(r.viTri)}</td><td>${clamp(r.phanCong)}</td>`), xuatG('TTr-TL-TCG')) + tTp());
     const tMau = () => (mau ? card('Mẫu hợp đồng', `<div class="ginfo c3">${kv('Kho hợp đồng mẫu', 'Kho hợp đồng mẫu - P.HĐ')}${kv('Hợp đồng mẫu', esc(mau.name || mau.code), 'span2')}
-        ${kv('Số lô', g.lots ? 'Nhiều lô' : 'Một lô')}${kv('Phương thức thanh toán', esc(mau.tt || ''), 'span2')}
-        ${kv('Đối tác', win ? esc(win) : null)}${kv('Mã số thuế', g.winner ? esc(D.nccOf(g.winner).tax || '') : null)}${kv('Địa chỉ', g.winner ? esc(D.nccOf(g.winner).addr || '') : null)}</div>`, xuatG('HD-mau')) : emptyCard('Mẫu hợp đồng', 'Chưa có dữ liệu.'));
+        ${kv('Loại hàng hoá', esc(cat('loai-goi-thau', g.type)))}${kv('Số lô', g.lots ? 'Nhiều lô' : 'Một lô')}${kv('Thanh toán', esc(mau.tt || ''))}
+        ${kv('Đối tác', nt ? esc(ncc(nt).name || nt) : null)}${kv('Đại diện', nt ? esc(ncc(nt).rep || ncc(nt).contact || '') : null)}${kv('Mã số thuế', nt ? esc(ncc(nt).tax || '') : null)}
+        ${kv('Địa chỉ', nt ? esc(ncc(nt).address || '') : null, 'span2')}${kv('Điện thoại', nt ? esc(ncc(nt).phone || '') : null)}</div>`, xuatG('HD-mau')) : emptyCard('Mẫu hợp đồng', 'Chưa có dữ liệu.'));
     const tTtrHs = () => docTab(`Tờ trình xin phê duyệt ${docKind || 'HSMT'}`, [['Ngày tờ trình', live ? atDate(st19('3.1', '7.1')) : null], ['Tóm tắt nội dung điều chỉnh', 'Không có', 'span2'],
-      ['Căn cứ', esc(`Căn cứ ${(s.doc || '').split(';')[0] || 'văn bản phê duyệt đối tượng nguồn'}; Quyết định phê duyệt KHLCNT ${(k.docs && k.docs.bm03 || [])[0] || ''}`), 'span3']], lvAt(1), 'TTr-HSMT');
-    const st19 = (a3, a7) => (route === '7' ? a7 : a3);
-    const tBctd = () => docTab(`Báo cáo thẩm định ${docKind || 'HSMT'}`, [['Ngày báo cáo', live ? atDate('3.2') : null], ['Tổ trưởng Tổ thẩm định', esc(lcTeam(g).find((r) => r.to === 'Tổ thẩm định').ten)], ['Kết luận', 'Đủ điều kiện phê duyệt']], lvAt(2), 'BCTD-HSMT');
-    const tQdHs = () => docTab(`Quyết định phê duyệt ${docKind || 'HSMT'}`, [['Ngày quyết định', live ? atDate('3.2') : null], ['Người ký', esc(pkExtra(g0, k).authority)], ['Ngày phát hành', live ? cu.lcNgayPh : null]], lvAt(2), 'QD-HSMT');
+      ['Các điều khoản thương mại khác và đề xuất', 'Không có', 'span3'], ['Căn cứ', canCu, 'span3']], lvAt(1), 'TTr-HSMT');
+    const tBctd = () => docTab(`Báo cáo thẩm định ${docKind || 'HSMT'}`, [['Ngày báo cáo thẩm định', live ? atDate('3.2') : null], ['Chủ tịch hội đồng đầu tư / Tổ trưởng Tổ thẩm định', esc(lcTeam(g).find((r) => r.to === 'Tổ thẩm định').ten), 'span2'], ['Kết luận', 'Đủ điều kiện phê duyệt', 'span3']], lvAt(2), 'BCTD-HSMT');
+    const tQdHs = () => docTab(`Quyết định phê duyệt ${docKind || 'HSMT'}`, [['Ngày quyết định', live ? atDate('3.2') : null], ['Ngày tờ trình', live ? atDate('3.1') : null], ['Ngày báo cáo thẩm định', live ? atDate('3.2') : null],
+      ['Người ký', esc(pkExtra(g0, k).authority)], ['Ngày phát hành', live ? cu.lcNgayPh : null]], lvAt(2), 'QD-HSMT');
+    const tBcdg = () => docTab('Báo cáo đánh giá hồ sơ dự thầu và đề xuất KQLCNT', [['Ngày báo cáo đánh giá', live ? atDate(dgStep) : null], ['Loại quy trình đánh giá', 'Quy trình 1'], ['Phương pháp đánh giá về giá', esc(lcPpOf(g, cu))],
+      ['Mô tả tóm tắt đề xuất mua sắm', esc(s.title || ''), 'span3'], ['Lưu ý trong quá trình thương thảo', 'Không có', 'span3']], lvAt(3), 'BCDG') + tDg();
     const tCamKet = () => (lv < 1 ? emptyCard('Bản cam kết Tổ chuyên gia', 'Chưa có dữ liệu.') : card('Bản cam kết Tổ chuyên gia', table([['Họ và tên', 240], ['Vị trí trong Tổ chuyên gia', 260], ['Trạng thái', 160, 'c'], ['Minh chứng cam kết', 160, 'c']],
       lcTeam(g).filter((r) => r.to === 'Tổ chuyên gia'), (r, i) => `<td>${esc(r.ten)}</td><td>${esc(r.viTri)}</td><td class="c">${badge('Đã cam kết', 'success')}</td><td class="c"><button type="button" class="vbtn icon ghost" aria-label="Tải xuống" data-dl="Cam-ket-TCG-${esc(g.code)}-${i + 1}.pdf">${icon('download')}</button></td>`), xuatG('Cam-ket-TCG')));
-    const tTmTt = () => (rg ? tThuMoi(lv >= 2) : docTab('Thư mời thương thảo hợp đồng', [['Ngày mời thương thảo', live ? atDate('3.6') : null], ['Nhà thầu thương thảo', win ? esc(win) : null, 'span2'], ['Thời điểm bắt đầu thương thảo', null], ['Tổng thời gian thương thảo', '03 ngày']], lvAt(4), 'Thu-moi-TT'));
-    const tBbTt = () => docTab('Biên bản thương thảo hợp đồng', [['Ngày biên bản', live ? cu.lcNgayTT : null], ['Nhà thầu', win ? esc(win) : null, 'span2'], ['Giá sau thương thảo', wb ? vnd(wb[1]) + ' VNĐ' : null],
-      ['Điều khoản chưa thống nhất giữa HSDT và HSMT', 'Không có', 'span2'], ['Nội dung phát sinh trong quá trình LCNT', 'Không có', 'span3']], lvAt(4), 'BB-TT');
-    const tTtrKq = () => docTab('Tờ trình thẩm định và xin phê duyệt KQLCNT', [['Ngày tờ trình', null], ['Làm rõ HSMT', 'Không có'], ['Sửa đổi HSMT', 'Không có'], ['Giá đề nghị trúng thầu', wb ? vnd(wb[1]) + ' VNĐ' : null],
-      ['Bằng chữ', wb ? esc(inWords(wb[1])) : null, 'span2'], ['Thời gian thực hiện hợp đồng sau thương thảo', esc(pkExtra(g0, k).hdTime)]], lvAt(4), 'TTr-TD-KQLCNT');
-    const tQdKq = () => docTab('Quyết định phê duyệt kết quả lựa chọn nhà thầu', [['Số quyết định', g.kq ? esc(g.kq[0]) : null], ['Ngày quyết định', g.kq ? esc(g.kq[1]) : null], ['Nhà thầu trúng thầu', win ? esc(win) : null], ['Giá trúng thầu', wb ? vnd(wb[1]) + ' VNĐ' : null]], !!g.kq, 'QD-KQLCNT');
-    const tTbKq = () => docTab('Thông báo kết quả lựa chọn nhà thầu', [['Ngày thông báo', g.kq ? esc(g.kq[1]) : null], ['Số QĐ phê duyệt KQLCNT', g.kq ? esc(g.kq[0]) : null]], !!g.kq, 'TB-KQLCNT');
-    const tTrao = () => (live && doneAt(22) ? traoCard() : docTab('Thư chấp thuận HSDT và trao hợp đồng', [['Ngày thư trao hợp đồng', g.kq ? esc(g.kq[1]) : null], ['Thời gian hoàn thiện hợp đồng', (g.intl ? 20 : 10) + ' ngày'], ['Thời gian ký kết hợp đồng', '05 ngày'],
-      ['Giá trị bảo lãnh thực hiện hợp đồng', g.type === 'TV' ? 'Không yêu cầu — gói tư vấn' : wb ? vnd(wb[1] * 0.03) + ' VNĐ (3%)' : null, 'span2']], !!g.kq, 'Thu-trao-HD'));
-    const tTtKy = () => (live && doneAt(22) ? traoCard() : docTab('Thông tin chuyển giao để ký hợp đồng', [['Ngày bàn giao', g.kq ? esc(g.kq[1]) : null], ['Thời gian giao hàng', esc(g.execTime)], ['Điều kiện thanh toán', mau ? esc(mau.tt || '') : null, 'span3']], !!g.kq, 'TT-ky-HD'));
+    const cdtTT = g.form === 'CDT_TT';
+    const tTmTt = () => (rg ? tThuMoi(lv >= 2) : docTab('Thư mời thương thảo hợp đồng', [['Ngày mời thương thảo hợp đồng', live ? atDate(st19('3.6', '7.4')) : null], ['Tên nhà thầu thương thảo', nt ? esc(nccName(nt)) : null, 'span2'],
+      ['Thời điểm bắt đầu thương thảo', null], ['Tổng thời gian thương thảo', '03 ngày']].concat(cdtTT ? [['Tiến độ cung cấp', esc(g.execTime)], ['Địa điểm cung cấp', esc(s.unit || '')],
+        ['Thời hạn thanh toán', esc(mau && mau.tt || ''), 'span3'], ['Nghiệm thu', 'Theo dự thảo hợp đồng', 'span3'], ['Bảo hành', 'Theo dự thảo hợp đồng', 'span3']] : []), lvAt(cdtTT ? 2 : 4), 'Thu-moi-TT', cdtTT || rg ? `<h4 class="sub-h">Phạm vi cung cấp hàng hoá</h4>${goods}` : ''));
+    const ttRows = [['Kết cấu hợp đồng', 'Thống nhất mẫu tại dự thảo hợp đồng.', 'Hai bên thống nhất kết cấu hợp đồng như dự thảo.'], ['Phạm vi của hợp đồng', 'Thống nhất phạm vi tại thư mời thương thảo.', 'Phạm vi như dự thảo hợp đồng.'],
+      ['Tiến độ thực hiện', 'Thống nhất tiến độ tại dự thảo hợp đồng.', `Thời gian thực hiện hợp đồng ${pkExtra(g0, k).hdTime}.`]];
+    const tBbTt = () => docTab(cdtTT || g.form === 'CDT_RG' ? 'Biên bản thương thảo và hoàn thiện hợp đồng' : 'Biên bản thương thảo hợp đồng', [['Ngày biên bản thương thảo hợp đồng', live ? cu.lcNgayTT : null],
+      ['Thời điểm kết thúc thương thảo', null], ['Giá sau thương thảo', giaTT != null ? vnd(giaTT) + ' VNĐ' : null], ['Thông tin nhà thầu thương thảo', ntInfo(nt), 'span3']]
+      .concat(cdtTT ? [['Giá trúng thầu bằng chữ', giaTT != null ? esc(inWords(giaTT)) : null, 'span3']]
+        : g.form === 'CDT_RG' ? [] : [['Điều khoản chưa thống nhất giữa HSDT và HSMT', 'Không có', 'span3'], ['Nội dung khác nhau trong HSMT dẫn đến phát sinh, tranh chấp', 'Không có', 'span3'],
+          ['Nội dung phát sinh trong quá trình LCNT', 'Không có', 'span3'], ['Các nội dung cần thiết khác', 'Không có', 'span3']]), lvAt(4), 'BB-TT',
+      g.form === 'CDT_RG' ? `<h4 class="sub-h">Nội dung thương thảo</h4>${table([['Nội dung thương thảo', 220], ['Ý kiến nhà thầu', 300], ['Nội dung hai bên thống nhất đưa vào hợp đồng', 420]], ttRows, (r) => `<td>${esc(r[0])}</td><td>${clamp(r[1])}</td><td>${clamp(r[2])}</td>`)}` : '');
+    const tTtrKq = () => docTab('Tờ trình thẩm định và xin phê duyệt KQLCNT', [['Ngày tờ trình', null], ['Làm rõ HSMT', 'Không có'], ['Sửa đổi HSMT', 'Không có'], ['Giá đề nghị trúng thầu', giaTT != null ? vnd(giaTT) + ' VNĐ' : null],
+      ['Bằng chữ', giaTT != null ? esc(inWords(giaTT)) : null, 'span2'], ['Thời gian thực hiện hợp đồng sau thương thảo', esc(pkExtra(g0, k).hdTime)]], lvAt(4), 'TTr-TD-KQLCNT');
+    const tQdKq = () => docTab('Quyết định phê duyệt kết quả lựa chọn nhà thầu', [['Số quyết định', kqNo ? esc(kqNo) : null], ['Ngày quyết định phê duyệt KQLCNT', kqD ? esc(kqD) : null], ['Nhà thầu trúng thầu', win ? esc(win) : null],
+      ['Giá trúng thầu', giaTT != null ? vnd(giaTT) + ' VNĐ' : null]].concat(g.form === 'CDT_RG' ? [['Căn cứ phê duyệt', canCu, 'span3']] : []), !!g.kq, 'QD-KQLCNT');
+    const loseRows = (g.bidders || []).filter((b) => b[0] !== g.winner && (b[2] !== 'Đạt' || b[3] === 'Không đạt'));
+    const tTbKq = () => docTab('Thông báo kết quả lựa chọn nhà thầu', [['Ngày thông báo KQLCNT', kqD ? esc(kqD) : null], ['Số QĐ phê duyệt KQLCNT', kqNo ? esc(kqNo) : null], ['Nhà thầu trúng thầu', win ? esc(win) : null]], !!g.kq, 'TB-KQLCNT',
+      loseRows.length ? `<h4 class="sub-h">Danh sách nhà thầu không đạt và lý do</h4>${table([['Nhà thầu', 360], ['Lý do', 520]], loseRows, (b) => `<td>${esc(nccName(b[0]))}</td><td>${clamp(b[5] || (b[2] !== 'Đạt' ? 'Không đạt tính hợp lệ' : 'Không đạt kỹ thuật'))}</td>`)}` : '');
+    const tr0 = () => lcTrao(g, cu, cu.lcNgayThu || kqD || '');
+    const tTrao = () => (live && doneAt(22) ? traoCard() : (() => { const t = tr0(); return docTab('Thư chấp thuận HSDT và trao hợp đồng', [['Ngày thư trao hợp đồng', kqD ? esc(kqD) : null], ['Thời gian hoàn thiện hợp đồng', t.hoanThien + ' ngày'],
+      ['Thời gian ký kết hợp đồng', t.kyKet + ' ngày'], ['Ngày hết hạn hoàn thiện, ký kết hợp đồng', esc(t.hanKy)], ['Giá trị bảo lãnh thực hiện hợp đồng', t.tv ? 'Không yêu cầu — gói tư vấn' : `${ty(t.baoLanh, 1)}% · ${vnd(t.baoLanhTien)} VNĐ`, 'span2']], !!g.kq, 'Thu-trao-HD'); })());
+    const tTtKy = () => (live && doneAt(22) ? traoCard() : (() => { const t = tr0(); return docTab('Thông tin chuyển giao để ký hợp đồng', [['Ngày xác nhận bàn giao', kqD ? esc(kqD) : null], ['Ngày bàn giao', kqD ? esc(kqD) : null], ['Ngày ký hợp đồng', t.hanKy ? 'trước ngày ' + esc(t.hanKy) : null]]
+      .concat(['CDT_RG', 'CDT_TT'].includes(g.form) ? [] : [['Ngày hết hiệu lực HSDT', t.hetHl ? esc(t.hetHl) : null]]).concat([['Thời gian giao hàng', esc(t.tgGiaoHang)], ['Điều kiện thanh toán', esc(t.dkTt), 'span2']]), !!g.kq, 'TT-ky-HD',
+      table([['Đầu mối', 240], ['Họ và tên', 260], ['Điện thoại / email', 320]], t.dauMoi.concat(cdtTT ? [] : []), (r) => `<td>${esc(r.vaiTro)}</td><td>${r.ten ? esc(r.ten) : dash}</td><td>${r.lienHe ? esc(r.lienHe) : dash}</td>`)
+      + table([['Nguồn gói thầu', 200], ['Mã', 200], ['Giá trị phân bổ (VNĐ)', 220, 'r'], ['Giá trúng thầu phân bổ (VNĐ)', 220, 'r']], t.phanBo, (r) => `<td>${esc(r.loai)}</td><td>${esc(r.ma)}</td><td class="r num">${vnd(r.phanBo)}</td><td class="r num">${vnd(r.trung)}</td>`)); })());
     const tBm = () => card('Biểu mẫu khác', table([['Tên biểu mẫu', 420], ['Ngày tạo', 140], ['Tải xuống', 100, 'c']], [], () => ''), `<button type="button" class="vbtn secondary" data-dl="Bieu-mau-${esc(g.code)}.docx">${icon('upload')} Tải file lên</button>`);
-    const tDsnt = () => docTab('Tờ trình phê duyệt danh sách nhà thầu', [['Ngày tờ trình', null], ['Nhà thầu được đề nghị', esc((g.short || (g.bidders || []).map((b) => b[0])).map(nccName).join('; ')), 'span2'], ['Lý do áp dụng chỉ định thầu', esc(COND[g.form]), 'span3']], lvAt(1), 'TTr-DSNT');
-    const tQdDsnt = () => docTab('Quyết định phê duyệt danh sách nhà thầu', [['Số quyết định', null], ['Ngày quyết định', null], ['Người ký', esc(pkExtra(g0, k).authority)]], lvAt(2), 'QD-DSNT');
-    const tBbbg = () => docTab('Biên bản bàn giao thư mời thương thảo', [['Ngày bàn giao', null], ['Nhà thầu nhận', (g.bidders || [])[0] ? esc(nccName(g.bidders[0][0])) : null, 'span2']], lvAt(2), 'BBBG-Thu-moi-TT');
-    const tBckq = () => docTab('Báo cáo kết quả thương thảo', [['Ngày báo cáo', null], ['Nhà thầu', win || (g.bidders || [])[0] ? esc(win || nccName(g.bidders[0][0])) : null, 'span2'], ['Giá đề nghị', wb ? vnd(wb[1]) + ' VNĐ' : null], ['Kết luận', 'Thương thảo thành công', 'span2']], lvAt(4), 'BCKQ-TT');
-    const tTmThau = () => docTab('Thư mời thầu', [['Ngày gửi thư mời', null], ['Nhà thầu được mời', ref ? esc(nccName(ref.rank[0][0])) : null, 'span2'], ['Gói thầu tham chiếu', ref ? esc(`${ref.code} — ${ref.name}`) : null, 'span3']], lvAt(1), 'Thu-moi-thau');
+    /* Kết quả đánh giá năng lực, kinh nghiệm của nhà thầu được chỉ định (tiêu chí theo yêu cầu tài chính / HĐ tương tự của TTr DSNT). */
+    const nlRows = [['Giá trị tài sản ròng năm gần nhất > 0', 'Đáp ứng', 'Đạt'], [`Doanh thu bình quân ${hs.soNamDt} năm ≥ ${vnd(hs.dtBinhQuan)} VNĐ`, 'Đáp ứng', 'Đạt'], [`Có 01 hợp đồng tương tự giá trị ≥ ${vnd(hs.hdTuongTu)} VNĐ`, 'Đáp ứng', 'Đạt']];
+    const tDsnt = () => docTab('Tờ trình xin phê duyệt danh sách nhà thầu', [['Ngày tờ trình xin phê duyệt DS nhà thầu', null], ['Tên nhà thầu được chỉ định', nt ? esc(nccName(nt)) : null, 'span2'],
+      ['Yêu cầu năng lực tài chính', esc(`Giá trị tài sản ròng năm gần nhất > 0; doanh thu bình quân ${hs.soNamDt} năm gần nhất ≥ ${vnd(hs.dtBinhQuan)} VNĐ.`), 'span3'],
+      ['Yêu cầu hợp đồng tương tự', esc(`Có 01 hợp đồng tương tự giá trị ≥ ${vnd(hs.hdTuongTu)} VNĐ trong 03 năm gần nhất.`), 'span3'], ['Lý do áp dụng chỉ định thầu', esc(COND[g.form]), 'span3']], lvAt(1), 'TTr-DSNT',
+      `<h4 class="sub-h">Kết quả đánh giá năng lực, kinh nghiệm</h4>${table([['Tiêu chí năng lực và kinh nghiệm', 420], ['Đáp ứng của nhà thầu', 220], ['Kết quả đánh giá', 160, 'c']], nlRows, (r) => `<td>${esc(r[0])}</td><td>${esc(r[1])}</td><td class="c">${badge(r[2], 'success')}</td>`)}`);
+    const tQdDsnt = () => docTab('Quyết định phê duyệt danh sách nhà thầu', [['Ngày QĐ phê duyệt DS nhà thầu', null], ['Số quyết định', null], ['Người ký', esc(pkExtra(g0, k).authority)]], lvAt(2), 'QD-DSNT');
+    const tBbbg = () => docTab('Biên bản bàn giao thư mời thương thảo', [['Tên nhà thầu được chỉ định', nt ? esc(nccName(nt)) : null, 'span3'], ['Đại diện bên giao — Ông / Bà', esc(persona('thau').name)], ['Chức vụ', esc(persona('thau').role)],
+      ['Điện thoại / Email', null]], lvAt(2), 'BBBG-Thu-moi-TT');
+    const tBckq = () => docTab('Báo cáo kết quả thương thảo và đề xuất KQLCNT', [['Ngày báo cáo kết quả thương thảo', null], ['Nhà thầu trúng thầu', nt ? esc(nccName(nt)) : null, 'span2'],
+      ['Thời gian thực hiện hợp đồng sau thương thảo', esc(pkExtra(g0, k).hdTime)]].concat(g.form === 'CDT_RG' ? [['Giá trúng thầu', giaTT != null ? vnd(giaTT) + ' VNĐ' : null], ['Bằng chữ', giaTT != null ? esc(inWords(giaTT)) : null],
+        ['Căn cứ phê duyệt', canCu, 'span3'], ['Đặc thù của hợp đồng', esc(g.secret ? 'Gói thầu mật — bảo đảm bí mật nhà nước.' : 'Không có'), 'span3'], ['Yêu cầu điều kiện thanh toán', esc(mau && mau.tt || ''), 'span3'],
+        ['Tiến độ cung cấp', esc(`Trong vòng ${g.execTime} kể từ ngày hợp đồng có hiệu lực.`), 'span3']] : []), lvAt(4), 'BCKQ-TT');
+    const tTmThau = () => docTab('Thư mời thầu', [['Ngày thư mời thầu', live ? atDate('7.5') : null], ['Tên nhà thầu được chỉ định', ref ? esc(nccName(ref.rank[0][0])) : null, 'span2'], ['Gói thầu tham chiếu', ref ? esc(`${ref.code} — ${ref.name}`) : null, 'span3']], lvAt(1), 'Thu-moi-thau');
     const NA = (t) => () => emptyCard(t, 'Không áp dụng — mua sắm trực tiếp không lập hồ sơ mời thầu, nhà thầu thương thảo trên dự thảo hợp đồng.');
-    const T_ALL = { info: ['Thông tin chung', () => tInfo() + tPa()], ck: ['CheckList', tCheck], tcg: ['TTr TL TCG', tTcg], hsmt: ['A-HSMT', tHs], mau: ['HĐ mẫu', tMau], ttrhs: ['TTr A-HSMT', tTtrHs],
-      bctd: ['BCTD A-HSMT', tBctd], qdhs: ['QĐ A-HSMT', tQdHs], bcdg: ['BCĐG', tDg], camket: ['Cam kết TCG', tCamKet], xlth: ['Xử lý tình huống', tTh], tmtt: ['Thư mời TT', tTmTt],
+    const hdOf = window.HopDong && window.HopDong.byPkg(g.code);
+    const tKq0 = () => card('Văn bản và kết quả', `<div class="ginfo c3">${kv('Số / ngày QĐ phê duyệt KHLCNT', k.docs && k.docs.bm03 ? esc(`${k.docs.bm03[0]} / ${k.docs.bm03[1]}`) : null)}${kv('Tên KHLCNT', esc(k.title || ''), 'span2')}
+        ${kv('Ngày phát hành', live ? cu.lcNgayPh || cu.lcNgayGuiTm || null : null)}${kv('Số / ngày QĐ phê duyệt KQLCNT', g.kq ? esc(`${g.kq[0]} / ${g.kq[1]}`) : null)}${kv('Nhà thầu trúng thầu', win ? esc(win) : null)}
+        ${kv('Giá trúng thầu', giaTT != null && g.kq ? vnd(giaTT) + ' VNĐ' : null)}${kv('Người / ngày tạo', esc(`${ownerOf(k) || ''} / ${k.created || ''}`))}</div>`)
+      + card('Thông tin hợp đồng', table([['Số hợp đồng', 180], ['Nội dung', 320], ['Giá trị HĐ (VNĐ)', 170, 'r'], ['Ngày ký', 120], ['Đối tác', 260], ['Trạng thái', 160]], hdOf ? [hdOf] : [],
+        (h) => `<td><a class="link" data-go="hop-dong/${encodeURIComponent(h.code)}">${esc(h.no || h.code)}</a></td><td>${clamp(h.title || g.name)}</td><td class="r num">${h.value != null ? vnd(h.value) : dash}</td><td class="num">${esc(typeof h.sign === 'string' && h.sign ? h.sign : '-')}</td><td>${clamp(h.ncc ? nccName(h.ncc) : win || '')}</td><td>${esc(((window.HopDong.HD_ST || {})[h.st] || [h.st || ''])[0])}</td>`));
+    const T_ALL = { info: ['Thông tin chung', () => tInfo() + tKq0() + tPa()], ck: ['CheckList', tCheck], tcg: ['TTr TL TCG', tTcg], hsmt: ['A-HSMT', tHs], mau: ['HĐ mẫu', tMau], ttrhs: ['TTr A-HSMT', tTtrHs],
+      bctd: ['BCTD A-HSMT', tBctd], qdhs: ['QĐ A-HSMT', tQdHs], bcdg: ['BCĐG', tBcdg], camket: ['Cam kết TCG', tCamKet], xlth: ['Xử lý tình huống', tTh], tmtt: ['Thư mời TT', tTmTt],
       bbtt: ['BB Thương thảo', tBbTt], ttrkq: ['TTr TĐ KQLCNT', tTtrKq], qdkq: ['QĐ KQ', tQdKq], tbkq: ['TB KQ', tTbKq], trao: ['Trao HĐ', tTrao], ttky: ['TT Ký HĐ', tTtKy], bm: ['BM khác', tBm],
       dsnt: ['TTr DSNT', tDsnt], qddsnt: ['QĐ DSNT', tQdDsnt], bbbg: ['BBBG Thư mời TT', tBbbg], bckq: ['BCKQ TT', tBckq], tmthau: ['Thư mời thầu', tTmThau] };
     const custom = (o) => Object.assign({}, T_ALL, o);
