@@ -7,6 +7,7 @@
 
 - SCR-90: ba thẻ Email, In-app, SMS, chỉ bật / tắt; bỏ nút Chỉnh sửa cấu hình và hộp thoại cấu hình (#299–#301), bỏ thẻ App (#302); thẻ Web đổi tên In-app (mã `IN_APP`) như kênh của mẫu. Dữ liệu lưu cũ (WEB / APP) tự chuyển.
 - Mẫu KHCN: biến theo code job (`pauseStartDate`, `pauseEndDate`, `overdueDuration`… thay `pauseFrom`).
+- Mẫu thông báo khớp SRS 49 V0.2: [Thêm mới] ▾ chọn kênh trước (Email / In-app / SMS, `#/tb/mau-thong-bao/create/<KÊNH>`), Kênh chỉ hiển thị; Sự kiện chỉ còn sự kiện bật kênh đó và chưa có mẫu; màn Sửa: Phân hệ, Sự kiện, Kênh, Mã chỉ hiển thị; Biến hỗ trợ theo sự kiện (biến riêng + biến chung recipientName / ctaLink / ctaButton, rê chuột thấy ý nghĩa, ví dụ), lưu kiểm biến lạ; câu lỗi, nhãn, tiêu đề "Chi tiết mẫu thông báo" theo SRS; SMS nội dung 255.
 - SRS 49 Quản lý thông báo V0.2 cập nhật theo (cds-vht). e2e `b3-backlog` sửa ca Kênh thông báo, ca phân hệ (3 thẻ).
 
 ## 2026-12-01 — Quản lý thông báo thành phân hệ riêng ở Danh sách Phân hệ

@@ -26,9 +26,43 @@
      Mẫu = (phân hệ, sự kiện, kênh). Mã mẫu mặc định <mã sự kiện>_<KÊNH>, chỉ duy nhất trong phân hệ. Cột cuối: phân hệ (trống = DTMS, mã SX_ = SX). */
   const CH = { EMAIL: 'Email', IN_APP: 'In-app', SMS: 'SMS' };
   const CH_CLS = { EMAIL: 'em', IN_APP: 'ia', SMS: 'sm' };
-  const VARS = '{{maHoSo}}, {{tenHoSo}}, {{loaiHoSo}}, {{tenQuyTrinh}}, {{tenBuoc}}, {{hanXuLy}}, {{nguoiXuLy}}, {{lyDo}}, {{thoiGianQuaHan}}, {{maDoiTuong}}, {{tenDoiTuong}}, {{maHopDong}}, {{tenNhaThau}}, {{ngayHetHan}}, {{giaTri}}, {{duongDan}}';
-  /* Biến của KHCN / HR Tool theo params mà job hiện có của be/messages, be/hrtool đang gửi. */
-  const VARS_OF = { KHCN: '{{taskCode}}, {{taskName}}, {{profileCode}}, {{stepName}}, {{dueDate}}, {{overdueDuration}}, {{pauseStartDate}}, {{pauseEndDate}}, {{resumeDate}}, {{recipientName}}, {{ctaLink}}, {{ctaButton}}', HRTOOL: '{{maNhiemVu}}, {{thang}}, {{recipientName}}, {{ctaLink}}' };
+  /* Biến hỗ trợ (SRS 49 BR-TB-01-13…15, Phụ lục 7.4): biến chung + biến riêng của sự kiện (notification_event_config.variables); [ý nghĩa, ví dụ]. */
+  const VAR_COMMON = { recipientName: ['Họ và tên người nhận', 'Nguyễn Văn Minh'], ctaLink: ['Đường dẫn mở đối tượng', 'https://…/my-tasks/1234'], ctaButton: ['Nhãn nút mở đối tượng', 'Xem chi tiết'] };
+  const VAR_INFO = {
+    DTMS: { maHoSo: ['Mã hồ sơ', 'HS-2026-0117'], tenHoSo: ['Tên hồ sơ / đề xuất', 'Mua sắm thiết bị đo kiểm trạm gNodeB thế hệ 2'], loaiHoSo: ['Loại hồ sơ', 'Phê duyệt đề xuất mua sắm'],
+      tenQuyTrinh: ['Tên quy trình', 'MS01.01 Đề xuất mua sắm'], tenBuoc: ['Tên bước đang xử lý', 'Chọn căn cứ và nội dung mua sắm'], hanXuLy: ['Hạn xử lý của bước', '05/12/2026 17:00'],
+      nguoiXuLy: ['Họ tên người xử lý', 'Nguyễn Văn Minh'], lyDo: ['Lý do trả lại', 'Thiếu báo giá thứ ba'], thoiGianQuaHan: ['Thời gian đã quá hạn', '2 ngày'],
+      maDoiTuong: ['Mã đối tượng (yêu cầu báo giá, đề nghị thanh toán, thỏa thuận khung)', 'YCBG-2026-0045'], tenDoiTuong: ['Tên đối tượng', 'Thỏa thuận khung linh kiện RF'],
+      maHopDong: ['Mã hợp đồng', 'HĐ-2026-0052'], tenNhaThau: ['Tên nhà thầu', 'Công ty Iota Electronics'], ngayHetHan: ['Ngày hết hạn / hết hiệu lực', '31/12/2026'],
+      giaTri: ['Giá trị tiền', '1.250.000.000 VNĐ'], duongDan: ['Đường dẫn truy cập', 'https://…'] },
+    SX: { maHoSo: ['Mã hồ sơ / phiếu / tài liệu', 'BT-2026-003'], tenHoSo: ['Tên hồ sơ / phiếu / tài liệu', 'Lỗi hàn thiếu thiếc chân chip Wi-Fi, lô 5'], tenQuyTrinh: ['Tên luồng', 'Kế hoạch sản xuất'],
+      tenBuoc: ['Tên bước / hạng mục', 'Phê duyệt kế hoạch'], maDoiTuong: ['Mã dự án / công việc / vật tư', 'DA-SX-2026-001'], tenDoiTuong: ['Tên dự án / công việc / vật tư', 'Bộ phát VT-25'],
+      hanXuLy: ['Hạn xử lý', '05/12/2026 17:00'], ngayHetHan: ['Ngày đến hạn', '20/12/2026'], thoiGianQuaHan: ['Thời gian quá hạn / chậm', '3 ngày'], nguoiXuLy: ['Người xử lý', 'Trần Quốc Việt'],
+      giaTri: ['Số lượng còn thiếu', '120 cái'], duongDan: ['Đường dẫn truy cập', 'https://…'] },
+    KHCN: { taskCode: ['Mã nhiệm vụ', 'ĐT.2026.015'], taskName: ['Tên nhiệm vụ', 'Nghiên cứu, thiết kế anten mảng pha băng X'], profileCode: ['Mã hồ sơ', 'HS-NV-2026-031'],
+      stepName: ['Tên bước', 'Thẩm định thuyết minh'], dueDate: ['Hạn xử lý', '05/12/2026 17:00'], overdueDuration: ['Thời gian đã quá hạn', '2 ngày'],
+      pauseStartDate: ['Ngày bắt đầu tạm dừng', '25/11/2026'], pauseEndDate: ['Ngày kết thúc tạm dừng', '25/02/2027'], resumeDate: ['Ngày tiếp tục', '26/02/2027'],
+      executionStartMonth: ['Tháng bắt đầu thực hiện', '01/2026'], executionEndMonth: ['Tháng kết thúc thực hiện', '12/2027'], daysBefore: ['Số ngày còn lại trước khi tiếp tục', '3'] },
+    HRTOOL: { maNhiemVu: ['Mã nhiệm vụ', 'NV-2026-042'], thang: ['Tháng bảng công', '11/2026'] },
+  };
+  /* Biến riêng của từng sự kiện ("<phân hệ>:<sự kiện>"). */
+  const EV_VARS = {
+    'DTMS:TASK_ASSIGNED': 'maHoSo tenHoSo tenQuyTrinh tenBuoc hanXuLy nguoiXuLy duongDan', 'DTMS:TASK_DUE_SOON': 'maHoSo tenHoSo tenBuoc hanXuLy',
+    'DTMS:TASK_OVERDUE': 'maHoSo tenHoSo tenBuoc hanXuLy nguoiXuLy thoiGianQuaHan duongDan', 'DTMS:PROFILE_RETURNED': 'maHoSo tenHoSo tenBuoc lyDo',
+    'DTMS:PROFILE_APPROVED': 'maHoSo tenHoSo loaiHoSo duongDan', 'DTMS:YCBG_SENT': 'maDoiTuong tenDoiTuong ngayHetHan',
+    'DTMS:CONTRACT_GUARANTEE_EXPIRING': 'maHopDong tenNhaThau ngayHetHan', 'DTMS:CONTRACT_MILESTONE_LATE': 'maHopDong tenBuoc thoiGianQuaHan',
+    'DTMS:CONTRACT_EXPIRING': 'maHopDong tenNhaThau ngayHetHan', 'DTMS:PAYMENT_REQUEST_SIGNED': 'maDoiTuong maHopDong giaTri', 'DTMS:FRAMEWORK_EXPIRING': 'maDoiTuong tenDoiTuong ngayHetHan giaTri',
+    'SX:SX_TASK_ASSIGNED': 'maHoSo tenQuyTrinh maDoiTuong tenBuoc hanXuLy', 'SX:SX_WORK_DUE_SOON': 'maDoiTuong tenDoiTuong ngayHetHan',
+    'SX:SX_WORK_OVERDUE': 'maDoiTuong tenDoiTuong ngayHetHan thoiGianQuaHan nguoiXuLy duongDan', 'SX:SX_ISSUE_SLA_OVERDUE': 'maHoSo tenHoSo maDoiTuong tenBuoc thoiGianQuaHan nguoiXuLy',
+    'SX:SX_PLAN_LATE': 'maDoiTuong tenDoiTuong tenBuoc thoiGianQuaHan', 'SX:SX_MATERIAL_ORDER_DUE': 'maDoiTuong tenDoiTuong ngayHetHan giaTri',
+    'SX:SX_ECN_ISSUED': 'maHoSo tenHoSo maDoiTuong', 'SX:SX_SIGN_REQUEST': 'maHoSo tenHoSo',
+    'KHCN:TASK_CREATED': 'taskCode taskName profileCode stepName dueDate', 'KHCN:TASK_OVERDUE': 'taskCode taskName profileCode stepName dueDate overdueDuration',
+    'KHCN:MISSION_SUSPENDED': 'taskCode taskName pauseStartDate pauseEndDate executionStartMonth executionEndMonth', 'KHCN:MISSION_STOPPED': 'taskCode taskName',
+    'HRTOOL:TIMESHEET_PM_CONFIRMED': 'maNhiemVu thang', 'HRTOOL:MISSION_USER_ASSIGNED': 'maNhiemVu',
+  };
+  /* [tên, ý nghĩa, ví dụ] — biến riêng của sự kiện rồi biến chung (BR-TB-01-14). */
+  const varsOf = (app, ev) => (EV_VARS[`${app}:${ev}`] || '').split(' ').filter(Boolean).map((n) => [n].concat((VAR_INFO[app] || {})[n] || ['', '']))
+    .concat(Object.entries(VAR_COMMON).map(([n, x]) => [n].concat(x)));
   const T0 = [
     ['TASK_ASSIGNED_IN_APP', 'Giao việc xử lý hồ sơ', 'IN_APP', 'Bạn có việc mới: {{tenBuoc}} - {{maHoSo}}', 'Hồ sơ {{maHoSo}} - {{tenHoSo}} đang chờ bạn xử lý bước {{tenBuoc}}. Hạn xử lý: {{hanXuLy}}.', '12/08/2026'],
     ['TASK_ASSIGNED_EMAIL', 'Giao việc xử lý hồ sơ qua email', 'EMAIL', '[ĐTMS] Hồ sơ {{maHoSo}} chờ bạn xử lý', 'Kính gửi {{nguoiXuLy}},\nHồ sơ {{maHoSo}} - {{tenHoSo}} ({{tenQuyTrinh}}) đang chờ Anh/Chị xử lý bước {{tenBuoc}}.\nHạn xử lý: {{hanXuLy}}.\nTruy cập hệ thống: {{duongDan}}', '12/08/2026'],
@@ -138,12 +172,14 @@
   const BASE = () => 'tb/mau-thong-bao';
   const DESIGN = 'Thiết kế service thông báo dùng chung (docs/thong-bao/thiet-ke-service-thong-bao.md, 01/12/2026)';
   /* ---------- SCR-88 Mẫu thông báo ---------- */
+  let addOpen = false;
   function tplList() {
     // Theo: fe/repo-khcn-bpmn-fe/src/app/features/notification-template/notification-template.component.html (+ utils/notification-template-columns.utils.ts)
     const k = K(), apps = appsOf();
     return k.listPage({
       id: 'mtb', title: 'Mẫu thông báo', ph: 'Tìm kiếm theo mã, tên mẫu thông báo',
-      right: `<button class="vbtn primary" data-go="${BASE()}/create">${icon('add')} Thêm mới</button>`,
+      /* BR-TB-01-04: [Thêm mới] ▾ chọn kênh trước (khuôn menu xổ Thao tác khác). */
+      right: `<div class="more"><button type="button" class="vbtn primary" data-tb-add>${icon('add')} Thêm mới</button>${addOpen ? `<div class="more-pop tb-add-pop">${Object.entries(CH).map(([c, l]) => `<button type="button" class="vbtn ghost" data-go="${BASE()}/create/${c}">${esc(l)}</button>`).join('')}</div>` : ''}</div>`,
       rows: () => U.t.filter((t) => apps.includes(t.app)), kwText: (t) => `${t.code} ${t.name}`,
       empty: () => ({ code: '', name: '', app: null, channel: null, status: null }),
       match: (t, f) => k.has(f.code, t.code) && k.has(f.name, t.name) && (!f.app || t.app === f.app) && (!f.channel || t.channel === f.channel) && (!f.status || t.status === f.status),
@@ -177,37 +213,41 @@
   /* ---------- SCR-89 Thêm mới / Chỉnh sửa / Xem chi tiết mẫu thông báo ---------- */
   const F = { mode: 'CREATE', id: null, v: {}, err: {}, snap: '', auto: '' };
   const autoCode = (v) => (v.event && v.channel ? `${v.event}_${v.channel}` : '');
-  function enterForm(mode, id) {
-    const t = id ? tOf(id) : null;
+  /* SRS 49 BR-TB-01-04: kênh chọn ở danh sách ([Thêm mới] ▾) trước khi mở màn Tạo mới — #/tb/mau-thong-bao/create/<KÊNH>; thiếu kênh thì Email. */
+  function enterForm(mode, id, channel) {
+    const t = mode !== 'CREATE' && id ? tOf(id) : null;
     const apps = appsOf();
-    F.mode = mode; F.id = id; F.err = {};
+    F.mode = mode; F.id = mode === 'CREATE' ? null : id; F.err = {};
     F.v = t ? { app: t.app, event: t.event, code: t.code, channel: t.channel, name: t.name, subject: t.subject, content: t.content }
-      : { app: apps.includes(shellApp()) ? shellApp() : apps[0], event: '', code: '', channel: '', name: '', subject: '', content: '' };
+      : { app: apps.includes(shellApp()) ? shellApp() : apps[0], event: '', code: '', channel: CH[channel] ? channel : 'EMAIL', name: '', subject: '', content: '' };
     F.auto = autoCode(F.v);
     F.snap = JSON.stringify(F.v);
   }
-  /* Đổi sự kiện / kênh: kênh chỉ trong kênh sự kiện bật; mã đang để trống hoặc đang là mã tự điền thì điền lại <SỰ KIỆN>_<KÊNH>. */
+  /* Đổi sự kiện: mã đang trống hoặc đang là mã tự điền thì điền lại <SỰ KIỆN>_<KÊNH> (BR-TB-01-06). */
   function syncAuto() {
-    const v = F.v, e = evOf(v.app, v.event), chs = e ? e.channels : [];
-    if (v.channel && !chs.includes(v.channel)) v.channel = '';
-    if (!v.channel && chs.length) v.channel = chs[0];
-    const a = autoCode(v);
+    const v = F.v, a = autoCode(v);
     if (!v.code || v.code === F.auto) v.code = a;
     F.auto = a;
   }
+  /* BR-TB-01-05: sự kiện Đang hoạt động của phân hệ, bật kênh đã chọn, chưa có mẫu cho kênh đó. */
+  const eventsFor = (app, ch) => U.ev.filter((e) => e.app === app && e.status === 'ACTIVE' && e.channels.includes(ch) && !tplFor(app, e.code, ch));
   const NAME_OK = /^[\p{L}0-9\s_-]+$/u;
+  const varHint = (app, ev) => {
+    const l = ev ? varsOf(app, ev) : [];
+    return `<div class="tb-hint" data-tb-vars>Biến hỗ trợ: ${l.map(([n, m, x]) => `<span class="tb-var" title="${esc(`${m} — ví dụ ${x}`)}">${esc(`{{${n}}}`)}</span>`).join(', ')}</div>`;
+  };
   function tplForm() {
     // Theo: fe/repo-khcn-bpmn-fe/src/app/features/notification-template/components/notification-template-form/notification-template-form.component.html (+ utils/notification-template-form.utils.ts)
     const t = F.id ? tOf(F.id) : null;
-    if (F.mode !== 'CREATE' && !t) return `<div class="pg">${head({ title: 'Xem chi tiết thông báo', back: BASE(), lg: true })}${K().emptyCard('Thông tin chung', 'Không tìm thấy mẫu thông báo')}</div>`;
+    if (F.mode !== 'CREATE' && !t) return `<div class="pg">${head({ title: 'Chi tiết mẫu thông báo', back: BASE(), lg: true })}${K().emptyCard('Thông tin chung', 'Không tìm thấy mẫu thông báo')}</div>`;
     const view = F.mode === 'DETAIL', v = F.v, err = F.err, k = K(), apps = appsOf();
-    const title = { CREATE: 'Tạo mới mẫu thông báo', EDIT: 'Chỉnh sửa mẫu thông báo', DETAIL: 'Xem chi tiết thông báo' }[F.mode];
+    const title = { CREATE: 'Tạo mới mẫu thông báo', EDIT: 'Chỉnh sửa mẫu thông báo', DETAIL: 'Chi tiết mẫu thông báo' }[F.mode];
     const info = {
-      scr: 'SCR-89', name: title, uc: 'Backlog W1_T10 › Mẫu thông báo › Tạo mới / Xem chi tiết / Chỉnh sửa (dòng 184–186)', q: ['P-QT-02'],
+      scr: 'SCR-89', name: title, uc: 'Backlog W1_T10 › Mẫu thông báo › Tạo mới / Xem chi tiết / Chỉnh sửa (dòng 184–186); SRS 49 Quản lý thông báo DTMS_CN_0097–0099', q: ['P-QT-02'],
       notes: [
-        'Theo notification-template-form (mode CREATE / EDIT / DETAIL), thêm ô <b>Phân hệ</b> và <b>Sự kiện</b> theo thiết kế service thông báo dùng chung (§6): Phân hệ (bắt buộc; chỉ phân hệ người dùng được quản trị; khoá khi chỉnh sửa), Sự kiện (bắt buộc, sự kiện của phân hệ), Kênh (bắt buộc, chỉ các kênh sự kiện bật), Mã (bắt buộc, tối đa 50, viết hoa, chỉ chữ, số, - và _; tự điền &lt;SỰ KIỆN&gt;_&lt;KÊNH&gt;, sửa được; duy nhất trong phân hệ), Tên (bắt buộc, tối đa 255), Tiêu đề (tối đa 255), Nội dung (tối đa 4.000). Rời trang khi đã sửa → hỏi xác nhận.',
-        'Một sự kiện có tối đa một mẫu cho mỗi kênh: trùng (phân hệ, sự kiện, kênh) → báo lỗi ở ô Sự kiện. <b>Cần dev</b>: FE thêm hai ô chọn (API danh sách sự kiện theo phân hệ), BE ràng buộc unique (app_code, event_code, channel). Cần cập nhật SRS Mẫu thông báo (DTMS_CN_0098, 0099).',
-        '"Biến hỗ trợ" là biến BE thay khi gửi (buildVariables) — theo phân hệ: ĐTMS / Sản xuất dùng bộ biến hồ sơ, hợp đồng; KHCN, Quản lý nhân công dùng params job hiện có gửi.',
+        'Theo notification-template-form (mode CREATE / EDIT / DETAIL) và SRS 49 V0.2: <b>Kênh chọn ở danh sách</b> ([Thêm mới] ▾ Email / In-app / SMS, quyết định của khách DTMS_Q_0038), trên màn chỉ hiển thị. Phân hệ (bắt buộc; chỉ phân hệ được quản trị; một phân hệ thì khoá), Sự kiện (bắt buộc; chỉ sự kiện Đang hoạt động của phân hệ, bật kênh đã chọn và chưa có mẫu cho kênh đó), Mã (bắt buộc, tối đa 50, viết hoa, chữ, số, - và _; tự điền &lt;SỰ KIỆN&gt;_&lt;KÊNH&gt;, sửa được; duy nhất trong phân hệ), Tên (bắt buộc, tối đa 255), Tiêu đề mẫu thông báo (tối đa 255), Nội dung mẫu thông báo (tối đa 4.000; SMS 255). Rời trang khi đã sửa → hỏi xác nhận.',
+        '<b>Chỉnh sửa</b>: Phân hệ, Sự kiện, Kênh, Mã chỉ hiển thị (đổi sự kiện = mẫu khác); sửa Tên, Tiêu đề, Nội dung.',
+        '<b>Biến hỗ trợ</b> (BR-TB-01-13, 01-14): biến riêng của sự kiện (phân hệ khai báo, cột variables của notification_event_config) rồi biến chung {{recipientName}}, {{ctaLink}}, {{ctaButton}}; rê chuột thấy ý nghĩa, ví dụ. Lưu: biến không có trong danh sách → "… không đúng định dạng." (VL006). <b>Cần dev</b>: API danh sách sự kiện kèm biến theo phân hệ; BE kiểm biến khi lưu, unique (app_code, event_code, channel).',
         'Trạng thái bật / tắt ở cột Trạng thái của danh sách, không có trong form (như source).',
       ],
       src: 'notification-template/components/notification-template-form · /notification-template/create, /edit/:id, /detail/:id',
@@ -219,50 +259,56 @@
         <section class="vcard pad24"><h3>Thông tin chung</h3>
           <div class="ginfo c3">${k.kv('Mã mẫu thông báo', esc(t.code))}${k.kv('Phân hệ', esc(appName(t.app)))}${k.kv('Trạng thái', t.status === 'ACTIVE' ? 'Đang hoạt động' : 'Dừng hoạt động')}
             ${k.kv('Sự kiện', esc(e ? `${e.code} - ${e.name}` : t.event), 'span2')}${k.kv('Kênh thông báo', esc(CH[t.channel]))}
-            ${k.kv('Tên mẫu thông báo', esc(t.name), 'span3')}${k.kv('Tiêu đề (Email/Web/App)', esc(t.subject), 'span3')}</div>
-          <div><div class="tb-k">Nội dung mẫu</div><div class="tb-content">${esc(t.content || '-')}</div></div></section>
+            ${k.kv('Tên mẫu thông báo', esc(t.name), 'span3')}${k.kv('Tiêu đề mẫu thông báo', esc(t.subject || '-'), 'span3')}</div>
+          <div><div class="tb-k">Nội dung mẫu thông báo</div><div class="tb-content">${esc(t.content || '-')}</div></div></section>
         ${k.card('Sự kiện sử dụng mẫu', k.table([['Mã sự kiện', 240], ['Tên sự kiện', 320], ['Kênh gửi của sự kiện', 220], ['Trạng thái sự kiện', 170, 'c']], used,
           (x) => `<td>${esc(x.code)}</td><td>${k.clamp(x.name)}</td><td><span class="ch-pills">${x.channels.map(chPill).join('')}</span></td><td class="c">${x.status === 'ACTIVE' ? badge('Đang hoạt động', 'success') : badge('Dừng hoạt động', 'default')}</td>`))}
       </div>`;
     }
     const inp = (key, ph, max, extra) => `<input class="vctl" id="tb-${key}" data-tbf="${key}" maxlength="${max}" placeholder="${ph}" value="${esc(v[key])}" ${err[key] ? 'aria-invalid="true"' : ''} ${extra || ''}>`;
-    const evs = U.ev.filter((e) => e.app === v.app), ev = evOf(v.app, v.event);
+    const ro = (id, val) => `<input class="vctl" id="${id}" value="${esc(val)}" disabled>`;
+    const edit = F.mode === 'EDIT', ev = evOf(v.app, v.event), free = eventsFor(v.app, v.channel);
+    const evOpts = free.concat(ev && !free.includes(ev) ? [ev] : []);
     return `<form class="pg" data-tb-form>
       ${head({ title, back: BASE(), lg: true, info, right: `<button type="button" class="vbtn secondary grey" data-tb-cancel>Hủy</button><button type="submit" class="vbtn primary" id="tb-save">Lưu</button>` })}
       <section class="vcard pad24"><h3>Thông tin chung</h3>
         <div class="tb-grid2">
-          ${k.field('Phân hệ', vSelect({ id: 'tb-app', value: v.app, placeholder: 'Chọn phân hệ', searchable: false, disabled: F.mode === 'EDIT' || apps.length < 2, invalid: !!err.app,
-            options: apps.map((a) => ({ value: a, label: appName(a) })), onChange: (x) => { if (x === v.app) return; v.app = x; v.event = ''; v.channel = ''; syncAuto(); rerender(); } }), { req: true, err: err.app })}
-          ${k.field('Sự kiện', vSelect({ id: 'tb-event', value: v.event || null, placeholder: 'Chọn sự kiện', searchable: true, invalid: !!err.event, panelWidth: 420,
-            options: evs.map((e) => ({ value: e.code, label: `${e.code} - ${e.name}` })), onChange: (x) => { v.event = x; syncAuto(); rerender(); } }), { req: true, err: err.event })}
-          ${k.field('Kênh thông báo', vSelect({ id: 'tb-channel', value: v.channel || null, placeholder: 'Chọn kênh thông báo', searchable: false, disabled: !ev, invalid: !!err.channel,
-            options: (ev ? ev.channels : []).map((c) => ({ value: c, label: CH[c] })), onChange: (x) => { v.channel = x; syncAuto(); rerender(); } }), { req: true, err: err.channel })}
-          ${k.field('Mã mẫu thông báo', inp('code', 'Nhập mã mẫu thông báo', 50, 'style="text-transform:uppercase"'), { req: true, err: err.code })}
+          ${k.field('Phân hệ', edit ? ro('tb-app', appName(v.app)) : vSelect({ id: 'tb-app', value: v.app, placeholder: 'Chọn phân hệ', searchable: false, disabled: apps.length < 2, invalid: !!err.app,
+            options: apps.map((a) => ({ value: a, label: appName(a) })), onChange: (x) => { if (x === v.app) return; v.app = x; v.event = ''; syncAuto(); rerender(); } }), { req: true, err: err.app })}
+          ${k.field('Kênh thông báo', ro('tb-channel', CH[v.channel]), { req: true })}
+          ${k.field('Sự kiện', edit ? ro('tb-event', ev ? `${ev.code} - ${ev.name}` : v.event) : vSelect({ id: 'tb-event', value: v.event || null, placeholder: 'Chọn sự kiện', searchable: true, invalid: !!err.event, panelWidth: 420,
+            options: evOpts.map((x) => ({ value: x.code, label: `${x.code} - ${x.name}` })), onChange: (x) => { v.event = x; syncAuto(); rerender(); } }), { req: true, err: err.event })}
+          ${k.field('Mã mẫu thông báo', edit ? ro('tb-code', v.code) : inp('code', 'Nhập mã mẫu thông báo', 50, 'style="text-transform:uppercase"'), { req: true, err: err.code })}
         </div>
         ${k.field('Tên mẫu thông báo', inp('name', 'Nhập tên mẫu thông báo', 255), { req: true, err: err.name })}
-        ${k.field('Tiêu đề (Email/Web/App)', inp('subject', 'Nhập tiêu đề thông báo', 255), { err: err.subject })}
-        ${k.field('Nội dung mẫu', `<textarea class="vctl ta" id="tb-content" data-tbf="content" rows="6" maxlength="4000" placeholder="Nhập nội dung mẫu thông báo">${esc(v.content)}</textarea>`)}
-        <div class="tb-hint">Biến hỗ trợ: ${esc(VARS_OF[v.app] || VARS)}</div></section></form>`;
+        ${k.field('Tiêu đề mẫu thông báo', inp('subject', 'Nhập tiêu đề mẫu thông báo', 255), { err: err.subject })}
+        ${k.field('Nội dung mẫu thông báo', `<textarea class="vctl ta" id="tb-content" data-tbf="content" rows="5" maxlength="${v.channel === 'SMS' ? 255 : 4000}" placeholder="Nhập nội dung mẫu thông báo" ${err.content ? 'aria-invalid="true"' : ''}>${esc(v.content)}</textarea>`, { err: err.content })}
+        ${varHint(v.app, v.event)}</section></form>`;
   }
   const normCode = (s) => String(s || '').toUpperCase().replace(/\s+/g, '_').replace(/[^A-Z0-9_-]/g, '');
+  /* BR-TB-01-09: mọi {{…}} phải là biến hỗ trợ của sự kiện; thẻ mã lệnh → VL006 (BR-TB-C-09). */
+  const badVars = (s, ok) => /<\s*script/i.test(s || '') || [...String(s || '').matchAll(/\{\{\s*([^}]*?)\s*\}\}/g)].some((m) => !ok.has(m[1]));
   function saveTpl() {
-    const v = F.v, err = F.err = {};
-    v.code = normCode(v.code); v.name = String(v.name || '').replace(/[^\p{L}0-9\s_-]/gu, '').trim();
-    if (!v.app) err.app = 'Bạn cần chọn Phân hệ.';
-    if (!v.event) err.event = 'Bạn cần chọn Sự kiện.';
-    else if (!v.channel) err.channel = 'Bạn cần chọn Kênh thông báo.';
+    const v = F.v, err = F.err = {}, edit = F.mode === 'EDIT';
+    if (!edit) v.code = normCode(v.code);
+    v.name = String(v.name || '').replace(/[^\p{L}0-9\s_-]/gu, '').trim();
+    if (!v.app) err.app = 'Bạn cần chọn Phân hệ';
+    if (!v.event) err.event = 'Bạn cần chọn Sự kiện';
     else if (U.t.some((t) => t.app === v.app && t.event === v.event && t.channel === v.channel && t.id !== F.id)) err.event = 'Sự kiện đã có mẫu thông báo cho kênh này.';
-    if (!v.code) err.code = 'Bạn cần nhập Mã mẫu thông báo.';
-    else if (U.t.some((t) => t.app === v.app && t.code === v.code && t.id !== F.id)) err.code = 'Mã mẫu thông báo đã tồn tại.';
-    if (!v.name) err.name = 'Bạn cần nhập Tên mẫu thông báo.';
-    else if (!NAME_OK.test(v.name)) err.name = 'Tên mẫu thông báo chỉ bao gồm chữ cái, chữ số, khoảng trắng, ký tự gạch ngang (-) và gạch dưới (_).';
+    if (!v.code) err.code = 'Vui lòng nhập Mã mẫu thông báo';
+    else if (!edit && U.t.some((t) => t.app === v.app && t.code === v.code)) err.code = 'Mã mẫu thông báo đã tồn tại trên hệ thống. Vui lòng nhập mã mẫu thông báo khác';
+    if (!v.name) err.name = 'Vui lòng nhập Tên mẫu thông báo';
+    else if (!NAME_OK.test(v.name)) err.name = 'Tên mẫu thông báo không đúng định dạng.';
+    const ok = new Set(v.event ? varsOf(v.app, v.event).map((x) => x[0]) : []);
+    if (badVars(v.subject, ok)) err.subject = 'Tiêu đề mẫu thông báo không đúng định dạng.';
+    if (badVars(v.content, ok)) err.content = 'Nội dung mẫu thông báo không đúng định dạng.';
     if (Object.keys(err).length) { rerender(); return; }
     const rec = { app: v.app, event: v.event, code: v.code, name: v.name, channel: v.channel, subject: v.subject.trim(), content: v.content.trim() };
     if (F.mode === 'CREATE') U.t.unshift(Object.assign({ id: String(Math.max(...U.t.map((t) => Number(t.id)), 0) + 1), status: 'ACTIVE', createdAt: Flow.dateOf(Flow.state.clock) }, rec));
     else Object.assign(tOf(F.id), rec);
     persist();
     F.snap = JSON.stringify(F.v);
-    toast(`<b>Thông báo</b><br>${F.mode === 'CREATE' ? 'Thêm mới mẫu thông báo thành công' : 'Lưu mẫu thông báo thành công'}`);
+    toast(`<b>Thông báo</b><br>${F.mode === 'CREATE' ? 'Thêm mới mẫu thông báo thành công' : 'Cập nhật mẫu thông báo thành công'}`);
     location.hash = '#/' + BASE();
   }
   async function leave() {
@@ -402,6 +448,9 @@
 .tb-noti-i.unread .tb-noti-t { font-weight: 600; }
 .tb-noti-time { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; line-height: 20px; color: #76777A; }
 .tb-noti-time .sep { width: 1px; height: 12px; background: #C4C6CA; }
+.tb-var { cursor: help; border-bottom: 1px dotted #98A2B3; }
+.pg-head .more { position: relative; }
+.tb-add-pop { min-width: 160px; }
 .tb-noti-empty { padding: 32px 24px; text-align: center; font-size: 14px; color: #76777A; }`;
     document.head.appendChild(s);
   }());
@@ -418,6 +467,8 @@
   window.addEventListener('hashchange', bellClose);
   document.addEventListener('click', async (e) => {
     const t = e.target;
+    if (t.closest('[data-tb-add]')) { e.stopImmediatePropagation(); addOpen = !addOpen; rerender(); return; }
+    if (addOpen) { addOpen = false; if (!t.closest('.tb-add-pop [data-go]')) rerender(); }
     const bell = t.closest('[data-tb-bell]');
     if (bell) { e.preventDefault(); e.stopImmediatePropagation(); if (bellEl) bellClose(); else bellOpen(bell); return; }
     if (bellEl) {
@@ -476,7 +527,7 @@
   }
   function enter(parts) {
     const [a, b, c] = parts;
-    if (a === 'mau-thong-bao' && b) enterForm(b === 'create' ? 'CREATE' : b === 'edit' ? 'EDIT' : 'DETAIL', c || null);
+    if (a === 'mau-thong-bao' && b) enterForm(b === 'create' ? 'CREATE' : b === 'edit' ? 'EDIT' : 'DETAIL', b === 'create' ? null : c || null, b === 'create' ? c : null);
   }
   function reset() { try { localStorage.removeItem(KEY); } catch (e) { /* bỏ qua */ } U = null; load(); }
   /* ---------- Phân hệ Quản lý thông báo (khung riêng, D-42 / AppShells như Người dùng tập trung) ---------- */
