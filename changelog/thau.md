@@ -3,6 +3,13 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-12-01 — Trường chi tiết từng tab Chi tiết gói thầu theo 4 tệp Convert (hienvd #227, #229, #231, #232) — nhánh `thau/comment-1130`
+
+- Thông tin chung thêm thẻ Văn bản và kết quả (QĐ KHLCNT, ngày phát hành, QĐ KQLCNT, nhà thầu / giá trúng thầu, người / ngày tạo) và Thông tin hợp đồng.
+- TTr DSNT (yêu cầu năng lực tài chính, HĐ tương tự, bảng kết quả đánh giá năng lực), QĐ DSNT, BBBG Thư mời TT (đại diện bên giao), Thư mời TT (phạm vi cung cấp; chỉ định thầu: tiến độ, địa điểm, thanh toán, nghiệm thu, bảo hành), BB TT (thông tin nhà thầu; rút gọn: bảng nội dung thương thảo; chỉ định thầu: giá trúng thầu), BCKQ TT (rút gọn: căn cứ, đặc thù HĐ, điều kiện thanh toán, tiến độ, giá).
+- TTr / BCTD / QĐ A-HSMT, BCĐG (ngày, loại quy trình, phương pháp giá), BB Thương thảo, TTr TĐ KQLCNT, QĐ KQ, TB KQ (nhà thầu không đạt + lý do), Trao HĐ, TT Ký HĐ (đầu mối, giá trúng thầu phân bổ, hết hiệu lực HSDT) theo trường tệp Convert; HĐ mẫu thêm loại hàng hoá, thông tin đối tác.
+- Mốc văn bản thêm mốc chỉ định thầu (TTr / QĐ danh sách nhà thầu, ngày phát hành dự thảo, BC kết quả thương thảo) và Thư mời thầu (mua sắm trực tiếp). Ghi nhận: tệp Convert MSTT có tab A-HSMT rút gọn — vẫn để Không áp dụng theo D-132, chờ BA.
+
 ## 2026-12-01 — Sửa theo kho comment review 30/11 (hienvd, ChauNNM1) — nhánh `thau/comment-1130`
 
 - **Danh sách KHLCNT (SCR-78):** cột Thao tác Sửa / Xoá cho KHLCNT Nháp (#284, thay D-43 cho màn này); trạng thái rút gọn Nháp · Chưa khởi tạo · Đang xử lý · Hoàn thành (+ Đã hủy), KHL chi tiết ở tooltip (#285); bỏ Giai đoạn, Bước hiện tại, Thời gian tại bước, Vướng mắc, Người phụ trách (#286, #287); Đối tượng nguồn hiện tên + mã (#258).
