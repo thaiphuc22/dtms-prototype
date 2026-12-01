@@ -120,24 +120,26 @@ const pickOpt = async (page, id, value) => { await page.locator(`[data-vsel="${i
 test('Mẫu thông báo (notification-template): thêm mới kiểm tra bắt buộc / trùng (sự kiện, kênh) / mã trùng; bật tắt có xác nhận; xem chi tiết có sự kiện dùng mẫu', async ({ page }) => {
   await as(page, 'qt', '#/tb/mau-thong-bao');
   await expect(rows(page)).toHaveCount(10);
-  // SRS 49 BR-TB-01-04: [Thêm mới] ▾ chọn kênh trước; Kênh chỉ hiển thị trên màn Tạo mới
-  await page.locator('[data-tb-add]').click();
-  await expect(page.locator('.tb-add-pop .vbtn')).toHaveText(['Email', 'In-app', 'SMS']);
-  await page.locator('.tb-add-pop [data-go="tb/mau-thong-bao/create/IN_APP"]').click();
+  // SRS 49 V0.3 BR-TB-01-04: [Thêm mới] mở thẳng màn Tạo mới (như source); chọn Phân hệ → Sự kiện → Kênh
+  await page.locator('.pg-head [data-go="tb/mau-thong-bao/create"]').click();
   await expect(page.locator('.pg-title')).toHaveText('Tạo mới mẫu thông báo');
-  await expect(page.locator('#tb-channel')).toHaveValue('In-app');
-  await expect(page.locator('#tb-channel')).toBeDisabled();
+  await expect(page.locator('[data-vsel="tb-channel"]')).toHaveClass(/dis/); // chưa chọn sự kiện
   await expect(page.locator('[data-vsel="tb-app"]')).toContainText('Đầu tư mua sắm');
   await expect(page.locator('[data-tb-vars] .tb-var')).toHaveCount(0); // chưa chọn sự kiện
   await page.locator('#tb-save').click();
   await expect(page.locator('main')).toContainText('Bạn cần chọn Sự kiện');
   await expect(page.locator('main')).toContainText('Vui lòng nhập Mã mẫu thông báo');
   await expect(page.locator('main')).toContainText('Vui lòng nhập Tên mẫu thông báo');
-  // BR-TB-01-05: sự kiện đã có mẫu In-app (TASK_ASSIGNED) và sự kiện không bật In-app (PROFILE_APPROVED) không có trong danh sách
+  // BR-TB-01-05: sự kiện đã có mẫu cho mọi kênh bật (TASK_ASSIGNED: In-app, Email; PROFILE_APPROVED: Email) không có trong danh sách
   await page.locator('[data-vsel="tb-event"]').click();
   await expect(page.locator('.vsel-panel [data-opt="TASK_ASSIGNED"]')).toHaveCount(0);
   await expect(page.locator('.vsel-panel [data-opt="PROFILE_APPROVED"]')).toHaveCount(0);
   await page.locator('.vsel-panel [data-opt="TASK_OVERDUE"]').click();
+  // TASK_OVERDUE bật Email, In-app, SMS; Email, SMS đã có mẫu → Kênh chỉ còn In-app, điền sẵn; mã tự điền
+  await expect(page.locator('[data-vsel="tb-channel"]')).toContainText('In-app');
+  await page.locator('[data-vsel="tb-channel"]').click();
+  await expect(page.locator('.vsel-panel .vsel-opt')).toHaveText(['In-app']);
+  await page.keyboard.press('Escape');
   await expect(page.locator('#tb-code')).toHaveValue('TASK_OVERDUE_IN_APP');
   // BR-TB-01-13, 01-14: biến riêng của sự kiện rồi biến chung, rê chuột thấy ý nghĩa
   await expect(page.locator('[data-tb-vars]')).toContainText('Biến hỗ trợ: {{maHoSo}}');
