@@ -3,9 +3,9 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
-## 2026-12-01 — Tab Thẩm định: cột Phiếu BM-04 sau STT, Xem / Tải là nút icon
+## 2026-12-01 — Tab Thẩm định: cột Tài liệu thẩm định sau STT, Xem / Tải là nút icon
 
-- Người dùng 01/12: cột **Phiếu BM-04** đứng ngay sau STT; Xem / Tải đổi từ liên kết chữ sang nút icon như cột Thao tác (`vbtn icon ghost`; Xem = con mắt theo
+- Người dùng 01/12: cột **Phiếu BM-04** đổi tên **Tài liệu thẩm định**, đứng ngay sau STT; Xem / Tải đổi từ liên kết chữ sang nút icon như cột Thao tác (`vbtn icon ghost`; Xem = con mắt theo
   `pi-eye` của source, Tải = icon download). e2e `luong-tham-dinh` kiểm vị trí cột và hai nút.
 
 ## 2026-12-01 — Tab Thẩm định ở Chi tiết ĐXMS
