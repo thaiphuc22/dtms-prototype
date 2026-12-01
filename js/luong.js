@@ -1050,7 +1050,7 @@
      Văn bản đầu ra của SCR-20 vào "Tài liệu & văn bản"; Lịch sử thay đổi nhân sự dưới Nhân sự thực hiện; Tiến trình = Quy trình + Lịch sử xử lý của SCR-20. */
   const DT = { key: null, code: null, tab: 'info' };
   const TABS = [['info', 'Thông tin chung'], ['tien-trinh', 'Tiến trình'], ['can-cu', 'Căn cứ & hạng mục'], ['ton-kho', 'Rà soát tồn kho'], ['ycbg', 'Yêu cầu báo giá'],
-    ['tai-lieu', 'Tài liệu & văn bản'], ['nhan-su', 'Thành phần tham gia']];
+    ['tham-dinh', 'Thẩm định'], ['tai-lieu', 'Tài liệu & văn bản'], ['nhan-su', 'Thành phần tham gia']];
   const TAB_KEYS = TABS.map(([k]) => k);
   /* Tab theo route: đổi route (ĐXMS, việc, tab trên URL) thì đặt lại tab; bấm tab chỉ đổi DT.tab, giữ route. */
   function useTab(key, tab) { if (DT.key !== key) { DT.key = key; DT.tab = TAB_KEYS.includes(tab) ? tab : 'info'; } }
@@ -1256,6 +1256,8 @@
       /* T59 Q4: màn việc bước 7 / 7.1 — tab do RaSoatKho.tab vẽ (bước 7 của người nhận việc: chế độ nhập); còn lại chỉ đọc như trước. */
       'ton-kho': () => (t && t.tonKho) || Y('ton-kho'),
       ycbg: () => Y('ycbg'),
+      /* 01/12 (người dùng): tab Thẩm định — lịch sử thẩm định CQCM theo lần (ThamDinh.tab, cùng nguồn card thẩm định ở màn việc). */
+      'tham-dinh': () => window.ThamDinh.tab(code),
       /* D-95: 2 khối — màn xử lý việc: Danh sách tài liệu (tải lên) trước; chế độ xem: Văn bản đầu ra trước. */
       /* T54 (SRS 32 BR-TKV-03-08): khối Trình ký — mỗi văn bản một dòng theo lần trình mới nhất. */
       'tai-lieu': () => (t ? t.files + tabDocs(x, t.outList) : p ? tabDocs(x, p.outList, p.vm.code) + p.files : none('Văn bản đầu ra')) + window.TrinhKy.block(code, { pad: !!t }),
@@ -1292,7 +1294,7 @@
         '<b>Lịch sử thay đổi nhân sự</b>: mỗi lần Bổ sung / Thay người một dòng — thời điểm, người thực hiện, bước, nhân sự trước / sau, văn bản căn cứ, lý do, task đã chuyển (plan §4).',
         'Prototype chạy một hồ sơ tại một thời điểm: Văn bản, Lịch sử và nút Cập nhật nhân sự chỉ có ở luồng đang chạy hồ sơ.',
         '<b>T29</b> (HT-DXMS-NOTE màn 7, 8; "TTr" = ĐXMS): Thông tin chung thêm Đợt mua sắm (P-192), Khối đơn vị (P-190), Người được xem; nút <b>Cập nhật người xem</b> như hành động cùng tên của hệ thống cũ — GIẢ LẬP P-189. SRS-DXMS chưa có (D-59).',
-      ].concat(window.Ycbg.TAB_INFO),
+      ].concat(window.ThamDinh.tabNotes, window.Ycbg.TAB_INFO),
       q: ['P-86', 'P-88', 'P-89', 'P-189', 'P-190', 'P-192'], src: 'task-management/components/task-create (mode detail) · /task-management/detail/:id · @khcn-core/ui app-tabs · my-tasks/my-task-detail (mode VIEW)',
     };
     if (view) {
