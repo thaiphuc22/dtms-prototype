@@ -118,9 +118,9 @@ test('Thỏa thuận khung: giá trị đã gọi / còn lại; mở chi tiết 
 /* 01/12/2026 — service thông báo dùng chung (thiết kế cds-vht docs/thong-bao): mẫu = (phân hệ, sự kiện, kênh); Sự kiện bắt buộc, kênh theo kênh sự kiện bật, mã tự điền <SỰ KIỆN>_<KÊNH>. */
 const pickOpt = async (page, id, value) => { await page.locator(`[data-vsel="${id}"]`).click(); await page.locator(`.vsel-panel [data-opt="${value}"]`).click(); };
 test('Mẫu thông báo (notification-template): thêm mới kiểm tra bắt buộc / trùng (sự kiện, kênh) / mã trùng; bật tắt có xác nhận; xem chi tiết có sự kiện dùng mẫu', async ({ page }) => {
-  await as(page, 'qt', '#/mau-thong-bao');
+  await as(page, 'qt', '#/tb/mau-thong-bao');
   await expect(rows(page)).toHaveCount(10);
-  await page.locator('.pg-head [data-go="mau-thong-bao/create"]').click();
+  await page.locator('.pg-head [data-go="tb/mau-thong-bao/create"]').click();
   await expect(page.locator('.pg-title')).toHaveText('Tạo mới mẫu thông báo');
   await expect(page.locator('main')).toContainText('Biến hỗ trợ: {{maHoSo}}');
   await expect(page.locator('[data-vsel="tb-app"]')).toContainText('Đầu tư mua sắm');
@@ -150,11 +150,11 @@ test('Mẫu thông báo (notification-template): thêm mới kiểm tra bắt bu
   await expect(page.locator('.vconfirm')).toContainText('Dừng hoạt động');
   await page.locator('#cf-ok').click();
   await expect(page.locator('[data-tb-tg="1"]')).toHaveAttribute('aria-checked', 'false');
-  await go(page, '#/mau-thong-bao/detail/2');
+  await go(page, '#/tb/mau-thong-bao/detail/2');
   await expect(card(page, 'Sự kiện sử dụng mẫu')).toContainText('TASK_ASSIGNED');
   await expect(card(page, 'Thông tin chung')).toContainText('Đầu tư mua sắm');
   // Rời trang khi đang sửa → hỏi xác nhận
-  await page.locator('.pg-head [data-go="mau-thong-bao/edit/2"]').click();
+  await page.locator('.pg-head [data-go="tb/mau-thong-bao/edit/2"]').click();
   await page.locator('#tb-name').fill('Giao việc xử lý hồ sơ (sửa)');
   await page.locator('[data-tb-cancel]').click();
   await expect(page.locator('.vconfirm')).toContainText('Bạn có chắc chắn muốn rời khỏi trang?');
@@ -162,7 +162,7 @@ test('Mẫu thông báo (notification-template): thêm mới kiểm tra bắt bu
 });
 
 test('Mẫu thông báo dùng chung: Quản trị hệ thống thấy mẫu mọi phân hệ, mã trùng được giữa hai phân hệ; sửa thì khoá Phân hệ (P-QT-02)', async ({ page }) => {
-  await as(page, 'qt', '#/mau-thong-bao');
+  await as(page, 'qt', '#/tb/mau-thong-bao');
   await page.locator('#mtb-kw').fill('TASK_OVERDUE_EMAIL');
   await page.locator('#mtb-kw').press('Enter');
   await expect(rows(page)).toHaveCount(2);
@@ -173,7 +173,7 @@ test('Mẫu thông báo dùng chung: Quản trị hệ thống thấy mẫu mọ
   await expect(page.locator('[data-vsel="tb-app"]')).toHaveClass(/dis/);
   await expect(page.locator('main')).toContainText('Biến hỗ trợ: {{taskCode}}');
   // Người dùng ĐTMS (không phải Quản trị hệ thống) chỉ thấy mẫu ĐTMS, không có cột lọc Phân hệ khác
-  await as(page, 'minh', '#/mau-thong-bao');
+  await as(page, 'minh', '#/tb/mau-thong-bao');
   await page.locator('#mtb-kw').fill('TASK_OVERDUE_EMAIL');
   await page.locator('#mtb-kw').press('Enter');
   await expect(rows(page)).toHaveCount(1);
@@ -209,7 +209,7 @@ test('Chuông thông báo (vht-notification-bell): hộp thư mọi phân hệ, 
   await expect(page).toHaveURL(/#\/ph\/he-khcn$/);
   await expect(page.locator('main')).toContainText('Tính năng đang được phát triển');
   // Mẫu In-app giao việc dừng hoạt động → không sinh thông báo giao việc
-  await go(page, '#/mau-thong-bao');
+  await go(page, '#/tb/mau-thong-bao');
   await page.locator('[data-tb-tg="1"]').click();
   await page.locator('#cf-ok').click();
   await page.locator('.topbar .bell').click();
@@ -220,7 +220,7 @@ test('Chuông thông báo (vht-notification-bell): hộp thư mọi phân hệ, 
 });
 
 test('Kênh thông báo: 4 kênh, bật SMS có xác nhận Kích hoạt; cấu hình kênh', async ({ page }) => {
-  await as(page, 'qt', '#/kenh-thong-bao');
+  await as(page, 'qt', '#/tb/kenh-thong-bao');
   await expect(page.locator('.ch-card')).toHaveCount(4);
   await page.locator('[data-ch-tg="SMS"]').click();
   await expect(page.locator('.vconfirm')).toContainText('Bạn có chắc chắn muốn kích hoạt kênh thông báo: SMS không?');
@@ -234,14 +234,37 @@ test('Kênh thông báo: 4 kênh, bật SMS có xác nhận Kích hoạt; cấu 
 });
 
 test('D-44: bỏ Trigger thông báo — menu Thông báo còn 2 mục, route cũ mở trang Đang phát triển, sự kiện của mẫu không còn link', async ({ page }) => {
-  await as(page, 'qt', '#/mau-thong-bao');
+  await as(page, 'qt', '#/tb/mau-thong-bao');
   await expect(page.locator('.sb-nav [data-go="trigger-thong-bao"]')).toHaveCount(0);
-  await expect(page.locator('.sb-nav [data-go="kenh-thong-bao"]')).toHaveCount(1);
+  await expect(page.locator('.sb-nav [data-go="tb/kenh-thong-bao"]')).toHaveCount(1);
   await go(page, '#/trigger-thong-bao');
   await expect(page.locator('main')).toContainText('Tính năng đang được phát triển');
-  await go(page, '#/mau-thong-bao');
+  await go(page, '#/tb/mau-thong-bao');
   await rows(page).first().locator('a.link').first().click();
   await expect(card(page, 'Sự kiện sử dụng mẫu').locator('a')).toHaveCount(0);
+  expect(page.errors).toEqual([]);
+});
+
+test('Phân hệ Quản lý thông báo (01/12, chuyển hẳn): thẻ ở Danh sách Phân hệ, khung riêng 2 mục; menu ĐTMS / Sản xuất không còn; route cũ chuyển sang', async ({ page }) => {
+  await as(page, 'qt', '#/phan-he');
+  await page.locator('[data-ss="notification"]').click();
+  await expect(page).toHaveURL(/#\/tb\/mau-thong-bao$/);
+  await expect(page.locator('.sb-head .t')).toHaveText('Quản lý thông báo');
+  await expect(page.locator('.sb-nav .nav .l')).toHaveText(['Mẫu thông báo', 'Kênh thông báo']);
+  await expect(page.locator('.sb-nav [data-go="tb/mau-thong-bao"]')).toHaveClass(/active/);
+  await page.locator('.sb-nav [data-go="tb/kenh-thong-bao"]').click();
+  await expect(page.locator('.ch-card')).toHaveCount(4);
+  // Menu ĐTMS và Sản xuất không còn mục thông báo
+  await go(page, '#/viec-cua-toi');
+  await expect(page.locator('.sb-nav')).not.toContainText('Mẫu thông báo');
+  await go(page, '#/sx/tong-quan');
+  await expect(page.locator('.sb-nav')).not.toContainText('Mẫu thông báo');
+  // Route cũ giữ phần sau (detail / edit / create)
+  for (const [from, to] of [['#/mau-thong-bao/detail/2', /#\/tb\/mau-thong-bao\/detail\/2$/], ['#/kenh-thong-bao', /#\/tb\/kenh-thong-bao$/], ['#/sx/mau-thong-bao/create', /#\/tb\/mau-thong-bao\/create$/]]) {
+    await go(page, from);
+    await expect(page).toHaveURL(to);
+  }
+  await expect(page.locator('.pg-title')).toHaveText('Tạo mới mẫu thông báo');
   expect(page.errors).toEqual([]);
 });
 

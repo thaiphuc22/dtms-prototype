@@ -13,7 +13,7 @@ test('Vào phân hệ từ Danh sách Phân hệ: topbar QLSX, sidebar đủ m�
   await expect(page.locator('.topbar .brand-text')).toContainText('QLSX');
   await expect(page.locator('.sb-head .t')).toHaveText('Quản lý sản xuất');
   await expect(page.locator('.sb-nav .nav .l')).toHaveText(['Dashboard', 'Quản lý nhiệm vụ', 'Việc của tôi', 'Nhiệm vụ đơn vị', 'Việc cá nhân', 'Dự án sản xuất', 'Chuyển giao từ nghiên cứu', 'Hồ sơ chuyển giao',
-    'Sản phẩm sẵn sàng sản xuất', 'Cung ứng vật tư', 'Nhu cầu vật tư', 'Đề xuất mua sắm', 'Gói thầu, hợp đồng', 'Bất thường sản xuất', 'Thay đổi kỹ thuật', 'Nghiệm thu sản phẩm', 'Hồ sơ, tài liệu', 'Báo cáo', 'Mẫu thông báo']);
+    'Sản phẩm sẵn sàng sản xuất', 'Cung ứng vật tư', 'Nhu cầu vật tư', 'Đề xuất mua sắm', 'Gói thầu, hợp đồng', 'Bất thường sản xuất', 'Thay đổi kỹ thuật', 'Nghiệm thu sản phẩm', 'Hồ sơ, tài liệu', 'Báo cáo']);
   await expect(page.locator('.sb-nav [data-go="sx/tong-quan"]')).toHaveClass(/active/);
   await expect(page.locator('main')).toContainText('Số dự án'); // T71 S13: Tổng quan đã dựng
   for (const p of ['sx/du-an', 'sx/chuyen-giao', 'sx/bat-thuong']) {

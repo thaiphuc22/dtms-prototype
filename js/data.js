@@ -1661,9 +1661,8 @@
       { label: 'Ma trận hành động', path: 'ma-tran', scr: 'SCR-43' },
       { label: 'Giám sát tiến trình', path: 'giam-sat-tien-trinh', scr: 'SCR-48' }] },
     /* D-42 (team BA 30/10/2026): Danh mục dùng chung + E-form rời menu ĐTMS, thành phân hệ riêng (D.dmdcMenu) — vào qua Danh sách Phân hệ. */
-    { label: 'Thông báo', icon: 'menu_square', children: [
-      { label: 'Mẫu thông báo', path: 'mau-thong-bao', scr: 'SCR-88' },
-      { label: 'Kênh thông báo', path: 'kenh-thong-bao', scr: 'SCR-90' }] },
+    /* 01/12/2026 (người dùng chọn "chuyển hẳn"): nhóm Thông báo (Mẫu thông báo, Kênh thông báo) rời menu ĐTMS, thành phân hệ Quản lý thông báo dùng chung
+       (khung tb, thong-bao.js) — vào qua Danh sách Phân hệ; #/mau-thong-bao, #/kenh-thong-bao chuyển sang #/tb/… */
     /* D-44 (team BA 30/10/2026): bỏ Trigger thông báo (SCR-91); route cũ mở trang Đang phát triển qua D.oldMenu. */
     /* Ẩn khỏi menu (hidden, người dùng yêu cầu 2026-10-07) — route vẫn mở trang Đang phát triển. */
     { label: 'Tích hợp', hidden: true, icon: 'phan_he_iam', bl: 'Tích hợp', due: 'chưa giao PIC', children: [

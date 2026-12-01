@@ -3,6 +3,13 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-12-01 — Quản lý thông báo thành phân hệ riêng ở Danh sách Phân hệ
+
+- Người dùng chọn "chuyển hẳn": thẻ **Quản lý thông báo** ở SCR-101 Danh sách Phân hệ (`js/phan-he.js`), khung riêng `tb` (`AppShells`, `AppRoutes` trong `js/thong-bao.js`) — menu Mẫu thông báo `#/tb/mau-thong-bao`, Kênh thông báo `#/tb/kenh-thong-bao`.
+- Bỏ nhóm Thông báo khỏi menu ĐTMS (`js/data.js`) và mục Mẫu thông báo khỏi menu Sản xuất (`js/sx-data.js`); route cũ `#/mau-thong-bao…`, `#/kenh-thong-bao`, `#/sx/mau-thong-bao…` chuyển sang route mới (giữ create / edit / detail).
+- Phạm vi mẫu theo vai: persona Sản xuất chỉ mẫu SX, Quản trị hệ thống mọi phân hệ, còn lại ĐTMS (GIẢ LẬP P-QT-02).
+- e2e: ca mới "Phân hệ Quản lý thông báo"; sửa `phan-he` (8 thẻ), `quy-trinh` (menu ĐTMS), `t71-sx-s0` (menu SX), `b3-backlog`, `t71-sx-s12` theo route mới. README cập nhật route.
+
 ## 2026-12-01 — Thông báo dùng chung toàn VHT: mẫu theo phân hệ + sự kiện, chuông hộp thư
 
 - Nguồn: thiết kế service thông báo dùng chung v0.1 (cds-vht `docs/thong-bao/thiet-ke-service-thong-bao.md` §6, §8, §13 Q-3 / Q-6); BE `be/messages`, FE `notification-template`, core-fe `vht-notification-bell`.
