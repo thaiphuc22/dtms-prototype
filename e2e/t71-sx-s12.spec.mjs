@@ -235,7 +235,7 @@ test('Mẫu thông báo trong phân hệ Sản xuất: chỉ mẫu SX_, thêm m�
   await page.locator('.vtable tbody tr', { hasText: 'SX_ECN_ISSUED_EMAIL' }).locator('a.link').click();
   await expect(page).toHaveURL(/#\/tb\/mau-thong-bao\/detail\//);
   await expect(page.locator('main')).toContainText('Ban hành thông báo thay đổi kỹ thuật');
-  await as(page, 'sxpm', '#/tb/mau-thong-bao/create/IN_APP'); // BR-TB-01-04: kênh chọn ở danh sách
+  await as(page, 'sxpm', '#/tb/mau-thong-bao/create'); // SRS 49 V0.3: kênh chọn trong form sau Sự kiện
   // 01/12: mẫu = (phân hệ, sự kiện, kênh) — Phân hệ khoá Sản xuất; sự kiện Phiếu bất thường quá hạn, kênh In-app còn trống → mã tự điền
   await expect(page.locator('[data-vsel="tb-app"]')).toContainText('Quản lý sản xuất');
   await page.locator('[data-vsel="tb-event"]').click();

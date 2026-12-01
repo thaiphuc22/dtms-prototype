@@ -3,6 +3,11 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-12-01 — Tạo mới mẫu thông báo: chọn Phân hệ → Sự kiện → Kênh trong form
+
+- Bỏ menu chọn kênh của [Thêm mới]; nút mở thẳng màn Tạo mới như notification-template (onAddNew). Kênh là ô chọn sau Sự kiện: chỉ kênh sự kiện bật mà chưa có mẫu, chọn sự kiện thì điền sẵn kênh trống đầu tiên; Sự kiện chỉ còn sự kiện có kênh trống.
+- Lý do: kênh phụ thuộc sự kiện (người dùng 01/12 duyệt đề xuất; đổi quyết định DTMS_Q_0038 chọn kênh ở danh sách). SRS 49 V0.3.
+
 ## 2026-12-01 — Kênh thông báo theo comment #299–#302: bỏ cấu hình, bỏ kênh App
 
 - SCR-90: ba thẻ Email, In-app, SMS, chỉ bật / tắt; bỏ nút Chỉnh sửa cấu hình và hộp thoại cấu hình (#299–#301), bỏ thẻ App (#302); thẻ Web đổi tên In-app (mã `IN_APP`) như kênh của mẫu. Dữ liệu lưu cũ (WEB / APP) tự chuyển.
