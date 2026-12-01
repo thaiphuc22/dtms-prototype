@@ -95,7 +95,8 @@
     ['MISSION_STOPPED_EMAIL', 'Thông báo dừng thực hiện nhiệm vụ', 'EMAIL', '[KHCN] Dừng thực hiện nhiệm vụ {{taskCode}}', 'Kính gửi {{recipientName}},\nNhiệm vụ {{taskCode}} - {{taskName}} đã được quyết định dừng thực hiện.\nXem chi tiết: {{ctaLink}}', '07/10/2026', null, 'KHCN'],
     ['TIMESHEET_PM_CONFIRMED_IN_APP', 'PM xác nhận bảng công', 'IN_APP', 'PM xác nhận bảng công', 'PM đã xác nhận bảng công tháng {{thang}} của nhiệm vụ {{maNhiemVu}}. Kính đề nghị Đ/c kiểm tra thông tin tại đường link {{ctaLink}}', '28/10/2026', null, 'HRTOOL'],
     ['MISSION_USER_ASSIGNED_EMAIL', 'Thêm nhân sự tham gia nhiệm vụ', 'EMAIL', '[HR Tool] Đồng chí được thêm vào nhiệm vụ {{maNhiemVu}}', 'Kính gửi {{recipientName}},\nĐồng chí đã được thêm vào danh sách nhân sự tham gia nhiệm vụ {{maNhiemVu}}. Kính mời đồng chí kiểm tra tại {{ctaLink}}', '28/10/2026', null, 'HRTOOL'],
-  ].map(([code, name, channel, subject, content, created, status, app], i) => ({ id: String(i + 1), app: app || (/^SX_/.test(code) ? 'SX' : 'DTMS'), event: code.replace(/_(EMAIL|IN_APP|SMS)$/, ''),
+    ['GIAO_VIEC_EMAIL_2025', 'Giao việc xử lý hồ sơ qua email (mẫu năm 2025)', 'EMAIL', '[ĐTMS] Có hồ sơ chờ xử lý: {{maHoSo}}', 'Kính gửi {{nguoiXuLy}},\nHồ sơ {{maHoSo}} đang chờ Anh/Chị xử lý bước {{tenBuoc}}.\n{{ctaButton}}', '05/08/2026', 'INACTIVE', 'DTMS', 'TASK_ASSIGNED'],
+  ].map(([code, name, channel, subject, content, created, status, app, event], i) => ({ id: String(i + 1), app: app || (/^SX_/.test(code) ? 'SX' : 'DTMS'), event: event || code.replace(/_(EMAIL|IN_APP|SMS)$/, ''),
     code, name, channel, subject, content, status: status || 'ACTIVE', createdAt: created }));
 
   /* Kênh thông báo: bảng notification_channel_config — dùng chung mọi phân hệ. 01/12 (comment #299–#302): bỏ Chỉnh sửa cấu hình, bỏ kênh App;
@@ -161,8 +162,8 @@
   load();
   const tOf = (id) => U.t.find((t) => t.id === id) || null;
   const evOf = (app, code) => U.ev.find((e) => e.app === app && e.code === code) || null;
-  /* Mẫu của sự kiện theo kênh: khoá (phân hệ, sự kiện, kênh). */
-  const tplFor = (app, ev, ch) => U.t.find((t) => t.app === app && t.event === ev && t.channel === ch) || null;
+  /* SRS 49 V0.5 BR-TB-C-03: mỗi (phân hệ, sự kiện, kênh) chỉ một mẫu Đang hoạt động; gửi chọn mẫu theo bộ này, KHÔNG theo mã (mã sửa tay vẫn gửi được). */
+  const activeTpl = (app, ev, ch, exceptId) => U.t.find((t) => t.app === app && t.event === ev && t.channel === ch && t.status === 'ACTIVE' && t.id !== exceptId) || null;
   const usedBy = (t) => U.ev.filter((e) => e.app === t.app && e.code === t.event);
   const chPill = (c) => `<span class="ch-pill ${CH_CLS[c] || ''}">${esc(CH[c] || c)}</span>`;
   const sw = (on, attr, label) => `<button type="button" class="vswitch ${on ? 'on' : ''}" role="switch" aria-checked="${on}" aria-label="${label || 'Trạng thái'}" ${attr}><span></span></button>`;
@@ -212,7 +213,7 @@
   /* ---------- SCR-89 Thêm mới / Chỉnh sửa / Xem chi tiết mẫu thông báo ---------- */
   const F = { mode: 'CREATE', id: null, v: {}, err: {}, snap: '', auto: '' };
   const autoCode = (v) => (v.event && v.channel ? `${v.event}_${v.channel}` : '');
-  /* SRS 49 V0.3: chọn Phân hệ → Sự kiện → Kênh trong form (BR-TB-01-04, 01-05). */
+  /* SRS 49 V0.5: chọn Phân hệ → Kênh → Sự kiện trong form (BR-TB-01-04, 01-05). */
   function enterForm(mode, id) {
     const t = mode !== 'CREATE' && id ? tOf(id) : null;
     const apps = appsOf();
@@ -222,17 +223,14 @@
     F.auto = autoCode(F.v);
     F.snap = JSON.stringify(F.v);
   }
-  /* Đổi sự kiện: kênh về kênh trống đầu tiên của sự kiện; mã đang trống hoặc đang là mã tự điền thì điền lại <SỰ KIỆN>_<KÊNH> (BR-TB-01-06). */
+  /* Đổi kênh / sự kiện: mã đang trống hoặc đang là mã tự điền thì điền lại <SỰ KIỆN>_<KÊNH> (BR-TB-01-06). */
   function syncAuto() {
-    const v = F.v, chs = freeChannels(v.app, v.event);
-    if (!chs.includes(v.channel)) v.channel = chs[0] || '';
-    const a = autoCode(v);
+    const v = F.v, a = autoCode(v);
     if (!v.code || v.code === F.auto) v.code = a;
     F.auto = a;
   }
-  /* BR-TB-01-05: kênh của sự kiện bật mà chưa có mẫu; sự kiện Đang hoạt động của phân hệ còn ít nhất một kênh như vậy. */
-  const freeChannels = (app, code) => { const e = evOf(app, code); return e ? e.channels.filter((c) => !tplFor(app, code, c)) : []; };
-  const eventsFor = (app) => U.ev.filter((e) => e.app === app && e.status === 'ACTIVE' && freeChannels(app, e.code).length);
+  /* BR-TB-01-05: sự kiện Đang hoạt động của phân hệ có bật kênh đã chọn (enabled_channels chứa kênh). */
+  const eventsFor = (app, ch) => U.ev.filter((e) => e.app === app && e.status === 'ACTIVE' && e.channels.includes(ch));
   const NAME_OK = /^[\p{L}0-9\s_-]+$/u;
   const varHint = (app, ev) => {
     const l = ev ? varsOf(app, ev) : [];
@@ -247,9 +245,9 @@
     const info = {
       scr: 'SCR-89', name: title, uc: 'Backlog W1_T10 › Mẫu thông báo › Tạo mới / Xem chi tiết / Chỉnh sửa (dòng 184–186); SRS 49 Quản lý thông báo DTMS_CN_0097–0099', q: ['P-QT-02'],
       notes: [
-        'Theo notification-template-form (mode CREATE / EDIT / DETAIL) và SRS 49 V0.3: [Thêm mới] mở thẳng màn Tạo mới (như source); chọn <b>Phân hệ → Sự kiện → Kênh</b>. Phân hệ (bắt buộc; chỉ phân hệ được quản trị; một phân hệ thì khoá), Sự kiện (bắt buộc; sự kiện Đang hoạt động của phân hệ còn kênh chưa có mẫu), Kênh (bắt buộc; kênh sự kiện bật mà chưa có mẫu, chọn sự kiện thì điền sẵn kênh trống đầu tiên), Mã (bắt buộc, tối đa 50, viết hoa, chữ, số, - và _; tự điền &lt;SỰ KIỆN&gt;_&lt;KÊNH&gt;, sửa được; duy nhất trong phân hệ), Tên (bắt buộc, tối đa 255), Tiêu đề mẫu thông báo (tối đa 255), Nội dung mẫu thông báo (tối đa 4.000; SMS 255). Đổi quyết định DTMS_Q_0038 (chọn kênh ở danh sách) vì kênh phụ thuộc sự kiện — người dùng 01/12. Rời trang khi đã sửa → hỏi xác nhận.',
+        'Theo notification-template-form (mode CREATE / EDIT / DETAIL) và SRS 49 V0.5: [Thêm mới] mở thẳng màn Tạo mới; chọn <b>Phân hệ → Kênh → Sự kiện</b> (người dùng 01/12). Phân hệ (bắt buộc; chỉ phân hệ được quản trị; một phân hệ thì không cho chọn), Kênh (bắt buộc; Email, In-app, SMS), Sự kiện (bắt buộc; không cho chọn đến khi chọn Kênh; sự kiện Đang hoạt động của phân hệ có bật kênh — enabled_channels; dòng đã có mẫu đang hoạt động ghi "đang dùng mẫu …"), Mã (bắt buộc, tối đa 50, viết hoa, chữ, số, - và _; tự điền &lt;SỰ KIỆN&gt;_&lt;KÊNH&gt;, sửa được; duy nhất trong phân hệ), Tên, Tiêu đề, Nội dung. <b>Mỗi Kênh + Sự kiện chỉ một mẫu Đang hoạt động</b>: tạo mẫu khi đã có mẫu đang hoạt động → mẫu mới lưu Dừng hoạt động; kích hoạt lại khi đã có mẫu khác đang hoạt động → không cho. Gửi chọn mẫu theo (phân hệ, sự kiện, kênh, Đang hoạt động), không theo mã — mã sửa tay vẫn gửi được (ví dụ GIAO_VIEC_EMAIL_2025). Rời trang khi đã sửa → hỏi xác nhận.',
         '<b>Chỉnh sửa</b>: Phân hệ, Sự kiện, Kênh, Mã chỉ hiển thị (đổi sự kiện = mẫu khác); sửa Tên, Tiêu đề, Nội dung.',
-        '<b>Biến hỗ trợ</b> (BR-TB-01-13, 01-14): biến riêng của sự kiện (phân hệ khai báo, cột variables của notification_event_config) rồi biến chung {{recipientName}}, {{ctaLink}}, {{ctaButton}}; rê chuột thấy ý nghĩa, ví dụ. Lưu: biến không có trong danh sách → "… không đúng định dạng." (VL006). <b>Cần dev</b>: API danh sách sự kiện kèm biến theo phân hệ; BE kiểm biến khi lưu, unique (app_code, event_code, channel).',
+        '<b>Biến hỗ trợ</b> (BR-TB-01-13, 01-14): biến riêng của sự kiện (phân hệ khai báo, cột variables của notification_event_config) rồi biến chung {{recipientName}}, {{ctaLink}}, {{ctaButton}}; rê chuột thấy ý nghĩa, ví dụ. Lưu: biến không có trong danh sách → "… không đúng định dạng." (VL006). <b>Cần dev</b>: API danh sách sự kiện kèm biến theo phân hệ; BE kiểm biến khi lưu; chỉ một mẫu ACTIVE mỗi (app_code, event_code, channel); findTemplate tra theo bộ này thay quy ước tên.',
         'Trạng thái bật / tắt ở cột Trạng thái của danh sách, không có trong form (như source).',
       ],
       src: 'notification-template/components/notification-template-form · /notification-template/create, /edit/:id, /detail/:id',
@@ -269,18 +267,17 @@
     }
     const inp = (key, ph, max, extra) => `<input class="vctl" id="tb-${key}" data-tbf="${key}" maxlength="${max}" placeholder="${ph}" value="${esc(v[key])}" ${err[key] ? 'aria-invalid="true"' : ''} ${extra || ''}>`;
     const ro = (id, val) => `<input class="vctl" id="${id}" value="${esc(val)}" disabled>`;
-    const edit = F.mode === 'EDIT', ev = evOf(v.app, v.event), free = eventsFor(v.app);
-    const evOpts = free.concat(ev && !free.includes(ev) ? [ev] : []);
+    const edit = F.mode === 'EDIT', ev = evOf(v.app, v.event), evOpts = v.channel ? eventsFor(v.app, v.channel) : [];
     return `<form class="pg" data-tb-form>
       ${head({ title, back: BASE(), lg: true, info, right: `<button type="button" class="vbtn secondary grey" data-tb-cancel>Hủy</button><button type="submit" class="vbtn primary" id="tb-save">Lưu</button>` })}
       <section class="vcard pad24"><h3>Thông tin chung</h3>
         <div class="tb-grid2">
           ${k.field('Phân hệ', edit ? ro('tb-app', appName(v.app)) : vSelect({ id: 'tb-app', value: v.app, placeholder: 'Chọn phân hệ', searchable: false, disabled: apps.length < 2, invalid: !!err.app,
             options: apps.map((a) => ({ value: a, label: appName(a) })), onChange: (x) => { if (x === v.app) return; v.app = x; v.event = ''; syncAuto(); rerender(); } }), { req: true, err: err.app })}
-          ${k.field('Sự kiện', edit ? ro('tb-event', ev ? `${ev.code} - ${ev.name}` : v.event) : vSelect({ id: 'tb-event', value: v.event || null, placeholder: 'Chọn sự kiện', searchable: true, invalid: !!err.event, panelWidth: 420,
-            options: evOpts.map((x) => ({ value: x.code, label: `${x.code} - ${x.name}` })), onChange: (x) => { v.event = x; syncAuto(); rerender(); } }), { req: true, err: err.event })}
-          ${k.field('Kênh thông báo', edit ? ro('tb-channel', CH[v.channel]) : vSelect({ id: 'tb-channel', value: v.channel || null, placeholder: 'Chọn kênh thông báo', searchable: false, disabled: !ev, invalid: !!err.channel,
-            options: freeChannels(v.app, v.event).map((c) => ({ value: c, label: CH[c] })), onChange: (x) => { v.channel = x; syncAuto(); rerender(); } }), { req: true, err: err.channel })}
+          ${k.field('Kênh thông báo', edit ? ro('tb-channel', CH[v.channel]) : vSelect({ id: 'tb-channel', value: v.channel || null, placeholder: 'Chọn kênh thông báo', searchable: false, invalid: !!err.channel,
+            options: CH0.map((c) => ({ value: c.code, label: c.name })), onChange: (x) => { if (x === v.channel) return; v.channel = x; const e2 = evOf(v.app, v.event); if (!e2 || !e2.channels.includes(x)) v.event = ''; syncAuto(); rerender(); } }), { req: true, err: err.channel })}
+          ${k.field('Sự kiện', edit ? ro('tb-event', ev ? `${ev.code} - ${ev.name}` : v.event) : vSelect({ id: 'tb-event', value: v.event || null, placeholder: 'Chọn sự kiện', searchable: true, disabled: !v.channel, invalid: !!err.event, panelWidth: 460,
+            options: evOpts.map((x) => { const a = activeTpl(v.app, x.code, v.channel); return { value: x.code, label: `${x.code} - ${x.name}${a ? ` (đang dùng mẫu ${a.code})` : ''}` }; }), onChange: (x) => { v.event = x; syncAuto(); rerender(); } }), { req: true, err: err.event })}
           ${k.field('Mã mẫu thông báo', edit ? ro('tb-code', v.code) : inp('code', 'Nhập mã mẫu thông báo', 50, 'style="text-transform:uppercase"'), { req: true, err: err.code })}
         </div>
         ${k.field('Tên mẫu thông báo', inp('name', 'Nhập tên mẫu thông báo', 255), { req: true, err: err.name })}
@@ -296,9 +293,8 @@
     if (!edit) v.code = normCode(v.code);
     v.name = String(v.name || '').replace(/[^\p{L}0-9\s_-]/gu, '').trim();
     if (!v.app) err.app = 'Bạn cần chọn Phân hệ';
+    if (!v.channel) err.channel = 'Bạn cần chọn Kênh thông báo';
     if (!v.event) err.event = 'Bạn cần chọn Sự kiện';
-    else if (!v.channel) err.channel = 'Bạn cần chọn Kênh thông báo';
-    else if (U.t.some((t) => t.app === v.app && t.event === v.event && t.channel === v.channel && t.id !== F.id)) err.event = 'Sự kiện đã có mẫu thông báo cho kênh này.';
     if (!v.code) err.code = 'Vui lòng nhập Mã mẫu thông báo';
     else if (!edit && U.t.some((t) => t.app === v.app && t.code === v.code)) err.code = 'Mã mẫu thông báo đã tồn tại trên hệ thống. Vui lòng nhập mã mẫu thông báo khác';
     if (!v.name) err.name = 'Vui lòng nhập Tên mẫu thông báo';
@@ -308,11 +304,14 @@
     if (badVars(v.content, ok)) err.content = 'Nội dung mẫu thông báo không đúng định dạng.';
     if (Object.keys(err).length) { rerender(); return; }
     const rec = { app: v.app, event: v.event, code: v.code, name: v.name, channel: v.channel, subject: v.subject.trim(), content: v.content.trim() };
-    if (F.mode === 'CREATE') U.t.unshift(Object.assign({ id: String(Math.max(...U.t.map((t) => Number(t.id)), 0) + 1), status: 'ACTIVE', createdAt: Flow.dateOf(Flow.state.clock) }, rec));
+    /* BR-TB-01-16: (sự kiện, kênh) đã có mẫu Đang hoạt động → mẫu mới lưu ở Dừng hoạt động. */
+    const cur = F.mode === 'CREATE' ? activeTpl(v.app, v.event, v.channel) : null;
+    if (F.mode === 'CREATE') U.t.unshift(Object.assign({ id: String(Math.max(...U.t.map((t) => Number(t.id)), 0) + 1), status: cur ? 'INACTIVE' : 'ACTIVE', createdAt: Flow.dateOf(Flow.state.clock) }, rec));
     else Object.assign(tOf(F.id), rec);
     persist();
     F.snap = JSON.stringify(F.v);
     toast(`<b>Thông báo</b><br>${F.mode === 'CREATE' ? 'Thêm mới mẫu thông báo thành công' : 'Cập nhật mẫu thông báo thành công'}`);
+    if (cur) toast(`Sự kiện đã có mẫu đang hoạt động cho kênh này (${esc(cur.code)}). Mẫu mới được lưu ở trạng thái Dừng hoạt động.`, 'warn');
     location.hash = '#/' + BASE();
   }
   async function leave() {
@@ -371,8 +370,8 @@
   function taskItems(app, pid) {
     const out = [];
     const push = (key, a, ev, vars, go, at) => {
-      const t = tplFor(a, ev, 'IN_APP');
-      if (!t || t.status !== 'ACTIVE' || !webOn()) return;
+      const t = activeTpl(a, ev, 'IN_APP');
+      if (!t || !webOn()) return;
       out.push({ key, app: a, content: fill(t.content || t.subject, vars), at, go });
     };
     if (app === 'sx') {
@@ -502,6 +501,9 @@
     if (tg) {
       e.stopImmediatePropagation();
       const r = tOf(tg.dataset.tbTg), act = r.status !== 'ACTIVE', hl = `${r.name} - ${r.code}`;
+      /* BR-TB-01-11: kích hoạt khi (phân hệ, sự kiện, kênh) đã có mẫu Đang hoạt động khác → không cho, nêu mã mẫu đang hoạt động. */
+      const other = act ? activeTpl(r.app, r.event, r.channel, r.id) : null;
+      if (other) { toast(`<b>Không thể kích hoạt</b><br>Sự kiện ${esc(r.event)} đã có mẫu thông báo đang hoạt động cho kênh ${esc(CH[r.channel])}: ${esc(other.code)}. Vui lòng dừng hoạt động mẫu ${esc(other.code)} trước khi kích hoạt mẫu này.`, 'warn'); return; }
       const ok = await confirm({ sev: act ? 'info' : 'warning', title: act ? 'Kích hoạt' : 'Dừng hoạt động', desc: `Bạn có chắc chắn muốn ${act ? 'kích hoạt' : 'dừng hoạt động'} mẫu thông báo: ${hl} không?`, hl, cancel: 'Không', ok: 'Có' });
       if (!ok) return;
       r.status = act ? 'ACTIVE' : 'INACTIVE'; persist();
