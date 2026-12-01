@@ -404,7 +404,7 @@
   function rowHtml(r, i, L, v) {
     const full = v.all || v.own === r.cqcm, other = v.own && v.own !== r.cqcm, signed = SIGNED.includes(r.st) || (r.carry && r.file);
     const kl = r.kl && (full || signed) ? badge(r.kl, r.kl === 'Đồng ý' ? 'success' : 'error') : dash;
-    /* Người dùng 01/12: cột Phiếu BM-04 đứng sau STT; Xem / Tải là nút icon như cột Thao tác (vbtn icon ghost; Xem = pi-eye của source). */
+    /* Người dùng 01/12: cột Tài liệu thẩm định (trước: Phiếu BM-04) đứng sau STT; Xem / Tải là nút icon như cột Thao tác (vbtn icon ghost; Xem = pi-eye của source). */
     const file = r.file && !other ? `<span style="display:inline-flex;gap:4px;align-items:center"><button type="button" class="vbtn icon ghost" aria-label="Xem" title="Xem" data-preview-doc="${esc(`${r.file}|${r.date || ''}|${L.doc}`)}">${EYE}</button><button type="button" class="vbtn icon ghost" aria-label="Tải xuống" title="Tải xuống" data-dl="${esc(r.file)}">${icon('download')}</button></span>` : dash;
     const det = (full || (!other && signed)) && ((r.nok && r.nok.length) || r.back.length);
     const key = `${L.n}:${r.cqcm}`, on = V.open.has(key);
@@ -429,7 +429,7 @@
     const filt = `<div class="row" style="gap:12px">
       <div style="width:240px">${window.UI.vSelect({ id: 'tdh-cq', value: V.cq, clear: true, placeholder: 'Tất cả CQCM', options: cqs.map((id) => ({ value: id, label: cqcmUnit(id) })), onChange: (x) => { V.cq = x || null; window.App.render(); } })}</div>
       <div style="width:220px">${window.UI.vSelect({ id: 'tdh-st', value: V.st, clear: true, placeholder: 'Tất cả trạng thái', options: Object.keys(ST_TONE).filter((s) => sts.includes(s)).map((s) => ({ value: s, label: s })), onChange: (x) => { V.st = x || null; window.App.render(); } })}</div></div>`;
-    const cols = [['Phiếu BM-04', 110, 'c'], ['CQCM', 190], ['Người thẩm định', 160], ['Trạng thái xử lý', 160, 'c'], ['Kết luận', 120, 'c'], ['Ngày thẩm định', 120, 'num'], ['Số ngày xử lý', 110, 'num']];
+    const cols = [['Tài liệu thẩm định', 150, 'c'], ['CQCM', 190], ['Người thẩm định', 160], ['Trạng thái xử lý', 160, 'c'], ['Kết luận', 120, 'c'], ['Ngày thẩm định', 120, 'num'], ['Số ngày xử lý', 110, 'num']];
     const panel = (L, isCur) => {
       const open = !V.closed.has(String(L.n));
       const rows = L.rows.filter((r) => (!V.cq || r.cqcm === V.cq) && (!V.st || r.st === V.st));

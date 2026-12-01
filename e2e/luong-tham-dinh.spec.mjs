@@ -32,7 +32,7 @@ test('luồng đang chạy MS01: lần thẩm định + lần kiểm tra lại, 
   await expect(pc).toContainText('Đã ký');
   await expect(pc.locator('[data-tdh-kl]')).toContainText('Yêu cầu sửa');
   await expect(pc.locator('[data-tdh-file] button.vbtn.icon')).toHaveCount(2); // Xem, Tải xuống — nút icon (01/12)
-  await expect(page.locator('[data-tdh-panel="1"] thead th').nth(1)).toHaveText('Phiếu BM-04'); // sau STT
+  await expect(page.locator('[data-tdh-panel="1"] thead th').nth(1)).toHaveText('Tài liệu thẩm định'); // sau STT, đổi tên từ Phiếu BM-04 (01/12)
   await pc.locator('[data-tdh-row]').click();
   await expect(panel(page, 1).locator('.td-det')).toContainText('Biện pháp thực hiện');
   expect(page.errors).toEqual([]);
