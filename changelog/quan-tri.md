@@ -3,6 +3,12 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-12-01 — Mẫu thông báo: Phân hệ → Kênh → Sự kiện; một mẫu Đang hoạt động mỗi Kênh + Sự kiện
+
+- Tạo mới chọn Phân hệ → Kênh → Sự kiện (người dùng 01/12): Kênh là ba kênh Email, In-app, SMS; Sự kiện không cho chọn đến khi chọn Kênh, liệt kê sự kiện Đang hoạt động của phân hệ có bật kênh (enabled_channels), dòng đã có mẫu đang hoạt động ghi "(đang dùng mẫu …)". Mã vẫn tự điền <SỰ KIỆN>_<KÊNH>.
+- Mỗi (phân hệ, sự kiện, kênh) chỉ một mẫu Đang hoạt động: tạo khi đã có mẫu đang hoạt động → mẫu mới lưu Dừng hoạt động, báo mã đang hoạt động; kích hoạt lại khi đã có mẫu khác đang hoạt động → không cho, nêu mã cần dừng trước.
+- Chuông chọn mẫu theo (phân hệ, sự kiện, kênh, Đang hoạt động), không theo mã — thêm mẫu cũ `GIAO_VIEC_EMAIL_2025` (mã tự đặt, Dừng hoạt động) minh họa. SRS 49 V0.5.
+
 ## 2026-12-01 — Tạo mới mẫu thông báo: chọn Phân hệ → Sự kiện → Kênh trong form
 
 - Bỏ menu chọn kênh của [Thêm mới]; nút mở thẳng màn Tạo mới như notification-template (onAddNew). Kênh là ô chọn sau Sự kiện: chỉ kênh sự kiện bật mà chưa có mẫu, chọn sự kiện thì điền sẵn kênh trống đầu tiên; Sự kiện chỉ còn sự kiện có kênh trống.
