@@ -16,10 +16,11 @@
      [mã, tên trên Danh sách Phân hệ, route mở khi bấm thông báo của phân hệ]. KHCN, Quản lý nhân công chưa dựng → trang Đang phát triển (A7). */
   const APPS = [['DTMS', 'Đầu tư mua sắm', 'viec-cua-toi'], ['SX', 'Quản lý sản xuất', 'sx/viec-cua-toi'], ['KHCN', 'Quản trị khoa học công nghệ', 'ph/he-khcn'], ['HRTOOL', 'Quản lý nhân công', 'ph/he-nhan-cong']];
   const appName = (c) => (APPS.find((a) => a[0] === c) || [c, c])[1];
-  const isSx = () => /^#\/sx\//.test(location.hash);
-  const shellApp = () => (isSx() ? 'SX' : 'DTMS');
-  /* GIẢ LẬP P-QT-02: Quản trị hệ thống quản trị mẫu của mọi phân hệ; người khác chỉ phân hệ đang mở. Thật: quyền MTB00–MTB05 + phạm vi phân hệ gán cho người dùng, BE lọc app_code. */
-  const appsOf = () => { const p = Flow.state.persona; return isSx() ? ['SX'] : (p === 'qt' || D.allAccess(p)) ? APPS.map((a) => a[0]) : ['DTMS']; };
+  /* Người dùng của phân hệ Sản xuất (persona có cờ sx). */
+  const sxUser = () => !!(D.personas.find((p) => p.id === Flow.state.persona) || {}).sx;
+  const shellApp = () => (sxUser() ? 'SX' : 'DTMS');
+  /* GIẢ LẬP P-QT-02: Quản trị hệ thống quản trị mẫu của mọi phân hệ; người khác chỉ mẫu của phân hệ mình (Sản xuất hoặc ĐTMS). Thật: quyền MTB00–MTB05 + phạm vi phân hệ gán cho người dùng, BE lọc app_code. */
+  const appsOf = () => { const p = Flow.state.persona; return (p === 'qt' || D.allAccess(p)) ? APPS.map((a) => a[0]) : [shellApp()]; };
 
   /* ---------- Dữ liệu mẫu ----------
      Mẫu = (phân hệ, sự kiện, kênh). Mã mẫu mặc định <mã sự kiện>_<KÊNH>, chỉ duy nhất trong phân hệ. Cột cuối: phân hệ (trống = DTMS, mã SX_ = SX). */
@@ -130,8 +131,9 @@
   const chPill = (c) => `<span class="ch-pill ${CH_CLS[c] || ''}">${esc(CH[c] || c)}</span>`;
   const sw = (on, attr, label) => `<button type="button" class="vswitch ${on ? 'on' : ''}" role="switch" aria-checked="${on}" aria-label="${label || 'Trạng thái'}" ${attr}><span></span></button>`;
 
-  /* T71 S12: cùng màn cho phân hệ Quản lý sản xuất ở #/sx/mau-thong-bao — đường dẫn gốc theo phân hệ đang mở. */
-  const BASE = () => (isSx() ? 'sx/mau-thong-bao' : 'mau-thong-bao');
+  /* 01/12: Quản lý thông báo thành phân hệ riêng (thẻ ở Danh sách Phân hệ, khung tb) — route #/tb/mau-thong-bao, #/tb/kenh-thong-bao; route cũ
+     #/mau-thong-bao, #/kenh-thong-bao (ĐTMS), #/sx/mau-thong-bao (Sản xuất, T71 S12) chuyển sang đây. */
+  const BASE = () => 'tb/mau-thong-bao';
   const DESIGN = 'Thiết kế service thông báo dùng chung (docs/thong-bao/thiet-ke-service-thong-bao.md, 01/12/2026)';
   /* ---------- SCR-88 Mẫu thông báo ---------- */
   function tplList() {
@@ -154,15 +156,17 @@
         <td class="c">${sw(t.status === 'ACTIVE', `data-tb-tg="${t.id}"`)}</td>
         <td><a class="link" data-go="${BASE()}/detail/${t.id}">${esc(t.code)}</a></td><td>${k.clamp(t.name)}</td><td>${esc(appName(t.app))}</td><td class="c">${chPill(t.channel)}</td><td class="num">${esc(t.createdAt)}</td>`,
       info: {
-        scr: isSx() ? 'SX-21' : 'SCR-88', name: 'Mẫu thông báo', uc: isSx() ? 'SX-ULNL nhóm Quản lý thông báo; Backlog W1_T10 › Thông báo › Mẫu thông báo' : 'Backlog W1_T10 › Thông báo › Mẫu thông báo (dòng 183–187)',
-        q: isSx() ? ['P-258', 'P-QT-02'] : ['P-QT-01', 'P-QT-02'],
-        notes: (isSx() ? ['<b>Phân hệ Quản lý sản xuất</b> (T71 S12, D-124): cùng màn và API của ĐTMS, chỉ hiện mẫu của phân hệ Sản xuất. Sự kiện SX: giao việc của luồng sản xuất, công việc sắp đến hạn / quá hạn, phiếu bất thường quá hạn SLA, hạng mục kế hoạch chậm, vật tư đến hạn đặt hàng, ban hành ECN, yêu cầu ký số MySign. Kênh gửi dùng chung Kênh thông báo của hệ thống.'] : []).concat([
+        scr: 'SCR-88 (SX-21)', name: 'Mẫu thông báo', uc: 'Backlog W1_T10 › Thông báo › Mẫu thông báo (dòng 183–187); SX-ULNL nhóm Quản lý thông báo',
+        q: ['P-QT-01', 'P-QT-02', 'P-258'],
+        notes: [
+          '<b>Phân hệ Quản lý thông báo</b> (01/12, người dùng chọn "chuyển hẳn"): thẻ riêng ở Danh sách Phân hệ, khung riêng (menu Mẫu thông báo, Kênh thông báo) — một chỗ quản trị cho mọi phân hệ. Nhóm menu Thông báo của ĐTMS và mục Mẫu thông báo của Sản xuất (SX-21, T71 S12) bỏ; route cũ chuyển sang đây. Thật: thêm một dòng SUBSYSTEMS (subsystem.constants.ts), màn notification-template / notification-channel dời sang app riêng (hoặc giữ ở bpmn-fe với base path riêng).',
+          'Mẫu Sản xuất: giao việc của luồng sản xuất, công việc sắp đến hạn / quá hạn, phiếu bất thường quá hạn SLA, hạng mục kế hoạch chậm, vật tư đến hạn đặt hàng, ban hành ECN, yêu cầu ký số MySign (P-258).',
           `Dùng nguyên màn notification-template của repo-khcn-bpmn-fe và API /message/api/v1/notification-templates (BE be/messages) — <b>service thông báo dùng chung toàn VHT</b> (ĐTMS, Sản xuất, KHCN, Quản lý nhân công, AI). ${DESIGN}.`,
           'Mỗi mẫu thuộc một <b>phân hệ</b> và một <b>sự kiện</b> của phân hệ đó. Khoá (phân hệ, sự kiện, kênh) là duy nhất: một sự kiện có tối đa một mẫu cho mỗi kênh. Mã mẫu chỉ cần duy nhất trong phân hệ (TASK_OVERDUE_EMAIL có ở cả ĐTMS và KHCN). <b>Cần dev</b>: BE thêm app_code, event_code vào notification_template, tra mẫu theo khoá này thay quy ước tên &lt;mã sự kiện&gt;_&lt;KÊNH&gt; (thiết kế §6).',
           'Cột / bộ lọc Phân hệ hiện khi người dùng quản trị mẫu của hơn một phân hệ (GIẢ LẬP P-QT-02: Quản trị hệ thống thấy mọi phân hệ).',
           'Sự kiện và kênh gửi của sự kiện do phân hệ khai báo (notification_event_config, không có màn quản trị — D-44). Phân hệ gửi yêu cầu thông báo qua cổng chung (Kafka vht.notification.requested.v1 hoặc API nội bộ), messages không đọc CSDL nghiệp vụ.',
           'Kênh của mẫu: Email, In-app, SMS (enum NotificationChannel của BE). Web / App ở Kênh thông báo đều nhận mẫu In-app. Mẫu Dừng hoạt động thì kênh đó không gửi.',
-        ]),
+        ],
         src: 'notification-template/notification-template.component · /notification-template',
       },
     });
@@ -437,7 +441,7 @@
       }
       if (!t.closest('.tb-noti')) bellClose();
     }
-    if (t.closest('[data-tb-cancel]') || (t.closest('.pg-head .vbtn.back') && /^#\/(sx\/)?mau-thong-bao\/(create|edit)/.test(location.hash))) {
+    if (t.closest('[data-tb-cancel]') || (t.closest('.pg-head .vbtn.back') && /^#\/tb\/mau-thong-bao\/(create|edit)/.test(location.hash))) {
       e.preventDefault(); e.stopImmediatePropagation(); leave(); return;
     }
     const ed = t.closest('[data-tb-edit]');
@@ -486,5 +490,30 @@
     if (a === 'mau-thong-bao' && b) enterForm(b === 'create' ? 'CREATE' : b === 'edit' ? 'EDIT' : 'DETAIL', c || null);
   }
   function reset() { try { localStorage.removeItem(KEY); } catch (e) { /* bỏ qua */ } U = null; load(); }
+  /* ---------- Phân hệ Quản lý thông báo (khung riêng, D-42 / AppShells như Người dùng tập trung) ---------- */
+  window.AppShells = window.AppShells || {};
+  window.AppShells.tb = {
+    product: { code: 'QLTB', name: 'Quản lý thông báo dùng chung' }, head: ['bell', 'Quản lý thông báo'], home: 'tb/mau-thong-bao', title: 'Quản lý thông báo',
+    menu: [
+      { label: 'Mẫu thông báo', icon: 'view_list', path: 'tb/mau-thong-bao', scr: 'SCR-88' },
+      { label: 'Kênh thông báo', icon: 'menu_square', path: 'tb/kenh-thong-bao', scr: 'SCR-90' },
+    ],
+  };
+  const redir = (h) => { setTimeout(() => location.replace(h), 0); return '<div class="pg"></div>'; };
+  let lastR = null;
+  window.addEventListener('hashchange', () => { if (!/^#\/tb\//.test(location.hash)) lastR = null; });
+  (window.AppRoutes = window.AppRoutes || []).push(
+    { id: 'tb', app: 'tb', match: (r) => r === 'tb' || r.startsWith('tb/'),
+      active: (r) => (r.startsWith('tb/kenh-thong-bao') ? 'tb/kenh-thong-bao' : 'tb/mau-thong-bao'),
+      render: (r) => {
+        if (r === 'tb') return redir('#/tb/mau-thong-bao');
+        const parts = r.split('/').slice(1);
+        if (r !== lastR) { enter(parts); lastR = r; }
+        return route(parts);
+      } },
+    /* Route cũ trong ĐTMS / Sản xuất → phân hệ mới (giữ phần sau: create, edit/<id>, detail/<id>). */
+    { id: 'tb-cu', match: (r) => /^(sx\/)?mau-thong-bao(\/|$)/.test(r) || r === 'kenh-thong-bao',
+      render: (r) => redir('#/tb/' + r.replace(/^sx\//, '')) },
+  );
   window.ThongBao = { route, enter, reset, events: () => U.ev, templates: () => U.t, inbox, appName };
 })();

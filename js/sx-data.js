@@ -57,8 +57,8 @@
       { label: 'KPI quy trình', path: 'sx/bao-cao/kpi', scr: 'SX-14' },
       { label: 'Thời gian chờ theo bên xử lý', path: 'sx/bao-cao/cho-xu-ly', scr: 'SX-14' },
       { label: 'Đối chiếu quyết toán', path: 'sx/bao-cao/quyet-toan', scr: 'SX-14' }] },
-    /* T71 S12 (D-124): Mẫu thông báo của phân hệ (SX-ULNL "QL thông báo") — màn notification-template dùng chung. */
-    { label: 'Mẫu thông báo', icon: 'view_list', path: 'sx/mau-thong-bao', scr: 'SX-21' },
+    /* T71 S12 (D-124): Mẫu thông báo của phân hệ (SX-ULNL "QL thông báo") — 01/12/2026 chuyển sang phân hệ Quản lý thông báo dùng chung (#/tb/mau-thong-bao);
+       #/sx/mau-thong-bao chuyển hướng sang đó. */
   ];
 
   /* ---------- Danh mục SX-13 (nối vào phân hệ Danh mục dùng chung, nhóm "Quản lý sản xuất") ---------- */

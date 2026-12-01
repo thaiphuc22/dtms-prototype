@@ -10,6 +10,8 @@
   const SUBSYSTEMS = [
     { key: 'iam', name: 'Người dùng tập trung', description: 'Quản lý người dùng, đơn vị, vai trò và phân quyền truy cập', path: 'iam/nguoi-dung', icon: 'phan_he_iam', color: '#6847BF', bg: '#EDE9FE' },
     { key: 'common-catalog', name: 'Danh mục dùng chung', description: 'Quản lý và chuẩn hoá các danh mục dùng chung trên toàn hệ thống', path: 'dmdc', icon: 'danh_muc_dung_chung', color: '#008E50', bg: '#D1FAE5' },
+    /* 01/12/2026: service thông báo dùng chung toàn VHT (thong-bao.js, khung tb) — source chưa có; thật: thêm một dòng SUBSYSTEMS. */
+    { key: 'notification', name: 'Quản lý thông báo', description: 'Quản lý mẫu thông báo và kênh gửi (Email, SMS, ứng dụng) dùng chung cho mọi phân hệ', path: 'tb/mau-thong-bao', icon: 'bell', color: '#0369A1', bg: '#E0F2FE' },
     { key: 'process-management', name: 'Quản trị khoa học công nghệ', description: 'Quản lý toàn trình nhiệm vụ KHCN từ chủ trương đến nghiệm thu, quyết toán', path: 'ph/he-khcn', icon: 'phan_he_quy_trinh', color: '#EE0033', bg: '#FCE7F3' },
     { key: 'labour-cost', name: 'Quản lý nhân công', description: 'Quản lý nhân sự, chấm công, phân bổ nguồn lực và bảng lương', path: 'ph/he-nhan-cong', icon: 'vai_tro_thuc_hien', color: '#DBA000', bg: '#FFEDD5' },
     { key: 'procurement', name: 'Đầu tư mua sắm', description: 'Quản lý toàn trình đề xuất, thẩm định, phê duyệt và thực hiện đầu tư mua sắm', path: 'viec-cua-toi', icon: 'phan_he_mua_sam', color: '#6F8DE3', bg: '#E0E7FF' },
