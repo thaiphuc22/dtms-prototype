@@ -8,6 +8,8 @@
 
 ## Now
 
+**2026-12-01 — Thông báo dùng chung toàn VHT (nhánh `quan-tri/thong-bao-dung-chung`, worktree `prototype/_wt-thong-bao`):** SCR-88 / 89 mẫu theo (phân hệ, sự kiện, kênh), chuông hộp thư theo `vht-notification-bell`; P-QT-01, P-QT-02. Chờ `npm test` toàn bộ, rồi commit + PR. Cần BA cập nhật SRS Mẫu thông báo (DTMS_CN_0098, 0099) theo ô Phân hệ / Sự kiện.
+
 **2026-11-19 — T80 L7 xong (nhánh `quan-tri/t80-ncc`, PR #2):** SCR-31 Nhà cung cấp thêm liên danh (Điều 24 khoản 4) và người đại diện, chức vụ, đăng ký kinh doanh, ngày thành lập, tài khoản ngân hàng, fax (HT-THAU-VID §5). Chờ người tích hợp review / merge.
 
 ## Việc đang làm

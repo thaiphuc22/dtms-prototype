@@ -1,7 +1,7 @@
 // T16 B3 — Backlog W1_T10 (docs/dtms/prototype-W1T10-backlog-chuan-bi.md §2k): Quản lý hợp đồng (SCR-84…87), Thông báo (SCR-88…91,
 // theo notification-template / notification-channel), Tổng quan (SCR-92) và Báo cáo (SCR-93, hr-tools report-dashboard).
 import { test, expect } from '@playwright/test';
-import { fresh, lastToast } from './helpers.mjs';
+import { fresh, lastToast, createCase } from './helpers.mjs';
 
 const BA = /SCR-\d|UC-\d|task \d|Prototype|minh hoạ|giả lập/i;
 const mainText = (page) => page.evaluate(() => {
@@ -115,23 +115,36 @@ test('Thỏa thuận khung: giá trị đã gọi / còn lại; mở chi tiết 
   expect(page.errors).toEqual([]);
 });
 
-test('Mẫu thông báo (notification-template): thêm mới kiểm tra bắt buộc / mã trùng; bật tắt có xác nhận; xem chi tiết có sự kiện dùng mẫu', async ({ page }) => {
+/* 01/12/2026 — service thông báo dùng chung (thiết kế cds-vht docs/thong-bao): mẫu = (phân hệ, sự kiện, kênh); Sự kiện bắt buộc, kênh theo kênh sự kiện bật, mã tự điền <SỰ KIỆN>_<KÊNH>. */
+const pickOpt = async (page, id, value) => { await page.locator(`[data-vsel="${id}"]`).click(); await page.locator(`.vsel-panel [data-opt="${value}"]`).click(); };
+test('Mẫu thông báo (notification-template): thêm mới kiểm tra bắt buộc / trùng (sự kiện, kênh) / mã trùng; bật tắt có xác nhận; xem chi tiết có sự kiện dùng mẫu', async ({ page }) => {
   await as(page, 'qt', '#/mau-thong-bao');
   await expect(rows(page)).toHaveCount(10);
   await page.locator('.pg-head [data-go="mau-thong-bao/create"]').click();
   await expect(page.locator('.pg-title')).toHaveText('Tạo mới mẫu thông báo');
   await expect(page.locator('main')).toContainText('Biến hỗ trợ: {{maHoSo}}');
+  await expect(page.locator('[data-vsel="tb-app"]')).toContainText('Đầu tư mua sắm');
   await page.locator('#tb-save').click();
+  await expect(page.locator('main')).toContainText('Bạn cần chọn Sự kiện.');
   await expect(page.locator('main')).toContainText('Bạn cần nhập Mã mẫu thông báo.');
   await expect(page.locator('main')).toContainText('Bạn cần nhập Tên mẫu thông báo.');
-  await page.locator('#tb-code').fill('task_assigned_email');
+  // Chọn sự kiện → kênh đầu tiên của sự kiện, mã tự điền; trùng (sự kiện, kênh) với mẫu đã có → báo ở ô Sự kiện
+  await pickOpt(page, 'tb-event', 'TASK_ASSIGNED');
+  await expect(page.locator('#tb-code')).toHaveValue('TASK_ASSIGNED_IN_APP');
   await page.locator('#tb-name').fill('Giao việc mới');
   await page.locator('#tb-save').click();
+  await expect(page.locator('main')).toContainText('Sự kiện đã có mẫu thông báo cho kênh này.');
+  // Đổi sự kiện: giữ kênh In-app (sự kiện có bật), mã tự điền lại; mã trùng trong phân hệ → lỗi
+  await pickOpt(page, 'tb-event', 'TASK_OVERDUE');
+  await expect(page.locator('#tb-code')).toHaveValue('TASK_OVERDUE_IN_APP');
+  await page.locator('#tb-code').fill('task_assigned_email');
+  await page.locator('#tb-save').click();
   await expect(page.locator('main')).toContainText('Mã mẫu thông báo đã tồn tại.');
-  await page.locator('#tb-code').fill('contract signed email');
+  await page.locator('#tb-code').fill('task overdue in app');
   await page.locator('#tb-save').click();
   expect(await lastToast(page)).toContain('Thêm mới mẫu thông báo thành công');
-  await expect(rows(page).first()).toContainText('CONTRACT_SIGNED_EMAIL');
+  await expect(rows(page).first()).toContainText('TASK_OVERDUE_IN_APP');
+  await expect(rows(page).first()).toContainText('Đầu tư mua sắm');
   // Bật / tắt: hộp thoại xác nhận Dừng hoạt động
   await page.locator('[data-tb-tg="1"]').click();
   await expect(page.locator('.vconfirm')).toContainText('Dừng hoạt động');
@@ -139,11 +152,70 @@ test('Mẫu thông báo (notification-template): thêm mới kiểm tra bắt bu
   await expect(page.locator('[data-tb-tg="1"]')).toHaveAttribute('aria-checked', 'false');
   await go(page, '#/mau-thong-bao/detail/2');
   await expect(card(page, 'Sự kiện sử dụng mẫu')).toContainText('TASK_ASSIGNED');
+  await expect(card(page, 'Thông tin chung')).toContainText('Đầu tư mua sắm');
   // Rời trang khi đang sửa → hỏi xác nhận
   await page.locator('.pg-head [data-go="mau-thong-bao/edit/2"]').click();
   await page.locator('#tb-name').fill('Giao việc xử lý hồ sơ (sửa)');
   await page.locator('[data-tb-cancel]').click();
   await expect(page.locator('.vconfirm')).toContainText('Bạn có chắc chắn muốn rời khỏi trang?');
+  expect(page.errors).toEqual([]);
+});
+
+test('Mẫu thông báo dùng chung: Quản trị hệ thống thấy mẫu mọi phân hệ, mã trùng được giữa hai phân hệ; sửa thì khoá Phân hệ (P-QT-02)', async ({ page }) => {
+  await as(page, 'qt', '#/mau-thong-bao');
+  await page.locator('#mtb-kw').fill('TASK_OVERDUE_EMAIL');
+  await page.locator('#mtb-kw').press('Enter');
+  await expect(rows(page)).toHaveCount(2);
+  await expect(page.locator('main .vtable tbody')).toContainText('Đầu tư mua sắm');
+  await expect(page.locator('main .vtable tbody')).toContainText('Quản trị khoa học công nghệ');
+  const khcn = rows(page).filter({ hasText: 'Quản trị khoa học công nghệ' });
+  await khcn.locator('[data-tb-edit]').click();
+  await expect(page.locator('[data-vsel="tb-app"]')).toHaveClass(/dis/);
+  await expect(page.locator('main')).toContainText('Biến hỗ trợ: {{taskCode}}');
+  // Người dùng ĐTMS (không phải Quản trị hệ thống) chỉ thấy mẫu ĐTMS, không có cột lọc Phân hệ khác
+  await as(page, 'minh', '#/mau-thong-bao');
+  await page.locator('#mtb-kw').fill('TASK_OVERDUE_EMAIL');
+  await page.locator('#mtb-kw').press('Enter');
+  await expect(rows(page)).toHaveCount(1);
+  expect(await mainText(page)).not.toMatch(BA);
+  expect(page.errors).toEqual([]);
+});
+
+test('Chuông thông báo (vht-notification-bell): hộp thư mọi phân hệ, giao việc theo mẫu In-app, đánh dấu đã đọc, mở thông báo phân hệ khác (P-QT-01)', async ({ page }) => {
+  await as(page, 'admin', '#/viec-cua-toi');
+  await createCase(page); // có việc chờ → thông báo giao việc
+  const n = Number((await page.locator('.topbar .bell .count').allInnerTexts())[0] || 0);
+  expect(n).toBeGreaterThan(0);
+  await page.locator('.topbar .bell').click();
+  const panel = page.locator('.tb-noti');
+  await expect(panel.locator('h3')).toHaveText('Thông báo');
+  await expect(panel).toContainText('Nhiệm vụ ĐT.2026.015');
+  await expect(panel).toContainText('PM đã xác nhận bảng công tháng');
+  await expect(panel).toContainText('Dự án DA-SX-2026-001 có hạng mục kế hoạch chậm tiến độ');
+  // Thông báo giao việc mới nhất đứng đầu (sắp xếp theo thời gian như hộp thư thật)
+  await expect(panel.locator('.tb-noti-i').first()).toHaveClass(/unread/);
+  await expect(panel).not.toContainText('{{');
+  expect(await panel.innerText()).not.toMatch(BA);
+  await expect(panel.locator('.tb-noti-i.unread')).toHaveCount(n);
+  if (n) {
+    await expect(panel.locator('.tb-noti-i.unread').first()).toContainText('đang chờ bạn xử lý bước');
+    await panel.locator('[data-tb-readall]').click();
+    await expect(page.locator('.tb-noti .tb-noti-i.unread')).toHaveCount(0);
+    await expect(page.locator('[data-tb-readall]')).toHaveCount(0);
+  }
+  // Thông báo của KHCN (phân hệ chưa dựng) → trang Đang phát triển của phân hệ
+  await page.locator('.tb-noti-i', { hasText: 'Nhiệm vụ ĐT.2026.015' }).click();
+  await expect(page.locator('.tb-noti')).toHaveCount(0);
+  await expect(page).toHaveURL(/#\/ph\/he-khcn$/);
+  await expect(page.locator('main')).toContainText('Tính năng đang được phát triển');
+  // Mẫu In-app giao việc dừng hoạt động → không sinh thông báo giao việc
+  await go(page, '#/mau-thong-bao');
+  await page.locator('[data-tb-tg="1"]').click();
+  await page.locator('#cf-ok').click();
+  await page.locator('.topbar .bell').click();
+  await expect(page.locator('.tb-noti')).not.toContainText('đang chờ bạn xử lý bước');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.tb-noti')).toHaveCount(0);
   expect(page.errors).toEqual([]);
 });
 
