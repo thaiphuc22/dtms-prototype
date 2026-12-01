@@ -219,17 +219,20 @@ test('Chuông thông báo (vht-notification-bell): hộp thư mọi phân hệ, 
   expect(page.errors).toEqual([]);
 });
 
-test('Kênh thông báo: 4 kênh, bật SMS có xác nhận Kích hoạt; cấu hình kênh', async ({ page }) => {
+// Comment #299–#302 (01/12): bỏ Chỉnh sửa cấu hình, bỏ kênh App — còn ba kênh Email, In-app, SMS, chỉ bật / tắt.
+test('Kênh thông báo: 3 kênh Email, In-app, SMS, không có cấu hình; bật SMS có xác nhận Kích hoạt; tắt In-app thì chuông không sinh thông báo giao việc', async ({ page }) => {
   await as(page, 'qt', '#/tb/kenh-thong-bao');
-  await expect(page.locator('.ch-card')).toHaveCount(4);
+  await expect(page.locator('.ch-card .ch-t')).toHaveText(['Email', 'In-app', 'SMS']);
+  await expect(page.locator('main')).not.toContainText('Chỉnh sửa cấu hình');
+  await expect(page.locator('main')).not.toContainText('App ');
   await page.locator('[data-ch-tg="SMS"]').click();
   await expect(page.locator('.vconfirm')).toContainText('Bạn có chắc chắn muốn kích hoạt kênh thông báo: SMS không?');
   await page.locator('#cf-ok').click();
   expect(await lastToast(page)).toContain('Đã bật kênh thông báo thành công.');
-  await page.locator('[data-ch-cfg="EMAIL"]').click();
-  await expect(page.locator('.vmodal')).toContainText('SMTP Host');
-  await page.locator('#cfg-ok').click();
-  expect(await lastToast(page)).toContain('Cập nhật cấu hình kênh thành công.');
+  await page.locator('[data-ch-tg="IN_APP"]').click();
+  await expect(page.locator('.vconfirm')).toContainText('In-app');
+  await page.locator('#cf-ok').click();
+  await expect(page.locator('[data-ch-tg="IN_APP"]')).toHaveAttribute('aria-checked', 'false');
   expect(page.errors).toEqual([]);
 });
 
@@ -253,7 +256,7 @@ test('Phân hệ Quản lý thông báo (01/12, chuyển hẳn): thẻ ở Danh 
   await expect(page.locator('.sb-nav .nav .l')).toHaveText(['Mẫu thông báo', 'Kênh thông báo']);
   await expect(page.locator('.sb-nav [data-go="tb/mau-thong-bao"]')).toHaveClass(/active/);
   await page.locator('.sb-nav [data-go="tb/kenh-thong-bao"]').click();
-  await expect(page.locator('.ch-card')).toHaveCount(4);
+  await expect(page.locator('.ch-card')).toHaveCount(3); // #302: bỏ kênh App
   // Menu ĐTMS và Sản xuất không còn mục thông báo
   await go(page, '#/viec-cua-toi');
   await expect(page.locator('.sb-nav')).not.toContainText('Mẫu thông báo');

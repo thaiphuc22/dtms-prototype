@@ -28,7 +28,7 @@
   const CH_CLS = { EMAIL: 'em', IN_APP: 'ia', SMS: 'sm' };
   const VARS = '{{maHoSo}}, {{tenHoSo}}, {{loaiHoSo}}, {{tenQuyTrinh}}, {{tenBuoc}}, {{hanXuLy}}, {{nguoiXuLy}}, {{lyDo}}, {{thoiGianQuaHan}}, {{maDoiTuong}}, {{tenDoiTuong}}, {{maHopDong}}, {{tenNhaThau}}, {{ngayHetHan}}, {{giaTri}}, {{duongDan}}';
   /* Biến của KHCN / HR Tool theo params mà job hiện có của be/messages, be/hrtool đang gửi. */
-  const VARS_OF = { KHCN: '{{taskCode}}, {{taskName}}, {{stepName}}, {{dueDate}}, {{profileCode}}, {{pauseFrom}}, {{recipientName}}, {{ctaLink}}', HRTOOL: '{{maNhiemVu}}, {{thang}}, {{recipientName}}, {{ctaLink}}' };
+  const VARS_OF = { KHCN: '{{taskCode}}, {{taskName}}, {{profileCode}}, {{stepName}}, {{dueDate}}, {{overdueDuration}}, {{pauseStartDate}}, {{pauseEndDate}}, {{resumeDate}}, {{recipientName}}, {{ctaLink}}, {{ctaButton}}', HRTOOL: '{{maNhiemVu}}, {{thang}}, {{recipientName}}, {{ctaLink}}' };
   const T0 = [
     ['TASK_ASSIGNED_IN_APP', 'Giao việc xử lý hồ sơ', 'IN_APP', 'Bạn có việc mới: {{tenBuoc}} - {{maHoSo}}', 'Hồ sơ {{maHoSo}} - {{tenHoSo}} đang chờ bạn xử lý bước {{tenBuoc}}. Hạn xử lý: {{hanXuLy}}.', '12/08/2026'],
     ['TASK_ASSIGNED_EMAIL', 'Giao việc xử lý hồ sơ qua email', 'EMAIL', '[ĐTMS] Hồ sơ {{maHoSo}} chờ bạn xử lý', 'Kính gửi {{nguoiXuLy}},\nHồ sơ {{maHoSo}} - {{tenHoSo}} ({{tenQuyTrinh}}) đang chờ Anh/Chị xử lý bước {{tenBuoc}}.\nHạn xử lý: {{hanXuLy}}.\nTruy cập hệ thống: {{duongDan}}', '12/08/2026'],
@@ -57,25 +57,24 @@
     /* 01/12: mẫu của KHCN, HR Tool (đang có trong be/messages, be/hrtool) — cùng màn quản trị khi service thông báo dùng chung. TASK_OVERDUE_EMAIL trùng mã với ĐTMS: được, vì mã chỉ duy nhất trong phân hệ. */
     ['TASK_CREATED_IN_APP', 'Giao việc xử lý nhiệm vụ', 'IN_APP', 'Bạn có việc mới: {{stepName}} - {{taskCode}}', 'Nhiệm vụ {{taskCode}} - {{taskName}} đang chờ bạn xử lý bước {{stepName}}. Hạn xử lý: {{dueDate}}.', '07/10/2026', null, 'KHCN'],
     ['TASK_OVERDUE_EMAIL', 'Cảnh báo nhiệm vụ quá hạn xử lý', 'EMAIL', '[KHCN] Nhiệm vụ {{taskCode}} quá hạn xử lý', 'Kính gửi {{recipientName}},\nBước {{stepName}} của nhiệm vụ {{taskCode}} - {{taskName}} đã quá hạn xử lý ({{dueDate}}).\nXem chi tiết: {{ctaLink}}', '09/10/2026', null, 'KHCN'],
-    ['MISSION_SUSPENDED_IN_APP', 'Thông báo tạm dừng nhiệm vụ', 'IN_APP', 'Nhiệm vụ {{taskCode}} tạm dừng', 'Nhiệm vụ {{taskCode}} - {{taskName}} đã tạm dừng từ ngày {{pauseFrom}}.', '20/10/2026', null, 'KHCN'],
+    ['MISSION_SUSPENDED_IN_APP', 'Thông báo tạm dừng nhiệm vụ', 'IN_APP', 'Nhiệm vụ {{taskCode}} tạm dừng', 'Nhiệm vụ {{taskCode}} - {{taskName}} đã tạm dừng từ ngày {{pauseStartDate}} đến ngày {{pauseEndDate}}.', '20/10/2026', null, 'KHCN'],
     ['MISSION_STOPPED_EMAIL', 'Thông báo dừng thực hiện nhiệm vụ', 'EMAIL', '[KHCN] Dừng thực hiện nhiệm vụ {{taskCode}}', 'Kính gửi {{recipientName}},\nNhiệm vụ {{taskCode}} - {{taskName}} đã được quyết định dừng thực hiện.\nXem chi tiết: {{ctaLink}}', '07/10/2026', null, 'KHCN'],
     ['TIMESHEET_PM_CONFIRMED_IN_APP', 'PM xác nhận bảng công', 'IN_APP', 'PM xác nhận bảng công', 'PM đã xác nhận bảng công tháng {{thang}} của nhiệm vụ {{maNhiemVu}}. Kính đề nghị Đ/c kiểm tra thông tin tại đường link {{ctaLink}}', '28/10/2026', null, 'HRTOOL'],
     ['MISSION_USER_ASSIGNED_EMAIL', 'Thêm nhân sự tham gia nhiệm vụ', 'EMAIL', '[HR Tool] Đồng chí được thêm vào nhiệm vụ {{maNhiemVu}}', 'Kính gửi {{recipientName}},\nĐồng chí đã được thêm vào danh sách nhân sự tham gia nhiệm vụ {{maNhiemVu}}. Kính mời đồng chí kiểm tra tại {{ctaLink}}', '28/10/2026', null, 'HRTOOL'],
   ].map(([code, name, channel, subject, content, created, status, app], i) => ({ id: String(i + 1), app: app || (/^SX_/.test(code) ? 'SX' : 'DTMS'), event: code.replace(/_(EMAIL|IN_APP|SMS)$/, ''),
     code, name, channel, subject, content, status: status || 'ACTIVE', createdAt: created }));
 
-  /* Kênh thông báo: bảng notification_channel_config — dùng chung mọi phân hệ; cấu hình theo khoá i18n NOTIFICATION_CHANNEL.CONFIG.* của source. */
+  /* Kênh thông báo: bảng notification_channel_config — dùng chung mọi phân hệ. 01/12 (comment #299–#302): bỏ Chỉnh sửa cấu hình, bỏ kênh App;
+     kênh Web đổi tên In-app (mã IN_APP) như kênh của mẫu. Ba kênh Email, In-app, SMS, chỉ bật / tắt (gói đặc tả 0101 BR-02). */
   const CH0 = [
-    { code: 'EMAIL', name: 'Email', on: true, desc: 'Gửi qua SMTP nội bộ Viettel', cfg: [['SMTP Host', 'smtp.viettel.com.vn'], ['Port', '587'], ['TLS', 'Bật'], ['From', 'dtms-noreply@viettel.com.vn'], ['Reply-To', 'ttms.vht@viettel.com.vn']] },
-    { code: 'SMS', name: 'SMS', on: false, desc: 'Gửi qua tin nhắn trên điện thoại di động', cfg: [['API Endpoint', 'https://sms-gw.viettel.vn/api/v2/send'], ['Brandname', 'VIETTEL-HT'], ['Số dư', '12.450 tin'], ['Encoding', 'GSM 7-bit']] },
-    { code: 'WEB', name: 'Web', on: true, desc: 'Chuông thông báo trong ứng dụng web', cfg: [['Giữ tin (ngày)', '90'], ['Badge tối đa', '99'], ['Âm thanh', 'Tắt'], ['Gom theo hồ sơ', 'Bật']] },
-    { code: 'APP', name: 'App', on: true, desc: 'Gửi thông báo qua ứng dụng hệ thống', cfg: [['Provider', 'Firebase Cloud Messaging'], ['Topic prefix', 'dtms-'], ['TTL (giây)', '86400'], ['Deep link', 'dtms://task/{id}']] },
+    { code: 'EMAIL', name: 'Email', on: true, desc: 'Gửi thư đến hòm thư cá nhân' },
+    { code: 'IN_APP', name: 'In-app', on: true, desc: 'Chuông thông báo trên ứng dụng' },
+    { code: 'SMS', name: 'SMS', on: false, desc: 'Gửi tin nhắn đến điện thoại di động' },
   ];
   const CH_ICON = {
     EMAIL: '<svg viewBox="0 0 24 24" fill="none"><rect x="2.5" y="4.5" width="19" height="15" rx="3" stroke="currentColor" stroke-width="1.5"/><path d="m3 7 7.6 5.3a2.4 2.4 0 0 0 2.8 0L21 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
     SMS: '<svg viewBox="0 0 24 24" fill="none"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5v-9Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 9.5h8M8 12.5h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
-    WEB: '<svg viewBox="0 0 24 24" fill="none"><path d="M6 10a6 6 0 1 1 12 0v4l1.5 3h-15L6 14v-4Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 20a2 2 0 0 0 4 0" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
-    APP: '<svg viewBox="0 0 24 24" fill="none"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5" stroke="currentColor" stroke-width="1.5"/><path d="M11 18.5h2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
+    IN_APP: '<svg viewBox="0 0 24 24" fill="none"><path d="M6 10a6 6 0 1 1 12 0v4l1.5 3h-15L6 14v-4Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 20a2 2 0 0 0 4 0" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
   };
 
   /* Sự kiện = notification_event_config, khoá (phân hệ, mã sự kiện): phân hệ gửi yêu cầu thông báo qua cổng chung khi sự kiện xảy ra (EVENT_DRIVEN)
@@ -116,8 +115,11 @@
   let U = null;
   const clone = (x) => JSON.parse(JSON.stringify(x));
   const load = () => { try { U = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { U = null; }
-    if (!U) U = { t: clone(T0), ch: CH0.map((c) => ({ code: c.code, on: c.on, cfg: c.cfg.map((x) => x[1]) })), ev: clone(E0), read: {} };
+    if (!U) U = { t: clone(T0), ch: CH0.map((c) => ({ code: c.code, on: c.on })), ev: clone(E0), read: {} };
     if (!U.read) U.read = {};
+    /* Kênh lưu từ bản trước (WEB / APP): thêm kênh mới theo mã, bỏ kênh không còn. */
+    CH0.filter((c) => !U.ch.some((x) => x.code === c.code)).forEach((c) => U.ch.push({ code: c.code, on: c.on }));
+    U.ch = U.ch.filter((x) => CH0.some((c) => c.code === x.code));
     /* Dữ liệu lưu từ bản trước: bổ sung sự kiện / mẫu mới theo (phân hệ, mã). */
     E0.filter((e) => !U.ev.some((x) => x.app === e.app && x.code === e.code)).forEach((e) => U.ev.push(clone(e)));
     T0.filter((t) => !U.t.some((x) => x.app === t.app && x.code === t.code)).forEach((t) => U.t.push(Object.assign(clone(t), { id: String(Math.max(0, ...U.t.map((x) => Number(x.id) || 0)) + 1) }))); };
@@ -276,11 +278,11 @@
   function channels() {
     // Theo: fe/repo-khcn-bpmn-fe/src/app/features/notification-channel/notification-channel.component.html (+ components/notification-channel-card)
     const info = {
-      scr: 'SCR-90', name: 'Kênh thông báo', uc: 'Backlog W1_T10 › Thông báo › Kênh — Cấu hình Email / SMS / Web / App (dòng 188)',
+      scr: 'SCR-90', name: 'Kênh thông báo', uc: 'Backlog W1_T10 › Thông báo › Kênh — Cấu hình Email / SMS / Web / App (dòng 188); comment #299–#302',
       notes: [
-        'Theo notification-channel: 4 thẻ, công tắc Bật / Tắt có hộp thoại xác nhận (Kích hoạt / Dừng). API /message/api/v1/notification-channels/{code}/status (sẵn có). Kênh tắt thì BE bỏ qua kênh đó với mọi sự kiện.',
-        `Kênh <b>dùng chung toàn VHT</b>: tắt một kênh là tắt cho mọi phân hệ (ĐTMS, Sản xuất, KHCN, Quản lý nhân công). Chỉ Quản trị hệ thống được bật / tắt và sửa cấu hình (BE kiểm quyền, thiết kế §9). ${DESIGN}.`,
-        '<b>Chỉnh sửa cấu hình</b>: source đã có khoá i18n NOTIFICATION_CHANNEL.ACTIONS.EDIT_CONFIG và CONFIG.* (SMTP, Brandname, giữ tin, provider…) nhưng chưa có hộp thoại → cần dev nhỏ (FE hộp thoại + API cập nhật cấu hình kênh). Mật khẩu / khoá API không hiển thị.',
+        'Theo notification-channel, <b>ba thẻ Email, In-app, SMS</b> (comment #299–#302, 01/12): mỗi thẻ chỉ có công tắc Bật / Tắt, hỏi xác nhận (Kích hoạt / Dừng). Bỏ nút Chỉnh sửa cấu hình (cấu hình máy chủ thư, cổng tin nhắn do vận hành đặt ở cấu hình triển khai, không trên màn — gói đặc tả 0101 BR-02); bỏ kênh App (không có ứng dụng di động). Kênh Web của source đổi tên In-app, mã IN_APP như kênh của mẫu. API /message/api/v1/notification-channels/{code}/status (sẵn có). Kênh tắt thì BE bỏ qua kênh đó với mọi sự kiện.',
+        `Kênh <b>dùng chung toàn VHT</b>: tắt một kênh là tắt cho mọi phân hệ (ĐTMS, Sản xuất, KHCN, Quản lý nhân công). Chỉ Quản trị hệ thống được bật / tắt (BE kiểm quyền, thiết kế §9). ${DESIGN}.`,
+        '<b>Cần dev</b>: FE notification-channel bỏ thẻ App, nút cấu hình; BE seed notification_channel_config còn ba dòng EMAIL, IN_APP, SMS (hiện lẫn APP / IN_APP).',
       ],
       src: 'notification-channel/notification-channel.component · /notification-channel',
     };
@@ -289,20 +291,9 @@
       return `<article class="ch-card"><div class="ch-top">
           <div class="ch-l"><span class="ch-ic ${s.on ? 'on' : ''}">${CH_ICON[c.code]}</span><span class="ch-t">${esc(c.name)}</span>${s.on ? badge('Đang bật', 'success') : badge('Đang tắt', 'default')}</div>
           <div class="ch-r"><span class="ch-st ${s.on ? 'on' : ''}">${s.on ? 'Bật' : 'Tắt'}</span>${sw(s.on, `data-ch-tg="${c.code}"`, 'Bật / tắt kênh ' + c.name)}</div></div>
-        <p class="ch-d">${esc(c.desc)}</p>
-        <div class="ch-f"><button type="button" class="vbtn secondary sm" data-ch-cfg="${c.code}">${icon('edit')} Chỉnh sửa cấu hình</button></div></article>`;
+        <p class="ch-d">${esc(c.desc)}</p></article>`;
     };
     return `<div class="pg">${head({ title: 'Kênh thông báo', info })}<div class="ch-grid">${CH0.map(card).join('')}</div></div>`;
-  }
-  function cfgDlg(code) {
-    const c = CH0.find((x) => x.code === code), s = U.ch.find((x) => x.code === code);
-    const m = vModal({ title: `Cấu hình ${c.name}`, size: 'w580', body: `<div class="tb-grid2">${c.cfg.map(([label], i) => `<div class="vfield"><div class="lr"><label>${esc(label)}</label></div><input class="vctl" data-cfg="${i}" value="${esc(s.cfg[i])}"></div>`).join('')}</div>`,
-      actions: '<button class="vbtn secondary" data-close>Hủy</button><button class="vbtn primary" id="cfg-ok">Lưu</button>' });
-    m.el.querySelector('#cfg-ok').onclick = () => {
-      m.el.querySelectorAll('[data-cfg]').forEach((x) => { s.cfg[Number(x.dataset.cfg)] = x.value; });
-      persist(); m.close();
-      toast('<b>Thành công</b><br>Cập nhật cấu hình kênh thành công.');
-    };
   }
 
   /* ---------- Chuông thông báo (topbar) ----------
@@ -326,7 +317,7 @@
       { key: 'seed:khcn-td', app: 'KHCN', content: `Nhiệm vụ ĐT.2026.015 - Nghiên cứu, thiết kế anten mảng pha băng X đã tạm dừng từ ngày ${dmyOf(d(6))}.`, at: `${d(6)} 09:12`, go: 'ph/he-khcn' },
     ];
   }
-  const webOn = () => (U.ch.find((c) => c.code === 'WEB') || {}).on !== false;
+  const webOn = () => (U.ch.find((c) => c.code === 'IN_APP') || {}).on !== false;
   function taskItems(app, pid) {
     const out = [];
     const push = (key, a, ev, vars, go, at) => {
@@ -475,8 +466,6 @@
       toast(`<b>Thành công</b><br>${act ? 'Đã bật kênh thông báo thành công.' : 'Đã tắt kênh thông báo thành công.'}`);
       rerender(); return;
     }
-    const cf = t.closest('[data-ch-cfg]');
-    if (cf) { cfgDlg(cf.dataset.chCfg); return; }
   }, true);
 
   /* Router */

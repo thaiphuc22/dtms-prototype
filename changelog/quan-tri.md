@@ -3,6 +3,12 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-12-01 — Kênh thông báo theo comment #299–#302: bỏ cấu hình, bỏ kênh App
+
+- SCR-90: ba thẻ Email, In-app, SMS, chỉ bật / tắt; bỏ nút Chỉnh sửa cấu hình và hộp thoại cấu hình (#299–#301), bỏ thẻ App (#302); thẻ Web đổi tên In-app (mã `IN_APP`) như kênh của mẫu. Dữ liệu lưu cũ (WEB / APP) tự chuyển.
+- Mẫu KHCN: biến theo code job (`pauseStartDate`, `pauseEndDate`, `overdueDuration`… thay `pauseFrom`).
+- SRS 49 Quản lý thông báo V0.2 cập nhật theo (cds-vht). e2e `b3-backlog` sửa ca Kênh thông báo, ca phân hệ (3 thẻ).
+
 ## 2026-12-01 — Quản lý thông báo thành phân hệ riêng ở Danh sách Phân hệ
 
 - Người dùng chọn "chuyển hẳn": thẻ **Quản lý thông báo** ở SCR-101 Danh sách Phân hệ (`js/phan-he.js`), khung riêng `tb` (`AppShells`, `AppRoutes` trong `js/thong-bao.js`) — menu Mẫu thông báo `#/tb/mau-thong-bao`, Kênh thông báo `#/tb/kenh-thong-bao`.
