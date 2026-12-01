@@ -8,6 +8,8 @@
 
 ## Now
 
+**2026-12-01 — Kho comment 30/11 (nhánh `thau/comment-1130`, người tích hợp, VERIFY):** 43 comment Thầu + 2 Hợp đồng (xem `changelog/thau.md`). `npm test` xanh. Chờ BA: bộ tab đấu thầu hạn chế, tab A-HSMT của mua sắm trực tiếp, trường chi tiết từng tab theo tệp Convert.
+
 **2026-11-28 — Review hienvd #121, #122 (nhánh `thau/review-121-122`, VERIFY):** KHLCNT chọn nhiều đối tượng nguồn; tab Checklist KHLCNT thêm Checklist từng gói thầu, Mốc văn bản bổ sung mốc theo HT-THAU-VID §3.2. `npm test` xanh (trừ ca Gói thầu chập chờn). Chờ người tích hợp merge + deploy.
 
 

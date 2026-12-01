@@ -12,12 +12,14 @@ test('#121: Thêm mới KHLCNT — Đối tượng nguồn chọn nhiều ĐXMS;
   await fresh(page, '#/viec-cua-toi');
   await page.evaluate(() => Flow.setPersona('admin'));
   // Dữ liệu mẫu: mọi ĐXMS đã duyệt đều đã có KHLCNT — test giải phóng hai ĐXMS (bỏ nguồn của hai KHLCNT mẫu) để chọn nhiều nguồn.
-  await page.evaluate(() => Thau.KH0.filter((k) => ['KHLCNT-2026-0019', 'KHLCNT-2026-0020'].includes(k.code)).forEach((k) => { k.src = ['DXMS', 'ĐXMS-2026-0990']; }));
+  await page.evaluate(() => Thau.KH0.filter((k) => ['KHLCNT-2026-0018', 'KHLCNT-2026-0020'].includes(k.code)).forEach((k) => { k.src = ['DXMS', 'ĐXMS-2026-0990']; }));
   await go(page, '#/khlcnt/create');
   await page.locator('#kh-title').fill('KHLCNT mua sắm thiết bị đo năm 2027');
   await page.locator('[data-vsel="kh-src"]').click();
   const opts = page.locator('.vsel-panel .vsel-opt:not(.dis)');
-  const free = await page.evaluate(() => Flow.dxmsAll().map((x) => x.code).filter((c) => Thau.srcInfo('DXMS', c) && Thau.srcInfo('DXMS', c).approved && !Thau.khAll().some((k) => (k.srcs || [k.src]).some((s) => s[1] === c))));
+  const free = await page.evaluate(() => Flow.dxmsAll().map((x) => x.code).filter((c) => Thau.srcInfo('DXMS', c) && Thau.srcInfo('DXMS', c).approved && !Thau.khAll().some((k) => (k.srcs || [k.src]).some((s) => s[1] === c))
+    // Review 30/11 hienvd #265: ĐXMS đã có bản điều chỉnh được duyệt không chọn được.
+    && !Flow.dxmsAll().some((y) => y.adjFrom === c && (Thau.srcInfo('DXMS', y.code) || {}).approved)));
   expect(free.length).toBeGreaterThan(1);
   for (const c of free.slice(0, 2)) await opts.filter({ hasText: c }).first().click();
   await page.keyboard.press('Escape');
@@ -49,9 +51,13 @@ test('#122: tab Checklist KHLCNT — thêm Checklist từng gói thầu với c�
   await page.locator('[data-ttab="checklist"]').click();
   await expect(card(page, 'Checklist kế hoạch lựa chọn nhà thầu')).toBeVisible();
   const gs = await page.evaluate((c) => Thau.khOf(c).pkgs, code);
-  await expect(page.locator('main section.vcard h3', { hasText: 'Checklist gói thầu' })).toHaveCount(gs.length);
+  // Review 30/11 hienvd #270: tab Checklist KHLCNT chỉ còn Checklist của KHLCNT; mốc của gói xem ở tab CheckList của Chi tiết gói thầu.
+  expect(gs.length).toBeGreaterThan(0);
+  await expect(page.locator('main section.vcard h3', { hasText: 'Checklist gói thầu' })).toHaveCount(0);
   const dt = await page.evaluate((c) => Thau.khOf(c).pkgs.find((p) => Thau.pkOf(p).form === 'DTRR'), code);
-  const c = card(page, `Checklist gói thầu ${dt}`);
+  await go(page, '#/goi-thau/' + encodeURIComponent(dt));
+  await page.locator('[data-ttab="ck"]').click();
+  const c = card(page, 'Mốc văn bản');
   for (const m of ['Mã KHLCNT trên SAP', 'Mã gói thầu trên SAP', 'TTr thành lập Tổ chuyên gia', 'TTr phê duyệt HSMT', 'HSMT (*)', 'QĐ phê duyệt HSMT', 'Đăng tải TBMT (lần đầu)',
     'Ngày phát hành HSMT', 'Thời điểm đóng thầu', 'Biên bản bàn giao HSDT', 'Biên bản mở thầu', 'Báo cáo đánh giá HSDT', 'Thư mời thương thảo hợp đồng', 'Biên bản thương thảo hợp đồng',
     'TTr thẩm định và xin phê duyệt KQLCNT', 'QĐ phê duyệt KQLCNT', 'Thông báo KQLCNT', 'Đăng tải KQLCNT']) await expect(c.locator('tbody')).toContainText(m);

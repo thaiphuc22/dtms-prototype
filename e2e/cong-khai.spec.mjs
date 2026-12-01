@@ -20,7 +20,7 @@ const row = (page, id) => page.locator('main .vtable tbody tr', { has: page.loca
 
 test('Công khai: menu mở màn thật; tin sinh từ dữ liệu thầu; hạn theo Điều 26; không chữ BA', async ({ page }) => {
   await open(page);
-  await expect(page.locator('.sb-nav .nav.active')).toHaveText('Công khai & tích hợp đấu thầu');
+  await expect(page.locator('.sb-nav .nav', { hasText: 'Công khai & tích hợp đấu thầu' })).toHaveCount(0); // Review 30/11 ChauNNM1 #289: bỏ khỏi menu, route vẫn mở
   expect(await mainText(page)).not.toMatch(BA);
   const it = await page.evaluate(() => CongKhai.items().map((x) => [x.id, x.st, x.due, x.sys]));
   expect(it.length).toBe(31); // T67: + KHLCNT-2026-0020 đã ký, chờ đăng tải; 17/11: + tin của KHLCNT-2026-0001 / 0002 / 0005 / 0007 và gói của chúng

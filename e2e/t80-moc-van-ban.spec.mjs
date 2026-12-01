@@ -10,10 +10,13 @@ const card = (page, title) => page.locator('main section.vcard', { has: page.loc
 const row = (c, label) => c.locator('tbody tr', { has: c.page().locator('td', { hasText: label }) }).first();
 const start = (page, code, target) => page.evaluate(([c, t]) => Flow.startLc(c, { name: c, target: t }), [code, target]);
 
+const openMoc = async (page) => { const t = page.locator('.dx-tabs [data-ttab="ck"]'); if (await t.count()) await t.click(); }; // Review 30/11: Mốc văn bản ở tab CheckList (bộ tab theo hình thức)
+
 test('Gói tĩnh có KQLCNT (GT-2026-0021): QĐ KHLCNT, mã SAP, TBMT, biên bản mở thầu, QĐ KQLCNT', async ({ page }) => {
   await fresh(page, '#/viec-cua-toi');
   await as(page, 'admin');
   await goto(page, '#/goi-thau/GT-2026-0021');
+  await openMoc(page);
   const c = card(page, 'Mốc văn bản');
   await expect(c).toBeVisible();
   const kh = await page.evaluate(() => { const k = Thau.khOf('KHLCNT-2026-0009'); return [k.docs.bm03[0], k.sap]; });
@@ -32,6 +35,7 @@ test('Gói chạy MS19 (GT-2026-0045 tới 3.5): mốc HSMT, TBMT, đóng / mở
   await as(page, 'admin');
   await start(page, 'GT-2026-0045', '3.5');
   await goto(page, '#/goi-thau/GT-2026-0045');
+  await openMoc(page);
   const c = card(page, 'Mốc văn bản');
   await expect(row(c, 'QĐ phê duyệt HSMT')).toContainText('Không đánh số');
   await expect(row(c, 'Đăng tải TBMT (lần đầu)')).toContainText('IB260045-00');
@@ -48,7 +52,8 @@ test('Mọi gói mẫu: thẻ Mốc văn bản dựng không lỗi; gói huỷ c
   const codes = await page.evaluate(() => Thau.PK.map((g) => [g.code, (g.events || []).some((e) => e[0] === 'Huỷ thầu')]));
   for (const [code, huy] of codes) {
     await goto(page, '#/goi-thau/' + encodeURIComponent(code));
-    const c = card(page, 'Mốc văn bản');
+    await openMoc(page);
+  const c = card(page, 'Mốc văn bản');
     await expect(c, code).toBeVisible();
     if (huy) await expect(row(c, 'Quyết định huỷ thầu'), code).toContainText('QĐ-VHT');
   }
@@ -59,10 +64,12 @@ test('Gói mật (GT-2026-0031): mốc đăng tải ghi không đăng tải, mã
   await fresh(page, '#/viec-cua-toi');
   await as(page, 'admin');
   await goto(page, '#/goi-thau/GT-2026-0031');
+  await openMoc(page);
   const c = card(page, 'Mốc văn bản');
   await expect(row(c, 'Đăng tải KHLCNT')).toContainText('Không đăng tải — gói mật');
   await expect(row(c, 'Đăng tải KQLCNT')).toContainText('Không đăng tải — gói mật');
   await expect(row(c, 'Mã gói thầu trên SAP')).toContainText('Không tạo — gói mật');
+  await page.locator('.dx-tabs [data-ttab="info"]').click();
   await expect(page.locator('main')).toContainText('Mật');
   expect(await page.evaluate(() => CongKhai.items().filter((i) => i.code === 'GT-2026-0031').length)).toBe(0);
   // Gói không mật cùng KHLCNT vẫn có tin.

@@ -3,6 +3,10 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-12-01 — Review 30/11 Nhi #251, #252 (nhánh `thau/comment-1130`)
+
+- **Thêm mới hợp đồng (SCR-85):** Nguồn hình thành hai loại **Gói thầu** / **Tờ trình ĐXMS**; ô Gói thầu (bỏ "(đã có KQLCNT)"). Nhập từ dữ liệu cũ chỉ còn ở bộ lọc danh sách. E2E `hop-dong-t79` sửa nhãn.
+
 ## 2026-11-28 — Sửa theo kho comment review 28/11 Nhi #183–#202 (nhánh `hop-dong/review-28-11`)
 
 - **Danh sách hợp đồng**: Phân loại HĐ thường / HĐ PO / HĐ Khung (#183); Nhà thầu → Đối tác (#192, #193 — cả form Thêm mới, card Đối tác ký hợp đồng ở Chi tiết, danh sách / chi tiết Thỏa thuận khung cho đồng nhất nhãn lọc / cột / form); lọc / cột Gói thầu / ĐXMS, tìm cả mã ĐXMS đã phê duyệt (#187, #194); cột Giá trị HĐ trước thuế rồi sau thuế (#195, #196); bỏ cột Hiệu lực (#200); Ngày ký → Ngày ký hợp đồng (#191), Ngày ký FAC / nghiệm thu → Ngày ký FAC (#190).

@@ -23,7 +23,8 @@
 
   const HD_ST = { TT: ['Đang thương thảo', 'info'], KY: ['Đang trình ký', 'warning'], TH: ['Đang thực hiện', 'success'], TL: ['Đang thanh lý', 'warning'], DONG: ['Đã thanh lý', 'default'], CD: ['Chấm dứt', 'error'] };
   const HD_STEP = { TT: 'MS22 · Thương thảo, soạn thảo hợp đồng', KY: 'MS22 · Trình ký hợp đồng', TH: 'MS23 · Theo dõi thực hiện hợp đồng', TL: 'MS23.04 · Thanh lý hợp đồng', DONG: 'Kết thúc', CD: 'Kết thúc' };
-  const SRC_HD = { KQ: 'Từ KQLCNT', TTR: 'Từ tờ trình / ĐXMS đã phê duyệt (theo đề xuất)', IMPORT: 'Nhập từ dữ liệu cũ' };
+  /* Review 30/11 Nhi #251, #252: Nguồn hình thành hai loại Gói thầu / Tờ trình ĐXMS (BA xác nhận nhánh Tờ trình — DX-17); Nhập từ dữ liệu cũ chỉ có ở bộ lọc. */
+  const SRC_HD = { KQ: 'Gói thầu', TTR: 'Tờ trình ĐXMS', IMPORT: 'Nhập từ dữ liệu cũ' };
 
   /* ---------- Dữ liệu mẫu ----------
      Tiền: tỷ đồng (đã gồm thuế GTGT). items: [tên, ĐVT, số lượng, đơn giá (tỷ đồng), hạng mục gói thầu tương ứng]. */
@@ -837,7 +838,7 @@
     const opts = eligible().concat(g && !eligible().includes(g) ? [g] : []).map((x) => ({ value: x.code, label: `${x.code} - ${x.name}` }));
     const ncc = window.Catalog.rows('nha-cung-cap').filter((r) => r.active && !r.ban).map((r) => ({ value: r.code, label: r.name }));
     const kq = `
-          ${k.field('Gói thầu (đã có KQLCNT)', vSelect({ id: 'hd-pkg', value: v.pkg, searchable: true, placeholder: 'Chọn gói thầu', invalid: !!err.pkg, options: opts, onChange: (x) => { grab(); v.pkg = x; delete err.pkg; fill(x); rerender(); } }), { req: true, err: err.pkg, cls: 'span2' })}
+          ${k.field('Gói thầu', vSelect({ id: 'hd-pkg', value: v.pkg, searchable: true, placeholder: 'Chọn gói thầu', invalid: !!err.pkg, options: opts, onChange: (x) => { grab(); v.pkg = x; delete err.pkg; fill(x); rerender(); } }), { req: true, err: err.pkg, cls: 'span2' })}
           ${k.field('Tên hợp đồng', `<input class="vctl" id="hd-title" maxlength="500" placeholder="Nhập tên hợp đồng" value="${esc(v.title)}" ${err.title ? 'aria-invalid="true"' : ''}>`, { req: true, err: err.title, cls: 'span3' })}
           ${k.field('Đối tác ký hợp đồng', `<input class="vctl" value="${esc(win ? nccName(win[0]) : '')}" placeholder="Lấy từ KQLCNT" disabled>`, { cls: 'span2' })}
           ${k.field('Giá trúng thầu (VNĐ)', `<input class="vctl" value="${win ? vnd(win[1]) : ''}" placeholder="Lấy từ KQLCNT" disabled>`)}
@@ -865,7 +866,7 @@
       <section class="vcard"><h3>Thông tin chung hợp đồng</h3>
         <div class="grid3">
           ${k.field('Mã hợp đồng', '<input class="vctl" placeholder="Hệ thống tự sinh" disabled>')}
-          ${k.field('Nguồn hình thành', vSelect({ id: 'hd-srck', value: v.srcK, searchable: false, options: [{ value: 'KQ', label: 'Gói thầu (đã có KQLCNT)' }, { value: 'TTR', label: 'Tờ trình / ĐXMS đã phê duyệt (theo đề xuất)' }],
+          ${k.field('Nguồn hình thành', vSelect({ id: 'hd-srck', value: v.srcK, searchable: false, options: [{ value: 'KQ', label: 'Gói thầu' }, { value: 'TTR', label: 'Tờ trình ĐXMS' }],
             onChange: (x) => { grab(); const keep = { payer: v.payer, note: v.note }; resetForm(); Object.assign(F.v, keep, { srcK: x }); rerender(); } }), { cls: 'span2' })}
           ${ttr ? tr : kq}
           ${k.field('Đơn vị sử dụng', vSelect({ id: 'hd-unit', value: v.unit, searchable: true, placeholder: 'Chọn đơn vị', invalid: !!err.unit, options: units.map((u) => ({ value: u, label: u })), onChange: (x) => { grab(); v.unit = x; delete err.unit; v.focal = UNIT_FOCAL[x] || v.focal; rerender(); } }), { req: true, err: err.unit })}

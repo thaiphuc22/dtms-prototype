@@ -25,7 +25,7 @@ test('MS19 rộng rãi 1 túi (GT-2026-0029): đánh giá → thương thảo �
   await fresh(page, '#/viec-cua-toi');
   await as(page, 'thau');
   await goto(page, '#/goi-thau/' + G);
-  await expect(card(page, 'Theo dõi lựa chọn nhà thầu')).toContainText('Đang mở/tiếp nhận hồ sơ');
+  await expect(card(page, 'Theo dõi lựa chọn nhà thầu').locator('[title="Đang mở/tiếp nhận hồ sơ"]').first()).toBeVisible(); // review 30/11: chi tiết LC ở tooltip
   await page.locator(`[data-lc-sample="${G}"]`).click();
   await expect(page).toHaveURL(/#\/task\/HSLC-2026-0029:k/);
   expect(await lc(page, G)).toBe('LC-06');

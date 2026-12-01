@@ -54,7 +54,7 @@ test('Mua sắm trực tiếp (GT-2026-0048): kiểm tra Điều 15 khoản 2 ch
   await fresh(page, '#/viec-cua-toi');
   await as(page, 'thau');
   await goto(page, '#/goi-thau/' + G);
-  await tab(page, 'pa');
+  await tab(page, 'info'); // Review 30/11: Phương án LCNT gộp vào Thông tin chung (bộ tab theo hình thức)
   await expect(card(page, 'Gói thầu tham chiếu')).toContainText('GT-2025-0207');
   await expect(card(page, 'Trình tự thực hiện')).toContainText('Gửi thư mời thương thảo kèm dự thảo hợp đồng');
   await page.locator(`[data-lc-sample="${G}"]`).click();
@@ -70,7 +70,7 @@ test('Mua sắm trực tiếp (GT-2026-0048): kiểm tra Điều 15 khoản 2 ch
   await ok(page); await done(page);
   expect(await lc(page, G)).toBe('LC-04');
   await goto(page, '#/goi-thau/' + G);
-  await tab(page, 'pa');
+  await tab(page, 'info'); // Review 30/11: Phương án LCNT gộp vào Thông tin chung (bộ tab theo hình thức)
   await expect(card(page, 'Gói thầu tham chiếu')).toContainText('120%');
   await expect(card(page, 'Gói thầu tham chiếu').locator('tbody .badge, tbody [class*="badge"]', { hasText: 'Không đạt' })).toHaveCount(0);
   // 7.5 → 7.4 không thành → quay lại 7.5 mời nhà thầu xếp hạng thứ hai (Delta HN).

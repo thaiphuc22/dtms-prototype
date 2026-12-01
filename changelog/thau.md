@@ -3,6 +3,14 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-12-01 — Sửa theo kho comment review 30/11 (hienvd, ChauNNM1) — nhánh `thau/comment-1130`
+
+- **Danh sách KHLCNT (SCR-78):** cột Thao tác Sửa / Xoá cho KHLCNT Nháp (#284, thay D-43 cho màn này); trạng thái rút gọn Nháp · Chưa khởi tạo · Đang xử lý · Hoàn thành (+ Đã hủy), KHL chi tiết ở tooltip (#285); bỏ Giai đoạn, Bước hiện tại, Thời gian tại bước, Vướng mắc, Người phụ trách (#286, #287); Đối tượng nguồn hiện tên + mã (#258).
+- **Thêm mới / Chỉnh sửa KHLCNT (SCR-79):** Lưu nháp (#282); nhãn Đơn vị lập KHLCNT (#281); ĐXMS đã có bản điều chỉnh được duyệt không chọn được (#265); route `#/khlcnt/edit/<mã>` (Sửa ở dòng Nháp, Cập nhật ở Chi tiết — #235).
+- **Chi tiết KHLCNT (SCR-80):** Tổng giá các gói thầu (#269); tab Gói thầu theo cột mới, VNĐ, mm/yyyy, bỏ Cơ sở phân chia, Chỉnh sửa gói thầu khi chưa phê duyệt (#253–#255, #271–#273); Checklist chỉ KHLCNT (#270, bỏ phần #122); Tờ trình: Mô tả tóm tắt lên đầu, văn bản nguồn mở thẳng ĐXMS / KĐT (#274, #276); Cam kết TTĐ Minh chứng cam kết (#277); Xuất Word / PDF (#236); Xem quyết định đã ký (#278).
+- **Gói thầu (SCR-81, SCR-82):** bỏ menu Nhà thầu & kiểm soát rủi ro, Công khai & tích hợp đấu thầu (#288, #289 — route giữ); dòng tổng giá trị theo bộ lọc (#249); Tên KHLCNT thay Mã (#256); trạng thái rút gọn (#292); Hình thức LCNT ở Thông tin chung (#228, #230, #257, #290); **bộ tab theo hình thức LCNT** (#227, #229, #231, #232 — đấu thầu hạn chế dùng bộ rộng rãi, MSTT có A-HSMT ghi Không áp dụng: chờ BA); Xuất Word / PDF ở Thành phần tham gia (#238). eForm MS18 bước 3 thêm được gói (#283).
+- E2E: thêm `e2e/t80-review-3011.spec.mjs`; sửa `b2-backlog`, `t67-t4-tien-do`, `t67-t5-ms19-hop-dong`, `t80-moc-van-ban`, `t80-mot-hsdt`, `t80-trao-hd`, `t80-mstt`, `thau-review-2711`, `cong-khai`, `ui-rules` (D-43 bỏ KHLCNT). File dùng chung: `js/tour.js` (bước Mốc văn bản sang tab CheckList; câu chữ Nhà thầu).
+
 ## 2026-11-28 — Review hienvd #121, #122: KHLCNT nhiều nguồn, Checklist gói thầu (nhánh `thau/review-121-122`)
 
 - **#121 Thêm mới KHLCNT (SCR-79):** Đối tượng nguồn chọn nhiều ĐXMS (hoặc nhiều KĐT) đã phê duyệt cùng loại; Giá trị được duyệt = tổng, Văn bản phê duyệt theo từng nguồn; nguồn đã có KHLCNT chặn khi Lưu (báo mã nguồn). Lưu `srcs`; `src` giữ nguồn đầu (Hợp đồng, Báo cáo đọc như cũ). Chi tiết KHLCNT, danh sách liệt kê mọi nguồn. Sửa thêm: đổi ô chọn không còn xoá Tên KHLCNT đang gõ.
