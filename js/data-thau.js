@@ -6,6 +6,10 @@
    Màn mới đăng ký route ở tệp màn của phân hệ: (window.AppRoutes = window.AppRoutes || []).push({ match, active, render, app }) — xem js/app.js. */
 (function () {
   const D = window.D;
+  /* Review 30/11 ChauNNM1 #288, #289: bỏ mục menu Nhà thầu & kiểm soát rủi ro, Công khai & tích hợp đấu thầu khỏi nhóm Quản lý thầu
+     (màn vẫn mở được qua đường dẫn: tin công khai đọc ở Checklist gói thầu, danh sách nhà thầu bị cấm đọc ở danh mục Nhà cung cấp). */
+  (function () { const g = (D.menu || []).find((x) => x.label === 'Quản lý thầu');
+    if (g && g.children) g.children = g.children.filter((x) => !['nha-thau', 'cong-khai-thau'].includes(x.path)); })();
   /* T80 L6 (QC-12869 Điều 2 khoản 27, 28; Điều 47 khoản 4): chứng chỉ đào tạo về đấu thầu của người có thể tham gia Tổ chuyên gia / Tổ thẩm định —
      [số, ngày cấp, loại]. Trong thời gian Tập đoàn chưa ban hành chứng chỉ nội bộ, chứng chỉ đào tạo / hành nghề đấu thầu khác được dùng (Điều 47 khoản 4).
      GIẢ LẬP — nguồn thật chưa rõ (P-THAU-03). Người không có trong danh sách = chưa có chứng chỉ. */

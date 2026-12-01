@@ -38,8 +38,9 @@
   const F = {
     3: { id: 'dtms-ms18-t03-tao-goi',
       schema: () => ({ components: [head(), txt('Hạng mục lấy từ hồ sơ nguồn **{{kh.nguon}}** — giá trị được duyệt **{{kh.duyet}} tỷ đồng**. Phân bổ vào một hoặc nhiều gói.'),
-        dl('khGoi', 'Gói thầu', [txt('**{{this.so}}** — {{this.ten}}', 10), tf('gia', 'Giá gói thầu (tỷ đồng)', req({ layout: { columns: 6 } }))])] }),
-      notes: () => ['Gói thầu là bảng lặp eForm (dynamiclist); hạng mục và giá trị được duyệt đọc từ hồ sơ nguồn (S4). Thêm, tách gói trên hệ thống thật dùng dòng thêm của bảng lặp.'],
+        /* hienvd #283 (30/11): cho phép thêm gói thầu — bảng lặp có nút thêm dòng; dòng mới nhập Tên, giá; Số gói thầu hệ thống sinh khi hoàn thành bước. */
+        dlAdd('khGoi', 'Gói thầu', [tf('ten', 'Tên gói thầu', req({ layout: { columns: 10 } })), tf('gia', 'Giá gói thầu (tỷ đồng)', req({ layout: { columns: 6 } }))])] }),
+      notes: () => ['Gói thầu là bảng lặp eForm (dynamiclist, cho thêm / xoá dòng — review 30/11 hienvd #283); hạng mục và giá trị được duyệt đọc từ hồ sơ nguồn (S4). Số gói thầu hệ thống sinh khi hoàn thành bước.'],
       write: (v) => pick(v, ['khGoi']) },
     4: { id: 'dtms-ms18-t04-thong-tin-goi',
       schema: () => ({ components: [head(), goiTbl(),

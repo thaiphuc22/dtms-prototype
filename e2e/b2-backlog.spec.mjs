@@ -31,7 +31,8 @@ test('Menu: KĐT và Quản lý thầu mở màn thật; route cũ #/ph/… chuy
     await expect(page.locator('.pg-title')).toHaveText(t);
     expect(await mainText(page)).not.toMatch(BA);
   }
-  await expect(page.locator('.sb-nav .nav.active')).toHaveText('Nhà thầu & kiểm soát rủi ro');
+  // Review 30/11 ChauNNM1 #288, #289: bỏ khỏi menu Quản lý thầu, route vẫn mở.
+  await expect(page.locator('.sb-nav .nav', { hasText: 'Nhà thầu & kiểm soát rủi ro' })).toHaveCount(0);
   expect(page.errors).toEqual([]);
 });
 
@@ -164,14 +165,15 @@ test('KHLCNT: Lập KHLCNT từ KĐT đã duyệt → giá trị được duyệ
   await page.locator('#kh-save').click();
   expect(await lastToast(page)).toContain('Thêm mới kế hoạch lựa chọn nhà thầu thành công');
   await expect(page).toHaveURL(/#\/khlcnt\/KHLCNT-2026-0021$/);
-  await expect(page.locator('.ginfo').first()).toContainText('Nháp KHLCNT');
+  await expect(page.locator('.ginfo').first()).toContainText('Chưa khởi tạo'); // Review 30/11 hienvd #285
   await expect(card(page, 'Kiểm soát giá trị')).toContainText('Chưa lập phân bổ');
   // KĐT đã có KHLCNT → hết nút Lập KHLCNT; tab Kết quả & triển khai liệt kê KHLCNT mới
   await go(page, KDT('KĐT-2026-0015'));
   await expect(page.locator('.pg-head [data-go^="khlcnt/create"]')).toHaveCount(0);
-  // Danh sách: không có cột Thao tác (D-43); dự thảo mới hiện trong danh sách
+  // Danh sách: cột Thao tác chỉ có nút ở KHLCNT Nháp (review 30/11 hienvd #284); dự thảo mới (Chưa khởi tạo) hiện trong danh sách, không có nút
   await go(page, '#/khlcnt');
-  await expect(page.locator('main .vtable th', { hasText: 'Thao tác' })).toHaveCount(0);
+  await expect(page.locator('main .vtable th', { hasText: 'Thao tác' })).toHaveCount(1);
+  await expect(page.locator('main .vtable tbody tr[data-code="KHLCNT-2026-0021"] [data-kh-del]')).toHaveCount(0);
   await expect(page.locator('main .vtable tbody tr[data-code="KHLCNT-2026-0021"]')).toHaveCount(1);
   expect(await mainText(page)).not.toMatch(BA);
   expect(page.errors).toEqual([]);
@@ -185,7 +187,7 @@ test('Chi tiết KHLCNT: phân bổ công việc khớp giá trị được duy�
   await expect(card(page, 'e) Tổng hợp giá trị')).toContainText('236,40');
   await page.locator('.dx-tabs [data-ttab="goi"]').click();
   await expect(card(page, 'Danh sách gói thầu').locator('tbody tr')).toHaveCount(2);
-  await expect(card(page, 'Cơ sở phân chia gói thầu')).toContainText('KHLCNT nhiều gói thầu');
+  await expect(card(page, 'Cơ sở phân chia gói thầu')).toHaveCount(0); // Review 30/11 ChauNNM1 #254
   await page.locator('.dx-tabs [data-ttab="phien-ban"]').click();
   await expect(card(page, 'So sánh KHLCNT trước / sau điều chỉnh').locator('tbody tr')).toHaveCount(3);
   // T67 T3: Checklist (7 dòng như hệ thống cũ) và TĐ KHLCNT thay tab Kết quả KHLCNT.
@@ -202,7 +204,7 @@ test('Chi tiết KHLCNT: phân bổ công việc khớp giá trị được duy�
   await page.locator('#adj-ok').click();
   expect(await lastToast(page)).toContain('Đã tạo phiên bản điều chỉnh KHLCNT');
   await page.locator('.dx-tabs [data-ttab="info"]').click();
-  await expect(page.locator('.ginfo').first()).toContainText('Đang lập KHLCNT'); // T67 T4: điều chỉnh chạy lại MS18 → KHL-02
+  await expect(page.locator('.ginfo').first().locator('[title="Đang lập KHLCNT"]')).toHaveCount(1); // T67 T4: điều chỉnh chạy lại MS18 → KHL-02 (review 30/11: hiện Đang xử lý, chi tiết ở tooltip)
   await page.locator('.dx-tabs [data-ttab="phien-ban"]').click();
   await expect(card(page, 'Lịch sử phiên bản KHLCNT').locator('tbody tr').first()).toContainText('v3');
   // KHLCNT đang kiểm tra: kết quả kiểm tra có nội dung chưa đạt
@@ -216,6 +218,7 @@ test('Chi tiết KHLCNT: phân bổ công việc khớp giá trị được duy�
 });
 
 test('Gói thầu: danh sách mở được mọi dòng; 11 hình thức; tab theo giai đoạn', async ({ page }) => {
+  test.setTimeout(120000); // Review 30/11: bộ tab theo hình thức (tới 19 tab mỗi gói)
   await as(page, 'minh', '#/goi-thau');
   const forms = await page.evaluate(() => [...new Set(Thau.khAll().flatMap((k) => Thau.pkgsOf(k).map((g) => g.form)))].sort());
   expect(forms).toHaveLength(11);
@@ -223,7 +226,8 @@ test('Gói thầu: danh sách mở được mọi dòng; 11 hình thức; tab th
   for (const c of codes) {
     await go(page, '#/goi-thau/' + c);
     await expect(page.locator('.pg-title')).toHaveText('Xem chi tiết gói thầu');
-    for (const t of ['info', 'pa', 'tp', 'hs', 'dg', 'th']) {
+    // Review 30/11 (hienvd #227–#232): bộ tab theo hình thức LCNT — duyệt mọi tab đang có.
+    for (const t of await page.locator('.dx-tabs [data-ttab]').evaluateAll((els) => els.map((e) => e.dataset.ttab))) {
       await page.locator(`.dx-tabs [data-ttab="${t}"]`).click();
       expect(await mainText(page)).not.toMatch(BA);
     }
@@ -244,7 +248,7 @@ test('Gói thầu: danh sách mở được mọi dòng; 11 hình thức; tab th
   await go(page, '#/goi-thau');
   await page.locator('[data-tl="gtl:adv"]').click();
   await page.locator('[data-vsel="tf-gtl-st"]').click();
-  await page.locator('.vsel-panel [data-opt="LC-X"]').click();
+  await page.locator('.vsel-panel [data-opt="HUY"]').click(); // Review 30/11 ChauNNM1 #292: trạng thái rút gọn
   await page.keyboard.press('Escape');
   await page.locator('[data-tadv="gtl"] button[type="submit"]').click();
   await expect(page.locator('main .vtable tbody tr')).toHaveCount(2); // 17/11: + GT-2026-0044 huỷ do không có nhà thầu
@@ -266,7 +270,8 @@ test('Nhà thầu & kiểm soát rủi ro: 3 tab, nhà thầu bị cấm lấy t
 
 test('T24 B3 — KHLCNT theo hệ thống cũ: cột (review 26/11), lọc Quy chế / Cấp phê duyệt / Tên đối tượng nguồn, bấm dòng mở chi tiết; form Quy chế áp dụng, Người phụ trách; Tổng bằng chữ; tab Tờ trình', async ({ page }) => {
   await as(page, 'minh', '#/khlcnt');
-  await expect(page.locator('main .vtable th')).toHaveText(['STT', 'Trạng thái', 'Tên KHLCNT', 'Giai đoạn', 'Bước hiện tại', 'Đơn vị / người xử lý', 'Bắt đầu bước', 'Hạn xử lý', 'Thời gian tại bước', 'Vướng mắc', 'Quy chế áp dụng', 'Cấp phê duyệt', 'Người phụ trách', 'Loại đối tượng nguồn', 'Đối tượng nguồn', 'Đơn vị lập',
+  // Review 30/11 hienvd #284, #286, #287, #281.
+  await expect(page.locator('main .vtable th')).toHaveText(['STT', 'Thao tác', 'Trạng thái', 'Tên KHLCNT', 'Đơn vị / người xử lý', 'Bắt đầu bước', 'Hạn xử lý', 'Quy chế áp dụng', 'Cấp phê duyệt', 'Loại đối tượng nguồn', 'Đối tượng nguồn', 'Đơn vị lập KHLCNT',
     'Số gói thầu', 'Tổng giá gói thầu (tỷ đồng)']);
   const row9 = page.locator('main .vtable tbody tr[data-code="KHLCNT-2026-0009"]');
   await expect(row9).not.toContainText('KHLCNT-2026-0009');
@@ -316,18 +321,18 @@ test('T24 B3 — Gói thầu theo form hệ thống cũ: trường định danh,
   const n = card(page, 'Nguồn gói thầu');
   await expect(n.locator('tbody tr')).toHaveCount(2);
   await expect(n.locator('tfoot')).toContainText('190,00');
-  await page.locator('.dx-tabs [data-ttab="pa"]').click();
+  await page.locator('.dx-tabs [data-ttab="info"]').click(); // Review 30/11: Phương án LCNT gộp vào Thông tin chung
   await expect(card(page, 'Phương án lựa chọn nhà thầu')).toContainText('Qua mạng Viettel');
   await go(page, '#/goi-thau/GT-2026-0035');
   await expect(card(page, 'Giá gói thầu')).toContainText('USD');
   await expect(card(page, 'Giá gói thầu')).toContainText('25.400');
   await go(page, '#/goi-thau/GT-2026-0024');
   await expect(card(page, 'Thông tin chung gói thầu')).toContainText('Mật');
-  await page.locator('.dx-tabs [data-ttab="pa"]').click();
+  await page.locator('.dx-tabs [data-ttab="info"]').click(); // Review 30/11: Phương án LCNT gộp vào Thông tin chung
   await expect(card(page, 'Phương án lựa chọn nhà thầu')).toContainText('Qua mạng đấu thầu quốc gia');
   await expect(card(page, 'Phương án lựa chọn nhà thầu')).toContainText('Áp dụng danh sách ngắn');
   await go(page, '#/goi-thau/GT-2026-0034');
-  await expect(card(page, 'Tiến độ')).toContainText('Tháng 11/2026');
+  await expect(card(page, 'Tiến độ')).toContainText('11/2026'); // Review 30/11 hienvd #273: mm/yyyy
   expect(await mainText(page)).not.toMatch(BA);
   expect(page.errors).toEqual([]);
 });

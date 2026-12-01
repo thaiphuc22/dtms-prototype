@@ -85,7 +85,7 @@ test('SCR-85: tạo hợp đồng từ tờ trình / ĐXMS đã phê duyệt (th
   await expect(page.locator('main')).toContainText('Phân bổ nguồn vốn / đề tài, dự án (theo ĐXMS và khoản mục đã chọn)');
   await page.locator('#hd-save').click();
   await expect(page).toHaveURL(/#\/hop-dong\/H%C4%90-2026-/);
-  await expect(page.locator('main')).toContainText('Từ tờ trình / ĐXMS đã phê duyệt (theo đề xuất)');
+  await expect(page.locator('main')).toContainText('Tờ trình ĐXMS');
   await expect(page.locator('main')).toContainText(dx);
   await expect(page.locator('main')).toContainText('Không qua LCNT');
   await goto(page, '#/hop-dong');

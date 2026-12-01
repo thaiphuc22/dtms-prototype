@@ -97,7 +97,7 @@ test('GT-2026-0045 (quốc tế): biên bản thương thảo dạng bảng; bư
   await expect(cg).toContainText('Giá trúng thầu phân bổ');
   await expect(cg).not.toContainText('đề nghị nhà thầu gia hạn');
   expect(await page.locator('main').innerText()).not.toMatch(BA);
-  await page.locator('.dx-tabs [data-ttab="info"]').click();
+  await page.locator('.dx-tabs [data-ttab="ck"]').click(); // Review 30/11: Mốc văn bản ở tab CheckList
   const moc = card(page, 'Mốc văn bản');
   await expect(moc.locator('tr', { hasText: 'Thư chấp thuận HSDT và trao hợp đồng' })).toContainText('01/12/2026');
   await expect(moc.locator('tr', { hasText: 'Bàn giao thông tin để ký hợp đồng' })).toContainText('02/12/2026');

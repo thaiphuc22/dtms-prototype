@@ -57,7 +57,7 @@ test('GT-2026-0029 (01 HSDT): gia hạn dưới 03 ngày làm việc bị chặn
   await expect(th).toContainText('0712/TTr-TCG');
   await expect(th).toContainText('0713/VHT-MS');
   // T80 L5b: thẻ Mốc văn bản có tờ trình xử lý tình huống và công văn gia hạn.
-  await page.locator('.dx-tabs [data-ttab="info"]').click();
+  await page.locator('.dx-tabs [data-ttab="ck"]').click(); // Review 30/11: Mốc văn bản ở tab CheckList
   const moc = card(page, 'Mốc văn bản');
   await expect(moc.locator('tr', { hasText: 'Tờ trình xử lý tình huống' })).toContainText('0712/TTr-TCG');
   await expect(moc.locator('tr', { hasText: 'Công văn gia hạn đóng thầu' })).toContainText('0713/VHT-MS');
