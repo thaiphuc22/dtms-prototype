@@ -3,6 +3,14 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-12-01 — Thông báo dùng chung toàn VHT: mẫu theo phân hệ + sự kiện, chuông hộp thư
+
+- Nguồn: thiết kế service thông báo dùng chung v0.1 (cds-vht `docs/thong-bao/thiet-ke-service-thong-bao.md` §6, §8, §13 Q-3 / Q-6); BE `be/messages`, FE `notification-template`, core-fe `vht-notification-bell`.
+- SCR-88 / SX-21 Mẫu thông báo: cột + bộ lọc **Phân hệ**; Quản trị hệ thống thấy mẫu mọi phân hệ (ĐTMS, Sản xuất, KHCN, Quản lý nhân công), người khác chỉ phân hệ đang mở; thêm 6 mẫu KHCN / HR Tool, 1 mẫu `SX_WORK_OVERDUE_IN_APP`.
+- SCR-89 Tạo mới / Chỉnh sửa / Chi tiết: ô **Phân hệ** (khoá khi sửa) + **Sự kiện** bắt buộc; Kênh chỉ trong kênh sự kiện bật; mã tự điền `<SỰ KIỆN>_<KÊNH>`; khoá (phân hệ, sự kiện, kênh) duy nhất, mã duy nhất trong phân hệ; biến hỗ trợ theo phân hệ.
+- Chuông topbar: bảng **Thông báo** theo `vht-notification-bell` (Đánh dấu tất cả đã đọc, chấm chưa đọc, ngày | giờ); thông báo giao việc / nhắc hạn dựng từ mẫu In-app; bấm mở đúng màn hoặc phân hệ khác. `js/app.js` (dùng chung) đổi một dòng: chuông `data-go` → `data-tb-bell`.
+- Điểm treo mới **P-QT-01** (chuông hiện mọi phân hệ), **P-QT-02** (phạm vi quản trị mẫu theo phân hệ). e2e `b3-backlog` sửa + 2 ca mới, `t71-sx-s12` sửa kỳ vọng.
+
 ## 2026-11-19 — T80 L7: SCR-31 Nhà cung cấp — liên danh, người đại diện
 
 - Hộp thoại Thêm mới / Chỉnh sửa / Xem: **Nhà thầu liên danh** (Không / Có) → **Thành viên liên danh** (ít nhất 02, chọn từ chính danh mục, không chọn nhà thầu liên danh khác) và **Thành viên đứng đầu liên danh** (trong số thành viên) — QC-12869 Điều 24 khoản 4; liên danh không bắt buộc mã số thuế riêng.

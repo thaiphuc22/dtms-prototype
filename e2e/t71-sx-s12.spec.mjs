@@ -230,18 +230,30 @@ test('Mẫu thông báo trong phân hệ Sản xuất: chỉ mẫu SX_, thêm m�
   await as(page, 'sxpm', '#/sx/mau-thong-bao');
   await expect(page.locator('.sb-nav [data-go="sx/mau-thong-bao"]')).toHaveClass(/active/);
   const codes = await page.locator('.vtable tbody tr td:nth-child(4)').allInnerTexts();
-  expect(codes.length).toBe(8);
+  expect(codes.length).toBe(9); // 01/12: thêm SX_WORK_OVERDUE_IN_APP (chuông nhắc công việc quá hạn)
   expect(codes.every((c) => c.startsWith('SX_'))).toBe(true);
   await page.locator('.vtable tbody tr', { hasText: 'SX_ECN_ISSUED_EMAIL' }).locator('a.link').click();
   await expect(page).toHaveURL(/#\/sx\/mau-thong-bao\/detail\//);
   await expect(page.locator('main')).toContainText('Ban hành thông báo thay đổi kỹ thuật');
   await as(page, 'sxpm', '#/sx/mau-thong-bao/create');
-  await page.locator('[data-tbf="code"]').fill('SX_LOT_ACCEPTED_IN_APP');
-  await page.locator('[data-tbf="name"]').fill('Lô sản phẩm đã nghiệm thu');
+  // 01/12: mẫu = (phân hệ, sự kiện, kênh) — Phân hệ khoá Sản xuất; sự kiện Phiếu bất thường quá hạn, kênh In-app còn trống → mã tự điền
+  await expect(page.locator('[data-vsel="tb-app"]')).toContainText('Quản lý sản xuất');
+  await page.locator('[data-vsel="tb-event"]').click();
+  await page.locator('.vsel-panel [data-opt="SX_ISSUE_SLA_OVERDUE"]').click();
+  await page.locator('[data-vsel="tb-channel"]').click();
+  await page.locator('.vsel-panel [data-opt="IN_APP"]').click();
+  await expect(page.locator('[data-tbf="code"]')).toHaveValue('SX_ISSUE_SLA_OVERDUE_IN_APP');
+  await page.locator('[data-tbf="name"]').fill('Phiếu bất thường quá hạn trên ứng dụng');
   await page.locator('#tb-save').click();
   await expect(page).toHaveURL(/#\/sx\/mau-thong-bao$/);
-  await expect(page.locator('.vtable tbody')).toContainText('SX_LOT_ACCEPTED_IN_APP');
-  await as(page, 'qt', '#/mau-thong-bao');
+  await expect(page.locator('.vtable tbody')).toContainText('SX_ISSUE_SLA_OVERDUE_IN_APP');
+  // 01/12 (service thông báo dùng chung, P-QT-02): người dùng ĐTMS không thấy mẫu SX; Quản trị hệ thống thấy, cột Phân hệ = Quản lý sản xuất
+  await as(page, 'minh', '#/mau-thong-bao');
   await expect(page.locator('.vtable tbody')).not.toContainText('SX_');
+  await as(page, 'qt', '#/mau-thong-bao');
+  await page.locator('#mtb-kw').fill('SX_ISSUE_SLA_OVERDUE_IN');
+  await page.locator('#mtb-kw').press('Enter');
+  await expect(page.locator('.vtable tbody tr')).toHaveCount(1);
+  await expect(page.locator('.vtable tbody')).toContainText('Quản lý sản xuất');
   expect(page.errors).toEqual([]);
 });

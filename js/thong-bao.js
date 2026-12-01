@@ -1,7 +1,9 @@
 /* Thông báo theo Backlog W1_T10 (T16 B3, plan docs/dtms/prototype-W1T10-backlog-chuan-bi.md §2k).
-   Dựng theo source có sẵn: repo-khcn-bpmn-fe features/notification-template, features/notification-channel; BE be/messages
-   (NotificationTemplateController, NotificationChannelConfigController, bảng notification_event_config cho Trigger).
-   SCR-88 #/mau-thong-bao, SCR-89 #/mau-thong-bao/create | edit/<id> | detail/<id>, SCR-90 #/kenh-thong-bao. SCR-91 Trigger thông báo bỏ theo D-44 (team BA 30/10/2026): sự kiện do BE cấu hình (notification_event_config), không có màn quản trị. */
+   Dựng theo source có sẵn: repo-khcn-bpmn-fe features/notification-template, features/notification-channel; core-fe custom/vht-notification
+   (chuông); BE be/messages (NotificationTemplateController, NotificationChannelConfigController, bảng notification_event_config cho sự kiện).
+   SCR-88 #/mau-thong-bao, SCR-89 #/mau-thong-bao/create | edit/<id> | detail/<id>, SCR-90 #/kenh-thong-bao. SCR-91 Trigger thông báo bỏ theo D-44 (team BA 30/10/2026): sự kiện do BE cấu hình (notification_event_config), không có màn quản trị.
+   01/12/2026 — service thông báo dùng chung toàn VHT (thiết kế docs/thong-bao/thiet-ke-service-thong-bao.md ở workspace cds-vht): mẫu, sự kiện gắn phân hệ (app_code);
+   khoá mẫu (phân hệ, sự kiện, kênh); chuông hiện thông báo của mọi phân hệ (GIẢ LẬP P-QT-01); phạm vi quản trị theo phân hệ (GIẢ LẬP P-QT-02). */
 (function () {
   const D = window.D, Flow = window.Flow, S = window.Screens;
   const { esc, icon, vSelect, badge, toast, vModal } = window.UI;
@@ -10,12 +12,22 @@
   const K = () => window.Thau.kit;
   const confirm = (o) => window.Catalog.confirm(o);
 
+  /* ---------- Phân hệ (app_registry của service thông báo) ----------
+     [mã, tên trên Danh sách Phân hệ, route mở khi bấm thông báo của phân hệ]. KHCN, Quản lý nhân công chưa dựng → trang Đang phát triển (A7). */
+  const APPS = [['DTMS', 'Đầu tư mua sắm', 'viec-cua-toi'], ['SX', 'Quản lý sản xuất', 'sx/viec-cua-toi'], ['KHCN', 'Quản trị khoa học công nghệ', 'ph/he-khcn'], ['HRTOOL', 'Quản lý nhân công', 'ph/he-nhan-cong']];
+  const appName = (c) => (APPS.find((a) => a[0] === c) || [c, c])[1];
+  const isSx = () => /^#\/sx\//.test(location.hash);
+  const shellApp = () => (isSx() ? 'SX' : 'DTMS');
+  /* GIẢ LẬP P-QT-02: Quản trị hệ thống quản trị mẫu của mọi phân hệ; người khác chỉ phân hệ đang mở. Thật: quyền MTB00–MTB05 + phạm vi phân hệ gán cho người dùng, BE lọc app_code. */
+  const appsOf = () => { const p = Flow.state.persona; return isSx() ? ['SX'] : (p === 'qt' || D.allAccess(p)) ? APPS.map((a) => a[0]) : ['DTMS']; };
+
   /* ---------- Dữ liệu mẫu ----------
-     Mã mẫu theo quy ước của NotificationDispatcherServiceImpl.findTemplate: <mã sự kiện>_<KÊNH> (hoặc đúng mã sự kiện). */
+     Mẫu = (phân hệ, sự kiện, kênh). Mã mẫu mặc định <mã sự kiện>_<KÊNH>, chỉ duy nhất trong phân hệ. Cột cuối: phân hệ (trống = DTMS, mã SX_ = SX). */
   const CH = { EMAIL: 'Email', IN_APP: 'In-app', SMS: 'SMS' };
   const CH_CLS = { EMAIL: 'em', IN_APP: 'ia', SMS: 'sm' };
   const VARS = '{{maHoSo}}, {{tenHoSo}}, {{loaiHoSo}}, {{tenQuyTrinh}}, {{tenBuoc}}, {{hanXuLy}}, {{nguoiXuLy}}, {{lyDo}}, {{thoiGianQuaHan}}, {{maDoiTuong}}, {{tenDoiTuong}}, {{maHopDong}}, {{tenNhaThau}}, {{ngayHetHan}}, {{giaTri}}, {{duongDan}}';
-  /* T71 S12 (D-124): mẫu của phân hệ Quản lý sản xuất — mã tiền tố SX_ (app SX), chỉ hiện ở #/sx/mau-thong-bao; ĐTMS không thấy mẫu SX (BE: cột app / tenant của notification_template). */
+  /* Biến của KHCN / HR Tool theo params mà job hiện có của be/messages, be/hrtool đang gửi. */
+  const VARS_OF = { KHCN: '{{taskCode}}, {{taskName}}, {{stepName}}, {{dueDate}}, {{profileCode}}, {{pauseFrom}}, {{recipientName}}, {{ctaLink}}', HRTOOL: '{{maNhiemVu}}, {{thang}}, {{recipientName}}, {{ctaLink}}' };
   const T0 = [
     ['TASK_ASSIGNED_IN_APP', 'Giao việc xử lý hồ sơ', 'IN_APP', 'Bạn có việc mới: {{tenBuoc}} - {{maHoSo}}', 'Hồ sơ {{maHoSo}} - {{tenHoSo}} đang chờ bạn xử lý bước {{tenBuoc}}. Hạn xử lý: {{hanXuLy}}.', '12/08/2026'],
     ['TASK_ASSIGNED_EMAIL', 'Giao việc xử lý hồ sơ qua email', 'EMAIL', '[ĐTMS] Hồ sơ {{maHoSo}} chờ bạn xử lý', 'Kính gửi {{nguoiXuLy}},\nHồ sơ {{maHoSo}} - {{tenHoSo}} ({{tenQuyTrinh}}) đang chờ Anh/Chị xử lý bước {{tenBuoc}}.\nHạn xử lý: {{hanXuLy}}.\nTruy cập hệ thống: {{duongDan}}', '12/08/2026'],
@@ -30,17 +42,28 @@
     ['CONTRACT_EXPIRING_EMAIL', 'Hợp đồng sắp hết hạn', 'EMAIL', '[ĐTMS] Hợp đồng {{maHopDong}} sắp hết hạn', 'Hợp đồng {{maHopDong}} với {{tenNhaThau}} hết hạn ngày {{ngayHetHan}}. Đề nghị rà soát nghĩa vụ còn lại, lập phụ lục gia hạn hoặc chuẩn bị thanh lý.', '18/09/2026'],
     ['PAYMENT_REQUEST_SIGNED_IN_APP', 'Đề nghị thanh toán đã được ký', 'IN_APP', 'Đề nghị thanh toán {{maDoiTuong}} đã ký', 'Đề nghị thanh toán {{maDoiTuong}} của hợp đồng {{maHopDong}} ({{giaTri}}) đã được ký, chuyển bộ phận tài chính thanh toán.', '25/09/2026'],
     ['FRAMEWORK_EXPIRING_EMAIL', 'Thỏa thuận khung sắp hết hạn', 'EMAIL', '[ĐTMS] Thỏa thuận khung {{maDoiTuong}} sắp hết hạn', 'Thỏa thuận khung {{maDoiTuong}} - {{tenDoiTuong}} hết hạn ngày {{ngayHetHan}}. Giá trị còn lại: {{giaTri}}.', '25/09/2026', 'INACTIVE'],
+    /* T71 S12 (D-124): mẫu của phân hệ Quản lý sản xuất — hiện ở #/sx/mau-thong-bao. */
     ['SX_TASK_ASSIGNED_IN_APP', 'Giao việc xử lý hồ sơ sản xuất', 'IN_APP', 'Bạn có việc mới: {{tenBuoc}} - {{maHoSo}}', 'Hồ sơ {{maHoSo}} ({{tenQuyTrinh}}) của dự án {{maDoiTuong}} đang chờ bạn xử lý bước {{tenBuoc}}. Hạn xử lý: {{hanXuLy}}.', '16/11/2026'],
     ['SX_WORK_DUE_SOON_IN_APP', 'Nhắc công việc sắp đến hạn', 'IN_APP', 'Sắp đến hạn: {{tenDoiTuong}}', 'Công việc {{maDoiTuong}} - {{tenDoiTuong}} đến hạn hoàn thành vào {{ngayHetHan}}.', '16/11/2026'],
     ['SX_WORK_OVERDUE_EMAIL', 'Cảnh báo công việc quá hạn', 'EMAIL', '[QLSX] Công việc {{maDoiTuong}} quá hạn', 'Kính gửi {{nguoiXuLy}},\nCông việc {{maDoiTuong}} - {{tenDoiTuong}} đã quá hạn {{thoiGianQuaHan}}. Đề nghị Anh/Chị cập nhật tiến độ.\nTruy cập: {{duongDan}}', '16/11/2026'],
+    /* 01/12: chuông nhắc cả công việc quá hạn (khớp số nhắc hạn của Việc của tôi SX) → thêm mẫu In-app. */
+    ['SX_WORK_OVERDUE_IN_APP', 'Cảnh báo công việc quá hạn trên ứng dụng', 'IN_APP', 'Quá hạn: {{tenDoiTuong}}', 'Công việc {{maDoiTuong}} - {{tenDoiTuong}} đã quá hạn hoàn thành ({{ngayHetHan}}).', '01/12/2026'],
     ['SX_ISSUE_SLA_OVERDUE_EMAIL', 'Phiếu bất thường quá hạn xử lý', 'EMAIL', '[QLSX] Phiếu bất thường {{maHoSo}} quá hạn', 'Phiếu bất thường {{maHoSo}} - {{tenHoSo}} của dự án {{maDoiTuong}} đã quá thời hạn xử lý {{thoiGianQuaHan}} (bước {{tenBuoc}}, người xử lý {{nguoiXuLy}}).', '16/11/2026'],
     ['SX_PLAN_LATE_IN_APP', 'Hạng mục kế hoạch chậm tiến độ', 'IN_APP', 'Dự án {{maDoiTuong}} chậm tiến độ', 'Hạng mục {{tenBuoc}} của dự án {{maDoiTuong}} - {{tenDoiTuong}} chậm {{thoiGianQuaHan}} so với kế hoạch gốc.', '16/11/2026'],
     ['SX_MATERIAL_ORDER_DUE_IN_APP', 'Vật tư đến hạn đặt hàng', 'IN_APP', 'Vật tư đến hạn đặt hàng - {{maDoiTuong}}', 'Vật tư {{tenDoiTuong}} của dự án {{maDoiTuong}} cần đặt hàng trước {{ngayHetHan}} để kịp ngày cần (còn thiếu {{giaTri}}).', '16/11/2026'],
     ['SX_ECN_ISSUED_EMAIL', 'Ban hành thông báo thay đổi kỹ thuật', 'EMAIL', '[QLSX] Ban hành {{maHoSo}} cho dự án {{maDoiTuong}}', 'Kính gửi Nhà máy, Trung tâm Đảm bảo chất lượng,\nThông báo thay đổi kỹ thuật {{maHoSo}} ({{tenHoSo}}) đã ban hành, áp dụng cho dự án {{maDoiTuong}}. Đề nghị cập nhật tài liệu, thu hồi tài liệu cũ.', '16/11/2026'],
     ['SX_SIGN_REQUEST_IN_APP', 'Yêu cầu ký số tài liệu', 'IN_APP', 'Tài liệu chờ bạn ký số: {{tenHoSo}}', 'Tài liệu {{tenHoSo}} của hồ sơ {{maHoSo}} đang chờ bạn ký số trên ứng dụng MySign.', '16/11/2026'],
-  ].map(([code, name, channel, subject, content, created, status], i) => ({ id: String(i + 1), code, name, channel, subject, content, status: status || 'ACTIVE', createdAt: created }));
+    /* 01/12: mẫu của KHCN, HR Tool (đang có trong be/messages, be/hrtool) — cùng màn quản trị khi service thông báo dùng chung. TASK_OVERDUE_EMAIL trùng mã với ĐTMS: được, vì mã chỉ duy nhất trong phân hệ. */
+    ['TASK_CREATED_IN_APP', 'Giao việc xử lý nhiệm vụ', 'IN_APP', 'Bạn có việc mới: {{stepName}} - {{taskCode}}', 'Nhiệm vụ {{taskCode}} - {{taskName}} đang chờ bạn xử lý bước {{stepName}}. Hạn xử lý: {{dueDate}}.', '07/10/2026', null, 'KHCN'],
+    ['TASK_OVERDUE_EMAIL', 'Cảnh báo nhiệm vụ quá hạn xử lý', 'EMAIL', '[KHCN] Nhiệm vụ {{taskCode}} quá hạn xử lý', 'Kính gửi {{recipientName}},\nBước {{stepName}} của nhiệm vụ {{taskCode}} - {{taskName}} đã quá hạn xử lý ({{dueDate}}).\nXem chi tiết: {{ctaLink}}', '09/10/2026', null, 'KHCN'],
+    ['MISSION_SUSPENDED_IN_APP', 'Thông báo tạm dừng nhiệm vụ', 'IN_APP', 'Nhiệm vụ {{taskCode}} tạm dừng', 'Nhiệm vụ {{taskCode}} - {{taskName}} đã tạm dừng từ ngày {{pauseFrom}}.', '20/10/2026', null, 'KHCN'],
+    ['MISSION_STOPPED_EMAIL', 'Thông báo dừng thực hiện nhiệm vụ', 'EMAIL', '[KHCN] Dừng thực hiện nhiệm vụ {{taskCode}}', 'Kính gửi {{recipientName}},\nNhiệm vụ {{taskCode}} - {{taskName}} đã được quyết định dừng thực hiện.\nXem chi tiết: {{ctaLink}}', '07/10/2026', null, 'KHCN'],
+    ['TIMESHEET_PM_CONFIRMED_IN_APP', 'PM xác nhận bảng công', 'IN_APP', 'PM xác nhận bảng công', 'PM đã xác nhận bảng công tháng {{thang}} của nhiệm vụ {{maNhiemVu}}. Kính đề nghị Đ/c kiểm tra thông tin tại đường link {{ctaLink}}', '28/10/2026', null, 'HRTOOL'],
+    ['MISSION_USER_ASSIGNED_EMAIL', 'Thêm nhân sự tham gia nhiệm vụ', 'EMAIL', '[HR Tool] Đồng chí được thêm vào nhiệm vụ {{maNhiemVu}}', 'Kính gửi {{recipientName}},\nĐồng chí đã được thêm vào danh sách nhân sự tham gia nhiệm vụ {{maNhiemVu}}. Kính mời đồng chí kiểm tra tại {{ctaLink}}', '28/10/2026', null, 'HRTOOL'],
+  ].map(([code, name, channel, subject, content, created, status, app], i) => ({ id: String(i + 1), app: app || (/^SX_/.test(code) ? 'SX' : 'DTMS'), event: code.replace(/_(EMAIL|IN_APP|SMS)$/, ''),
+    code, name, channel, subject, content, status: status || 'ACTIVE', createdAt: created }));
 
-  /* Kênh thông báo: bảng notification_channel_config; cấu hình theo khoá i18n NOTIFICATION_CHANNEL.CONFIG.* của source. */
+  /* Kênh thông báo: bảng notification_channel_config — dùng chung mọi phân hệ; cấu hình theo khoá i18n NOTIFICATION_CHANNEL.CONFIG.* của source. */
   const CH0 = [
     { code: 'EMAIL', name: 'Email', on: true, desc: 'Gửi qua SMTP nội bộ Viettel', cfg: [['SMTP Host', 'smtp.viettel.com.vn'], ['Port', '587'], ['TLS', 'Bật'], ['From', 'dtms-noreply@viettel.com.vn'], ['Reply-To', 'ttms.vht@viettel.com.vn']] },
     { code: 'SMS', name: 'SMS', on: false, desc: 'Gửi qua tin nhắn trên điện thoại di động', cfg: [['API Endpoint', 'https://sms-gw.viettel.vn/api/v2/send'], ['Brandname', 'VIETTEL-HT'], ['Số dư', '12.450 tin'], ['Encoding', 'GSM 7-bit']] },
@@ -54,76 +77,91 @@
     APP: '<svg viewBox="0 0 24 24" fill="none"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5" stroke="currentColor" stroke-width="1.5"/><path d="M11 18.5h2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
   };
 
-  /* Sự kiện = notification_event_config: do workflow bắn (EVENT_DRIVEN) hoặc job Quartz quét mốc hạn (SCHEDULED). BE cấu hình,
-     không có màn quản trị (D-44); chỉ dùng cho khối "Sự kiện sử dụng mẫu" của Mẫu thông báo. */
+  /* Sự kiện = notification_event_config, khoá (phân hệ, mã sự kiện): phân hệ gửi yêu cầu thông báo qua cổng chung khi sự kiện xảy ra (EVENT_DRIVEN)
+     hoặc job nhắc hạn của phân hệ (SCHEDULED). BE cấu hình, không có màn quản trị (D-44); dùng cho ô Sự kiện của mẫu và khối "Sự kiện sử dụng mẫu".
+     Kênh = kênh sự kiện bật (enabled_channels): mẫu chỉ tạo cho các kênh này. */
   const E0 = [
-    ['TASK_ASSIGNED', 'Giao việc xử lý bước quy trình', 'BPMN', 'EVENT_DRIVEN', null, null, ['Người xử lý bước'], ['IN_APP', 'EMAIL'], '/my-tasks/{id}', 'Task người dùng được tạo (Camunda user task created)'],
-    ['TASK_DUE_SOON', 'Nhắc việc sắp đến hạn xử lý', 'BPMN', 'SCHEDULED', 'BEFORE_DUE', 1, ['Người xử lý bước'], ['IN_APP'], '/my-tasks/{id}', 'Hạn xử lý của task (SLA theo bước)'],
-    ['TASK_OVERDUE', 'Cảnh báo việc quá hạn xử lý', 'BPMN', 'SCHEDULED', 'AFTER_DUE', 0, ['Người xử lý bước', 'Lãnh đạo đơn vị đề xuất'], ['EMAIL', 'IN_APP', 'SMS'], '/my-tasks/{id}', 'Hạn xử lý của task (SLA theo bước)'],
-    ['PROFILE_RETURNED', 'Hồ sơ bị trả lại', 'BPMN', 'EVENT_DRIVEN', null, null, ['Người lập hồ sơ'], ['IN_APP'], '/ho-so/{id}', 'Hành động Trả lại / Không đồng ý của bước duyệt'],
-    ['PROFILE_APPROVED', 'Hồ sơ được phê duyệt', 'BPMN', 'EVENT_DRIVEN', null, null, ['Người lập hồ sơ', 'Lãnh đạo đơn vị đề xuất'], ['EMAIL'], '/ho-so/{id}', 'Kết thúc quy trình ở nhánh phê duyệt'],
+    ['TASK_ASSIGNED', 'Giao việc xử lý bước quy trình', 'DTMS', 'EVENT_DRIVEN', null, null, ['Người xử lý bước'], ['IN_APP', 'EMAIL'], '/my-tasks/{id}', 'Task người dùng được tạo (globalusertask nhánh ĐTMS)'],
+    ['TASK_DUE_SOON', 'Nhắc việc sắp đến hạn xử lý', 'DTMS', 'SCHEDULED', 'BEFORE_DUE', 1, ['Người xử lý bước'], ['IN_APP'], '/my-tasks/{id}', 'Hạn xử lý của task (SLA theo bước) — job nhắc hạn be/job'],
+    ['TASK_OVERDUE', 'Cảnh báo việc quá hạn xử lý', 'DTMS', 'SCHEDULED', 'AFTER_DUE', 0, ['Người xử lý bước', 'Lãnh đạo đơn vị đề xuất'], ['EMAIL', 'IN_APP', 'SMS'], '/my-tasks/{id}', 'Hạn xử lý của task (SLA theo bước) — job nhắc hạn be/job'],
+    ['PROFILE_RETURNED', 'Hồ sơ bị trả lại', 'DTMS', 'EVENT_DRIVEN', null, null, ['Người lập hồ sơ'], ['IN_APP'], '/ho-so/{id}', 'Hành động Trả lại / Không đồng ý của bước duyệt'],
+    ['PROFILE_APPROVED', 'Hồ sơ được phê duyệt', 'DTMS', 'EVENT_DRIVEN', null, null, ['Người lập hồ sơ', 'Lãnh đạo đơn vị đề xuất'], ['EMAIL'], '/ho-so/{id}', 'Kết thúc quy trình ở nhánh phê duyệt'],
     ['YCBG_SENT', 'Gửi yêu cầu báo giá đến nhà cung cấp', 'DTMS', 'EVENT_DRIVEN', null, null, ['Nhà cung cấp (ngoài hệ thống)'], ['EMAIL'], '', 'Gửi yêu cầu báo giá đến nhà cung cấp (quy trình ĐXMS, khoản đầu tư)'],
     ['CONTRACT_GUARANTEE_EXPIRING', 'Bảo đảm thực hiện hợp đồng sắp hết hạn', 'DTMS', 'SCHEDULED', 'BEFORE_DUE', 30, ['Đơn vị quản lý hợp đồng', 'Chuyên viên TTMS'], ['EMAIL', 'IN_APP'], '/hop-dong/{id}', 'Ngày hết hiệu lực bảo đảm thực hiện hợp đồng'],
     ['CONTRACT_MILESTONE_LATE', 'Hợp đồng chậm tiến độ', 'DTMS', 'SCHEDULED', 'AFTER_DUE', 1, ['Đơn vị quản lý hợp đồng'], ['IN_APP'], '/hop-dong/{id}', 'Ngày kế hoạch của mốc thực hiện hợp đồng (MS23)'],
     ['CONTRACT_EXPIRING', 'Hợp đồng sắp hết hạn', 'DTMS', 'SCHEDULED', 'BEFORE_DUE', 90, ['Đơn vị quản lý hợp đồng'], ['EMAIL', 'IN_APP'], '/hop-dong/{id}', 'Ngày hết hạn hợp đồng (hợp đồng đang thực hiện)'],
     ['PAYMENT_REQUEST_SIGNED', 'Đề nghị thanh toán đã được ký', 'DTMS', 'EVENT_DRIVEN', null, null, ['Phòng Tài chính', 'Đơn vị quản lý hợp đồng'], ['IN_APP'], '/hop-dong/{id}', 'Ký xong đề nghị chuyển tiền (MS24)'],
     ['FRAMEWORK_EXPIRING', 'Thỏa thuận khung sắp hết hạn', 'DTMS', 'SCHEDULED', 'BEFORE_DUE', 90, ['Đơn vị quản lý hợp đồng'], ['EMAIL'], '/thoa-thuan-khung/{id}', 'Ngày hết hạn thỏa thuận khung', 'INACTIVE'],
-    /* T71 S12: sự kiện của phân hệ Quản lý sản xuất (app SX) — luồng D.sxFlows và job quét hạn công việc / SLA / kế hoạch / hạn đặt hàng. */
+    /* T71 S12: sự kiện của phân hệ Quản lý sản xuất — luồng D.sxFlows và job quét hạn công việc / SLA / kế hoạch / hạn đặt hàng. */
     ['SX_TASK_ASSIGNED', 'Giao việc xử lý bước quy trình sản xuất', 'SX', 'EVENT_DRIVEN', null, null, ['Người xử lý bước'], ['IN_APP'], '/sx/viec/{id}', 'Việc của luồng sản xuất được tạo'],
     ['SX_WORK_DUE_SOON', 'Nhắc công việc sắp đến hạn', 'SX', 'SCHEDULED', 'BEFORE_DUE', 2, ['Người thực hiện'], ['IN_APP'], '/sx/cong-viec/{id}', 'Hạn hoàn thành − Nhắc trước hạn của công việc'],
-    ['SX_WORK_OVERDUE', 'Cảnh báo công việc quá hạn', 'SX', 'SCHEDULED', 'AFTER_DUE', 0, ['Người thực hiện', 'Người giao'], ['EMAIL'], '/sx/cong-viec/{id}', 'Hạn hoàn thành của công việc'],
-    ['SX_ISSUE_SLA_OVERDUE', 'Phiếu bất thường quá hạn xử lý', 'SX', 'SCHEDULED', 'AFTER_DUE', 0, ['Giám đốc dự án', 'Lãnh đạo Khối'], ['EMAIL'], '/sx/bat-thuong/{id}', 'Hạn xử lý theo danh mục Loại bất thường và SLA'],
+    ['SX_WORK_OVERDUE', 'Cảnh báo công việc quá hạn', 'SX', 'SCHEDULED', 'AFTER_DUE', 0, ['Người thực hiện', 'Người giao'], ['EMAIL', 'IN_APP'], '/sx/cong-viec/{id}', 'Hạn hoàn thành của công việc'],
+    ['SX_ISSUE_SLA_OVERDUE', 'Phiếu bất thường quá hạn xử lý', 'SX', 'SCHEDULED', 'AFTER_DUE', 0, ['Giám đốc dự án', 'Lãnh đạo Khối'], ['EMAIL', 'IN_APP'], '/sx/bat-thuong/{id}', 'Hạn xử lý theo danh mục Loại bất thường và SLA'],
     ['SX_PLAN_LATE', 'Hạng mục kế hoạch chậm tiến độ', 'SX', 'SCHEDULED', 'AFTER_DUE', 1, ['Giám đốc dự án'], ['IN_APP'], '/sx/du-an/{id}', 'Ngày kết thúc kế hoạch gốc của hạng mục (tab Kế hoạch & mốc)'],
     ['SX_MATERIAL_ORDER_DUE', 'Vật tư đến hạn đặt hàng', 'SX', 'SCHEDULED', 'BEFORE_DUE', 7, ['Giám đốc dự án', 'Sub PM'], ['IN_APP'], '/sx/nhu-cau', 'Hạn đặt hàng của Nhu cầu vật tư (ngày cần − leadtime)'],
     ['SX_ECN_ISSUED', 'Ban hành thông báo thay đổi kỹ thuật', 'SX', 'EVENT_DRIVEN', null, null, ['Nhà máy', 'Đảm bảo chất lượng'], ['EMAIL'], '/sx/thay-doi/{id}', 'Bước 8 luồng Thay đổi kỹ thuật (cấp mã ECN)'],
     ['SX_SIGN_REQUEST', 'Yêu cầu ký số tài liệu', 'SX', 'EVENT_DRIVEN', null, null, ['Người ký'], ['IN_APP'], '/sx/viec/{id}', 'Bước có cấu hình ký số MySign của luồng sản xuất'],
+    /* 01/12: sự kiện của KHCN, HR Tool — các job hiện tại của be/messages / be/hrtool, sau khi tách thì phân hệ tự gửi (thiết kế §10). */
+    ['TASK_CREATED', 'Giao việc xử lý nhiệm vụ', 'KHCN', 'EVENT_DRIVEN', null, null, ['Người xử lý bước'], ['IN_APP', 'EMAIL'], '/my-tasks/{id}', 'Tạo / giao user task (globalusertask nhánh KHCN)'],
+    ['TASK_OVERDUE', 'Cảnh báo nhiệm vụ quá hạn xử lý', 'KHCN', 'SCHEDULED', 'AFTER_DUE', 0, ['Người xử lý bước'], ['IN_APP', 'EMAIL'], '/my-tasks/{id}', 'Hạn xử lý của task — job nhắc hạn be/job'],
+    ['MISSION_SUSPENDED', 'Tạm dừng nhiệm vụ', 'KHCN', 'EVENT_DRIVEN', null, null, ['Chủ nhiệm', 'Thành viên tham gia'], ['IN_APP'], '/khcn-profile-management/{id}/view', 'Điều chỉnh tạm dừng nhiệm vụ (workflow)'],
+    ['MISSION_STOPPED', 'Dừng thực hiện nhiệm vụ', 'KHCN', 'EVENT_DRIVEN', null, null, ['Chủ nhiệm', 'Thành viên hội đồng'], ['EMAIL', 'IN_APP'], '/khcn-profile-management/{id}/view', 'Quyết định dừng nhiệm vụ (workflow)'],
+    ['TIMESHEET_PM_CONFIRMED', 'PM xác nhận bảng công', 'HRTOOL', 'EVENT_DRIVEN', null, null, ['Nhân sự tham gia'], ['IN_APP', 'EMAIL'], '/timesheet', 'PM xác nhận bảng công (be/hrtool)'],
+    ['MISSION_USER_ASSIGNED', 'Thêm nhân sự tham gia nhiệm vụ', 'HRTOOL', 'EVENT_DRIVEN', null, null, ['Nhân sự được thêm'], ['EMAIL', 'IN_APP'], '/missions/{id}', 'Nhập file / thêm nhân sự tham gia (be/hrtool)'],
   ].map(([code, name, app, trig, timing, offset, roles, channels, cta, src, status]) => ({ code, name, app, trig, timing, offset, roles, channels, cta, src, status: status || 'ACTIVE' }));
 
-  const KEY = 'dtms-proto-thong-bao';
+  /* v2 (01/12): mẫu / sự kiện thêm phân hệ — dữ liệu localStorage của bản trước bỏ, dựng lại từ dữ liệu mẫu. */
+  const KEY = 'dtms-proto-thong-bao-v2';
   let U = null;
-  const load = () => { try { U = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { U = null; } if (!U) U = { t: JSON.parse(JSON.stringify(T0)), ch: CH0.map((c) => ({ code: c.code, on: c.on, cfg: c.cfg.map((x) => x[1]) })), ev: JSON.parse(JSON.stringify(E0)) };
-    /* Dữ liệu lưu từ bản trước: bổ sung sự kiện / mẫu mới theo mã. */
-    E0.filter((e) => !U.ev.some((x) => x.code === e.code)).forEach((e) => U.ev.push(JSON.parse(JSON.stringify(e))));
-    T0.filter((t) => !U.t.some((x) => x.code === t.code)).forEach((t) => U.t.push(Object.assign(JSON.parse(JSON.stringify(t)), { id: String(Math.max(0, ...U.t.map((x) => Number(x.id) || 0)) + 1) }))); };
+  const clone = (x) => JSON.parse(JSON.stringify(x));
+  const load = () => { try { U = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { U = null; }
+    if (!U) U = { t: clone(T0), ch: CH0.map((c) => ({ code: c.code, on: c.on, cfg: c.cfg.map((x) => x[1]) })), ev: clone(E0), read: {} };
+    if (!U.read) U.read = {};
+    /* Dữ liệu lưu từ bản trước: bổ sung sự kiện / mẫu mới theo (phân hệ, mã). */
+    E0.filter((e) => !U.ev.some((x) => x.app === e.app && x.code === e.code)).forEach((e) => U.ev.push(clone(e)));
+    T0.filter((t) => !U.t.some((x) => x.app === t.app && x.code === t.code)).forEach((t) => U.t.push(Object.assign(clone(t), { id: String(Math.max(0, ...U.t.map((x) => Number(x.id) || 0)) + 1) }))); };
   const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(U)); } catch (e) { /* bỏ qua */ } };
   load();
   const tOf = (id) => U.t.find((t) => t.id === id) || null;
-  /* Mẫu dùng cho sự kiện theo kênh (findTemplate): <sự kiện>_<KÊNH> rồi đến đúng mã sự kiện. */
-  const tplFor = (ev, ch) => U.t.find((t) => t.code === `${ev}_${ch}`) || U.t.find((t) => t.code === ev && t.channel === ch) || null;
-  const usedBy = (t) => U.ev.filter((e) => e.channels.some((c) => tplFor(e.code, c) === t));
+  const evOf = (app, code) => U.ev.find((e) => e.app === app && e.code === code) || null;
+  /* Mẫu của sự kiện theo kênh: khoá (phân hệ, sự kiện, kênh). */
+  const tplFor = (app, ev, ch) => U.t.find((t) => t.app === app && t.event === ev && t.channel === ch) || null;
+  const usedBy = (t) => U.ev.filter((e) => e.app === t.app && e.code === t.event);
   const chPill = (c) => `<span class="ch-pill ${CH_CLS[c] || ''}">${esc(CH[c] || c)}</span>`;
   const sw = (on, attr, label) => `<button type="button" class="vswitch ${on ? 'on' : ''}" role="switch" aria-checked="${on}" aria-label="${label || 'Trạng thái'}" ${attr}><span></span></button>`;
 
-  /* T71 S12: cùng màn cho phân hệ Quản lý sản xuất ở #/sx/mau-thong-bao — đường dẫn gốc theo phân hệ đang mở; mẫu SX = mã tiền tố SX_ hoặc tạo trong phân hệ SX. */
-  const isSx = () => /^#\/sx\//.test(location.hash);
+  /* T71 S12: cùng màn cho phân hệ Quản lý sản xuất ở #/sx/mau-thong-bao — đường dẫn gốc theo phân hệ đang mở. */
   const BASE = () => (isSx() ? 'sx/mau-thong-bao' : 'mau-thong-bao');
-  const sxOf = (t) => t.app === 'SX' || /^SX_/.test(t.code);
+  const DESIGN = 'Thiết kế service thông báo dùng chung (docs/thong-bao/thiet-ke-service-thong-bao.md, 01/12/2026)';
   /* ---------- SCR-88 Mẫu thông báo ---------- */
   function tplList() {
     // Theo: fe/repo-khcn-bpmn-fe/src/app/features/notification-template/notification-template.component.html (+ utils/notification-template-columns.utils.ts)
-    const k = K();
+    const k = K(), apps = appsOf();
     return k.listPage({
       id: 'mtb', title: 'Mẫu thông báo', ph: 'Tìm kiếm theo mã, tên mẫu thông báo',
       right: `<button class="vbtn primary" data-go="${BASE()}/create">${icon('add')} Thêm mới</button>`,
-      rows: () => U.t.filter((t) => sxOf(t) === isSx()), kwText: (t) => `${t.code} ${t.name}`,
-      empty: () => ({ code: '', name: '', channel: null, status: null }),
-      match: (t, f) => k.has(f.code, t.code) && k.has(f.name, t.name) && (!f.channel || t.channel === f.channel) && (!f.status || t.status === f.status),
+      rows: () => U.t.filter((t) => apps.includes(t.app)), kwText: (t) => `${t.code} ${t.name}`,
+      empty: () => ({ code: '', name: '', app: null, channel: null, status: null }),
+      match: (t, f) => k.has(f.code, t.code) && k.has(f.name, t.name) && (!f.app || t.app === f.app) && (!f.channel || t.channel === f.channel) && (!f.status || t.status === f.status),
       adv: (txt, sel) => `${txt('code', 'Mã mẫu thông báo')}${txt('name', 'Tên mẫu thông báo')}
+        ${apps.length > 1 ? sel('app', 'Phân hệ', { searchable: false, placeholder: 'Tất cả', options: apps.map((a) => ({ value: a, label: appName(a) })) }) : ''}
         ${sel('channel', 'Kênh thông báo', { searchable: false, placeholder: 'Tất cả', options: Object.entries(CH).map(([value, label]) => ({ value, label })) })}
         ${sel('status', 'Trạng thái', { searchable: false, placeholder: 'Tất cả', options: [{ value: 'ACTIVE', label: 'Đang hoạt động' }, { value: 'INACTIVE', label: 'Dừng hoạt động' }] })}`,
-      cols: [['Thao tác', 90, 'c'], ['Trạng thái', 90, 'c'], ['Mã mẫu thông báo', 240], ['Tên mẫu thông báo', 320], ['Kênh thông báo', 140, 'c'], ['Ngày tạo', 140]],
+      cols: [['Thao tác', 90, 'c'], ['Trạng thái', 90, 'c'], ['Mã mẫu thông báo', 220], ['Tên mẫu thông báo', 200], ['Phân hệ', 140], ['Kênh thông báo', 120, 'c'], ['Ngày tạo', 110]],
       href: (t) => BASE() + '/detail/' + t.id,
       cell: (t) => `<td class="c"><div class="acts"><button type="button" class="cat-ic" data-tb-edit="${t.id}" aria-label="Chỉnh sửa">${icon('edit')}</button><span class="sep"></span>
           <button type="button" class="cat-ic del" data-tb-del="${t.id}" aria-label="Xóa">${icon('del')}</button></div></td>
         <td class="c">${sw(t.status === 'ACTIVE', `data-tb-tg="${t.id}"`)}</td>
-        <td><a class="link" data-go="${BASE()}/detail/${t.id}">${esc(t.code)}</a></td><td>${k.clamp(t.name)}</td><td class="c">${chPill(t.channel)}</td><td class="num">${esc(t.createdAt)}</td>`,
+        <td><a class="link" data-go="${BASE()}/detail/${t.id}">${esc(t.code)}</a></td><td>${k.clamp(t.name)}</td><td>${esc(appName(t.app))}</td><td class="c">${chPill(t.channel)}</td><td class="num">${esc(t.createdAt)}</td>`,
       info: {
         scr: isSx() ? 'SX-21' : 'SCR-88', name: 'Mẫu thông báo', uc: isSx() ? 'SX-ULNL nhóm Quản lý thông báo; Backlog W1_T10 › Thông báo › Mẫu thông báo' : 'Backlog W1_T10 › Thông báo › Mẫu thông báo (dòng 183–187)',
-        q: isSx() ? ['P-258'] : undefined,
-        notes: (isSx() ? ['<b>Phân hệ Quản lý sản xuất</b> (T71 S12, D-124): cùng màn và API của ĐTMS, chỉ hiện mẫu của phân hệ (mã tiền tố SX_, BE lọc theo ứng dụng). Sự kiện SX: giao việc của luồng sản xuất, công việc sắp đến hạn / quá hạn, phiếu bất thường quá hạn SLA, hạng mục kế hoạch chậm, vật tư đến hạn đặt hàng, ban hành ECN, yêu cầu ký số MySign. Kênh gửi dùng chung Kênh thông báo của hệ thống.'] : []).concat([
-          'Dùng nguyên màn notification-template của repo-khcn-bpmn-fe và API /message/api/v1/notification-templates (BE be/messages) — chỉ thay dữ liệu mẫu theo sự kiện ĐTMS.',
-          'Mã mẫu theo quy ước của BE khi gửi: <b>&lt;mã sự kiện&gt;_&lt;KÊNH&gt;</b> (vd TASK_OVERDUE_EMAIL) — NotificationDispatcherServiceImpl.findTemplate tìm mẫu theo mã sự kiện của Trigger và kênh. Mẫu Dừng hoạt động thì kênh đó không gửi.',
-          'Kênh của mẫu: Email, In-app, SMS (enum NotificationChannel của BE). Web / App ở Kênh thông báo đều nhận mẫu In-app.',
+        q: isSx() ? ['P-258', 'P-QT-02'] : ['P-QT-01', 'P-QT-02'],
+        notes: (isSx() ? ['<b>Phân hệ Quản lý sản xuất</b> (T71 S12, D-124): cùng màn và API của ĐTMS, chỉ hiện mẫu của phân hệ Sản xuất. Sự kiện SX: giao việc của luồng sản xuất, công việc sắp đến hạn / quá hạn, phiếu bất thường quá hạn SLA, hạng mục kế hoạch chậm, vật tư đến hạn đặt hàng, ban hành ECN, yêu cầu ký số MySign. Kênh gửi dùng chung Kênh thông báo của hệ thống.'] : []).concat([
+          `Dùng nguyên màn notification-template của repo-khcn-bpmn-fe và API /message/api/v1/notification-templates (BE be/messages) — <b>service thông báo dùng chung toàn VHT</b> (ĐTMS, Sản xuất, KHCN, Quản lý nhân công, AI). ${DESIGN}.`,
+          'Mỗi mẫu thuộc một <b>phân hệ</b> và một <b>sự kiện</b> của phân hệ đó. Khoá (phân hệ, sự kiện, kênh) là duy nhất: một sự kiện có tối đa một mẫu cho mỗi kênh. Mã mẫu chỉ cần duy nhất trong phân hệ (TASK_OVERDUE_EMAIL có ở cả ĐTMS và KHCN). <b>Cần dev</b>: BE thêm app_code, event_code vào notification_template, tra mẫu theo khoá này thay quy ước tên &lt;mã sự kiện&gt;_&lt;KÊNH&gt; (thiết kế §6).',
+          'Cột / bộ lọc Phân hệ hiện khi người dùng quản trị mẫu của hơn một phân hệ (GIẢ LẬP P-QT-02: Quản trị hệ thống thấy mọi phân hệ).',
+          'Sự kiện và kênh gửi của sự kiện do phân hệ khai báo (notification_event_config, không có màn quản trị — D-44). Phân hệ gửi yêu cầu thông báo qua cổng chung (Kafka vht.notification.requested.v1 hoặc API nội bộ), messages không đọc CSDL nghiệp vụ.',
+          'Kênh của mẫu: Email, In-app, SMS (enum NotificationChannel của BE). Web / App ở Kênh thông báo đều nhận mẫu In-app. Mẫu Dừng hoạt động thì kênh đó không gửi.',
         ]),
         src: 'notification-template/notification-template.component · /notification-template',
       },
@@ -131,65 +169,91 @@
   }
 
   /* ---------- SCR-89 Thêm mới / Chỉnh sửa / Xem chi tiết mẫu thông báo ---------- */
-  const F = { mode: 'CREATE', id: null, v: {}, err: {}, snap: '' };
+  const F = { mode: 'CREATE', id: null, v: {}, err: {}, snap: '', auto: '' };
+  const autoCode = (v) => (v.event && v.channel ? `${v.event}_${v.channel}` : '');
   function enterForm(mode, id) {
     const t = id ? tOf(id) : null;
+    const apps = appsOf();
     F.mode = mode; F.id = id; F.err = {};
-    F.v = t ? { code: t.code, channel: t.channel, name: t.name, subject: t.subject, content: t.content } : { code: '', channel: 'EMAIL', name: '', subject: '', content: '' };
+    F.v = t ? { app: t.app, event: t.event, code: t.code, channel: t.channel, name: t.name, subject: t.subject, content: t.content }
+      : { app: apps.includes(shellApp()) ? shellApp() : apps[0], event: '', code: '', channel: '', name: '', subject: '', content: '' };
+    F.auto = autoCode(F.v);
     F.snap = JSON.stringify(F.v);
+  }
+  /* Đổi sự kiện / kênh: kênh chỉ trong kênh sự kiện bật; mã đang để trống hoặc đang là mã tự điền thì điền lại <SỰ KIỆN>_<KÊNH>. */
+  function syncAuto() {
+    const v = F.v, e = evOf(v.app, v.event), chs = e ? e.channels : [];
+    if (v.channel && !chs.includes(v.channel)) v.channel = '';
+    if (!v.channel && chs.length) v.channel = chs[0];
+    const a = autoCode(v);
+    if (!v.code || v.code === F.auto) v.code = a;
+    F.auto = a;
   }
   const NAME_OK = /^[\p{L}0-9\s_-]+$/u;
   function tplForm() {
     // Theo: fe/repo-khcn-bpmn-fe/src/app/features/notification-template/components/notification-template-form/notification-template-form.component.html (+ utils/notification-template-form.utils.ts)
     const t = F.id ? tOf(F.id) : null;
     if (F.mode !== 'CREATE' && !t) return `<div class="pg">${head({ title: 'Xem chi tiết thông báo', back: BASE(), lg: true })}${K().emptyCard('Thông tin chung', 'Không tìm thấy mẫu thông báo')}</div>`;
-    const view = F.mode === 'DETAIL', v = F.v, err = F.err, k = K();
+    const view = F.mode === 'DETAIL', v = F.v, err = F.err, k = K(), apps = appsOf();
     const title = { CREATE: 'Tạo mới mẫu thông báo', EDIT: 'Chỉnh sửa mẫu thông báo', DETAIL: 'Xem chi tiết thông báo' }[F.mode];
     const info = {
-      scr: 'SCR-89', name: title, uc: 'Backlog W1_T10 › Mẫu thông báo › Tạo mới / Xem chi tiết / Chỉnh sửa (dòng 184–186)',
+      scr: 'SCR-89', name: title, uc: 'Backlog W1_T10 › Mẫu thông báo › Tạo mới / Xem chi tiết / Chỉnh sửa (dòng 184–186)', q: ['P-QT-02'],
       notes: [
-        'Theo notification-template-form (mode CREATE / EDIT / DETAIL): Mã (bắt buộc, tối đa 50, viết hoa, chỉ chữ, số, - và _), Kênh (mặc định Email), Tên (bắt buộc, tối đa 255), Tiêu đề (tối đa 255), Nội dung (tối đa 4.000). Rời trang khi đã sửa → hỏi xác nhận.',
-        '"Biến hỗ trợ" là biến BE thay khi gửi (buildVariables). Danh sách biến ĐTMS (mã hồ sơ, tên bước, hạn xử lý, hợp đồng, nhà thầu…) cần BE bổ sung — biến KHCN của source không dùng cho ĐTMS.',
+        'Theo notification-template-form (mode CREATE / EDIT / DETAIL), thêm ô <b>Phân hệ</b> và <b>Sự kiện</b> theo thiết kế service thông báo dùng chung (§6): Phân hệ (bắt buộc; chỉ phân hệ người dùng được quản trị; khoá khi chỉnh sửa), Sự kiện (bắt buộc, sự kiện của phân hệ), Kênh (bắt buộc, chỉ các kênh sự kiện bật), Mã (bắt buộc, tối đa 50, viết hoa, chỉ chữ, số, - và _; tự điền &lt;SỰ KIỆN&gt;_&lt;KÊNH&gt;, sửa được; duy nhất trong phân hệ), Tên (bắt buộc, tối đa 255), Tiêu đề (tối đa 255), Nội dung (tối đa 4.000). Rời trang khi đã sửa → hỏi xác nhận.',
+        'Một sự kiện có tối đa một mẫu cho mỗi kênh: trùng (phân hệ, sự kiện, kênh) → báo lỗi ở ô Sự kiện. <b>Cần dev</b>: FE thêm hai ô chọn (API danh sách sự kiện theo phân hệ), BE ràng buộc unique (app_code, event_code, channel). Cần cập nhật SRS Mẫu thông báo (DTMS_CN_0098, 0099).',
+        '"Biến hỗ trợ" là biến BE thay khi gửi (buildVariables) — theo phân hệ: ĐTMS / Sản xuất dùng bộ biến hồ sơ, hợp đồng; KHCN, Quản lý nhân công dùng params job hiện có gửi.',
         'Trạng thái bật / tắt ở cột Trạng thái của danh sách, không có trong form (như source).',
       ],
       src: 'notification-template/components/notification-template-form · /notification-template/create, /edit/:id, /detail/:id',
     };
     if (view) {
-      const used = usedBy(t);
+      const used = usedBy(t), e = used[0];
       return `<div class="pg">
         ${head({ title, back: BASE(), lg: true, info, right: `<button type="button" class="vbtn primary" data-go="${BASE()}/edit/${t.id}">Chỉnh sửa</button>` })}
         <section class="vcard pad24"><h3>Thông tin chung</h3>
-          <div class="ginfo c3">${k.kv('Mã mẫu thông báo', esc(t.code))}${k.kv('Kênh thông báo', esc(CH[t.channel]))}${k.kv('Trạng thái', t.status === 'ACTIVE' ? 'Đang hoạt động' : 'Dừng hoạt động')}
+          <div class="ginfo c3">${k.kv('Mã mẫu thông báo', esc(t.code))}${k.kv('Phân hệ', esc(appName(t.app)))}${k.kv('Trạng thái', t.status === 'ACTIVE' ? 'Đang hoạt động' : 'Dừng hoạt động')}
+            ${k.kv('Sự kiện', esc(e ? `${e.code} - ${e.name}` : t.event), 'span2')}${k.kv('Kênh thông báo', esc(CH[t.channel]))}
             ${k.kv('Tên mẫu thông báo', esc(t.name), 'span3')}${k.kv('Tiêu đề (Email/Web/App)', esc(t.subject), 'span3')}</div>
           <div><div class="tb-k">Nội dung mẫu</div><div class="tb-content">${esc(t.content || '-')}</div></div></section>
-        ${k.card('Sự kiện sử dụng mẫu', k.table([['Mã sự kiện', 260], ['Tên sự kiện', 360], ['Trạng thái sự kiện', 170, 'c']], used,
-          (e) => `<td>${esc(e.code)}</td><td>${k.clamp(e.name)}</td><td class="c">${e.status === 'ACTIVE' ? badge('Đang hoạt động', 'success') : badge('Dừng hoạt động', 'default')}</td>`))}
+        ${k.card('Sự kiện sử dụng mẫu', k.table([['Mã sự kiện', 240], ['Tên sự kiện', 320], ['Kênh gửi của sự kiện', 220], ['Trạng thái sự kiện', 170, 'c']], used,
+          (x) => `<td>${esc(x.code)}</td><td>${k.clamp(x.name)}</td><td><span class="ch-pills">${x.channels.map(chPill).join('')}</span></td><td class="c">${x.status === 'ACTIVE' ? badge('Đang hoạt động', 'success') : badge('Dừng hoạt động', 'default')}</td>`))}
       </div>`;
     }
     const inp = (key, ph, max, extra) => `<input class="vctl" id="tb-${key}" data-tbf="${key}" maxlength="${max}" placeholder="${ph}" value="${esc(v[key])}" ${err[key] ? 'aria-invalid="true"' : ''} ${extra || ''}>`;
+    const evs = U.ev.filter((e) => e.app === v.app), ev = evOf(v.app, v.event);
     return `<form class="pg" data-tb-form>
       ${head({ title, back: BASE(), lg: true, info, right: `<button type="button" class="vbtn secondary grey" data-tb-cancel>Hủy</button><button type="submit" class="vbtn primary" id="tb-save">Lưu</button>` })}
       <section class="vcard pad24"><h3>Thông tin chung</h3>
         <div class="tb-grid2">
+          ${k.field('Phân hệ', vSelect({ id: 'tb-app', value: v.app, placeholder: 'Chọn phân hệ', searchable: false, disabled: F.mode === 'EDIT' || apps.length < 2, invalid: !!err.app,
+            options: apps.map((a) => ({ value: a, label: appName(a) })), onChange: (x) => { if (x === v.app) return; v.app = x; v.event = ''; v.channel = ''; syncAuto(); rerender(); } }), { req: true, err: err.app })}
+          ${k.field('Sự kiện', vSelect({ id: 'tb-event', value: v.event || null, placeholder: 'Chọn sự kiện', searchable: true, invalid: !!err.event, panelWidth: 420,
+            options: evs.map((e) => ({ value: e.code, label: `${e.code} - ${e.name}` })), onChange: (x) => { v.event = x; syncAuto(); rerender(); } }), { req: true, err: err.event })}
+          ${k.field('Kênh thông báo', vSelect({ id: 'tb-channel', value: v.channel || null, placeholder: 'Chọn kênh thông báo', searchable: false, disabled: !ev, invalid: !!err.channel,
+            options: (ev ? ev.channels : []).map((c) => ({ value: c, label: CH[c] })), onChange: (x) => { v.channel = x; syncAuto(); rerender(); } }), { req: true, err: err.channel })}
           ${k.field('Mã mẫu thông báo', inp('code', 'Nhập mã mẫu thông báo', 50, 'style="text-transform:uppercase"'), { req: true, err: err.code })}
-          ${k.field('Kênh thông báo', vSelect({ id: 'tb-channel', value: v.channel, placeholder: 'Chọn kênh thông báo', options: Object.entries(CH).map(([value, label]) => ({ value, label })), onChange: (x) => { v.channel = x; rerender(); } }))}
         </div>
         ${k.field('Tên mẫu thông báo', inp('name', 'Nhập tên mẫu thông báo', 255), { req: true, err: err.name })}
         ${k.field('Tiêu đề (Email/Web/App)', inp('subject', 'Nhập tiêu đề thông báo', 255), { err: err.subject })}
         ${k.field('Nội dung mẫu', `<textarea class="vctl ta" id="tb-content" data-tbf="content" rows="6" maxlength="4000" placeholder="Nhập nội dung mẫu thông báo">${esc(v.content)}</textarea>`)}
-        <div class="tb-hint">Biến hỗ trợ: ${esc(VARS)}</div></section></form>`;
+        <div class="tb-hint">Biến hỗ trợ: ${esc(VARS_OF[v.app] || VARS)}</div></section></form>`;
   }
   const normCode = (s) => String(s || '').toUpperCase().replace(/\s+/g, '_').replace(/[^A-Z0-9_-]/g, '');
   function saveTpl() {
     const v = F.v, err = F.err = {};
     v.code = normCode(v.code); v.name = String(v.name || '').replace(/[^\p{L}0-9\s_-]/gu, '').trim();
+    if (!v.app) err.app = 'Bạn cần chọn Phân hệ.';
+    if (!v.event) err.event = 'Bạn cần chọn Sự kiện.';
+    else if (!v.channel) err.channel = 'Bạn cần chọn Kênh thông báo.';
+    else if (U.t.some((t) => t.app === v.app && t.event === v.event && t.channel === v.channel && t.id !== F.id)) err.event = 'Sự kiện đã có mẫu thông báo cho kênh này.';
     if (!v.code) err.code = 'Bạn cần nhập Mã mẫu thông báo.';
-    else if (U.t.some((t) => t.code === v.code && t.id !== F.id)) err.code = 'Mã mẫu thông báo đã tồn tại.';
+    else if (U.t.some((t) => t.app === v.app && t.code === v.code && t.id !== F.id)) err.code = 'Mã mẫu thông báo đã tồn tại.';
     if (!v.name) err.name = 'Bạn cần nhập Tên mẫu thông báo.';
     else if (!NAME_OK.test(v.name)) err.name = 'Tên mẫu thông báo chỉ bao gồm chữ cái, chữ số, khoảng trắng, ký tự gạch ngang (-) và gạch dưới (_).';
     if (Object.keys(err).length) { rerender(); return; }
-    if (F.mode === 'CREATE') U.t.unshift({ id: String(Math.max(...U.t.map((t) => Number(t.id)), 0) + 1), code: v.code, name: v.name, channel: v.channel, subject: v.subject.trim(), content: v.content.trim(), status: 'ACTIVE', app: isSx() ? 'SX' : undefined, createdAt: Flow.dateOf(Flow.state.clock) });
-    else Object.assign(tOf(F.id), { code: v.code, name: v.name, channel: v.channel, subject: v.subject.trim(), content: v.content.trim() });
+    const rec = { app: v.app, event: v.event, code: v.code, name: v.name, channel: v.channel, subject: v.subject.trim(), content: v.content.trim() };
+    if (F.mode === 'CREATE') U.t.unshift(Object.assign({ id: String(Math.max(...U.t.map((t) => Number(t.id)), 0) + 1), status: 'ACTIVE', createdAt: Flow.dateOf(Flow.state.clock) }, rec));
+    else Object.assign(tOf(F.id), rec);
     persist();
     F.snap = JSON.stringify(F.v);
     toast(`<b>Thông báo</b><br>${F.mode === 'CREATE' ? 'Thêm mới mẫu thông báo thành công' : 'Lưu mẫu thông báo thành công'}`);
@@ -211,6 +275,7 @@
       scr: 'SCR-90', name: 'Kênh thông báo', uc: 'Backlog W1_T10 › Thông báo › Kênh — Cấu hình Email / SMS / Web / App (dòng 188)',
       notes: [
         'Theo notification-channel: 4 thẻ, công tắc Bật / Tắt có hộp thoại xác nhận (Kích hoạt / Dừng). API /message/api/v1/notification-channels/{code}/status (sẵn có). Kênh tắt thì BE bỏ qua kênh đó với mọi sự kiện.',
+        `Kênh <b>dùng chung toàn VHT</b>: tắt một kênh là tắt cho mọi phân hệ (ĐTMS, Sản xuất, KHCN, Quản lý nhân công). Chỉ Quản trị hệ thống được bật / tắt và sửa cấu hình (BE kiểm quyền, thiết kế §9). ${DESIGN}.`,
         '<b>Chỉnh sửa cấu hình</b>: source đã có khoá i18n NOTIFICATION_CHANNEL.ACTIONS.EDIT_CONFIG và CONFIG.* (SMTP, Brandname, giữ tin, provider…) nhưng chưa có hộp thoại → cần dev nhỏ (FE hộp thoại + API cập nhật cấu hình kênh). Mật khẩu / khoá API không hiển thị.',
       ],
       src: 'notification-channel/notification-channel.component · /notification-channel',
@@ -236,6 +301,116 @@
     };
   }
 
+  /* ---------- Chuông thông báo (topbar) ----------
+     Theo: fe/repo-khcn-core-fe/projects/ui/src/custom/vht-notification/vht-notification-bell.component.html — bảng 559px, tiêu đề "Thông báo",
+     "Đánh dấu tất cả đã đọc", mỗi dòng: chấm chưa đọc + nội dung + ngày | giờ; bấm dòng = đánh dấu đã đọc + mở theo ctaPath (cùng phân hệ) / ctaLink (phân hệ khác).
+     Hộp thư user_notifications của service dùng chung: thông báo của MỌI phân hệ (GIẢ LẬP P-QT-01). Prototype: thông báo giao việc / nhắc hạn sinh từ việc đang chờ
+     của phân hệ đang mở, nội dung dựng từ mẫu In-app đang hoạt động (kênh Web bật); thông báo phân hệ khác là dữ liệu mẫu đã đọc. Số trên chuông giữ = số việc chờ của phân hệ đang mở. */
+  const fill = (s, vars) => String(s || '').replace(/\{\{(\w+)\}\}/g, (m, k2) => (vars[k2] != null ? vars[k2] : m));
+  const ymd = (dmy) => { const m = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(dmy || ''); return m ? `${m[3]}-${m[2]}-${m[1]}` : String(dmy || '').slice(0, 10); };
+  const dmyOf = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); return m ? `${m[3]}/${m[2]}/${m[1]}` : iso; };
+  const isoPlus = (iso, n) => { const d = new Date(String(iso).slice(0, 10) + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  const plusDays = (iso, n) => dmyOf(isoPlus(iso, n));
+  /* Thông báo đã đọc của các phân hệ (dữ liệu mẫu), ngày lùi từ ngày hiện tại của phân hệ đang mở để xếp sau thông báo mới. */
+  function seeds(app) {
+    const base = app === 'sx' ? D.sxToday : ymd(Flow.dateOf(Flow.state.clock));
+    const d = (n) => isoPlus(base, -n), hr = d(3);
+    return [
+      { key: 'seed:hr-bc', app: 'HRTOOL', content: `PM đã xác nhận bảng công tháng ${hr.slice(5, 7)}/${hr.slice(0, 4)} của nhiệm vụ NV-2026-042. Kính đề nghị Đ/c kiểm tra thông tin tại hệ thống Quản lý nhân công.`, at: `${hr} 16:40`, go: 'ph/he-nhan-cong' },
+      { key: 'seed:sx-kh', app: 'SX', content: 'Dự án DA-SX-2026-001 có hạng mục kế hoạch chậm tiến độ so với kế hoạch gốc. Đề nghị Giám đốc dự án cập nhật kế hoạch.', at: `${d(4)} 10:05`, go: 'sx/du-an/DA-SX-2026-001' },
+      { key: 'seed:dtms-hd', app: 'DTMS', content: 'Bảo đảm thực hiện hợp đồng HĐ-2026-0052 - Hợp đồng cung cấp dây chuyền lắp ráp bo mạch trạm thu phát sắp hết hiệu lực. Đề nghị yêu cầu nhà thầu gia hạn bảo đảm.', at: `${d(5)} 08:30`, go: 'hop-dong/' + encodeURIComponent('HĐ-2026-0052') },
+      { key: 'seed:khcn-td', app: 'KHCN', content: `Nhiệm vụ ĐT.2026.015 - Nghiên cứu, thiết kế anten mảng pha băng X đã tạm dừng từ ngày ${dmyOf(d(6))}.`, at: `${d(6)} 09:12`, go: 'ph/he-khcn' },
+    ];
+  }
+  const webOn = () => (U.ch.find((c) => c.code === 'WEB') || {}).on !== false;
+  function taskItems(app, pid) {
+    const out = [];
+    const push = (key, a, ev, vars, go, at) => {
+      const t = tplFor(a, ev, 'IN_APP');
+      if (!t || t.status !== 'ACTIVE' || !webOn()) return;
+      out.push({ key, app: a, content: fill(t.content || t.subject, vars), at, go });
+    };
+    if (app === 'sx') {
+      if (window.SxFlow) window.SxFlow.tokensFor(pid).forEach(({ c, t }) => {
+        const fl = (D.sxFlows || {})[c.flow] || { steps: [] }, st = fl.steps.find((s) => String(s[0]) === String(t.step)) || [];
+        push(`SX_TASK_ASSIGNED:${c.code}:${t.id}`, 'SX', 'SX_TASK_ASSIGNED', { maHoSo: c.code, tenQuyTrinh: fl.name || c.flow, maDoiTuong: c.obj, tenBuoc: st[1] || '',
+          hanXuLy: plusDays(t.since, (st[3] || {}).nlv || 2) }, `sx/viec/${encodeURIComponent(c.code)}/${t.id}`, String(t.since || '').slice(0, 16));
+      });
+      if (window.SxCv) window.SxCv.reminders(pid).forEach((x) => {
+        const late = x.due < D.sxToday;
+        push(`SX_WORK:${x.code}:${late ? 'O' : 'S'}`, 'SX', late ? 'SX_WORK_OVERDUE' : 'SX_WORK_DUE_SOON', { maDoiTuong: x.code, tenDoiTuong: x.title, ngayHetHan: dmyOf(x.due) },
+          'sx/cong-viec/' + encodeURIComponent(x.code), `${D.sxToday} 08:00`);
+      });
+      return out;
+    }
+    const at = (since) => `${ymd(Flow.dateOf(since))} 08:00`;
+    const due = (task, since) => Flow.dateOf(since + Math.max(1, Math.ceil(((Flow.def()[task] || {}).nlv || 0.5) * 2)));
+    if (!Flow.inCase()) {
+      const ci = Flow.ci();
+      Flow.tokensFor(pid).forEach((t) => push(`TASK:${ci.code}:${t.id}`, 'DTMS', 'TASK_ASSIGNED', { maHoSo: ci.code, tenHoSo: ci.title || ci.name || '', tenBuoc: Flow.taskName(t.task), hanXuLy: due(t.task, t.since) },
+        'task/' + t.id, at(t.since)));
+      if (window.RaSoatKho && window.RaSoatKho.pendingFor(pid)) push(`TASK:${ci.code}:kho`, 'DTMS', 'TASK_ASSIGNED', { maHoSo: ci.code, tenHoSo: ci.title || ci.name || '', tenBuoc: 'Rà soát tồn kho', hanXuLy: due(7, Flow.state.clock) },
+        window.RaSoatKho.target().slice(2), at(Flow.state.clock));
+    }
+    /* Hồ sơ con của hợp đồng / KHLCNT: tên, hạn theo quy trình của hồ sơ con (như hdTasks của Việc của tôi). */
+    Flow.caseTokens(pid).forEach((t) => {
+      const c = Flow.caseOf(t.caseCode) || { vars: {} }, F = D.flows[c.vars.process] || {};
+      push(`TASK:${t.caseCode}:${t.id}`, 'DTMS', 'TASK_ASSIGNED', { maHoSo: t.caseCode, tenHoSo: c.name || c.parent || '', tenBuoc: t.name,
+        hanXuLy: Flow.dateOf(t.since + Math.max(1, Math.ceil(((F[t.task] || {}).nlv || 0.5) * 2))) }, 'task/' + t.id, at(t.since));
+    });
+    return out;
+  }
+  function inbox(app, pid) {
+    return taskItems(app, pid).concat(seeds(app).map((x) => Object.assign({ seed: true }, x)))
+      .map((x) => Object.assign(x, { read: !!(x.seed ? U.read[x.key] !== false : U.read[x.key]) }))
+      .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
+  }
+  let bellEl = null, bellItems = [];
+  function bellClose() { if (bellEl) { bellEl.remove(); bellEl = null; } document.querySelectorAll('[data-tb-bell]').forEach((b) => b.setAttribute('aria-expanded', 'false')); }
+  function bellOpen(btn) {
+    bellClose();
+    const pid = Flow.state.persona;
+    bellItems = inbox(btn.dataset.tbBell, pid);
+    const unread = bellItems.some((x) => !x.read);
+    const r = btn.getBoundingClientRect();
+    const el = document.createElement('div');
+    el.className = 'tb-noti'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Thông báo');
+    el.style.top = (r.bottom + 26) + 'px'; el.style.right = Math.max(16, window.innerWidth - r.right) + 'px';
+    el.innerHTML = `<div class="tb-noti-h"><h3>Thông báo</h3>${unread ? `<button type="button" class="tb-noti-all" data-tb-readall>${icon('check')} Đánh dấu tất cả đã đọc</button>` : ''}</div>
+      <div class="tb-noti-l">${bellItems.length ? bellItems.map((x, i) => {
+        const [d, h] = String(x.at).split(' ');
+        return `<button type="button" class="tb-noti-i ${x.read ? '' : 'unread'}" data-tb-item="${i}" title="${esc(x.content)}">${x.read ? '' : '<span class="tb-noti-dot" aria-hidden="true"></span>'}
+          <span class="tb-noti-t">${esc(x.content)}</span><span class="tb-noti-time">${esc(d || '')}<span class="sep" aria-hidden="true"></span>${esc(h || '')}</span></button>`;
+      }).join('') : '<div class="tb-noti-empty">Không có thông báo nào</div>'}</div>`;
+    document.body.appendChild(el);
+    bellEl = el;
+    btn.setAttribute('aria-expanded', 'true');
+  }
+  const markRead = (x) => { U.read[x.key] = true; persist(); };
+  (function css() {
+    if (document.getElementById('tb-css')) return;
+    const s = document.createElement('style');
+    s.id = 'tb-css';
+    /* Số đo theo vht-notification-bell.component.scss. */
+    s.textContent = `
+.tb-noti { position: fixed; z-index: 1200; width: 559px; max-width: calc(100vw - 32px); background: #fff; border: 1px solid #E2E2E5; border-radius: 16px; box-shadow: 0 12px 32px rgba(16, 24, 40, .14); color: #1A1C1E; overflow: hidden; }
+.tb-noti-h { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 24px 24px 20px; }
+.tb-noti-h h3 { margin: 0; font-size: 18px; font-weight: 600; line-height: 26px; color: #0F1110; }
+.tb-noti-all { display: inline-flex; align-items: center; gap: 8px; padding: 0; border: 0; background: transparent; color: #EE0033; font-size: 14px; font-weight: 600; line-height: 20px; cursor: pointer; }
+.tb-noti-all svg { width: 14px; height: 14px; }
+.tb-noti-l { max-height: min(600px, calc(100vh - 180px)); overflow-y: auto; border-top: 1px solid #EEEFF1; }
+.tb-noti-i { position: relative; display: flex; flex-direction: column; gap: 4px; width: 100%; padding: 16px 24px 20px 48px; border: 0; border-bottom: 1px solid #EEEFF1; background: #fff; text-align: left; font: inherit; cursor: pointer; }
+.tb-noti-i:last-child { border-bottom: 0; } .tb-noti-i:hover { background: #F7F7F8; } .tb-noti-i.unread { background: #FFF5F7; }
+.tb-noti-dot { position: absolute; left: 20px; top: 19px; width: 14px; height: 14px; border-radius: 50%; background: #FFD6DE; }
+.tb-noti-dot::after { content: ''; position: absolute; inset: 4px; border-radius: 50%; background: #EE0033; }
+.tb-noti-t { font-size: 14px; font-weight: 500; line-height: 20px; color: #1A1C1E; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.tb-noti-i.unread .tb-noti-t { font-weight: 600; }
+.tb-noti-time { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; line-height: 20px; color: #76777A; }
+.tb-noti-time .sep { width: 1px; height: 12px; background: #C4C6CA; }
+.tb-noti-empty { padding: 32px 24px; text-align: center; font-size: 14px; color: #76777A; }`;
+    document.head.appendChild(s);
+  }());
+
   /* ---------- Sự kiện ---------- */
   document.addEventListener('input', (e) => {
     const f = e.target.closest && e.target.closest('[data-tbf]');
@@ -244,8 +419,24 @@
   document.addEventListener('submit', (e) => {
     if (e.target.matches('[data-tb-form]')) { e.preventDefault(); saveTpl(); }
   });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && bellEl) bellClose(); });
+  window.addEventListener('hashchange', bellClose);
   document.addEventListener('click', async (e) => {
     const t = e.target;
+    const bell = t.closest('[data-tb-bell]');
+    if (bell) { e.preventDefault(); e.stopImmediatePropagation(); if (bellEl) bellClose(); else bellOpen(bell); return; }
+    if (bellEl) {
+      if (t.closest('[data-tb-readall]')) { e.stopImmediatePropagation(); bellItems.forEach(markRead); const b = document.querySelector('[data-tb-bell]'); if (b) bellOpen(b); return; }
+      const it = t.closest('[data-tb-item]');
+      if (it) {
+        e.stopImmediatePropagation();
+        const x = bellItems[Number(it.dataset.tbItem)];
+        markRead(x); bellClose();
+        if (x.go) location.hash = '#/' + x.go;
+        return;
+      }
+      if (!t.closest('.tb-noti')) bellClose();
+    }
     if (t.closest('[data-tb-cancel]') || (t.closest('.pg-head .vbtn.back') && /^#\/(sx\/)?mau-thong-bao\/(create|edit)/.test(location.hash))) {
       e.preventDefault(); e.stopImmediatePropagation(); leave(); return;
     }
@@ -286,7 +477,7 @@
 
   /* Router */
   function route(parts) {
-    const [a, b, c] = parts;
+    const [a, b] = parts;
     if (a === 'mau-thong-bao') return b ? tplForm() : tplList();
     return channels();
   }
@@ -295,5 +486,5 @@
     if (a === 'mau-thong-bao' && b) enterForm(b === 'create' ? 'CREATE' : b === 'edit' ? 'EDIT' : 'DETAIL', c || null);
   }
   function reset() { try { localStorage.removeItem(KEY); } catch (e) { /* bỏ qua */ } U = null; load(); }
-  window.ThongBao = { route, enter, reset, events: () => U.ev, templates: () => U.t };
+  window.ThongBao = { route, enter, reset, events: () => U.ev, templates: () => U.t, inbox, appName };
 })();

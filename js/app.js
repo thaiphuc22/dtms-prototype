@@ -70,7 +70,7 @@
         <span class="brand-text"><span>${prod.code}</span><span>${prod.name}</span></span></a>
       <div class="topbar-right">
         ${window.Tour ? window.Tour.topBtn() : ''}
-        <button class="bell" aria-label="Thông báo" data-go="${shellOf(app) ? shellOf(app).home : app === 'sx' ? 'sx/viec-cua-toi' : 'viec-cua-toi'}">${icon('bell')}${n ? `<span class="count">${n}</span>` : ''}</button>
+        <button class="bell" aria-label="Thông báo" aria-haspopup="dialog" aria-expanded="false" data-tb-bell="${app === 'sx' ? 'sx' : 'dtms'}">${icon('bell')}${n ? `<span class="count">${n}</span>` : ''}</button>
         <span class="rule"></span>
         <button class="who" id="who">${avatar(p.id)}<span class="who-text"><span>${esc(p.name)}</span><span class="r">${esc(p.role)}</span></span></button></div></header>`;
   }
