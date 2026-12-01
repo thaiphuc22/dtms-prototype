@@ -8,7 +8,9 @@
 
 ## Now
 
-Chưa có việc.
+**2026-12-01 — Tab Thẩm định ở Chi tiết ĐXMS (người dùng chốt 5 câu: quyền xem, số ngày xử lý theo đề xuất; CQCM không gửi lại vẫn hiện;
+có MS02; bỏ qua KĐT):** nhánh `luong-dxms/tab-tham-dinh` đã merge vào main (người dùng "Merge luôn nhánh tab Thẩm định"). Còn: cập nhật SRS
+Chi tiết ĐXMS theo tab; chưa deploy bản xem.
 
 ## Việc đang làm
 

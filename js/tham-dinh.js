@@ -279,5 +279,180 @@
     }
   });
 
-  window.ThamDinh = { card, ghiLaiBtn, notes: (tok) => (tok && appliesK(tok) ? notesK() : notes()), applies: (tok) => applies(tok) || appliesK(tok), events, eventsK, ketLuan };
+  /* ---------- Tab Thẩm định ở Chi tiết ĐXMS (MS01, MS02 điều chỉnh — cùng số bước 17–23, 27, 35–37) ----------
+     Theo: task-create (mode detail) + app-tabs; bảng vht-table nhóm theo lần như p-accordion. Mỗi lần một nhóm: lần thẩm định mở khi TTMS Đồng ý
+     danh sách CQCM (17 → 18 gửi BM-03); lần kiểm tra lại mở khi ĐVĐX gửi hồ sơ hoàn chỉnh (27 → 35–36). Mỗi dòng một CQCM: trạng thái xử lý theo
+     việc đang mở (19 / 20 / 35 / 36) hoặc bước 22 đã trình ký BM-04; kết luận theo phiếu BM-04 (mọi mục OK → Đồng ý). CQCM không được gửi lại ở lần
+     sau vẫn có dòng, giữ kết quả lần gần nhất (người dùng 01/12). Ai thấy gì: TTMS / quản trị thấy hết; CQCM thấy đủ phần của mình, phần CQCM khác chỉ
+     trạng thái + kết luận khi đã ký (BR-DXMS-07-04); ĐVĐX thấy kết luận, phiếu, nội dung khi BM-04 đã ký. */
+  const ST_TONE = { 'Đang thẩm định': 'info', 'Đang kiểm tra lại': 'info', 'Chờ chỉ huy duyệt': 'warning', 'Chờ xác nhận ký': 'warning', 'Đang trình ký': 'warning',
+    'Đã ký': 'success', 'Hoàn thành': 'success', 'Đã hủy': 'default', 'Không gửi lại': 'default' };
+  const SIGNED = ['Đã ký', 'Hoàn thành'];
+  const LAN_NAME = { TD: 'Thẩm định hồ sơ', KT: 'Kiểm tra lại hồ sơ hoàn chỉnh' };
+  const V = { code: null, cq: null, st: null, closed: null, open: new Set() };
+  const is = (h, k) => String(h.task) === k;
+  const fmtDays = (n) => (n == null ? null : Number(n).toLocaleString('vi-VN', { maximumFractionDigits: 1 }));
+  const nlvOf = (ks) => ks.reduce((s, k) => s + ((Flow.def()[k] || {}).nlv || 0), 0);
+
+  function viewer() {
+    const pid = Flow.state.persona, p = persona(pid) || {};
+    const own = (D.cqcm.find((c) => [c.doer, c.signer].concat(c.doers || []).includes(pid)) || {}).id || null;
+    return { all: D.allAccess(pid) || /^R-TTMS/.test(p.urd || ''), own };
+  }
+
+  /* Hồ sơ đang chạy luồng: dựng lần từ Lịch sử xử lý + việc đang mở (cùng nguồn card Lịch sử ý kiến thẩm định ở màn việc). */
+  function liveLans() {
+    const S = Flow.state, lans = [];
+    let cur = null, td = 0;
+    S.history.forEach((h) => {
+      if (is(h, '17') && h.who && /^(Đồng ý|Danh sách đúng)/.test(h.action || '')) { td += 1; lans.push(cur = { kind: 'TD', td, t: h.t, ev: {} }); return; }
+      if (is(h, '27') && h.who) { lans.push(cur = { kind: 'KT', t: h.t, ev: {} }); return; }
+      if (cur && h.cqcm && ['19', '20', '22', '35', '36'].includes(String(h.task))) (cur.ev[h.cqcm] = cur.ev[h.cqcm] || []).push(h);
+    });
+    const open = {};
+    S.tokens.forEach((t) => { if (t.cqcm && ['19', '20', '35', '36'].includes(String(t.task))) open[t.cqcm] = t; });
+    return lans.map((L, i) => {
+      const lastLan = i === lans.length - 1, n = i + 1;
+      /* Lượt kiểm tra lại có CQCM Chưa đạt: việc của CQCM khác bị hủy (cancelGroup) — vẫn có dòng Đã hủy. */
+      const cut = L.kind === 'KT' && Object.values(L.ev).some((es) => es.some((h) => is(h, '35') && /^Chưa đạt/.test(h.action || '')));
+      const ids = [...new Set(Object.keys(L.ev).concat(lastLan ? Object.keys(open) : [], cut ? Flow.cqcmSel() : []))];
+      const limit = nlvOf(L.kind === 'TD' ? ['19', '20'] : ['35', '36']);
+      const rows = D.cqcm.filter((c) => ids.includes(c.id)).map(({ id }) => {
+        const es = L.ev[id] || [], tok = lastLan ? open[id] : null, last = (k) => es.filter((h) => is(h, k)).pop();
+        const r = { cqcm: id, nok: null, back: es.filter((h) => is(h, '20') && !/^Đồng ý/.test(h.action || '') && h.reason).map((h) => h.reason) };
+        let t1 = null;
+        if (L.kind === 'TD') {
+          const h19 = last('19'), h22 = last('22'), ok20 = es.filter((h) => is(h, '20') && /^Đồng ý/.test(h.action || '')).pop();
+          r.who = (h19 && h19.who) || (tok && tok.who) || Flow.cqcmDoer(id);
+          if (tok) r.st = is(tok, '19') ? 'Đang thẩm định' : 'Chờ chỉ huy duyệt';
+          else if (h22) { r.st = 'Đã ký'; t1 = h22.t; } else if (ok20) { r.st = 'Đang trình ký'; t1 = ok20.t; } else r.st = 'Đã hủy';
+          if (h19 && !(tok && is(tok, '19'))) {
+            const nok = rowsAt(id, L.td, es.filter((h) => is(h, '19')).length - 1).filter((x) => !x.ok);
+            Object.assign(r, { kl: nok.length ? 'Yêu cầu sửa' : 'Đồng ý', nok: nok.map((x) => ({ muc: x.muc, text: x.text })) });
+          }
+          if (r.st === 'Đã ký') r.file = `BM-04 Phiếu nhận xét thẩm định — ${cqcmUnit(id)} — Lần ${pad2(n)}.pdf`;
+        } else {
+          const h35 = last('35'), h36 = last('36');
+          r.who = (h35 && h35.who) || (tok && tok.who) || Flow.cqcmDoer(id);
+          if (tok) { r.st = is(tok, '35') ? 'Đang kiểm tra lại' : 'Chờ xác nhận ký'; if (is(tok, '36')) r.kl = 'Đồng ý'; }
+          else if (h36) { Object.assign(r, { st: 'Đã ký', kl: 'Đồng ý', nok: [] }); t1 = h36.t; r.file = `BM-04 và Checklist — ${cqcmUnit(id)} — Lần ${pad2(n)}.pdf`; }
+          else if (h35 && /^Chưa đạt/.test(h35.action || '')) { Object.assign(r, { st: 'Hoàn thành', kl: 'Yêu cầu sửa', nok: h35.reason ? [{ muc: 'Nội dung chưa đạt', text: h35.reason }] : [] }); t1 = h35.t; }
+          else r.st = 'Đã hủy';
+        }
+        if (r.st !== 'Đã hủy') {
+          r.days = Math.round(((t1 != null ? t1 : S.clock) - L.t) * 10) / 10;
+          r.late = r.days > limit;
+        }
+        r.date = t1 != null && SIGNED.concat('Đang trình ký').includes(r.st) ? Flow.dateOf(t1) : null;
+        return r;
+      });
+      return { n, kind: L.kind, sent: Flow.dateOf(L.t), rows, doc: S.code };
+    });
+  }
+
+  /* Hồ sơ mẫu không chạy luồng (rule A5): dựng lần theo bước đang chờ của hồ sơ, CQCM theo bộ dữ liệu mẫu của ĐXMS, ý kiến theo D.opinions. */
+  const pd = (s) => { const [d, m, y] = String(s || '').split('/').map(Number); return new Date(y || 2026, (m || 1) - 1, d || 1); };
+  const fd = (d) => `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${d.getFullYear()}`;
+  function sampleLans(c) {
+    const task = c.st === 'processing' ? Number(c.task) || 0 : c.st === 'done' ? 99 : c.st === 'stopped' ? 30 : 0;
+    if (task < 19) return [];
+    const ids = ((D.demoCases[c.dxms] || {}).ref || {}).cqcm || ['PC', 'TC', 'CL'];
+    const d0 = pd(c.created), span = Math.max(4, (pd(c.updated) - d0) / 864e5), at = (f, plus) => fd(new Date(d0.getTime() + (span * f + (plus || 0)) * 864e5));
+    const opin = (id) => Object.entries(D.opinions[id] || {}).filter(([, o]) => !o.ok).map(([muc, o]) => ({ muc, text: o.text }));
+    const doer = (id) => (D.cqcm.find((x) => x.id === id) || {}).doer;
+    const days = [1.5, 2, 1, 2.5];
+    const lan1 = { n: 1, kind: 'TD', sent: at(0.4), doc: c.code, rows: ids.map((id, i) => {
+      const nok = opin(id), kl = nok.length ? 'Yêu cầu sửa' : 'Đồng ý';
+      const st = task >= 23 || i === 0 ? 'Đã ký' : i === 1 ? (task >= 20 ? 'Chờ chỉ huy duyệt' : 'Đang thẩm định') : task >= 22 ? 'Đang trình ký' : 'Đang thẩm định';
+      const done = SIGNED.includes(st) || st === 'Đang trình ký';
+      return { cqcm: id, who: doer(id), st, kl: st === 'Đang thẩm định' ? null : kl, nok: st === 'Đang thẩm định' ? null : nok, back: [],
+        date: done ? at(0.4, days[i % 4]) : null, days: done ? days[i % 4] : 1, late: done && days[i % 4] > 1.5,
+        file: st === 'Đã ký' ? `BM-04 Phiếu nhận xét thẩm định — ${cqcmUnit(id)} — Lần 01.pdf` : null };
+    }) };
+    if (task < 35 || c.st === 'stopped') return [lan1];
+    const lan2 = { n: 2, kind: 'KT', sent: at(0.75), doc: c.code, rows: ids.map((id, i) => {
+      const done = task >= 37 || i === 0;
+      return { cqcm: id, who: doer(id), st: done ? 'Đã ký' : 'Đang kiểm tra lại', kl: done ? 'Đồng ý' : null, nok: done ? [] : null, back: [],
+        date: done ? at(0.75, 0.5 + i * 0.25) : null, days: done ? 0.5 + i * 0.25 : 0.5, late: false,
+        file: done ? `BM-04 và Checklist — ${cqcmUnit(id)} — Lần 02.pdf` : null };
+    }) };
+    return [lan1, lan2];
+  }
+
+  /* CQCM không có trong lần sau (chỉ gửi lại cho CQCM khác) vẫn có dòng: giữ kết quả lần gần nhất của CQCM đó. */
+  function withCarry(lans) {
+    return lans.map((L, i) => {
+      const have = L.rows.map((r) => r.cqcm), extra = [];
+      for (let j = i - 1; j >= 0; j -= 1) lans[j].rows.forEach((r) => {
+        if (have.includes(r.cqcm) || extra.some((x) => x.cqcm === r.cqcm)) return;
+        extra.push(Object.assign({}, r.carry ? r : Object.assign({}, r, { carry: lans[j].n }), { st: 'Không gửi lại', days: null, late: false }));
+      });
+      const rows = L.rows.concat(extra);
+      return Object.assign({}, L, { rows: D.cqcm.map((c) => rows.find((r) => r.cqcm === c.id)).filter(Boolean) });
+    });
+  }
+
+  function lansOf(code) {
+    const live = Flow.state.dxms === code && !Flow.state.kdt && !Flow.state.parent && Flow.state.status !== 'new';
+    if (live) return withCarry(liveLans());
+    const c = window.Screens.allCases().find((x) => x.dxms === code && !x.live);
+    return c ? withCarry(sampleLans(c)) : [];
+  }
+
+  function rowHtml(r, i, L, v) {
+    const full = v.all || v.own === r.cqcm, other = v.own && v.own !== r.cqcm, signed = SIGNED.includes(r.st) || (r.carry && r.file);
+    const kl = r.kl && (full || signed) ? badge(r.kl, r.kl === 'Đồng ý' ? 'success' : 'error') : dash;
+    const file = r.file && !other ? `<span style="display:inline-flex;gap:4px;align-items:center"><button type="button" class="link-btn" data-preview-doc="${esc(`${r.file}|${r.date || ''}|${L.doc}`)}">Xem</button> / <button type="button" class="link-btn" data-dl="${esc(r.file)}">Tải</button></span>` : dash;
+    const det = (full || (!other && signed)) && ((r.nok && r.nok.length) || r.back.length);
+    const key = `${L.n}:${r.cqcm}`, on = V.open.has(key);
+    const tg = det ? `<button type="button" class="vtt-tg" data-tdh-row="${esc(key)}" aria-label="${on ? 'Thu gọn' : 'Xem nội dung'}" aria-expanded="${on}">${on ? '<svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m5 12.5 5-5 5 5"/></svg>' : '<svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m5 7.5 5 5 5-5"/></svg>'}</button>` : '<span class="vtt-tg ghost"></span>';
+    const st = `${badge(r.st, ST_TONE[r.st] || 'default')}${r.carry ? `<div class="cap">Giữ kết quả Lần ${pad2(r.carry)}</div>` : ''}`;
+    const tr = `<tr data-tdh-cq="${esc(r.cqcm)}"><td class="ord">${i + 1}</td><td><span class="vtt-inl">${tg}<span class="vtt-c">${esc(cqcmUnit(r.cqcm))}</span></span></td>
+      <td>${esc((persona(r.who) || {}).name || '')}</td><td class="c">${st}</td><td class="c" data-tdh-kl>${kl}</td><td class="num">${r.date ? esc(r.date) : dash}</td>
+      <td class="num ${r.late ? 'due-over' : ''}">${r.days == null ? dash : esc(fmtDays(r.days))}</td><td class="c" data-tdh-file style="white-space:nowrap">${file}</td></tr>`;
+    if (!det || !on) return tr;
+    const nok = (r.nok || []).map((x) => `<li><b>${esc(x.muc)}:</b> ${esc(x.text || '')}</li>`).join('');
+    return `${tr}<tr class="td-det" data-tdh-det="${esc(key)}"><td></td><td colspan="7">${nok ? `<div class="cap">Nội dung chưa đạt</div><ul class="plain td-nok">${nok}</ul>` : ''}
+      ${r.back.map((b) => `<div class="cap mt8">Chỉ huy CQCM trả lại chuyên viên: ${esc(b)}</div>`).join('')}</td></tr>`;
+  }
+
+  function tab(code) {
+    // Theo: task-management/components/task-create (mode detail) + @khcn-core/ui app-tabs; bảng vht-table, nhóm lần theo p-accordion (vAccordion)
+    if (V.code !== code) Object.assign(V, { code, cq: null, st: null, closed: null, open: new Set() });
+    const lans = lansOf(code), v = viewer();
+    if (!lans.length) return '<section class="vcard pad24"><div class="empty-t">Chưa có lần thẩm định.</div></section>';
+    if (!V.closed) V.closed = new Set(lans.slice(0, -1).map((L) => String(L.n)));
+    const cqs = [...new Set(lans.flatMap((L) => L.rows.map((r) => r.cqcm)))], sts = [...new Set(lans.flatMap((L) => L.rows.map((r) => r.st)))];
+    const filt = `<div class="row" style="gap:12px">
+      <div style="width:240px">${window.UI.vSelect({ id: 'tdh-cq', value: V.cq, clear: true, placeholder: 'Tất cả CQCM', options: cqs.map((id) => ({ value: id, label: cqcmUnit(id) })), onChange: (x) => { V.cq = x || null; window.App.render(); } })}</div>
+      <div style="width:220px">${window.UI.vSelect({ id: 'tdh-st', value: V.st, clear: true, placeholder: 'Tất cả trạng thái', options: Object.keys(ST_TONE).filter((s) => sts.includes(s)).map((s) => ({ value: s, label: s })), onChange: (x) => { V.st = x || null; window.App.render(); } })}</div></div>`;
+    const cols = [['CQCM', 190], ['Người thẩm định', 160], ['Trạng thái xử lý', 160, 'c'], ['Kết luận', 120, 'c'], ['Ngày thẩm định', 120, 'num'], ['Số ngày xử lý', 110, 'num'], ['Phiếu BM-04', 100, 'c']];
+    const panel = (L, isCur) => {
+      const open = !V.closed.has(String(L.n));
+      const rows = L.rows.filter((r) => (!V.cq || r.cqcm === V.cq) && (!V.st || r.st === V.st));
+      const body = `<div class="vtable-vp"><table class="vtable vtt"><thead><tr><th class="ord">STT</th>${cols.map(([h, w, a]) => `<th class="${a || ''}" style="width:${w}px;min-width:${w}px">${h}</th>`).join('')}</tr></thead>
+        <tbody>${rows.length ? rows.map((r, i) => rowHtml(r, i, L, v)).join('') : `<tr><td class="vtable-empty" colspan="${cols.length + 1}"><img src="assets/empty-table.svg" alt="">Không có dữ liệu</td></tr>`}</tbody></table></div>`;
+      return `<div class="vacc-p ${open ? 'open' : ''}" data-tdh-panel="${L.n}"><button type="button" class="vacc-h" data-tdh-lan="${L.n}" aria-expanded="${open}">
+        <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="${open ? 'm5 12.5 5-5 5 5' : 'm5 7.5 5 5 5-5'}"/></svg>
+        <span>Lần ${pad2(L.n)} · ${LAN_NAME[L.kind]}</span>${isCur ? badge('Lần hiện tại', 'info') : ''}<span style="margin-left:auto;font-size:14px;font-weight:400;color:#76777A">Gửi yêu cầu: ${esc(L.sent)}</span></button>
+        ${open ? `<div class="vacc-b">${body}</div>` : ''}</div>`;
+    };
+    return `<section class="vcard" data-tdh="${esc(code)}"><div class="vcard-h">${filt}<div class="cap">Bấm tiêu đề lần để thu gọn / mở</div></div>
+      <div class="vacc" style="padding:0">${lans.slice().reverse().map((L, i) => panel(L, i === 0)).join('')}</div></section>`;
+  }
+
+  const tabNotes = ['<b>Tab Thẩm định (01/12, người dùng chốt):</b> lịch sử thẩm định của ĐXMS theo lần — Lần thẩm định hồ sơ mở khi TTMS Đồng ý danh sách CQCM (bước 17 → 18 gửi BM-03), Lần kiểm tra lại hồ sơ hoàn chỉnh mở khi ĐVĐX gửi hồ sơ hoàn chỉnh (27 → 35–36). Dùng cho cả MS01 và MS02 điều chỉnh (cùng số bước). Lần mới nhất mở sẵn, lần cũ thu gọn; lọc theo CQCM, Trạng thái xử lý.',
+    'Mỗi dòng một CQCM. <b>Trạng thái xử lý</b> (tách khỏi Kết luận): Đang thẩm định (19) → Chờ chỉ huy duyệt (20) → Đang trình ký (22 gửi VOffice) → Đã ký; lần kiểm tra lại: Đang kiểm tra lại (35) → Chờ xác nhận ký (36) → Đã ký, Chưa đạt = Hoàn thành + Yêu cầu sửa, CQCM còn lại Đã hủy. <b>Kết luận</b> Đồng ý / Yêu cầu sửa theo phiếu BM-04 (mọi mục OK → Đồng ý). Bấm mũi tên ở cột CQCM xem nội dung chưa đạt và lý do chỉ huy trả lại.',
+    'CQCM không được gửi lại ở lần sau vẫn có dòng, trạng thái <b>Không gửi lại</b>, giữ kết luận / ngày / phiếu của lần gần nhất ("Giữ kết quả Lần 01").',
+    '<b>Ngày thẩm định</b> = ngày BM-04 trình ký / ký xong. <b>Số ngày xử lý</b> = ngày làm việc từ lúc gửi yêu cầu đến khi BM-04 ký xong (chưa xong: đến hôm nay), 1 chữ số thập phân; quá hạn (vượt tổng thời hạn bước 19 + 20, hoặc 35 + 36 theo cấu hình bước) tô đỏ.',
+    '<b>Ai thấy gì:</b> TTMS, quản trị thấy toàn bộ; CQCM thấy đủ phần của mình, dòng CQCM khác chỉ trạng thái và kết luận khi đã ký, không mở phiếu / nội dung (BR-DXMS-07-04); ĐVĐX thấy kết luận, phiếu BM-04, nội dung chưa đạt khi BM-04 đã ký. Thật: API đọc lịch sử task + biến BM-04 theo CQCM, lọc theo vai trò / đơn vị người xem — cần dev riêng (tab ở đối tượng cha, S3, S7).'];
+
+  document.addEventListener('click', (e) => {
+    const l = e.target.closest('[data-tdh-lan]');
+    if (l) { const k = l.dataset.tdhLan; if (V.closed.has(k)) V.closed.delete(k); else V.closed.add(k); window.App.render(); return; }
+    const r = e.target.closest('[data-tdh-row]');
+    if (r) { const k = r.dataset.tdhRow; if (V.open.has(k)) V.open.delete(k); else V.open.add(k); window.App.render(); }
+  });
+
+  window.ThamDinh = { card, ghiLaiBtn, notes: (tok) => (tok && appliesK(tok) ? notesK() : notes()), applies: (tok) => applies(tok) || appliesK(tok), events, eventsK, ketLuan, tab, tabNotes, lansOf };
 })();
