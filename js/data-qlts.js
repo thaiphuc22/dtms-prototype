@@ -14,7 +14,9 @@
   D.QLTS = {
     today: '2026-12-02',
     units: ['Trung tâm Vô tuyến', 'Trung tâm Mạng lõi', 'Phòng Chất lượng', 'Nhà máy sản xuất thử nghiệm', 'Trung tâm Sản xuất', 'Trung tâm Mua sắm'],
+    /* Tên kho mặc định — danh mục kho thật nằm ở menu Quản lý kho (db().kho, sửa được). */
     khos: ['Kho tổng VHT — Hòa Lạc', 'Kho thiết bị đo kiểm — Hòa Lạc', 'Kho vật tư linh kiện — Láng Hòa Lạc'],
+    khoTypes: ['Kho tổng', 'Kho thiết bị đo kiểm', 'Kho vật tư linh kiện', 'Kho thành phẩm', 'Kho đơn vị'],
     uoms: ['Cái', 'Bộ', 'Chiếc', 'Sợi', 'Mét', 'Hộp', 'Kg'],
     /* Mục đích mượn — BBLV 01/12 / MT-BR05: ba giá trị khách cung cấp. */
     purposes: { MUON: 'Mượn có thời hạn và sẽ hoàn trả', KCS: 'Mượn KCS', LAY_SD: 'Lấy hàng để sử dụng và chờ làm thủ tục xuất kho sau' },
@@ -22,8 +24,9 @@
     reasons: { R01: 'Chưa có đề xuất mua', R02: 'Đã có đề xuất mua nhưng chưa chọn đối tác', R03: 'Đã chọn đối tác nhưng chưa có hợp đồng', R04: 'Đã ký hợp đồng nhưng chưa nhập kho' },
     buySt: { CHUA_DX: 'Chưa có đề xuất mua', DA_DX: 'Đã có đề xuất mua', DA_DT: 'Đã chọn đối tác', DA_HD: 'Đã ký hợp đồng', DA_NK: 'Đã nhập kho' },
     buyOfReason: { R01: 'CHUA_DX', R02: 'DA_DX', R03: 'DA_DT', R04: 'DA_HD' },
-    nhKinds: { NHAP: 'Nợ hàng nhập kho', XUAT: 'Nợ hàng xuất kho' },
-    docKinds: { DX: 'Đề xuất đã trình ký', BBG: 'Biên bản giao hàng', BBN: 'Biên bản nhận hàng', BBBG: 'Biên bản bàn giao', KHAC: 'Hồ sơ khác' },
+    docKinds: { DX: 'Tờ trình đề xuất đã ký', BBG: 'Biên bản giao hàng', BBN: 'Biên bản nhận hàng', ASN: 'Phiếu giao hàng của NCC', PNK: 'Phiếu nhập kho', BBKT: 'Biên bản kiểm tra hàng nhập', KHAC: 'Hồ sơ khác' },
+    rejReasons: ['Thiếu so với phiếu giao hàng', 'Hàng hỏng, lỗi ngoại quan', 'Không đạt KCS', 'Sai chủng loại / cấu hình'],
+    poCloseReasons: ['Thanh lý hợp đồng, nhà cung cấp không giao phần còn lại', 'Điều chỉnh giảm số lượng theo phụ lục hợp đồng', 'Huỷ đơn hàng theo chỉ đạo', 'Lý do khác'],
     closeReasons: ['Đơn vị đã hoàn tất thủ tục xuất kho ngoài hệ thống', 'Hàng đã trả đủ, đối chiếu xong với đơn vị', 'Huỷ đề xuất theo chỉ đạo', 'Lý do khác'],
   };
 
@@ -85,31 +88,59 @@
           { line: 1, field: 'Đã KCS', from: 'Không', to: 'Có', by: 'thukho', at: '2026-11-14 10:00', note: '' },
           { line: 1, field: 'Đã xuất kho', from: 'Không', to: 'Có', by: 'thukho', at: '2026-11-20 11:00', note: 'PXK-2026-1140' }] },
     ],
-    nh: [
-      { code: 'NH-000003', kind: 'XUAT', slip: 'PXK-2026-1187', slipDate: '2026-11-21', party: 'Trung tâm Vô tuyến', kho: 'Kho tổng VHT — Hòa Lạc', project: 'NV-KHCN-2026-014',
-        note: 'Kho chưa đủ hàng khi xuất, nợ lại phần thiếu.', creator: 'thukho', created: '2026-11-21 15:00', files: [],
-        lines: [{ id: 1, mcode: 'PK-RF-0105', name: 'Cáp RF SMA-SMA 1 m', uom: 'Sợi', req: 50, given0: 30, note: '' }, 
-          { id: 2, mcode: 'PK-RF-0012', name: 'Bộ suy hao RF 30 dB', uom: 'Cái', req: 10, given0: 6, note: '' }],
-        tx: [{ id: 1, line: 1, qty: 10, date: '2026-11-28', by: 'thukho', at: '2026-11-28 10:30', note: '' }] },
-      { code: 'NH-000002', kind: 'NHAP', slip: 'PNK-2026-0954', slipDate: '2026-11-26', party: 'Công ty TNHH Thiết bị Đo lường Sao Việt', kho: 'Kho thiết bị đo kiểm — Hòa Lạc', project: null,
-        note: 'Nhà cung cấp giao thiếu theo hợp đồng HĐ-2026-0035, cam kết giao bù trước 15/12.', creator: 'thukho', created: '2026-11-26 16:10', files: [],
-        lines: [{ id: 1, mcode: 'PK-NG-0051', name: 'Ắc quy lithium 48 V 100 Ah', uom: 'Bộ', req: 12, given0: 8, note: '' }], tx: [] },
-      { code: 'NH-000001', kind: 'XUAT', slip: 'PXK-2026-1098', slipDate: '2026-10-15', party: 'Nhà máy sản xuất thử nghiệm', kho: 'Kho vật tư linh kiện — Láng Hòa Lạc', project: 'DA-2026-002',
-        note: '', creator: 'thukho', created: '2026-10-15 09:20', files: [{ name: 'Bien-ban-ban-giao-NH-000001.pdf', kind: 'BBBG', by: 'thukho', at: '2026-11-05 14:00' }],
-        lines: [{ id: 1, mcode: 'VT-LK-2210', name: 'Tụ gốm 100 nF 0402 (cuộn 10.000)', uom: 'Hộp', req: 20, given0: 15, note: '' }],
-        tx: [{ id: 1, line: 1, qty: 3, date: '2026-10-28', by: 'thukho', at: '2026-10-28 10:00', note: '' }, { id: 2, line: 1, qty: 2, date: '2026-11-05', by: 'thukho', at: '2026-11-05 14:00', note: '' }] },
+    /* Danh mục kho (menu Quản lý kho). sap = mã kho SAP (plant / storage location) khi tích hợp. */
+    kho: [
+      { code: 'KHO-HL-01', name: 'Kho tổng VHT — Hòa Lạc', type: 'Kho tổng', unit: 'Phòng Quản lý tài sản', keeper: 'thukho', sap: '1100-HL01', addr: 'Khu Công nghệ cao Hòa Lạc, Thạch Thất, Hà Nội', active: true, note: '', created: '2026-01-05 08:00' },
+      { code: 'KHO-HL-02', name: 'Kho thiết bị đo kiểm — Hòa Lạc', type: 'Kho thiết bị đo kiểm', unit: 'Phòng Quản lý tài sản', keeper: 'thukho', sap: '1100-HL02', addr: 'Tòa nhà R&D, Khu Công nghệ cao Hòa Lạc', active: true, note: 'Thiết bị đo cho mượn theo phiếu mượn trả.', created: '2026-01-05 08:00' },
+      { code: 'KHO-LHL-01', name: 'Kho vật tư linh kiện — Láng Hòa Lạc', type: 'Kho vật tư linh kiện', unit: 'Phòng Quản lý tài sản', keeper: 'khoch', sap: '1100-LHL1', addr: 'Km 29 Đại lộ Thăng Long, Thạch Thất, Hà Nội', active: true, note: '', created: '2026-01-05 08:00' },
+      { code: 'KHO-CL-01', name: 'Kho Phòng Chất lượng — Tòa nhà VHT', type: 'Kho đơn vị', unit: 'Phòng Chất lượng', keeper: 'quang', sap: '', addr: 'Tầng 3, Tòa nhà VHT, 380 Lạc Long Quân, Hà Nội', active: false, note: 'Ngừng từ 01/10/2026, hàng chuyển về Kho thiết bị đo kiểm.', created: '2026-02-10 09:00' },
+    ],
+    /* Số dư tồn kho đầu kỳ 01/09/2026 (thật: đồng bộ tồn SAP MM — P-QLTS-10). Phát sinh sau đó tính từ phiếu nhập kho (PO) và giao / trả / xuất kho của phiếu mượn. */
+    ton0: [
+      ['Kho thiết bị đo kiểm — Hòa Lạc', 'TB-DO-0412', 'Máy phát tín hiệu vector R&S SMBV100B', 'Bộ', 2], ['Kho thiết bị đo kiểm — Hòa Lạc', 'PK-RF-0031', 'Bộ chia công suất RF 2 đường 6 GHz', 'Cái', 10],
+      ['Kho thiết bị đo kiểm — Hòa Lạc', 'TB-DO-0207', 'Máy phân tích phổ Keysight N9020B', 'Bộ', 3], ['Kho thiết bị đo kiểm — Hòa Lạc', 'PK-RF-0012', 'Bộ suy hao RF 30 dB', 'Cái', 20],
+      ['Kho thiết bị đo kiểm — Hòa Lạc', 'PK-RF-0105', 'Cáp RF SMA-SMA 1 m', 'Sợi', 80], ['Kho thiết bị đo kiểm — Hòa Lạc', 'PK-NG-0044', 'Bộ nguồn di động 2 kW', 'Bộ', 0],
+      ['Kho tổng VHT — Hòa Lạc', 'CCDC-ESD-021', 'Bàn đo chống tĩnh điện 1,8 m', 'Cái', 6], ['Kho tổng VHT — Hòa Lạc', 'CCDC-ESD-034', 'Vòng đeo tay chống tĩnh điện', 'Cái', 40],
+      ['Kho tổng VHT — Hòa Lạc', 'TB-MC-0118', 'Máy chủ Dell PowerEdge R750', 'Chiếc', 4], ['Kho tổng VHT — Hòa Lạc', 'PK-MC-0201', 'Ổ SSD NVMe 3,84 TB', 'Cái', 16],
+      ['Kho tổng VHT — Hòa Lạc', 'SP-RRU-5G-02', 'Module RRU 5G băng n78 (mẫu)', 'Bộ', 5], ['Kho tổng VHT — Hòa Lạc', 'PK-RF-0107', 'Cáp RF N-N 2 m', 'Sợi', 30],
+      ['Kho vật tư linh kiện — Láng Hòa Lạc', 'CCDC-HAN-014', 'Trạm hàn khò Quick 861DW', 'Bộ', 4], ['Kho vật tư linh kiện — Láng Hòa Lạc', 'VT-LK-2210', 'Tụ gốm 100 nF 0402 (cuộn 10.000)', 'Hộp', 50],
+    ].map(([kho, mcode, name, uom, qty]) => ({ kho, mcode, name, uom, qty })),
+    /* Đơn hàng mua (PO) theo hợp đồng ĐTMS → thông báo giao hàng của NCC (ASN) → phiếu nhập kho (PNK). Nợ hàng của NCC = SL đặt − SL đã nhập kho đạt. */
+    po: [
+      { code: 'PO-000003', sap: '4500018412', hd: 'HĐ-2026-0014', ncc: 'NCC-000002', kho: 'Kho tổng VHT — Hòa Lạc', orderDate: '2026-10-20', due: '2026-12-20', project: null,
+        note: 'Giao hai đợt theo tiến độ lắp đặt mạng truyền dẫn thử nghiệm.', creator: 'thukho', created: '2026-10-20 10:00', closed: null, files: [],
+        lines: [{ id: 1, mcode: 'TB-TD-0401', name: 'Thiết bị ROADM 400G 20 hướng', uom: 'Bộ', qty: 4 }, { id: 2, mcode: 'PK-TD-0416', name: 'Card transponder 400G', uom: 'Card', qty: 16 }],
+        asn: [{ code: 'ASN-000004', dn: 'PGH-2612-1187', shipDate: '2026-12-01', by: 'thukho', at: '2026-12-01 16:20', note: 'Đợt 1: 2 bộ ROADM, toàn bộ card.', files: [],
+          lines: [{ line: 1, qty: 2 }, { line: 2, qty: 16 }] }], gr: [] },
+      { code: 'PO-000002', sap: '4500017733', hd: 'HĐ-2026-0035', ncc: 'NCC-000010', kho: 'Kho thiết bị đo kiểm — Hòa Lạc', orderDate: '2026-07-22', due: '2026-09-30', project: 'NV-KHCN-2026-014',
+        note: 'Nhà cung cấp giao thiếu phụ kiện đợt 2, cam kết giao bù trước 15/12.', creator: 'thukho', created: '2026-07-22 14:00', closed: null,
+        files: [{ name: 'Bien-ban-kiem-tra-hang-nhap-PNK-2026-0954.pdf', kind: 'BBKT', by: 'thukho', at: '2026-11-26 16:10' }],
+        lines: [{ id: 1, mcode: 'PK-NG-0044', name: 'Bộ nguồn di động 2 kW', uom: 'Bộ', qty: 8 }, { id: 2, mcode: 'PK-NG-0060', name: 'Phụ kiện cáp, giá đỡ', uom: 'Bộ', qty: 8 }],
+        asn: [{ code: 'ASN-000002', dn: 'PGH-2608-012', shipDate: '2026-08-18', by: 'thukho', at: '2026-08-18 09:10', note: 'Đợt 1 theo hợp đồng.', files: [], lines: [{ line: 1, qty: 4 }, { line: 2, qty: 4 }] },
+          { code: 'ASN-000003', dn: 'PGH-2611-047', shipDate: '2026-11-25', by: 'thukho', at: '2026-11-25 08:40', note: 'Đợt 2 (trễ hạn), thiếu 2 bộ phụ kiện.', files: [], lines: [{ line: 1, qty: 4 }, { line: 2, qty: 2 }] }],
+        gr: [{ code: 'PNK-2026-0812', asn: 'ASN-000002', date: '2026-08-18', by: 'thukho', at: '2026-08-18 15:30', note: '', lines: [{ line: 1, qty: 4, rej: 0 }, { line: 2, qty: 4, rej: 0 }] },
+          { code: 'PNK-2026-0954', asn: 'ASN-000003', date: '2026-11-26', by: 'thukho', at: '2026-11-26 16:10', note: '1 bộ phụ kiện cong giá đỡ, trả lại nhà cung cấp.', lines: [{ line: 1, qty: 4, rej: 0 }, { line: 2, qty: 1, rej: 1, why: 'Hàng hỏng, lỗi ngoại quan' }] }] },
+      { code: 'PO-000001', sap: '4500016120', hd: 'HĐ-2026-0021', ncc: 'NCC-000001', kho: 'Kho tổng VHT — Hòa Lạc', orderDate: '2026-04-20', due: '2026-07-30', project: 'NV-KHCN-2025-031',
+        note: '', creator: 'thukho', created: '2026-04-20 09:00', closed: { by: 'system', at: '2026-07-22 16:00', reason: '', manual: false }, files: [],
+        lines: [{ id: 1, mcode: 'TB-MC-0131', name: 'Máy chủ GPU 8 card', uom: 'Máy', qty: 2 }, { id: 2, mcode: 'TB-LT-0200', name: 'Hệ thống lưu trữ NVMe 200 TB', uom: 'Hệ thống', qty: 1 }],
+        asn: [{ code: 'ASN-000001', dn: 'PGH-2607-221', shipDate: '2026-07-22', by: 'thukho', at: '2026-07-21 17:00', note: '', files: [], lines: [{ line: 1, qty: 2 }, { line: 2, qty: 1 }] }],
+        gr: [{ code: 'PNK-2026-0705', asn: 'ASN-000001', date: '2026-07-22', by: 'thukho', at: '2026-07-22 16:00', note: '', lines: [{ line: 1, qty: 2, rej: 0 }, { line: 2, qty: 1, rej: 0 }] }] },
     ],
   });
 
   /* ---------- Điểm chưa chốt (hiện trong nút (i) của màn) ---------- */
   Object.assign(D.openPoints, {
     'P-QLTS-01': { scr: 'QLTS', q: 'Vai trò và phân quyền của 3 luồng (Đơn vị yêu cầu, Thủ kho, Cán bộ quản lý tài sản) và phạm vi dữ liệu mỗi vai thấy.', def: 'GIẢ LẬP: mọi người dùng lập đề xuất của đơn vị mình; Thủ kho, chuyên viên / Trưởng phòng Quản lý tài sản cập nhật giao / trả, tiến độ, nợ hàng, đóng phiếu và xem toàn bộ. Thật: quyền theo chức danh (IAM), phạm vi theo đơn vị.' },
-    'P-QLTS-02': { scr: 'QLTS', q: 'Biểu mẫu export (đề xuất mượn, biên bản giao hàng, biên bản nhận hàng, đề xuất lấy hàng trước, biên bản bàn giao nợ hàng) — chờ anh Trí gửi (BBLV 01/12 mục 3.1).', def: 'GIẢ LẬP: nút Export tải tệp .docx đặt tên theo mã phiếu; thật: sinh từ mẫu Word (engine văn bản đầu ra như ĐTMS) khi có mẫu.' },
+    'P-QLTS-02': { scr: 'QLTS', q: 'Biểu mẫu export (đề xuất mượn, biên bản giao hàng, biên bản nhận hàng, đề xuất lấy hàng trước, biên bản kiểm tra hàng nhập kho) — chờ anh Trí gửi (BBLV 01/12 mục 3.1).', def: 'GIẢ LẬP: nút Export tải tệp .docx đặt tên theo mã phiếu; thật: sinh từ mẫu Word (engine văn bản đầu ra như ĐTMS) khi có mẫu.' },
     'P-QLTS-03': { scr: 'QLTS', q: 'Đóng phiếu thủ công: có ghi nhận số lượng trả / xuất kho cho phần còn nợ không, hay chỉ đổi trạng thái?', def: 'GIẢ LẬP: giữ nguyên lịch sử thực tế, đánh dấu dòng "Đã trả đủ" / "Đã xuất kho" kèm cờ đóng thủ công, lý do, người đóng; báo cáo tách riêng dòng đóng thủ công (RP-BR11).' },
     'P-QLTS-04': { scr: 'QLTS', q: 'Lấy hàng trước có theo dõi nhập / xuất kho từng phần theo số lượng không?', def: 'GIẢ LẬP: chỉ theo mốc hoàn thành từng dòng (đã nhập kho, đã KCS, đã xuất kho) như BBLV; chưa tính số lượng từng phần.' },
-    'P-QLTS-05': { scr: 'QLTS', q: 'Nợ hàng NXK: bên nợ / bên được nợ xác định theo từng dòng hay cả giao dịch?', def: 'GIẢ LẬP: theo cả giao dịch — Nợ hàng xuất kho: kho nợ đơn vị nhận; Nợ hàng nhập kho: bên giao (nhà cung cấp / đơn vị) nợ kho.' },
-    'P-QLTS-06': { scr: 'QLTS', q: 'Liên kết với ĐTMS: lấy hàng trước chọn ĐXMS / hợp đồng liên quan để theo dõi tiến độ mua; nợ hàng nhập kho chọn hợp đồng. Khách đã đồng ý cách liên kết này chưa?', def: 'GIẢ LẬP: chọn ĐXMS / hợp đồng từ ĐTMS (không bắt buộc); lý do lấy hàng trước và tình trạng mua gợi ý theo hồ sơ đã chọn, thủ kho vẫn sửa được. Thật: API đọc ĐXMS / hợp đồng của ĐTMS.' },
+    'P-QLTS-05': { scr: 'QLTS', q: 'Nợ hàng theo phiếu NXK (BBLV 01/12 §2.4) hiểu là theo dõi chuỗi đơn hàng mua PO → thông báo giao hàng của NCC (ASN) → phiếu nhập kho (chỉ đạo 02/12). PO, ASN, phiếu nhập kho lấy từ đâu khi chưa tích hợp SAP?', def: 'GIẢ LẬP: Thủ kho lập PO trên hệ thống từ hợp đồng ĐTMS (dòng hàng lấy từ danh mục hàng của hợp đồng), ghi ASN theo phiếu giao hàng của NCC, ghi phiếu nhập kho kèm số chứng từ SAP. Thật: đồng bộ PO và phiếu nhập kho (GR) từ SAP MM; ASN nhập trên hệ thống hoặc cổng nhà cung cấp.' },
+    'P-QLTS-09': { scr: 'QLTS', q: 'Bản đầu có "Nợ hàng xuất kho" (kho xuất thiếu cho đơn vị nhận). Sau khi đổi sang chuỗi PO → ASN → nhập kho, khách còn cần theo dõi nợ xuất kho không?', def: 'GIẢ LẬP: tạm bỏ. Hàng đơn vị lấy dùng trước theo dõi ở Lấy hàng trước, hàng mượn theo dõi ở Mượn trả. Cần thì thêm loại chứng từ xuất kho thiếu vào cùng khuôn.' },
+    'P-QLTS-10': { scr: 'QLTS', q: 'Tồn kho lấy từ SAP hay hệ thống tự tính? Đã cho mượn có trừ vào tồn sổ sách không?', def: 'GIẢ LẬP: tồn sổ sách = số dư đầu kỳ + nhập kho đạt theo PO − xuất kho; đang cho mượn tách riêng (vẫn thuộc sổ sách kho); tồn thực tế tại kho = sổ sách − đang cho mượn. Thật: số dư và nhập / xuất đồng bộ SAP MM, hệ thống chỉ cộng phần cho mượn.' },
+    'P-QLTS-11': { scr: 'QLTS', q: 'Việc của tôi khi phân hệ không có luồng duyệt: việc nào hiện cho ai?', def: 'GIẢ LẬP: việc sinh từ trạng thái phiếu. Thủ kho: giao hàng phiếu mượn, theo dõi trả quá hạn, cập nhật tiến độ lấy hàng trước, nhập kho theo ASN, đôn đốc NCC giao bù PO quá hạn. Đơn vị: trả hàng mượn quá hạn, tải tờ trình đã ký.' },
+    'P-QLTS-12': { scr: 'QLTS', q: 'Danh mục kho do phân hệ quản lý hay đồng bộ từ SAP (plant / storage location)? Ai được thêm, sửa, ngừng kho?', def: 'GIẢ LẬP: Chỉ huy Kho, Thủ kho thêm / sửa / ngừng hoạt động; xoá chỉ khi kho chưa có tồn và chưa có phiếu. Mã kho SAP nhập tay để đối chiếu.' },
+    'P-QLTS-06': { scr: 'QLTS', q: 'Liên kết với ĐTMS: lấy hàng trước chọn ĐXMS / hợp đồng liên quan để theo dõi tiến độ mua; đơn hàng mua (PO) lập từ hợp đồng ĐTMS. Khách đã đồng ý cách liên kết này chưa?', def: 'GIẢ LẬP: chọn ĐXMS / hợp đồng từ ĐTMS (không bắt buộc); lý do lấy hàng trước và tình trạng mua gợi ý theo hồ sơ đã chọn, thủ kho vẫn sửa được. Thật: API đọc ĐXMS / hợp đồng của ĐTMS.' },
     'P-QLTS-07': { scr: 'QLTS', q: 'Tên phân hệ: "Quản lý tài sản" (BBLV) hay "Quản lý hàng hóa đề tài dự án" (thẻ COMING_SOON trong danh sách phân hệ của core-fe)?', def: 'GIẢ LẬP: dùng "Quản lý tài sản", thay thẻ COMING_SOON trong Danh sách phân hệ.' },
-    'P-QLTS-08': { scr: 'QLTS', q: 'Mã phiếu (MT-/LT-/NH- + 6 số) và mã hàng hóa: dùng mã SAP hay mã nội bộ khi chưa tích hợp?', def: 'GIẢ LẬP: mã phiếu MT-000001…; mã hàng nhập tay (không bắt buộc) — khi tích hợp SAP chọn từ danh mục vật tư (DC-01).' },
+    'P-QLTS-08': { scr: 'QLTS', q: 'Mã phiếu (MT-/LT-/PO-/ASN- + 6 số) và mã hàng hóa: dùng mã SAP hay mã nội bộ khi chưa tích hợp?', def: 'GIẢ LẬP: mã phiếu MT-000001…; mã hàng nhập tay (không bắt buộc) — khi tích hợp SAP chọn từ danh mục vật tư (DC-01).' },
   });
 })();
