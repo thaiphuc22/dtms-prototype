@@ -95,7 +95,8 @@ test('H1–H5: danh mục Mẫu hợp đồng 30 dòng; MS22 bước 3 đọc m�
   // H4: HĐ-2026-0052 — mẫu 1.6, kế hoạch 19,12 / 76,48 / 114,72.
   await as(page, 'phd');
   await goto(page, '#/hop-dong/' + encodeURIComponent('HĐ-2026-0052'));
-  await expect(page.locator('.ginfo').first()).toContainText('1.6 — HĐ hàng hóa sẵn có và dịch vụ');
+  // 02/12 #377: Mẫu hợp đồng bỏ khỏi Thông tin chung; mẫu vẫn quyết định kế hoạch thanh toán.
+  expect(await page.evaluate(() => HopDong.mauHd(HopDong.find('HĐ-2026-0052')).code)).toBe('1.6');
   const plan = await page.evaluate(() => HopDong.planOf(HopDong.find('HĐ-2026-0052')).rows.map((r) => r[3]));
   expect(plan).toEqual([19.12, 76.48, 114.72]);
   // H3: MS22 bước 3 — mẫu chỉ xem, bảng Thông tin điền vào mẫu.

@@ -3,6 +3,13 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-12-02 — Kho comment 02/12 Nhi #343–#386 (nhánh `hop-dong/comment-0212`)
+
+- **Thêm mới hợp đồng (SCR-85):** Gói thầu **chọn nhiều** (cùng đối tác trúng thầu, kiểm khi Lưu — #343); bảng Hạng mục bỏ ĐVT / Số lượng / Đơn giá / ghi chú, thêm Số · Tên gói thầu, Hình thức, Giá gói, Giá trúng thầu, Người phụ trách, Số · Tên tờ trình, Tên dự án / đề tài, **Giá trị HĐ phân bổ** (#344–#348, #350); bỏ bảng Phân bổ nguồn vốn, Hình thức LCNT, QĐ KQLCNT (#349, #351–#353).
+- SCR-85: thêm **Loại hợp đồng** (HĐ thường / PO / Khung), **Hàng hóa**, **Hình thức ký** sau Nguồn hình thành (#366, #367); Số hợp đồng, Ngày ký, Lĩnh vực, Giá trị HĐ trước / sau thuế, VAT, Giá trị tiết kiệm (#354); Loại hợp đồng (danh mục) → **Hình thức hợp đồng** (#365, cả Danh sách); Tiền tệ → **Đồng tiền ký** (#381).
+- **Chi tiết hợp đồng (SCR-86):** bỏ tab Đối tác (nội dung sang Thương thảo & ký kết — #355), Hạng mục → **Hàng hóa** (#359), thêm tab **Lô hàng theo HĐ** (#358, P-HD-08); Thông tin chung theo màn Thêm mới, bỏ 11 trường (#368–#374, #377–#380, #384), Đơn vị "đơn vị - đơn vị cha" (#375), Người chuyển tiền sau Người thực hiện (#376), Trạng thái / Tiến độ lên Thông tin chung, bỏ khối Thời gian (#385); Giá trị chỉ trước / sau thuế (#382, #383); thêm bảng **Hạng mục hợp đồng** (#386).
+- Điểm treo mới P-HD-08 (lô hàng), P-HD-09 (Hàng hóa, gộp gói, HĐ Khung / PO). e2e mới `hop-dong-review-0212`; sửa `b3-backlog`, `hop-dong-review-0112`, `hop-dong-t79`, `hop-dong-t80-chuyen-giao`, `t67-t5-ms19-hop-dong`, `t80-comment-0112`.
+
 ## 2026-12-02 — Kho comment 01/12 Nhi #304–#329 (nhánh `hop-dong/comment-1202`)
 
 - **Danh sách hợp đồng (SCR-84):** bỏ lọc Nguồn hình thành (#304), Ngày ký PAC (#307); lọc Gói thầu / ĐXMS → **Gói thầu/Tờ trình** (#305); **Hình thức ký** 4 loại Ký cứng · Ký điện tử · Ký MSC · Đặc biệt (#184, #309 — GIẢ LẬP P-HD-07); **Người thực hiện** mặc định là người đăng nhập (#315, chỉ áp cho dòng hợp đồng); cột Ngày ký hợp đồng sau Số hợp đồng (#308); bỏ cột Gói thầu / ĐXMS, Tiến độ, Đã thanh toán, Còn phải thanh toán, Tỷ lệ thanh toán (#310–#314).

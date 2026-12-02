@@ -22,5 +22,10 @@
       def: 'GIẢ LẬP — mức nghiệm thu là trường của hợp đồng (AI trích ở MS23, sửa được — D-131 Q3): hàng hoá cần lắp đặt / tích hợp → PAC → FAC, hàng hoá khác → FAC, dịch vụ → nghiệm thu dịch vụ; thời hạn: PAC 15 ngày từ HOC, FAC theo mốc nghiệm thu tổng thể, thanh lý 30 ngày từ khi hết hạn hợp đồng' },
     'P-HD-07': { scr: 'SCR-84, SCR-86', src: 'Kho comment 01/12 Nhi #184, #309; HT-HD-IMG2', q: 'Hình thức ký Ký MSC, Đặc biệt (hệ thống cũ): dùng trong trường hợp nào ở quy trình mới (MS22 chỉ có VContract / ký giấy); có đổi luồng ký không',
       def: 'GIẢ LẬP — Hình thức ký có 4 giá trị Ký cứng, Ký điện tử, Ký MSC, Đặc biệt (lọc, cột, Chi tiết); hợp đồng ký VContract = Ký điện tử, ký giấy = Ký cứng; Ký MSC / Đặc biệt chỉ đến từ Nhập hợp đồng, chưa đổi luồng ký MS22' },
+    /* Kho comment 02/12 (Nhi #343–#386). */
+    'P-HD-08': { scr: 'SCR-86', src: 'Kho comment 02/12 Nhi #358', q: 'Tab Lô hàng theo HĐ: lô hàng là đợt giao hàng theo kế hoạch hợp đồng hay lô nhập kho (ASN / phiếu nhập của Quản lý kho); cần những trường nào, có gắn PO / ASN không',
+      def: 'GIẢ LẬP — mỗi đợt giao hàng của hợp đồng (MS23 mốc giao hàng → MS23.02 đợt bàn giao) là một lô: mã lô, đợt, ngày giao kế hoạch / thực tế, địa điểm, hàng hoá trong lô, giá trị lô chưa VAT, số biên bản bàn giao, trạng thái (Chưa giao / Quá hạn giao / Đã giao / KCS)' },
+    'P-HD-09': { scr: 'SCR-85, SCR-86', src: 'Kho comment 02/12 Nhi #343, #366, #367', q: 'Trường Hàng hóa là ô tóm tắt hay danh mục chọn; hợp đồng gộp nhiều gói thầu có bắt buộc cùng đối tác, cùng KHLCNT không; chọn Loại hợp đồng HĐ Khung / HĐ PO ở màn Thêm mới thì có sinh thỏa thuận khung / đơn hàng không',
+      def: 'GIẢ LẬP — Hàng hóa: ô văn bản, gợi ý bằng tên các khoản mục đã chọn, sửa được; nhiều gói thầu: bắt buộc cùng đối tác trúng thầu (kiểm khi Lưu), không bắt buộc cùng KHLCNT; HĐ Khung / HĐ PO chỉ ghi loại (thỏa thuận khung vẫn quản lý ở SCR-87)' },
   });
 })();

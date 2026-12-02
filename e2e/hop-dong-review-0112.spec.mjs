@@ -10,7 +10,7 @@ const pick = async (page, id, opt) => { await page.locator(`[data-vsel="${id}"]`
 
 test('#304–#315: Danh sách hợp đồng — cột, lọc Gói thầu/Tờ trình, Hình thức ký 4 loại, Người thực hiện mặc định', async ({ page }) => {
   await fresh(page, '#/hop-dong');
-  await expect(page.locator('main .vtable thead th')).toHaveText(['STT', 'Trạng thái', 'Mã hợp đồng', 'Số hợp đồng', 'Ngày ký hợp đồng', 'Tên hợp đồng', 'Đối tác', 'Loại hợp đồng',
+  await expect(page.locator('main .vtable thead th')).toHaveText(['STT', 'Trạng thái', 'Mã hợp đồng', 'Số hợp đồng', 'Ngày ký hợp đồng', 'Tên hợp đồng', 'Đối tác', 'Hình thức hợp đồng',
     'Giá trị HĐ trước thuế (VNĐ)', 'Giá trị HĐ sau thuế (VNĐ)', 'Đồng tiền ký', 'Hình thức ký', 'Đơn vị sử dụng', 'Người thực hiện']); // #308, #310–#314
   // Ngày ký nằm ngay sau Số hợp đồng.
   const r = page.locator('main tbody tr', { hasText: '012/2026/HĐMB-VHT' });
@@ -55,12 +55,12 @@ test('#316–#329: Thêm mới hợp đồng — khoản mục chi phí theo gó
   await expect(main).toContainText('Bạn cần chọn Khoản mục chi phí.');
   await pick(page, 'hd-km', '0');
   await page.keyboard.press('Escape');
-  // #319, #320: Hạng mục, Phân bổ nằm trong khối Thông tin chung, ngay sau Khoản mục chi phí, trước Tên hợp đồng.
+  // #319: Hạng mục nằm trong khối Thông tin chung, ngay sau Khoản mục chi phí, trước Tên hợp đồng; 02/12 #349: bỏ bảng Phân bổ nguồn vốn trên màn tạo.
   const info = main.locator('form section.vcard').first();
   const txt = await info.innerText();
   expect(txt.indexOf('Khoản mục chi phí')).toBeLessThan(txt.indexOf('Hạng mục hợp đồng'));
-  expect(txt.indexOf('Hạng mục hợp đồng')).toBeLessThan(txt.indexOf('Phân bổ nguồn vốn'));
-  expect(txt.indexOf('Phân bổ nguồn vốn')).toBeLessThan(txt.indexOf('Tên hợp đồng'));
+  expect(txt.indexOf('Hạng mục hợp đồng')).toBeLessThan(txt.indexOf('Tên hợp đồng'));
+  expect(txt).not.toContain('Phân bổ nguồn vốn');
   await expect(info).toContainText(items[0]);
   // #325: Thành phần tham gia — mặc định Chuyên viên Phòng Hợp đồng = người tạo; dòng thiếu thì báo lỗi.
   const mem = page.locator('[data-hd-members]');

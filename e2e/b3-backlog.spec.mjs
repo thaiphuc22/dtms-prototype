@@ -40,7 +40,7 @@ test('Hợp đồng: danh sách mở được mọi dòng; 10 tab chi tiết kh�
   for (const c of codes) {
     await go(page, '#/hop-dong/' + encodeURIComponent(c));
     await expect(page.locator('.pg-title')).toHaveText('Xem chi tiết hợp đồng');
-    for (const t of ['info', 'dt', 'hm', 'tt', 'bd', 'td', 'bg', 'pay', 'vb', 'tl']) {
+    for (const t of ['info', 'hm', 'lo', 'tt', 'bd', 'td', 'bg', 'pay', 'vb', 'tl']) {
       await page.locator(`.dx-tabs [data-ttab="${t}"]`).click();
       expect(await mainText(page)).not.toMatch(BA);
     }
