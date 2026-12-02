@@ -45,4 +45,10 @@
       rank: [['NCC-000001', 10.4], ['NCC-000012', 11.2]],
       items: [['Bản quyền mô-đun đo trường xa', 'Bản quyền', 5, 2050]] },
   ];
+  /* DX-31 (BA trả lời 02/12): MS18 kiểm tra / thẩm định Không đạt quá 2 lần → họp thống nhất. Bước 9.1 chưa có trong BPMN-MS18-TOBE (số GIẢ LẬP). */
+  if (window.BPMN_FLOWS && window.BPMN_FLOWS.MS18) window.BPMN_FLOWS.MS18.tasks['9.1'] = { name: 'Họp thống nhất kết quả kiểm tra / thẩm định', actor: 'Phòng Đầu tư - TTMS',
+    type: 'user', form: 'eForm', lane: 'Phòng Đầu tư - TTMS', note: 'Bước đề xuất DX-31 (yêu cầu nghiệp vụ VHT, BA trả lời 02/12) — BPMN-MS18-TOBE chưa có' };
+  D.openPoints['P-THAU-05'] = { scr: 'SCR-102', q: 'MS18 họp thống nhất khi kiểm tra / thẩm định Không đạt quá 2 lần (DX-31): ai chủ trì, thành phần; biên bản họp có mẫu riêng không; sau họp bộ đếm có đặt lại không?',
+    src: 'BA trả lời 02/12 (yêu cầu nghiệp vụ VHT, tham khảo luồng ĐXMS bước 29–32); PROTO-THAU-LUONG bước 3a',
+    def: 'GIẢ LẬP: Phòng Đầu tư – TTMS ghi nhận kết quả họp (ngày, chủ trì, thành phần, kết luận), biên bản tải ở Danh sách tài liệu; Thông qua → đi tiếp như Đạt, Chỉnh sửa → bước 9; bộ đếm không đặt lại (lần Không đạt sau lại vào họp).' };
 })();

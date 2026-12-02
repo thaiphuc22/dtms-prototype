@@ -3,6 +3,13 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-12-02 — Luồng Thầu theo 2 tệp prototype của BA + BA trả lời L2, L3, DX-29, DX-30 (nhánh `thau/proto-ba-0212`)
+
+- **MS18:** kiểm tra / thẩm định Không đạt → bước 9 sửa → về thẳng kiểm tra / thẩm định, không chọn lại / cam kết lại Tổ thẩm định (BA trả lời L2). Không đạt **quá 2 lần** → bước mới **9.1 Họp thống nhất** (ngày, chủ trì, thành phần, kết luận; Thông qua → đi tiếp như Đạt, Chỉnh sửa → 9) — DX-31, điểm treo P-THAU-05. Bước 20 ký cứng có nút **Người ký từ chối** → 19.
+- **MS19 chỉ định thầu rút gọn:** bước mới 7.7 Chọn nhà thầu được chỉ định → (tùy chọn) 7.8 Phê duyệt nhà thầu, sinh **Mẫu 06A** → 7.5 thư mời (06B) — DX-29. Bước 18 có nhánh người ký từ chối.
+- **MS19 chào giá trực tuyến:** bước mới 6.1 Thương thảo hợp đồng bắt buộc sau phiên (Mẫu 14 / 16; trường hợp: sau phiên / nhà thầu xếp hạng tiếp theo / về giá); không thành → lặp 6.1 với nhà thầu xếp hạng tiếp theo (điền sẵn) — DX-30.
+- e2e: `t67-ms18` (ca DX-31 mới: họp thống nhất + ký cứng từ chối), `t80-mstt` (7.7 / 7.8, 6.1). Đối chiếu chi tiết: `docs/dtms/camunda/thau/doi-chieu-proto-ba-0212.md` ở repo tích hợp.
+
 ## 2026-12-02 — Kho comment 02/12 ChauNNM1 #331 (nhánh `hop-dong/comment-1202`)
 
 - Chi tiết KHLCNT (SCR-80), tab Gói thầu: hộp thoại **Cập nhật gói thầu** thành popup ngang — vht-modal rộng (xl), lưới 4 cột, radio nằm ngang, nút Huỷ / Lưu kiểu vbtn. Trường và kiểm lỗi giữ nguyên. e2e `hop-dong-review-0112` ca #331.

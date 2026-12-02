@@ -57,7 +57,7 @@
         { type: 'expression', key: 'giaSau', expression: '=decimal(this.giaSo + this.suaLoi + this.hieuChinh - this.giamGia, 3)' },
         txt('Giá dự thầu sau sửa lỗi, hiệu chỉnh sai lệch, trừ giảm giá: **{{this.giaSau}} tỷ đồng**', 8), num('hieuLuc', 'Hiệu lực HSDT (ngày)', { layout: { columns: 4 } }),
         ta('ghiChu', 'Nhận xét; lý do không đạt')]),
-      ta('lcLamRo', 'Nội dung làm rõ (nếu có)')] }),
+      ta('lcLamRo', 'Nội dung làm rõ (nếu có)'), txt('Có làm rõ, đối chiếu tài liệu với nhà thầu thì tải **Biên bản đối chiếu tài liệu (Mẫu 15)** ở Danh sách tài liệu.')] }),
     notes: () => ['Kết quả đánh giá theo nhà thầu là bảng lặp eForm của Tổ chuyên gia (Backlog dòng 360–372). Danh sách nhà thầu lấy từ hồ sơ đã mở / HSĐX đã nhận.',
       'Giá sau sửa lỗi, hiệu chỉnh sai lệch, trừ giảm giá và xếp hạng theo QC-12869 Điều 32; nhà thầu không đạt phải ghi lý do (Điều 33 khoản 3). Cách quy điểm giá của phương pháp kết hợp GIẢ LẬP.'],
     write: (v) => { const g = g0(), r = T().lcXepHang(v.lcDanhGia, T().lcPpOf(g, Flow.ui), g.price, Flow.ui.lcTyTrongKt);
@@ -110,6 +110,30 @@
     notes: () => ['<b>Đề xuất DX-19</b>: bước chưa có trong BPMN-MS19 (quy trình con 7 chỉ ghi trình tự chỉ định thầu thông thường). Số bước GIẢ LẬP.',
       'Mua sắm trực tiếp: nhà thầu mặc định là nhà thầu trúng gói tham chiếu, mời lại thì nhà thầu xếp hạng tiếp theo (Điều 15 khoản 3); dự thảo hợp đồng theo kết quả gói trước. Chỉ định thầu rút gọn: nhà thầu dự kiến trong KHLCNT, có thể nêu tỷ lệ giảm giá so với giá gói (Điều 16 khoản 5 điểm a).'],
     write: (v) => pick(v, ['lcNhaThauMoi', 'lcNgayGuiTm', 'lcPhamVi', 'lcMauHd', 'lcGiamGia']) };
+  /* DX-29 (BA trả lời 02/12): chỉ định thầu rút gọn — 7.7 chọn nhà thầu được chỉ định; Mẫu 06A không bắt buộc, trình Người có thẩm quyền / Đại diện
+     Chủ đầu tư phê duyệt danh tính nhà thầu (7.8) trước khi phát hành thư mời thương thảo Mẫu 06B (7.5). */
+  const chonNt = { id: 'dtms-ms19-t07-7-chon-nha-thau',
+    schema: () => ({ components: [head(), txt('Chỉ định thầu rút gọn: chọn nhà thầu được chỉ định. Tờ trình phê duyệt nhà thầu (Mẫu 06A) **không bắt buộc** — chọn nút Trình phê duyệt nếu cần Người có thẩm quyền / Đại diện Chủ đầu tư duyệt danh tính nhà thầu trước khi gửi thư mời (Mẫu 06B).'),
+      sel('lcNhaThauDk', 'Nhà thầu được chỉ định', req({ valuesKey: 'nccOptions', searchable: true, layout: { columns: 10 } })),
+      ta('lcLyDoChon', 'Lý do lựa chọn, năng lực và kinh nghiệm của nhà thầu', req())] }),
+    notes: () => ['<b>Đề xuất DX-29</b> (BA trả lời 02/12): bước chưa có trong BPMN-MS19. Số bước GIẢ LẬP (P-235). Tờ trình Mẫu 06A sinh từ bước này khi chọn Trình phê duyệt.'],
+    write: (v) => Object.assign(pick(v, ['lcNhaThauDk', 'lcLyDoChon']), { lcNhaThauMoi: v.lcNhaThauDk }) };
+  const pdNt = { id: 'dtms-ms19-t07-8-phe-duyet-nha-thau', outputs: () => ['LC-06A'],
+    decide: { btn: 'Kết quả phê duyệt', yes: 'Phê duyệt', no: 'Không phê duyệt — chọn lại nhà thầu', reasonKey: 'lcYKienPdnt' },
+    schema: () => ({ components: [head(), txt('Tờ trình phê duyệt nhà thầu được chỉ định (**Mẫu 06A**): nhà thầu **{{nhaThauDkTen}}**.'), ta('lcYKienPdnt', 'Ý kiến phê duyệt')] }),
+    notes: () => ['<b>Đề xuất DX-29</b>: Người có thẩm quyền / Đại diện Chủ đầu tư duyệt danh tính nhà thầu. Vai người phê duyệt GIẢ LẬP (Phó Tổng Giám đốc), chờ chốt thẩm quyền (Q3 của bộ BPMN Camunda).'],
+    write: (v) => pick(v, ['lcYKienPdnt']) };
+  /* DX-30 (BA trả lời 02/12): chào giá trực tuyến — thương thảo bắt buộc sau phiên; không thành → nhà thầu xếp hạng tiếp theo; giá chào vượt giá gói → thương thảo về giá. */
+  const ttCgtt = { id: 'dtms-ms19-t06-1-thuong-thao-cgtt', outputs: () => ['LC-BBTT'],
+    schema: () => ({ components: [head(),
+      sel('lcTtTruongHop', 'Trường hợp thương thảo', req({ values: opts([['CHUAN', 'Sau phiên chào giá (quy trình chuẩn)'], ['XEP_HANG_TIEP', 'Nhà thầu xếp hạng tiếp theo (lần trước không thành)'], ['VUOT_GIA', 'Về giá — giá chào vượt giá gói thầu']]), layout: { columns: 8 } })),
+      sel('lcNhaThau', 'Nhà thầu thương thảo', req({ valuesKey: 'nccOptions', searchable: true, layout: { columns: 8 } })),
+      num('lcGiaTT', 'Giá sau thương thảo (tỷ đồng)', req({ layout: { columns: 6 } })), dt('lcNgayTT', 'Ngày biên bản thương thảo (Mẫu 16)', req({ layout: { columns: 8 } })),
+      B.dlAdd('lcBbTt', 'Biên bản thương thảo', [tf('noiDung', 'Nội dung thương thảo', req({ layout: { columns: 4 } })), ta('yKien', 'Ý kiến nhà thầu', { layout: { columns: 6 } }),
+        ta('thongNhat', 'Nội dung hai bên thống nhất đưa vào hợp đồng', req({ layout: { columns: 6 } }))]),
+      ta('lcNoiDungTT', 'Nội dung khác')] }),
+    notes: () => ['<b>Đề xuất DX-30</b> (BA trả lời 02/12): thương thảo bắt buộc sau phiên chào giá trực tuyến (thư mời Mẫu 14, biên bản Mẫu 16). <b>Không thành</b> → bước này lặp với nhà thầu xếp hạng tiếp theo. Số bước 6.1 GIẢ LẬP (P-235).'],
+    write: (v) => Object.assign(pick(v, ['lcTtTruongHop', 'lcNhaThau', 'lcGiaTT', 'lcNgayTT', 'lcNoiDungTT', 'lcBbTt']), repOf(v.lcNhaThau)) };
   /* Hình thức chưa có sơ đồ con (Q7 = A): một bước gộp, liệt kê trình tự theo BPMN-MS19. */
   const gop = (n) => ({ id: `dtms-ms19-t${String(n).padStart(2, '0')}-gop`, outputs: () => ['LC-BCDG'],
     schema: () => ({ components: [head(), txt('Trình tự theo hình thức **{{goi.hinhThuc}}**:\n{{trinhTu}}'),
@@ -168,7 +192,7 @@
       notes: () => ['Chỉ định thầu: HSYC gửi một nhà thầu dự kiến (THAU-TT-1311 §4.6); trạng thái gói Chờ nhà thầu phản hồi.'], write: (v) => pick(v, ['lcNgayGui']) },
     7.3: danhGia('dtms-ms19-t07-3-danh-gia', 'Đánh giá HSĐX'),
     7.4: thuongThao('dtms-ms19-t07-4-thuong-thao'),
-    7.5: thuMoi, 7.6: kiemTra15,
+    7.5: thuMoi, 7.6: kiemTra15, 7.7: chonNt, 7.8: pdNt, 6.1: ttCgtt,
     4: gop(4), 5: gop(5), 6: gop(6), 8: gop(8), 9: gop(9), 10: gop(10), 11: gop(11), 12: gop(12),
     13: { id: 'dtms-ms19-t13-ho-so-kq', outputs: () => ['LC-BCKQ'],
       schema: () => ({ components: [head(), back('Yêu cầu chỉnh sửa'), tbl('Kết quả lựa chọn nhà thầu', 'kq', [['muc', 'Nội dung'], ['giaTri', 'Giá trị']]), ta('lcKqGhiChu', 'Ghi chú hồ sơ KQLCNT')] }),
@@ -210,7 +234,7 @@
   window.EForms.MS19 = (tok) => F[tok.task] || null;
 
   const DOCS = [{ code: 'LC-HS', name: 'Hồ sơ mời thầu / hồ sơ yêu cầu', by: ['3.1', '7.1'] }, { code: 'LC-TM', name: 'Thư mời thương thảo kèm dự thảo hợp đồng', by: ['7.5'] }, { code: 'LC-XLTH', name: 'Tờ trình xử lý tình huống', by: ['3.4'] }, { code: 'LC-BCDG', name: 'Báo cáo đánh giá hồ sơ', by: ['3.5', '7.3', 4, 5, 6, 8, 9, 10, 11, 12] },
-    { code: 'LC-BBTT', name: 'Biên bản thương thảo hợp đồng', by: ['3.6', '7.4'] }, { code: 'LC-BCKQ', name: 'Báo cáo kết quả lựa chọn nhà thầu', by: [13] },
+    { code: 'LC-BBTT', name: 'Biên bản thương thảo hợp đồng', by: ['3.6', '7.4', '6.1'] }, { code: 'LC-06A', name: 'Tờ trình phê duyệt nhà thầu được chỉ định (Mẫu 06A)', by: ['7.8'] }, { code: 'LC-BCKQ', name: 'Báo cáo kết quả lựa chọn nhà thầu', by: [13] },
     { code: 'LC-QD', name: 'Quyết định phê duyệt KQLCNT', by: [16] }, { code: 'LC-TCT', name: 'Thư chấp thuận hồ sơ dự thầu và trao hợp đồng', by: [22] },
     { code: 'LC-CG', name: 'Thông tin chuyển giao để ký hợp đồng', by: [22] }];
   const REQ = { 18: [['lcQdKyFile', 'Quyết định phê duyệt KQLCNT đã ký']] };
@@ -261,7 +285,7 @@
         { muc: 'Mẫu hợp đồng', giaTri: mau ? `${mau.code} — ${mau.name}` : '-' }, { muc: 'Phương thức thanh toán', giaTri: mau ? mau.tt : '-' }],
       lcTbmt: u.lcTbmt || `IB26${g.code.slice(-4)}-00`, lcNgayPh: u.lcNgayPh || Flow.dateOf(Flow.state.clock),
       hsdt: bs.map(([c, gia]) => ({ ma: c, ten: ncc(c), gia: ty(gia) })), lcNgayMo: u.lcNgayMo || Flow.dateOf(Flow.state.clock), lcNgayGui: u.lcNgayGui || Flow.dateOf(Flow.state.clock),
-      lcDanhGia: dg, datOptions: dat.map((r) => ({ label: `${r.xepHang}. ${r.ma} — ${r.ten}`, value: r.ma })), lcNhaThau: win || '', lcGiaTT: u.lcGiaTT != null ? u.lcGiaTT : ((dat.find((r) => r.ma === win) || {}).giaSau || g.price),
+      lcDanhGia: dg, datOptions: dat.map((r) => ({ label: `${r.xepHang}. ${r.ma} — ${r.ten}`, value: r.ma })), lcNhaThau: (u.lcTtLan && dat[u.lcTtLan] ? dat[u.lcTtLan].ma : win) || '', lcGiaTT: u.lcGiaTT != null ? u.lcGiaTT : ((dat.find((r) => r.ma === win) || {}).giaSau || g.price),
       lcPpGia: pp, lcTyTrongKt: tKt, tyTrongTxt: pp === 'Kết hợp giữa kỹ thuật và giá' ? ` — tỷ trọng điểm kỹ thuật ${tKt}%, điểm giá ${100 - tKt}%` : '',
       lcNgayTT: u.lcNgayTT || Flow.dateOf(Flow.state.clock), kq, trinhTu: trinhTu.map((x) => '• ' + x).join('\n'),
       motHs: motHs1(), lcXlTh: '', lcLyDoGh: '', lcDongMoi: '', lcMoMoi: '', lcSoVbGh: '', lcSoTtrXlth: '', lcSoCvGh: '',
@@ -278,7 +302,7 @@
         return { traoNt: t.win ? ncc(t.win) : 'chưa xác định', giaTrungTxt: ty(t.gia), giaTrungSo: t.gia, lcNgayThu: t.ngayThu, lcTgHoanThien: t.hoanThien, lcTgKyKet: t.kyKet,
           lcBaoLanh: t.baoLanh, laTv: t.tv, lcNgayBanGiao: t.ngayBanGiao, hetHlTxt: t.hetHl || 'chưa xác định (gói không có thời điểm đóng thầu)', lcDauMoi: t.dauMoi,
           lcTgGiaoHang: t.tgGiaoHang, lcDkTt: t.dkTt, phanBoTt: t.phanBo.map((r) => ({ loai: r.loai, ma: r.ma, phanBo: ty(r.phanBo), trung: ty(r.trung) })) }; })(),
-      goiForm: g.form, lcTtKq: u.lcTtKq || (g.form === 'MSTT' ? 'OK' : ''), lcMoiTiep: lan, lanMoi: lan + 1,
+      nhaThauDkTen: u.lcNhaThauDk ? ncc(u.lcNhaThauDk) : "", goiForm: g.form, lcTtKq: u.lcTtKq || (g.form === 'MSTT' ? 'OK' : ''), lcMoiTiep: lan, lanMoi: lan + 1, lcTtTruongHop: u.lcTtTruongHop || (u.lcTtLan ? 'XEP_HANG_TIEP' : 'CHUAN'),
       refOptions: refs.map((r) => ({ label: `${r.code} — ${r.name} (${cat('hinh-thuc-lcnt', r.form)}, KQLCNT ${r.kq[1]})`, value: r.code })),
       lcGoiTc: u.lcGoiTc || g.ref || '', lcSoSanh: soSanh, lcGhiChuDk: u.lcGhiChuDk || '',
       refInfo: ref ? [{ muc: 'Gói thầu', giaTri: `${ref.code} — ${ref.name}` }, { muc: 'Hình thức lựa chọn nhà thầu', giaTri: cat('hinh-thuc-lcnt', ref.form) },
