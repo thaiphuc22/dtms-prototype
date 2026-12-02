@@ -2,6 +2,14 @@
 
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 
+## 2026-12-02 — Kho comment review 02/12 + PO – ASN – Nhập kho, Quản lý kho, Tồn kho, Việc của tôi (nhánh `qlts/comment-0212`)
+
+- Kho comment 02/12: #332 Xuất Excel tab Danh mục hàng hoá; #333 nút **Xuất tờ trình** ở hàng nút chính (mượn trả, lấy hàng trước); #357 đính kèm tệp ở cả lần giao và lần trả (vào tab Hồ sơ + cột Tệp đính kèm ở Lịch sử giao trả); #360 form Lấy hàng trước theo thứ tự Đề tài / dự án → ĐXMS → Hợp đồng.
+- Cập nhật tiến độ lấy hàng trước (#334–#336, #339–#341): bảng Danh mục hàng hoá có ô chọn để cập nhật một / nhiều dòng; Đã nhập kho / KCS / xuất kho chỉ **Có / Không**; Tình trạng bắt buộc, bỏ "Giữ nguyên" và "Chưa có đề xuất mua".
+- **Nợ hàng theo phiếu NXK → chuỗi PO – ASN – Nhập kho** (chỉ đạo người dùng 02/12, P-QLTS-05 viết lại, P-QLTS-09 mới): PO lập từ hợp đồng ĐTMS (dòng hàng điền từ danh mục hàng của hợp đồng) → ghi nhận giao hàng của NCC (ASN) → phiếu nhập kho theo ASN (nhập đạt / không đạt + lý do); NCC còn nợ = đặt − nhập đạt; đóng PO thủ công; báo cáo **Công nợ nhà cung cấp theo PO**. Đường dẫn `#/qlts/no-hang` cũ chuyển sang `#/qlts/po`.
+- #342 **Quản lý kho** (danh sách, thêm / sửa / xem / xoá, ngừng hoạt động; ô Kho của phiếu lấy từ danh mục) và **Quản lý tồn kho** (tồn theo kho × mã hàng: sổ sách, đang cho mượn, tại kho, đang về theo PO; thẻ kho) — P-QLTS-10, 12. #356 **Việc của tôi** sinh từ trạng thái phiếu (P-QLTS-11).
+- Màn mới SCR-QLTS-17…22; e2e `qlts.spec.mjs` 10 ca (thay ca Nợ hàng NXK bằng ca PO, kho, tồn kho, việc của tôi). File dùng chung: `js/phan-he.js` (mô tả thẻ phân hệ), `modules.json` (nhãn) + `.github/CODEOWNERS` sinh lại.
+
 ## 2026-12-02 — Dựng phân hệ Quản lý tài sản cho demo 03/12 (nhánh `qlts/cong-no-hang`)
 
 - Phân hệ mới, sidebar riêng; thẻ COMING_SOON "Quản lý hàng hóa đề tài dự án" ở Danh sách Phân hệ mở thành **Quản lý tài sản** (P-QLTS-07). Persona mới **Thủ kho** (Phùng Văn Đạt).

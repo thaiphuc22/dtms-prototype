@@ -18,7 +18,7 @@
     /* T71 (D-121, P-237): source chưa có phân hệ sản xuất — thật: thêm một dòng SUBSYSTEMS. */
     { key: 'production', name: 'Quản lý sản xuất', description: 'Quản lý toàn trình dự án sản xuất từ kế hoạch, chuyển giao, cung ứng đến nghiệm thu, nhập kho', path: 'sx', icon: 'phan_he_hang_hoa', color: '#C2410C', bg: '#FFEDD5' },
     /* T102 (02/12/2026): thẻ COMING_SOON "Quản lý hàng hóa đề tài dự án" của source dựng thành phân hệ Quản lý tài sản (qlts.js) — tên chờ chốt P-QLTS-07. */
-    { key: 'project-goods', name: 'Quản lý tài sản', description: 'Quản lý mượn trả tài sản, lấy hàng trước, nợ hàng theo phiếu nhập xuất kho và đối chiếu công nợ hàng hóa', path: 'qlts', icon: 'view_flow', color: '#0F766E', bg: '#CCFBF1' },
+    { key: 'project-goods', name: 'Quản lý tài sản', description: 'Quản lý mượn trả tài sản, lấy hàng trước, đơn hàng PO – giao hàng – nhập kho, kho và tồn kho, đối chiếu công nợ hàng hóa', path: 'qlts', icon: 'view_flow', color: '#0F766E', bg: '#CCFBF1' },
   ];
   const ARROW = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const GRID_IC = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.5"/></svg>';

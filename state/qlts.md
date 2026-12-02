@@ -9,13 +9,13 @@
 
 ## Now
 
-2026-12-02 — `qlts/cong-no-hang`: dựng phân hệ mới cho demo 03/12 — 3 luồng + 3 báo cáo, nối ĐTMS (lấy hàng trước ↔ ĐXMS / hợp đồng, nợ hàng nhập kho ↔ hợp đồng). E2E `qlts.spec.mjs` 6 ca xanh. VERIFY — chờ người tích hợp duyệt, merge, deploy.
+2026-12-02 — `qlts/comment-0212`: sửa theo kho comment 02/12 (#332–#336, #339–#342, #356, #357, #360) + chỉ đạo người dùng: Nợ hàng NXK → chuỗi **PO – ASN – Nhập kho**; thêm Quản lý kho, Quản lý tồn kho, Việc của tôi. E2E `qlts.spec.mjs` 10 ca xanh. VERIFY — chờ duyệt, merge, deploy; chưa trả lời comment trên kho.
 
 ## Việc đang làm
 
 | Nhánh | Việc | Pha | PR |
 |---|---|---|---|
-| `qlts/cong-no-hang` | Phân hệ Quản lý tài sản: mượn trả, lấy hàng trước, nợ hàng NXK, báo cáo công nợ | VERIFY | (chưa mở) |
+| `qlts/comment-0212` | Kho comment 02/12 + PO – ASN – Nhập kho, kho, tồn kho, việc của tôi | VERIFY | (chưa mở) |
 
 ## Màn
 
@@ -23,13 +23,16 @@
 |---|---|---|
 | SCR-QLTS-01…05 | Mượn trả: danh sách, thêm / sửa, chi tiết, cập nhật giao, cập nhật trả | `#/qlts/muon-tra`, `/create`, `/<mã>`, `/<mã>/edit` |
 | SCR-QLTS-06…09 | Lấy hàng trước: danh sách, thêm / sửa (chọn ĐXMS / hợp đồng ĐTMS), chi tiết, cập nhật tiến độ | `#/qlts/lay-truoc`… |
-| SCR-QLTS-10…13 | Nợ hàng NXK: danh sách, thêm / sửa, chi tiết, cập nhật giao / trả bổ sung | `#/qlts/no-hang`… |
-| SCR-QLTS-14…16 | Báo cáo công nợ mượn trả / lấy hàng trước / theo phiếu NXK | `#/qlts/bao-cao/muon-tra`, `/lay-truoc`, `/no-hang` |
+| SCR-QLTS-10…13 | Đơn hàng PO (thay Nợ hàng NXK 02/12): danh sách, thêm / sửa từ hợp đồng, chi tiết (tab hàng hoá / ASN / phiếu nhập kho / hồ sơ), ghi nhận ASN, nhập kho | `#/qlts/po`… (`#/qlts/no-hang` chuyển hướng) |
+| SCR-QLTS-14…16 | Báo cáo công nợ mượn trả / lấy hàng trước / nhà cung cấp theo PO | `#/qlts/bao-cao/muon-tra`, `/lay-truoc`, `/po` |
+| SCR-QLTS-17…19 | Quản lý kho: danh sách, thêm / sửa, chi tiết | `#/qlts/kho`… |
+| SCR-QLTS-20…21 | Quản lý tồn kho, thẻ kho | `#/qlts/ton-kho`, `/<kho + mã hàng>` |
+| SCR-QLTS-22 | Việc của tôi | `#/qlts/viec-cua-toi` |
 
 ## Điểm treo
 
-P-QLTS-01 vai trò / phạm vi · 02 mẫu export · 03 đóng thủ công · 04 nhập / xuất từng phần · 05 bên nợ / được nợ · 06 nối ĐTMS · 07 tên phân hệ · 08 mã phiếu / mã hàng (chi tiết ở `js/data-qlts.js`, (i) từng màn).
+P-QLTS-01 vai trò / phạm vi · 02 mẫu export · 03 đóng thủ công · 04 nhập / xuất từng phần · 05 PO / ASN / phiếu nhập kho khi chưa có SAP (viết lại 02/12) · 06 nối ĐTMS · 07 tên phân hệ · 08 mã phiếu / mã hàng · 09 còn theo dõi nợ hàng xuất kho? · 10 nguồn tồn kho · 11 việc của tôi · 12 danh mục kho (chi tiết ở `js/data-qlts.js`, (i) từng màn).
 
 ## Đã xong
 
-(chưa có)
+- 2026-12-02 `qlts/cong-no-hang` (PR #14, đã merge): dựng phân hệ cho demo 03/12.
