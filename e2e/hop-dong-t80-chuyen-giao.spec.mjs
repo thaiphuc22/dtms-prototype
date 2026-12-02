@@ -47,7 +47,7 @@ test('GT-2026-0045: bước 22 xong → Tạo hợp đồng sao chép thông tin
   const h = await page.evaluate((c) => HopDong.byPkg(c), G);
   expect(h.exec).toBe('90 ngày kể từ ngày hợp đồng có hiệu lực');
   expect(h.trao.rep).toBe(rep[0]);
-  await page.evaluate(([c]) => { HopDong.openTab(c, 'dt'); App.render(); }, [h.code]);
+  await page.evaluate(([c]) => { HopDong.openTab(c, 'tt'); App.render(); }, [h.code]);
   await expect(page.locator('main')).toContainText('Người đại diện bên bán');
   await expect(page.locator('main')).toContainText(rep[0]);
   await expect(card(page, 'Thông tin chuyển giao để ký hợp đồng')).toContainText('Lê Văn Đầu Mối');

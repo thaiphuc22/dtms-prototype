@@ -43,7 +43,8 @@ test('#296: Thêm mới hợp đồng nguồn Tờ trình ĐXMS có bảng hàng
   await page.locator('.vsel-panel [data-opt="0"]').click();
   await page.keyboard.press('Escape');
   const goods = page.locator('main .span3', { hasText: 'Hạng mục hợp đồng (từ khoản mục chi phí của tờ trình)' });
-  await expect(goods.locator('thead')).toContainText('Đơn giá (VNĐ)');
+  await expect(goods.locator('thead')).toContainText('Giá trị HĐ phân bổ (VNĐ)'); // 02/12 #345–#348
+  await expect(goods.locator('thead')).toContainText('Số tờ trình');
   await expect(goods.locator('tbody tr')).toHaveCount(1);
   expect(dx).toMatch(/^ĐXMS-/);
   expect(page.errors).toEqual([]);

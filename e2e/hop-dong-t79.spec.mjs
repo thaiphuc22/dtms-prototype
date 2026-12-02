@@ -32,7 +32,9 @@ test('SCR-86: PAC / FAC, người phụ trách, Loại chi phí, ID / Mô tả, 
   const code = 'HĐ-2026-0012';
   await tab(page, code, 'info');
   const m = page.locator('main');
-  for (const t of ['Người chuyển tiền', 'Đầu mối dự án, đơn vị', 'Đầu mối KCS', 'Mức nghiệm thu áp dụng', 'PAC / TAM → FAC / TAC', 'File CTKT', 'Loại chi phí', 'Chi phí nghiên cứu KHCN']) await expect(m).toContainText(t);
+  for (const t of ['Người chuyển tiền', 'Đầu mối dự án, đơn vị', 'Đầu mối KCS', 'Loại chi phí', 'Chi phí nghiên cứu KHCN']) await expect(m).toContainText(t);
+  // 02/12 #378, #379: bỏ Mức nghiệm thu áp dụng, File CTKT khỏi Thông tin chung.
+  for (const t of ['Mức nghiệm thu áp dụng', 'File CTKT']) await expect(m.locator('.ginfo').first()).not.toContainText(t);
   await tab(page, code, 'hm');
   await expect(m.locator('thead').first()).toContainText('ID hàng hóa');
   await expect(m.locator('thead').first()).toContainText('Mô tả');
@@ -84,11 +86,11 @@ test('SCR-85: tạo hợp đồng từ tờ trình (theo đề xuất DX-17) —
   await page.locator('#hd-save').click();
   await expect(page.locator('main')).toContainText('vượt giá trị được phép');
   await page.locator('#hd-val').fill('500.000.000');
-  await expect(page.locator('main')).toContainText('Phân bổ nguồn vốn / đề tài, dự án (theo tờ trình và khoản mục đã chọn)');
+  await expect(page.locator('#hd-pre')).toHaveValue(/^454\.545\.45/); // 02/12 #354: trước thuế = sau thuế / 1,1
   await page.locator('#hd-save').click();
   await expect(page).toHaveURL(/#\/hop-dong\/H%C4%90-2026-/);
   const code = decodeURIComponent(page.url().split('#/hop-dong/')[1]);
-  await expect(page.locator('main')).toContainText('Tờ trình');
+  await expect(page.locator('main')).toContainText('Số tờ trình'); // 02/12 #370, #386: nguồn xem ở bảng Hạng mục hợp đồng
   await expect(page.locator('main')).toContainText(dx);
   await expect(page.locator('main')).toContainText('Không qua LCNT');
   await goto(page, '#/hop-dong');
