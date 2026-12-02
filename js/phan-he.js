@@ -17,7 +17,8 @@
     { key: 'procurement', name: 'Đầu tư mua sắm', description: 'Quản lý toàn trình đề xuất, thẩm định, phê duyệt và thực hiện đầu tư mua sắm', path: 'viec-cua-toi', icon: 'phan_he_mua_sam', color: '#6F8DE3', bg: '#E0E7FF' },
     /* T71 (D-121, P-237): source chưa có phân hệ sản xuất — thật: thêm một dòng SUBSYSTEMS. */
     { key: 'production', name: 'Quản lý sản xuất', description: 'Quản lý toàn trình dự án sản xuất từ kế hoạch, chuyển giao, cung ứng đến nghiệm thu, nhập kho', path: 'sx', icon: 'phan_he_hang_hoa', color: '#C2410C', bg: '#FFEDD5' },
-    { key: 'project-goods', name: 'Quản lý hàng hóa đề tài dự án', description: 'Kiểm kê, xuất nhập kho và quản lý thiết bị phục vụ nghiên cứu.', icon: 'view_flow', color: '#0F766E', bg: '#CCFBF1' },
+    /* T102 (02/12/2026): thẻ COMING_SOON "Quản lý hàng hóa đề tài dự án" của source dựng thành phân hệ Quản lý tài sản (qlts.js) — tên chờ chốt P-QLTS-07. */
+    { key: 'project-goods', name: 'Quản lý tài sản', description: 'Quản lý mượn trả tài sản, lấy hàng trước, nợ hàng theo phiếu nhập xuất kho và đối chiếu công nợ hàng hóa', path: 'qlts', icon: 'view_flow', color: '#0F766E', bg: '#CCFBF1' },
   ];
   const ARROW = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const GRID_IC = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.5"/></svg>';
@@ -35,7 +36,8 @@
       notes: [
         'Khuôn subsystem-list của core-fe: thẻ / bảng (nhớ lựa chọn trong trình duyệt), tiêu đề và nhãn theo source. Thật: danh sách lọc theo module người dùng được cấp (<code>/users/me/modules</code>); prototype hiện đủ 6 phân hệ.',
         '<b>Danh mục dùng chung</b> là phân hệ của toàn hệ thống (app ecat, host riêng), không nằm trong menu Đầu tư mua sắm. Từ phân hệ khác về màn này bằng logo trên topbar, như vht-topbar.',
-        'Phân hệ ngoài phạm vi prototype mở trang Đang phát triển; "Quản lý hàng hóa đề tài dự án" là COMING_SOON nên khoá nút như source.',
+        'Phân hệ ngoài phạm vi prototype mở trang Đang phát triển.',
+        '<b>Quản lý tài sản</b> (T102): dựng từ thẻ COMING_SOON "Quản lý hàng hóa đề tài dự án" của source — 3 luồng ngoài SAP theo BBLV QLTS 01/12/2026; sidebar riêng (P-QLTS-07).',
         '<b>Quản lý sản xuất</b> (T71, D-121): phân hệ mới, source chưa có (P-237); vào sidebar riêng của phân hệ.',
       ],
       q: ['P-112', 'P-237'], src: 'core-fe features/subsystem-list · /subsystem-list',
