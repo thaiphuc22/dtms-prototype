@@ -8,6 +8,8 @@
 
 ## Now
 
+**2026-12-02 — Luồng Thầu theo 2 tệp prototype BA + BA trả lời (nhánh `thau/proto-ba-0212`, người tích hợp, VERIFY):** MS18 9 → kiểm tra lại, > 2 lần Không đạt → 9.1 họp (DX-31, P-THAU-05); MS19 7.7 / 7.8 Mẫu 06A (DX-29), 6.1 thương thảo CGTT (DX-30); ký cứng từ chối. `npm test` xanh (chạy lại các ca chập chờn). Chờ BA: L9 (MSTT riêng hay biến thể CĐT rút gọn), bộ đếm sau họp có đặt lại không.
+
 **2026-12-01 — Kho comment 30/11 (nhánh `thau/comment-1130`, người tích hợp, VERIFY):** 43 comment Thầu + 2 Hợp đồng (xem `changelog/thau.md`). `npm test` xanh. Chờ BA: bộ tab đấu thầu hạn chế, tab A-HSMT của mua sắm trực tiếp, trường chi tiết từng tab theo tệp Convert.
 
 **2026-11-28 — Review hienvd #121, #122 (nhánh `thau/review-121-122`, VERIFY):** KHLCNT chọn nhiều đối tượng nguồn; tab Checklist KHLCNT thêm Checklist từng gói thầu, Mốc văn bản bổ sung mốc theo HT-THAU-VID §3.2. `npm test` xanh (trừ ca Gói thầu chập chờn). Chờ người tích hợp merge + deploy.

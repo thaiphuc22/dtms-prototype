@@ -1230,7 +1230,7 @@
       /* Nguồn theo quy trình con của hình thức: rộng rãi 1 túi 3.x, chỉ định thầu 7.x; hình thức khác một bước gộp (P-235) — mốc con chỉ có từ tin công khai. */
       const sub = route === '3' || route === '7', st = (a, b) => (route === '3' ? a : route === '7' ? b : String(route)), dOf = (n, v) => (live && sub && atD(n) ? v || atD(n) : null);
       /* Review 01/12 (tệp Convert chỉ định thầu, chỉ định thầu rút gọn, mua sắm trực tiếp — hienvd #229, #231, #232): mốc riêng của hình thức. */
-      if (['CDT_RG', 'CDT_TT'].includes(g.form)) rows.push(['TTr phê duyệt danh sách nhà thầu', null, dOf(rg ? '7.5' : '7.1'), s19(rg ? '7.5' : '7.1')], ['QĐ phê duyệt danh sách nhà thầu', null, dOf(rg ? '7.5' : '7.1'), s19(rg ? '7.5' : '7.1')],
+      if (['CDT_RG', 'CDT_TT'].includes(g.form)) rows.push(['TTr phê duyệt danh sách nhà thầu', null, dOf(rg ? '7.8' : '7.1'), s19(rg ? '7.8' : '7.1')], ['QĐ phê duyệt danh sách nhà thầu', null, dOf(rg ? '7.5' : '7.1'), s19(rg ? '7.5' : '7.1')],
         ['Ngày phát hành dự thảo hợp đồng (*)', null, dOf(rg ? '7.5' : '7.2', cu.lcNgayGuiTm || cu.lcNgayGui), s19(rg ? '7.5' : '7.2')]);
       if (g.form === 'MSTT') rows.push(['Thư mời thầu', null, dOf('7.5', cu.lcNgayGuiTm), s19('7.5')]);
       if (hasBid && rg) {

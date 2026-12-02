@@ -857,10 +857,17 @@
     8: { scr: KH18, nlv: 1, q: ['P-231'], actionLabel: 'Xác nhận cam kết', next: 'j8' },
     j8: { gw: true, join: 'ttd8', next: 'g1' },
     g1: { gw: true, when: (v) => (v.level === 'TD' ? 12 : 10) },
-    9: { who: 'thau', scr: KH18, nlv: 1, optional: true, q: ['P-232'], actionLabel: 'Gửi lại', next: 5 },
-    10: { who: 'lan', scr: KH18, nlv: 2, choices: [{ label: 'Đáp ứng', to: 11, main: true }, { label: 'Không đáp ứng — trả sửa', to: 9, kind: 'secondary', reason: true }] },
+    /* DX-31 (BA trả lời 02/12, bước 3a* / 3b* của PROTO-THAU-LUONG): sửa trên màn Hoàn thiện thông tin gói rồi về thẳng kiểm tra / thẩm định (cổng g1),
+       không chọn lại Tổ thẩm định, không cam kết lại. */
+    9: { who: 'thau', scr: KH18, nlv: 1, optional: true, q: ['P-232'], actionLabel: 'Gửi lại kiểm tra / thẩm định', next: 'g1' },
+    10: { who: 'lan', scr: KH18, nlv: 2, choices: [{ label: 'Đáp ứng', to: 11, main: true }, { label: 'Không đáp ứng — trả sửa', to: 'gkd', kind: 'secondary', reason: true }] },
     11: kySplit(),
-    12: { who: 'binh', scr: KH18, nlv: 2, choices: [{ label: 'Đạt', to: 13, main: true }, { label: 'Không đạt — trả sửa', to: 9, kind: 'secondary', reason: true }] },
+    12: { who: 'binh', scr: KH18, nlv: 2, choices: [{ label: 'Đạt', to: 13, main: true }, { label: 'Không đạt — trả sửa', to: 'gkd', kind: 'secondary', reason: true }] },
+    /* DX-31: đếm lần Không đạt (Camunda: script task soLanKhongDat); quá 2 lần → 9.1 Họp thống nhất (yêu cầu nghiệp vụ VHT, như ĐXMS bước 29–32). */
+    gkd: { gw: true, run: (v) => { v.khSoKd = (v.khSoKd || 0) + 1; }, when: (v) => (v.khSoKd > 2 ? '9.1' : 9) },
+    9.1: { who: 'thau', scr: KH18, nlv: 2, optional: true, q: ['P-THAU-05'], choices: [{ label: 'Thông qua', to: 'gh', main: true },
+      { label: 'Chỉnh sửa theo kết luận họp', to: 9, kind: 'secondary', reason: true }] },
+    gh: { gw: true, when: (v) => (v.level === 'TD' ? 13 : 11) },
     13: { who: 'thau', scr: KH18, nlv: 3, external: 'Ban ĐTXD Tập đoàn', q: ['P-233'], actionLabel: 'Ghi nhận ý kiến', next: 14 },
     14: { who: 'thau', scr: KH18, nlv: 2, actionLabel: 'Hoàn thành giải trình', next: 15 },
     15: kySplit(),
@@ -871,7 +878,9 @@
       when: (v) => (v.khKq === 'ERR' ? 18 : v.khKq === 'REJ' ? 19 : 'g6') },
     18: { nlv: 0.5, next: 16 },
     19: { who: 'thau', scr: KH18, nlv: 1, optional: true, actionLabel: 'Chuyển chỉnh sửa', next: 9 },
-    20: { who: 'thau', scr: KH18, nlv: 1, optional: (v) => v.khKy !== 'CUNG', actionLabel: 'Xác nhận kết quả ký', next: 'g6' },
+    /* DX-16 (đối chiếu prototype BA 02/12, L5): ký cứng có ý kiến từ chối → 19 như nhánh VOffice. */
+    20: { who: 'thau', scr: KH18, nlv: 1, optional: (v) => v.khKy !== 'CUNG', choices: [{ label: 'Xác nhận đã ký', to: 'g6', main: true },
+      { label: 'Người ký từ chối', to: 19, kind: 'secondary', reason: true }] },
     /* G6 "Có kết quả ký hợp lệ?": BPMN chỉ vẽ nhánh Có (P-232). */
     g6: { gw: true, next: 21 },
     21: { who: 'thau', scr: KH18, nlv: 0.5, actionLabel: 'Đăng tải KHLCNT', next: 22 },
@@ -883,7 +892,7 @@
   /* T67 T4 — trạng thái KHLCNT theo bước (THAU-TT-1311 §3.2–§3.4): thuộc tính khl của dòng cấu hình bước. Việc của bước được mở
      thì KHLCNT nhận trạng thái này (thật: listener task created cập nhật trạng thái đối tượng cha) — người dùng không chọn trạng thái (S6).
      11 / 15 Lập Quyết định gộp vào KHL-07 (§3.4 không có mã riêng cho lập Quyết định); 19 người ký từ chối → KHL-05. */
-  Object.entries({ 'KHL-02': [1, 2, 3, 4, 5], 'KHL-03': [6, 7, 8], 'KHL-04': [10, 12], 'KHL-05': [9, 19], 'KHL-06': [13, 14],
+  Object.entries({ 'KHL-02': [1, 2, 3, 4, 5], 'KHL-03': [6, 7, 8], 'KHL-04': [10, 12], 'KHL-05': [9, '9.1', 19], 'KHL-06': [13, 14],
     'KHL-07': [11, 15, 16, 17, 18, 20], 'KHL-08': [21], 'KHL-09': [22], 'KHL-10': [23] }).forEach(([c, ns]) => ns.forEach((n) => { D.flows.MS18[n].khl = c; }));
   D.hdProcesses.MS18 = { name: 'Lập và phê duyệt kế hoạch lựa chọn nhà thầu', page: 'MS18', type: 'Lập và phê duyệt KHLCNT', prefix: 'HSKH-', strip: 7,
     end: 'Kết thúc — KHLCNT đã phê duyệt và công khai, mở gói cho tổ chức lựa chọn nhà thầu', done: 'KHLCNT đã phê duyệt và công khai.',
@@ -901,17 +910,21 @@
   const SUB19 = { 3.1: ['Lập HSMT', 'LC-01'], 3.2: ['Thẩm định, phê duyệt HSMT', 'LC-02', 'Tổ thẩm định'], 3.3: ['Phát hành HSMT', 'LC-03'], 3.4: ['Đóng thầu, mở HSDT', 'LC-05'],
     3.5: ['Đánh giá HSDT', 'LC-06'], 3.6: ['Thương thảo hợp đồng', 'LC-07'],
     7.1: ['Lập, phê duyệt HSYC', 'LC-01'], 7.2: ['Gửi HSYC cho nhà thầu dự kiến', 'LC-04'], 7.3: ['Nhận và đánh giá HSĐX', 'LC-06'], 7.4: ['Thương thảo, hoàn thiện hợp đồng', 'LC-07'],
-    7.5: ['Gửi thư mời thương thảo kèm dự thảo hợp đồng', 'LC-04'], 7.6: ['Kiểm tra điều kiện mua sắm trực tiếp', 'LC-01'] };
+    7.5: ['Gửi thư mời thương thảo kèm dự thảo hợp đồng', 'LC-04'], 7.6: ['Kiểm tra điều kiện mua sắm trực tiếp', 'LC-01'],
+    7.7: ['Chọn nhà thầu được chỉ định', 'LC-01'], 7.8: ['Phê duyệt nhà thầu được chỉ định (Mẫu 06A)', 'LC-02', 'Người có thẩm quyền'],
+    6.1: ['Thương thảo hợp đồng (Mẫu 14 / 16)', 'LC-07'] };
   /* T80 L1: 7.5, 7.6 chưa có trong BPMN-MS19 — dựng theo đề xuất DX-19. */
-  const DX19 = { 7.5: 'QC-12869 Điều 15 khoản 4 điểm a, Điều 16 khoản 5 điểm a', 7.6: 'QC-12869 Điều 15 khoản 2' };
+  const DX19 = { 7.5: 'QC-12869 Điều 15 khoản 4 điểm a, Điều 16 khoản 5 điểm a', 7.6: 'QC-12869 Điều 15 khoản 2',
+    7.7: 'DX-29, Mẫu 06A tùy chọn — BA trả lời 02/12', 7.8: 'DX-29, Mẫu 06A — BA trả lời 02/12', 6.1: 'DX-30, thương thảo bắt buộc sau phiên chào giá — BA trả lời 02/12' };
   if (window.BPMN_FLOWS && window.BPMN_FLOWS.MS19) Object.entries(SUB19).forEach(([k, [name, , actor]]) => {
     window.BPMN_FLOWS.MS19.tasks[k] = { name, actor: actor || 'TTMS / Tổ chuyên gia', type: 'user', form: 'eForm', lane: actor || 'TTMS / Tổ chuyên gia', sub: k.split('.')[0],
-      note: DX19[k] ? `Bước đề xuất DX-19 (${DX19[k]}) — BPMN-MS19 chưa có` : `Bước của quy trình con ${k.split('.')[0]} (gạch đầu dòng BPMN-MS19)` };
+      note: DX19[k] ? `Bước đề xuất ${/^DX-/.test(DX19[k]) ? '' : 'DX-19 '}(${DX19[k]}) — BPMN-MS19 chưa có` : `Bước của quy trình con ${k.split('.')[0]} (gạch đầu dòng BPMN-MS19)` };
   });
   /* Bước đầu của quy trình con 7 theo hình thức (T80 L1). Hồ sơ cũ chưa ghi v.form thì đọc hình thức của gói. */
   const formOf19 = (v) => v.form || ((window.Thau && window.Thau.pkOf(v.goi)) || {}).form;
-  D.lcFirst7 = (form) => (form === 'MSTT' ? '7.6' : form === 'CDT_RG' ? '7.5' : '7.1');
-  const sub19 = (k, o) => Object.assign({ who: k === '3.2' ? 'lan' : 'thau', scr: LC19, nlv: 1, lc: SUB19[k][1] }, o);
+  /* DX-29 (BA 02/12): chỉ định thầu rút gọn bắt đầu ở 7.7 chọn nhà thầu; trình phê duyệt Mẫu 06A (7.8) tùy chọn, rồi 7.5 thư mời 06B. */
+  D.lcFirst7 = (form) => (form === 'MSTT' ? '7.6' : form === 'CDT_RG' ? '7.7' : '7.1');
+  const sub19 = (k, o) => Object.assign({ who: k === '3.2' ? 'lan' : k === '7.8' ? 'binh' : 'thau', scr: LC19, nlv: 1, lc: SUB19[k][1] }, o);
   const gop19 = () => ({ who: 'thau', scr: LC19, nlv: 5, lc: 'LC-01', q: ['P-235'], actionLabel: 'Hoàn thành', next: 'g2' });
   D.flows.MS19 = {
     1: { who: 'thau', scr: LC19, nlv: 0.5, lc: 'LC-01', actionLabel: 'Khởi tạo tổ chức LCNT', next: 2 },
@@ -930,19 +943,30 @@
     /* T80 L1: mua sắm trực tiếp — điều kiện Điều 15 khoản 2 do bộ xử lý hành động kiểm khi xác nhận (EVars.check), không đạt thì không chuyển bước. */
     7.6: sub19('7.6', { nlv: 1, actionLabel: 'Xác nhận đủ điều kiện', next: '7.5', q: ['P-235'] }),
     7.5: sub19('7.5', { nlv: 0.5, actionLabel: 'Gửi thư mời thương thảo', next: '7.4', q: ['P-235'] }),
+    7.7: sub19('7.7', { nlv: 0.5, q: ['P-235'], choices: [{ label: 'Trình phê duyệt nhà thầu (Mẫu 06A)', to: '7.8', main: true },
+      { label: 'Không trình — gửi thư mời thương thảo', to: '7.5', kind: 'secondary' }] }),
+    7.8: sub19('7.8', { nlv: 1, optional: true, q: ['P-235'], choices: [{ label: 'Phê duyệt', to: '7.5', main: true },
+      { label: 'Không phê duyệt — chọn lại nhà thầu', to: '7.7', kind: 'secondary', reason: true }] }),
+    /* DX-30 (BA 02/12): chào giá trực tuyến — thương thảo bắt buộc sau phiên; không thành → thương thảo nhà thầu xếp hạng tiếp theo; giá chào vượt giá gói → thương thảo về giá. */
+    6.1: sub19('6.1', { nlv: 2, choices: [{ label: 'Thương thảo thành công', to: 'g2', main: true },
+      { label: 'Không thành — thương thảo nhà thầu xếp hạng tiếp theo', to: 'gtt', kind: 'secondary', reason: true }] }),
+    /* DX-30: thương thảo không thành → đếm lượt, lượt sau mặc định trường hợp "nhà thầu xếp hạng tiếp theo". */
+    gtt: { gw: true, run: (v, u) => { u.lcTtLan = (u.lcTtLan || 0) + 1; u.lcTtTruongHop = ''; }, when: () => '6.1' },
     /* G7 (DX-19): thương thảo mua sắm trực tiếp không thành → mời nhà thầu xếp hạng tiếp theo của gói tham chiếu (Điều 15 khoản 3) → 7.5. */
     /* T80 L5 (QC-12869 Điều 36 khoản 5 điểm a): chỉ 01 HSDT, Chủ đầu tư gia hạn đóng thầu → bước 3.4 mở lại, chờ thời điểm đóng thầu mới (GIẢ LẬP P-THAU-01, DX-20). */
     g34: { gw: true, run: (v, u) => { v.lcXlTh = u.lcXlTh === 'GIA_HAN' ? 'GIA_HAN' : 'MO'; u.lcXlTh = ''; }, when: (v) => (v.lcXlTh === 'GIA_HAN' ? '3.4' : '3.5') },
     g7: { gw: true, run: (v, u) => { v.lcTtKq = u.lcTtKq === 'KHONG' ? 'KHONG' : 'OK'; if (v.lcTtKq === 'KHONG') { u.lcMoiTiep = (u.lcMoiTiep || 0) + 1; u.lcTtKq = ''; } },
       when: (v) => (v.lcTtKq === 'KHONG' && formOf19(v) === 'MSTT' ? '7.5' : 'g2') },
-    4: gop19(), 5: gop19(), 6: gop19(), 8: gop19(), 9: gop19(), 10: gop19(), 11: gop19(), 12: gop19(),
+    4: gop19(), 5: gop19(), 6: Object.assign(gop19(), { next: '6.1' }), 8: gop19(), 9: gop19(), 10: gop19(), 11: gop19(), 12: gop19(),
     g2: { gw: true, next: 13 },
     13: { who: 'thau', scr: LC19, nlv: 1, lc: 'LC-08', actionLabel: 'Trình thẩm định KQLCNT', next: 14 },
     14: { who: 'lan', scr: LC19, nlv: 2, lc: 'LC-08', choices: [{ label: 'Đạt', to: 16, main: true }, { label: 'Không đạt — trả sửa', to: 15, kind: 'secondary', reason: true }] },
     15: { who: 'thau', scr: LC19, nlv: 1, lc: 'LC-08', optional: true, actionLabel: 'Trình lại', next: 13 },
     16: { who: 'thau', scr: LC19, nlv: 1, lc: 'LC-08', choices: [{ label: 'Trình ký VOffice', to: 17, main: true, set: { lcKy: 'VO' } }, { label: 'Trình ký cứng', to: 18, kind: 'secondary', set: { lcKy: 'CUNG' } }] },
     17: { nlv: 1, lc: 'LC-08', next: 19 },
-    18: { who: 'thau', scr: LC19, nlv: 1, lc: 'LC-08', optional: (v) => v.lcKy !== 'CUNG', actionLabel: 'Xác nhận kết quả ký', next: 19 },
+    /* DX-16 (L5, 02/12): ký cứng có ý kiến từ chối → 21 như VOffice. */
+    18: { who: 'thau', scr: LC19, nlv: 1, lc: 'LC-08', optional: (v) => v.lcKy !== 'CUNG', choices: [{ label: 'Xác nhận đã ký', to: 19, main: true },
+      { label: 'Người ký từ chối', to: 21, kind: 'secondary', reason: true }] },
     /* 19 nhận kết quả ký → G5: lỗi kỹ thuật (ui.voFail) → 20 thử lại → 17; người ký từ chối (ui.signReject) → 21 → 16; thành công → 22. */
     19: { nlv: 0.5, lc: 'LC-08', next: 'g5' },
     g5: { gw: true, run: (v, u) => { v.lcKq = u.voFail ? 'ERR' : u.signReject ? 'REJ' : 'OK'; if (u.voFail) u.voFail = false; else u.signReject = false; },
@@ -955,7 +979,7 @@
     24: { nlv: 0.5, lc: 'LC-10', run: (v) => { if (window.Thau) window.Thau.lcFlowDone(v.goi); }, next: 'END' },
   };
   /* Thứ tự bước hiện ở timeline hồ sơ: bước con nằm sau task quy trình con của nó. */
-  const ORDER19 = [1, 2, 3, '3.1', '3.2', '3.3', '3.4', '3.5', '3.6', 4, 5, 6, 7, '7.6', '7.1', '7.2', '7.3', '7.5', '7.4', 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24];
+  const ORDER19 = [1, 2, 3, '3.1', '3.2', '3.3', '3.4', '3.5', '3.6', 4, 5, 6, '6.1', 7, '7.6', '7.7', '7.8', '7.1', '7.2', '7.3', '7.5', '7.4', 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24];
   D.hdProcesses.MS19 = { name: 'Tổ chức lựa chọn nhà thầu', page: 'MS19', type: 'Tổ chức LCNT', prefix: 'HSLC-', strip: 3, order: ORDER19,
     end: 'Kết thúc — KQLCNT đã phê duyệt và công khai, gói chuyển ký hợp đồng', done: 'KQLCNT đã phê duyệt và công khai; gói chuyển ký hợp đồng.',
     obj: { label: 'Mã gói thầu', tail: ['Hình thức lựa chọn nhà thầu', 'Giá gói thầu'], find: (c) => (window.Thau ? window.Thau.lcCase(c) : null), href: (c) => 'goi-thau/' + encodeURIComponent(c) } };
@@ -972,10 +996,10 @@
   /* T67 T2: MS18 — tuyến VHT không qua 12–15, tuyến Tập đoàn không qua 10–11 (cổng Cấp phê duyệt). */
   D.naOf = (v) => (D.familyOf(v.process) === 'MS18' ? (v.level === 'TD' ? [10, 11] : [12, 13, 14, 15])
     /* T67 T5: MS19 — task quy trình con 3 / 7 chỉ là khung (bước con hiện thay); quy trình con của hình thức khác không áp dụng. */
-    : D.familyOf(v.process) === 'MS19' ? [3, 7].concat([4, 5, 6, 8, 9, 10, 11, 12].filter((n) => String(n) !== v.route),
+    : D.familyOf(v.process) === 'MS19' ? [3, 7].concat([4, 5, 6, 8, 9, 10, 11, 12].filter((n) => String(n) !== v.route), v.route === '6' ? [] : [6.1],
       v.route === '3' ? [] : [3.1, 3.2, 3.3, 3.4, 3.5, 3.6],
       /* T80 L1: bước con 7 không thuộc hình thức của gói thì không áp dụng. */
-      v.route !== '7' ? [7.1, 7.2, 7.3, 7.4, 7.5, 7.6] : D.lcFirst7(formOf19(v)) === '7.1' ? [7.5, 7.6] : D.lcFirst7(formOf19(v)) === '7.5' ? [7.1, 7.2, 7.3, 7.6] : [7.1, 7.2, 7.3])
+      v.route !== '7' ? [7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 7.7, 7.8] : D.lcFirst7(formOf19(v)) === '7.1' ? [7.5, 7.6, 7.7, 7.8] : D.lcFirst7(formOf19(v)) === '7.7' ? [7.1, 7.2, 7.3, 7.6] : [7.1, 7.2, 7.3, 7.7, 7.8])
     : D.familyOf(v.process) === 'MS02' ? D.notApplicable[D.adjBranch(v).replace('MS02', 'MS01')]
     /* DX-10 (b): người khởi tạo là Chỉ huy ĐVĐX → bước 5.1 không áp dụng. */
     : (D.notApplicable[v.process] || []).concat(v.creatorCh ? [5.1] : []));

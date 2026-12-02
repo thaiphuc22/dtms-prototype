@@ -86,7 +86,8 @@ test('Tuyến VHT: khởi tạo → gói, Tờ trình, Tổ thẩm định cam k
   expect(page.errors).toEqual([]);
 });
 
-test('Kiểm tra Không đáp ứng → 9 → 5 → cam kết lại; người ký từ chối → 19 → 9; lỗi VOffice tự thử lại (18)', async ({ page }) => {
+/* DX-31 (BA trả lời 02/12): 9 Gửi lại → về thẳng bước kiểm tra, không chọn lại / cam kết lại Tổ thẩm định (trước: 9 → 5 → 6 → 8). */
+test('Kiểm tra Không đáp ứng → 9 → về thẳng kiểm tra (DX-31); người ký từ chối → 19 → 9; lỗi VOffice tự thử lại (18)', async ({ page }) => {
   const KH = 'KHLCNT-2026-0017', CASE = 'HSKH-2026-0017';
   await start(page, KH);
   await act(page, 'Hoàn thành tạo gói'); await ok(page); await done(page);
@@ -113,10 +114,8 @@ test('Kiểm tra Không đáp ứng → 9 → 5 → cam kết lại; người k�
   await expect(page.locator('.vmodal')).toContainText('Bổ sung cơ sở giá gói thầu.');
   await page.locator('[data-ef="khNoiDungSua"]').fill('Đã bổ sung báo giá đối chứng.');
   await ok(page); await done(page);
-  expect(await tasksOf(page)).toEqual(['5:thau']);
-  await step(page, 'thau', 5, 'Hoàn thành Tờ trình'); await done(page);
-  await step(page, 'thau', 6, 'Gửi Tổ thẩm định xác nhận'); await done(page);
-  await camKet(page, ['binh', 'tckt', 'thauch']);
+  expect(await tasksOf(page)).toEqual(['10:lan']);
+  expect(await page.evaluate((c) => Flow.caseOf(c).history.filter((h) => String(h.task) === '8').length, CASE)).toBe(3);
   // Vòng kiểm tra sau giữ kết quả vòng trước: tiêu chí 6 còn Không đáp ứng thì Đáp ứng bị chặn; đổi lại rồi mới qua.
   await openTask(page, 'lan', 10); await act(page, 'Kết quả kiểm tra'); await ok(page);
   await expect(page.locator('.toast').last()).toContainText('Còn tiêu chí Không đáp ứng');
@@ -170,7 +169,7 @@ test('Tập đoàn (mẫu KHLCNT-2026-0016): thẩm định → ý kiến Ban Đ
   await step(page, 'thau', 15, 'Trình ký cứng'); await done(page);
   expect(await tasksOf(page)).toEqual(['20:thau']);
   await page.evaluate((c) => { Flow.caseOf(c).ui.khQdKyFile = true; }, CASE);
-  await step(page, 'thau', 20, 'Xác nhận kết quả ký', async () => {
+  await step(page, 'thau', 20, 'Xác nhận đã ký', async () => {
     await page.locator('[data-ef="khQdSo"]').fill('1408/QĐ-CNVTQĐ');
     await page.locator('[data-ef="khQdNgay"]').fill('27/10/2026');
   });
@@ -181,5 +180,55 @@ test('Tập đoàn (mẫu KHLCNT-2026-0016): thẩm định → ý kiến Ban Đ
   const st = await page.evaluate((c) => Flow.caseOf(c).history.map((h) => String(h.task)), CASE);
   expect(st).not.toContain('10');
   expect(st).toEqual(expect.arrayContaining(['12', '13', '14', '15', '20', '22', '23']));
+  expect(page.errors).toEqual([]);
+});
+
+/* DX-31 (BA trả lời 02/12): thẩm định Không đạt quá 2 lần → 9.1 Họp thống nhất; Thông qua → đi tiếp như Đạt (13).
+   Người ký từ chối ở bước 20 (ký cứng) → 19. */
+test('Tập đoàn: Không đạt lần 3 → họp thống nhất (9.1) → Thông qua → 13; ký cứng người ký từ chối → 19', async ({ page }) => {
+  const KH = 'KHLCNT-2026-0016', CASE = 'HSKH-2026-0016';
+  await fresh(page, '#/viec-cua-toi');
+  await as(page, 'binh');
+  await goto(page, '#/khlcnt/' + encodeURIComponent(KH));
+  await page.locator(`[data-kh-sample="${KH}"]`).click();
+  await expect(page).toHaveURL(new RegExp('#/task/' + CASE + ':k'));
+  // Giả định đã có 2 lần Không đạt trước đó.
+  await page.evaluate((c) => { Flow.caseOf(c).vars.khSoKd = 2; }, CASE);
+  await openTask(page, 'binh', 12);
+  await act(page, 'Kết quả thẩm định');
+  await page.locator('.vmodal [data-ef-radio^="khThamDinh::0::kq"]').nth(1).click();
+  await page.locator('[data-ef="khNhanXet"]').fill('Hình thức lựa chọn nhà thầu chưa phù hợp.');
+  await page.locator('.vmodal #ef-no').click();
+  await done(page);
+  expect(await tasksOf(page)).toEqual(['9.1:thau']);
+  await openTask(page, 'thau', '9.1');
+  await act(page, 'Kết luận họp');
+  await page.locator('[data-ef="khNgayHop"]').fill('28/10/2026');
+  await page.locator('[data-ef="khChuTriHop"]').fill('Giám đốc TTMS');
+  await page.locator('[data-ef="khThanhPhanHop"]').fill('TTMS, Tổ thẩm định, đơn vị đề xuất.');
+  await page.locator('[data-ef="khKetLuanHop"]').fill('Thống nhất giữ hình thức chỉ định thầu.');
+  await ok(page); await done(page);
+  expect(await tasksOf(page)).toEqual(['13:thau']);
+  // Tua tiếp tới bước 20 rồi người ký từ chối.
+  await page.evaluate((c) => { Flow.caseOf(c).ui.khPnxFile = true; }, CASE);
+  await step(page, 'thau', 13, 'Ghi nhận ý kiến', async () => {
+    await page.locator('[data-ef="khPnxSo"]').fill('512/PNX-ĐTXD');
+    await page.locator('[data-ef="khPnxNgay"]').fill('20/10/2026');
+  });
+  await done(page);
+  await step(page, 'thau', 14, 'Hoàn thành giải trình', async () => {
+    await page.locator('[data-ef="khYKien::0::giaiTrinh"]').fill('Giải trình.');
+    await page.locator('[data-ef="khYKien::1::giaiTrinh"]').fill('Giải trình.');
+  });
+  await done(page);
+  await step(page, 'thau', 15, 'Trình ký cứng'); await done(page);
+  await page.evaluate((c) => { Flow.caseOf(c).ui.khQdKyFile = true; }, CASE);
+  await openTask(page, 'thau', 20);
+  await act(page, 'Người ký từ chối');
+  await page.locator('.vmodal textarea').first().fill('Chưa đồng ý thời gian tổ chức LCNT.');
+  await ok(page); await done(page);
+  expect(await tasksOf(page)).toEqual(['19:thau']);
+  const hist = await page.evaluate((c) => Flow.caseOf(c).history.map((h) => String(h.task)), CASE);
+  expect(hist).toEqual(expect.arrayContaining(['9.1', '13', '20']));
   expect(page.errors).toEqual([]);
 });
