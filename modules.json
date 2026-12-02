@@ -28,6 +28,8 @@
         "e2e/dmdc*.spec.mjs", "e2e/eform*.spec.mjs", "e2e/t54-*.spec.mjs"] },
     "phan-quyen": { "label": "Người dùng tập trung — Phân quyền", "prefix": "PQ", "owners": [],
       "files": ["changelog/phan-quyen.md", "state/phan-quyen.md", "js/data-phan-quyen.js", "js/phan-quyen.js", "e2e/phan-quyen*.spec.mjs"] },
+    "qlts": { "label": "Quản lý tài sản (mượn trả, lấy hàng trước, nợ hàng NXK, báo cáo công nợ)", "prefix": "QLTS", "owners": [],
+      "files": ["changelog/qlts.md", "state/qlts.md", "js/data-qlts.js", "js/qlts*.js", "e2e/qlts*.spec.mjs"] },
     "sx": { "label": "Quản lý sản xuất", "prefix": "SX", "owners": ["Akira2201"],
       "files": ["changelog/sx.md", "state/sx.md", "js/sx*.js", "js/eforms/sx-*.js", "e2e/sx-*.spec.mjs", "e2e/t71-*.spec.mjs", "e2e/t74-*.spec.mjs"] }
   }

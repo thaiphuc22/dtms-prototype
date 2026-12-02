@@ -12,8 +12,8 @@ test('Logo topbar về Danh sách Phân hệ: 7 thẻ, không sidebar, tiêu đ�
   await expect(page.locator('.ss-head h1')).toContainText('Danh sách Phân hệ');
   await expect(page.locator('.ss-head p')).toHaveText('Chọn phân hệ để truy cập vào các module nghiệp vụ của bạn');
   await expect(page.locator('.sidebar')).toHaveCount(0);
-  await expect(page.locator('.ss-card h2')).toHaveText(['Người dùng tập trung', 'Danh mục dùng chung', 'Quản lý thông báo', 'Quản trị khoa học công nghệ', 'Quản lý nhân công', 'Đầu tư mua sắm', 'Quản lý sản xuất', 'Quản lý hàng hóa đề tài dự án']);
-  await expect(page.locator('[data-ss="project-goods"]')).toBeDisabled();
+  await expect(page.locator('.ss-card h2')).toHaveText(['Người dùng tập trung', 'Danh mục dùng chung', 'Quản lý thông báo', 'Quản trị khoa học công nghệ', 'Quản lý nhân công', 'Đầu tư mua sắm', 'Quản lý sản xuất', 'Quản lý tài sản']);
+  await expect(page.locator('[data-ss="project-goods"]')).toBeEnabled();
   expect(await page.locator('.ss-grid').innerText()).not.toMatch(BA);
   await page.locator('[data-ss-view="TABLE"]').click();
   await expect(page.locator('.ss-table th')).toHaveText(['Phân hệ', 'Mô tả', 'Hành động']);
