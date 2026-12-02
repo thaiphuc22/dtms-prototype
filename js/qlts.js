@@ -32,7 +32,7 @@
       { label: 'Việc của tôi', icon: 'vai_tro_thuc_hien', path: 'qlts/viec-cua-toi' },
       { label: 'Mượn trả tài sản', icon: 'view_list', path: 'qlts/muon-tra' },
       { label: 'Lấy hàng trước', icon: 'menu_square', path: 'qlts/lay-truoc' },
-      { label: 'Đơn hàng PO – Giao hàng – Nhập kho', icon: 'phan_he_mua_sam', path: 'qlts/po' },
+      { label: 'Nợ hàng theo phiếu NXK', icon: 'phan_he_mua_sam', path: 'qlts/po' },
       { label: 'Quản lý kho', icon: 'phan_he_hang_hoa', path: 'qlts/kho' },
       { label: 'Quản lý tồn kho', icon: 'view_grid', path: 'qlts/ton-kho' },
       { label: 'Báo cáo công nợ', icon: 'tong_quan', open: true, children: [
@@ -43,7 +43,7 @@
   };
 
   /* ---------- Lưu trữ ---------- */
-  const KEY = 'qlts-proto';
+  const KEY = 'qlts-proto-v2'; // v2 (02/12): đổi bộ dữ liệu mẫu — bỏ dữ liệu cũ lưu trên máy người xem
   let DB = null;
   function db() {
     if (DB) return DB;
@@ -454,7 +454,7 @@
       : po ? 'Phần nhà cung cấp còn nợ ghi nhận là <b>không giao</b>, báo cáo công nợ tách riêng PO đóng thủ công; lịch sử giao hàng, nhập kho được giữ nguyên'
         : 'Mọi dòng hàng hoá sẽ chuyển sang <b>Đã xuất kho</b>; lịch sử cập nhật được giữ nguyên';
     const selO = () => ({ id: 'qlts-close-r', value: reason, options: optL(po ? Q.poCloseReasons : Q.closeReasons), placeholder: 'Chọn lý do đóng', onChange: (v) => { reason = v; m.el.querySelector('[data-qlts-cr]').innerHTML = vSelect(selO()); } });
-    const m = vModal({ title: po ? 'Đóng đơn hàng' : 'Đóng phiếu', size: 'md', body: `<div><p>Bạn chắc chắn muốn đóng ${po ? 'đơn hàng' : 'phiếu'} <b>${esc(x.code)}</b>? ${effect}. ${po ? 'Đơn hàng' : 'Phiếu'} đã đóng không cập nhật được nữa.</p>
+    const m = vModal({ title: po ? 'Đóng đơn hàng' : 'Đóng phiếu', size: 'md', body: `<div><p>Bạn chắc chắn muốn đóng ${po ? 'đơn hàng' : 'phiếu'} <b>${esc(po ? poNo(x) : x.code)}</b>? ${effect}. ${po ? 'Đơn hàng' : 'Phiếu'} đã đóng không cập nhật được nữa.</p>
         <div class="vfield"><div class="lr"><label>Lý do đóng</label><span class="req">*</span></div><div data-qlts-cr>${vSelect(selO())}</div><p class="msg" data-qlts-cr-err hidden>Bạn cần chọn Lý do đóng.</p></div>
         <div class="vfield"><div class="lr"><label>Ghi chú</label></div><textarea class="vctl" rows="2" maxlength="1000" data-qlts-cn placeholder="Nhập ghi chú"></textarea></div></div>`,
     actions: '<button type="button" class="vbtn secondary" data-close>Hủy</button><button type="button" class="vbtn primary" data-qlts-cok>Đóng phiếu</button>' });
@@ -715,6 +715,8 @@
   const poOf = (code) => db().po.find((x) => x.code === code) || null;
   const poAll = () => (isStore() ? db().po : db().po.filter((x) => x.creator === pid() || (hdOf(x.hd) || {}).unit === myUnit()));
   const poHref = (x) => 'qlts/po/' + encodeURIComponent(x.code);
+  /* Review 02/12 #387: không hiện mã PO nội bộ (không có nguồn) — số đơn hàng là Số PO SAP; x.code chỉ là khoá đường dẫn. */
+  const poNo = (x) => x.sap || x.code;
   const nccOf = (x) => (x.ncc ? K().nccName(x.ncc) : '');
   /* Một dòng PO: NCC đã giao (tổng ASN), đã nhập kho đạt, không đạt (trả lại NCC), chờ nhập kho, NCC còn nợ = đặt − nhập đạt. */
   function poLine(x, l) {
@@ -750,21 +752,21 @@
         'GIẢ LẬP P-QLTS-05: Thủ kho lập PO từ hợp đồng ĐTMS, dòng hàng lấy từ danh mục hàng của hợp đồng. Thật: PO và phiếu nhập kho đồng bộ từ SAP MM; ASN nhập trên hệ thống hoặc cổng nhà cung cấp.'],
       q: ['P-QLTS-05', 'P-QLTS-06', 'P-QLTS-09'], src: 'task-management/task-management.component · /task-management' };
     return k.listPage({
-      id: 'qpo', exp: 'Danh sach don hang PO', title: 'Danh sách đơn hàng mua (PO)', ph: 'Tìm kiếm theo mã PO, số PO SAP, hợp đồng, tên hàng', info,
+      id: 'qpo', exp: 'Danh sach don hang PO', title: 'Danh sách đơn hàng mua (PO)', ph: 'Tìm kiếm theo số PO SAP, hợp đồng, nhà cung cấp, tên hàng', info,
       right: isStore() ? `<button class="vbtn primary" data-go="qlts/po/create">${icon('add')} Thêm mới</button>` : '',
       rows: () => poAll().slice().sort((a, b) => (a.code < b.code ? 1 : -1)),
-      kwText: (x) => `${x.code} ${x.sap} ${x.hd} ${nccOf(x)} ${x.lines.map((l) => `${l.mcode} ${l.name}`).join(' ')}`,
+      kwText: (x) => `${x.sap} ${x.hd} ${nccOf(x)} ${x.lines.map((l) => `${l.mcode} ${l.name}`).join(' ')}`,
       empty: () => ({ kho: null, ncc: '', st: [], over: null, from: '', to: '' }),
       match: (x, f) => (!f.kho || x.kho === f.kho) && k.has(f.ncc, nccOf(x)) && k.inSet(f.st, poStKey(x)) && (!f.over || (f.over === 'Y') === poOver(x))
         && (!fromDmy(f.from) || x.orderDate >= fromDmy(f.from)) && (!fromDmy(f.to) || x.orderDate <= fromDmy(f.to)),
       adv: (txt, sel, range) => `${sel('kho', 'Kho nhận hàng', { options: optL(khoNames(true)) })}${txt('ncc', 'Nhà cung cấp')}
         ${sel('st', 'Trạng thái', { multi: true, searchable: false, options: Object.entries(PO_ST).map(([value, [label]]) => ({ value, label })) })}
         ${sel('over', 'Tình trạng quá hạn', { searchable: false, options: [{ value: 'Y', label: 'Quá hạn' }, { value: 'N', label: 'Chưa quá hạn' }] })}${range('from', 'to', 'Ngày đặt hàng')}`,
-      cols: [['Thao tác', 90, 'c'], ['Trạng thái', 140, 'c'], ['Mã PO', 120], ['Số PO SAP', 120], ['Hợp đồng', 140], ['Nhà cung cấp', 240], ['Kho nhận hàng', 220], ['Ngày đặt hàng', 120], ['Hạn giao hàng', 120],
+      cols: [['Thao tác', 90, 'c'], ['Trạng thái', 140, 'c'], ['Số PO SAP', 130], ['Hợp đồng', 140], ['Nhà cung cấp', 240], ['Kho nhận hàng', 220], ['Ngày đặt hàng', 120], ['Hạn giao hàng', 120],
         ['Số dòng hàng', 110, 'r'], ['Dòng NCC đã giao đủ', 160, 'c'], ['Dòng đã nhập kho đủ', 160, 'c'], ['Dòng NCC còn nợ', 130, 'r'], ['Quá hạn', 100, 'c']],
       href: poHref,
       cell: (x) => { const ls = poLines(x), over = poOver(x); return `<td class="c"><div class="acts">${poCanEdit(x) ? ibtn('edit', 'Sửa', `data-go="${poHref(x)}/edit"`) : ''}</div></td><td class="c">${badge(...PO_ST[poStKey(x)])}</td>
-        <td><a class="link" data-go="${poHref(x)}">${esc(x.code)}</a></td><td>${x.sap ? esc(x.sap) : dash}</td><td>${hdLink(x.hd)}</td><td>${k.clamp(nccOf(x))}</td><td>${k.clamp(x.kho)}</td>
+        <td><a class="link" data-go="${poHref(x)}">${esc(poNo(x))}</a></td><td>${hdLink(x.hd)}</td><td>${k.clamp(nccOf(x))}</td><td>${k.clamp(x.kho)}</td>
         <td class="num">${esc(dmy(x.orderDate))}</td><td class="num${over ? ' due-over' : ''}">${esc(dmy(x.due))}</td><td class="r num">${ls.length}</td>
         <td class="c num">${ls.filter((l) => l.ship - l.rej >= l.qty).length}/${ls.length}</td><td class="c num">${ls.filter((l) => l.recv >= l.qty).length}/${ls.length}</td>
         <td class="r num">${poOwe(x)}</td><td class="c">${over ? badge('Quá hạn', 'error') : dash}</td>`; },
@@ -794,8 +796,7 @@
       ${head({ title: x ? 'Chỉnh sửa đơn hàng mua (PO)' : 'Thêm mới đơn hàng mua (PO)', back, lg: true, info,
     right: `<button type="button" class="vbtn secondary grey" data-go="${back}">Huỷ</button><button type="submit" class="vbtn primary">Lưu</button>` })}
       <section class="vcard"><h3>Thông tin chung</h3><div class="grid3">
-        ${fld('Mã PO', `<input class="vctl" value="${x ? esc(x.code) : ''}" placeholder="Hệ thống tự sinh" disabled>`)}
-        ${fld('Số PO SAP', fInp('sap', 'Nhập số PO trên SAP', { max: 20 }), 'sap')}
+        ${fld('Số PO SAP', fInp('sap', 'Nhập số PO trên SAP', { max: 20 }), 'sap', { req: true })}
         ${fld('Hợp đồng', fSel('hd', hdPo().map((h) => ({ value: h.code, label: `${h.code} — ${h.title}` })), { ph: 'Chọn hợp đồng trên ĐTMS', after: poFromHd, x: { searchable: true } }), 'hd', { req: true })}
         ${fld('Nhà cung cấp', `<input class="vctl" value="${esc(F.v.ncc ? K().nccName(F.v.ncc) : '')}" placeholder="Theo hợp đồng" disabled>`)}
         ${fld('Kho nhận hàng', fSel('kho', optL(khoNames()), { ph: 'Chọn kho nhận hàng' }), 'kho', { req: true })}
@@ -811,7 +812,8 @@
     if (!v.hd) e.hd = 'Bạn cần chọn Hợp đồng.';
     if (!v.kho) e.kho = 'Bạn cần chọn Kho nhận hàng.';
     const sap = String(v.sap || '').trim(), dup = sap && db().po.find((y) => y.sap === sap && y.code !== F.code);
-    if (dup) e.sap = `Số PO SAP ${sap} đã có ở đơn hàng ${dup.code}.`;
+    if (!sap) e.sap = 'Bạn cần nhập Số PO SAP.';
+    else if (dup) e.sap = `Số PO SAP ${sap} đã tồn tại.`;
     const o = fromDmy(v.orderDate), d = fromDmy(v.due);
     if (!o) e.orderDate = String(v.orderDate || '').trim() ? 'Ngày đặt hàng phải đúng định dạng DD/MM/YYYY.' : 'Bạn cần nhập Ngày đặt hàng.';
     if (!d) e.due = String(v.due || '').trim() ? 'Hạn giao hàng phải đúng định dạng DD/MM/YYYY.' : 'Bạn cần nhập Hạn giao hàng.';
@@ -846,7 +848,7 @@
     const alert = over ? `<div class="hd-alerts"><div class="hd-alert error">${icon('info')}<span>Đã quá hạn giao hàng ${days(x.due, Q.today)} ngày (hạn ${esc(dmy(x.due))}), nhà cung cấp còn nợ ${poOwe(x)} dòng hàng.</span></div></div>` : '';
     const closedTxt = x.closed ? (x.closed.manual ? `Đóng thủ công bởi ${esc(pName(x.closed.by))} lúc ${esc(dmy(x.closed.at))} — ${esc(x.closed.reason)}` : `Tự động lúc ${esc(dmy(x.closed.at))} (mọi dòng đã nhập kho đủ)`) : null;
     const tInfo = k.card('Thông tin chung', `<div class="ginfo c3">
-        ${k.kv('Mã PO', esc(x.code))}${k.kv('Trạng thái', badge(...PO_ST[poStKey(x)]) + (over ? ' ' + badge('Quá hạn', 'error') : ''))}${k.kv('Số PO SAP', x.sap ? esc(x.sap) : null)}
+        ${k.kv('Số PO SAP', esc(poNo(x)))}${k.kv('Trạng thái', badge(...PO_ST[poStKey(x)]) + (over ? ' ' + badge('Quá hạn', 'error') : ''))}${k.kv('Ngày tạo', esc(dmy(x.created)))}
         ${k.kv('Hợp đồng', `${hdLink(x.hd)} ${h ? esc(h.title) : ''}`, 'span2')}${k.kv('Trạng thái hợp đồng', hdStBadge(h))}
         ${k.kv('Nhà cung cấp', esc(nccOf(x)))}${k.kv('Kho nhận hàng', esc(x.kho))}${k.kv('Đề tài / dự án', x.project ? `${projLink(x.project)} ${esc(projName(x.project))}` : null)}
         ${k.kv('Ngày đặt hàng', esc(dmy(x.orderDate)))}${k.kv('Hạn giao hàng', over ? `<span class="t-err">${esc(dmy(x.due))}</span>` : esc(dmy(x.due)))}${k.kv('Hoàn tất', closedTxt)}
@@ -1038,7 +1040,7 @@
       ${k.kv('Loại kho', esc(x.type))}${k.kv('Đơn vị quản lý', esc(x.unit))}${k.kv('Thủ kho', esc(pName(x.keeper)))}${k.kv('Mã kho SAP', x.sap ? esc(x.sap) : null)}${k.kv('Địa chỉ', esc(x.addr), 'span2')}
       ${k.kv('Số mã hàng còn tồn', String(rows.filter((r) => r.book > 0).length))}${k.kv('Ngày tạo', esc(dmy(x.created)))}${k.kv('Ghi chú', x.note ? esc(x.note) : null)}</div>`);
     const docs = db().mt.filter((y) => y.kho === x.name).map((y) => ['Phiếu mượn trả', y.code, mtHref(y), y.unit, badge(...MT_ST[mtStKey(y)]), y.created])
-      .concat(db().po.filter((y) => y.kho === x.name).map((y) => ['Đơn hàng PO', y.code, poHref(y), nccOf(y), badge(...PO_ST[poStKey(y)]), y.created]));
+      .concat(db().po.filter((y) => y.kho === x.name).map((y) => ['Đơn hàng PO', poNo(y), poHref(y), nccOf(y), badge(...PO_ST[poStKey(y)]), y.created]));
     return `<div class="pg">${head({ title: 'Chi tiết kho', back: 'qlts/kho', lg: true, info, right })}${tInfo}
       ${k.tabs('qkho:' + x.code, [['lines', 'Tồn kho'], ['docs', 'Phiếu liên quan']], {
     lines: () => k.card('Tồn kho', stockTable(rows, false)),
@@ -1069,7 +1071,7 @@
     db().po.forEach((x) => {
       poLines(x).forEach((l) => { if (l.mcode && !x.closed) get(x.kho, l.mcode, l.name, l.uom).incoming += Math.max(0, l.qty - l.recv); });
       x.gr.forEach((g) => g.lines.forEach((y) => { const l = x.lines.find((z) => z.id === y.line); if (!l || !l.mcode || !y.qty) return;
-        const r = get(x.kho, l.mcode, l.name, l.uom); r.inQ += y.qty; r.mv.push({ date: g.date, kind: 'Nhập kho theo PO', doc: g.code, href: poHref(x), note: `${x.code} · ${nccOf(x)}`, inQ: y.qty, outQ: 0, lend: 0 }); }));
+        const r = get(x.kho, l.mcode, l.name, l.uom); r.inQ += y.qty; r.mv.push({ date: g.date, kind: 'Nhập kho theo PO', doc: g.code, href: poHref(x), note: `PO ${poNo(x)} · ${nccOf(x)}`, inQ: y.qty, outQ: 0, lend: 0 }); }));
     });
     db().mt.forEach((x) => {
       x.tx.forEach((y) => { const l = x.lines.find((z) => z.id === y.line); if (!l || !l.mcode) return; const r = get(x.kho, l.mcode, l.name, l.uom);
@@ -1123,7 +1125,7 @@
      ===================================================================== */
   function myTasks() {
     const T = [], me = pid();
-    const add = (kind, x, href, task, who, due) => T.push({ code: `${x.code}:${T.length}`, kind, doc: x.code, href, task, who, due: due || '', over: !!due && due < Q.today });
+    const add = (kind, x, href, task, who, due) => T.push({ code: `${x.code}:${T.length}`, kind, doc: x.sap || x.code, href, task, who, due: due || '', over: !!due && due < Q.today });
     if (isStore()) {
       db().mt.filter((x) => !x.closed).forEach((x) => {
         if (mtLines(x).some((l) => l.chua > 0)) add('Mượn trả tài sản', x, mtHref(x), 'Giao hàng theo phiếu mượn', x.unit, x.start);
@@ -1229,23 +1231,23 @@
     const open = rows.filter((r) => r.owe > 0);
     const info = { scr: 'SCR-QLTS-16', name: 'Báo cáo công nợ nhà cung cấp theo PO', uc: 'BBLV QLTS 01/12/2026 §2.4 Output; chỉ đạo 02/12 (PO → ASN → Phiếu nhập kho)',
       notes: ['Theo từng dòng PO: SL đặt, nhà cung cấp đã giao (ASN), đã nhập kho đạt, không đạt, chờ nhập kho, <b>nhà cung cấp còn nợ = đặt − nhập đạt</b>. Mặc định chỉ dòng còn nợ; bỏ chọn để xem cả dòng đã nhập đủ.',
-        'Cột <b>Chênh lệch giao − nhập</b> = đã giao − đã nhập đạt (hàng không đạt hoặc đang chờ kiểm nhận). Cột Kết thúc tách PO đóng thủ công. Bấm mã PO mở chi tiết.'],
+        'Cột <b>Chênh lệch giao − nhập</b> = đã giao − đã nhập đạt (hàng không đạt hoặc đang chờ kiểm nhận). Cột Kết thúc tách PO đóng thủ công. Bấm số PO SAP mở chi tiết.'],
       q: ['P-QLTS-05'], src: 'task-management (danh sách chỉ xem) · Xuất Excel listPage' };
     return k.listPage({
-      id: 'qrpo', exp: 'Cong no nha cung cap theo PO', title: 'Báo cáo công nợ nhà cung cấp theo PO', ph: 'Tìm kiếm theo mã PO, hợp đồng, nhà cung cấp, tên hàng', info,
+      id: 'qrpo', exp: 'Cong no nha cung cap theo PO', title: 'Báo cáo công nợ nhà cung cấp theo PO', ph: 'Tìm kiếm theo số PO SAP, hợp đồng, nhà cung cấp, tên hàng', info,
       top: kpi([['PO còn nợ', new Set(open.map((r) => r.x.code)).size], ['Dòng hàng nhà cung cấp còn nợ', open.length], ['PO quá hạn giao', new Set(rows.filter((r) => r.over).map((r) => r.x.code)).size],
         ['Dòng có hàng không đạt', rows.filter((r) => r.l.rej > 0).length]]) + onlyBox('po', 'Chỉ hiện dòng nhà cung cấp còn nợ'),
       rows: () => rows.filter((r) => !RPT.po || r.owe > 0),
-      kwText: (r) => `${r.x.code} ${r.x.hd} ${nccOf(r.x)} ${r.l.mcode} ${r.l.name}`,
+      kwText: (r) => `${r.x.sap} ${r.x.hd} ${nccOf(r.x)} ${r.l.mcode} ${r.l.name}`,
       empty: () => ({ kho: null, ncc: '', st: [], over: null }),
       match: (r, f) => (!f.kho || r.x.kho === f.kho) && k.has(f.ncc, nccOf(r.x)) && k.inSet(f.st, poStKey(r.x)) && (!f.over || (f.over === 'Y') === r.over),
       adv: (txt, sel) => `${sel('kho', 'Kho nhận hàng', { options: optL(khoNames(true)) })}${txt('ncc', 'Nhà cung cấp')}
         ${sel('st', 'Trạng thái PO', { multi: true, searchable: false, options: Object.entries(PO_ST).map(([value, [label]]) => ({ value, label })) })}
         ${sel('over', 'Tình trạng quá hạn', { searchable: false, options: [{ value: 'Y', label: 'Quá hạn' }, { value: 'N', label: 'Chưa quá hạn' }] })}`,
-      cols: [['Mã PO', 120], ['Hợp đồng', 140], ['Nhà cung cấp', 230], ['Kho nhận hàng', 210], ['Hạn giao hàng', 120], ['Mã hàng', 120], ['Tên hàng', 240], ['ĐVT', 70], ['SL đặt', 90, 'r'],
+      cols: [['Số PO SAP', 130], ['Hợp đồng', 140], ['Nhà cung cấp', 230], ['Kho nhận hàng', 210], ['Hạn giao hàng', 120], ['Mã hàng', 120], ['Tên hàng', 240], ['ĐVT', 70], ['SL đặt', 90, 'r'],
         ['NCC đã giao', 110, 'r'], ['Đã nhập kho đạt', 130, 'r'], ['Không đạt', 100, 'r'], ['Chênh lệch giao − nhập', 170, 'r'], ['NCC còn nợ', 110, 'r'], ['Số ngày quá hạn', 130, 'r'], ['Trạng thái PO', 140, 'c'], ['Kết thúc', 140, 'c']],
       href: (r) => poHref(r.x),
-      cell: (r) => `<td><a class="link" data-go="${poHref(r.x)}">${esc(r.x.code)}</a></td><td>${hdLink(r.x.hd)}</td><td>${k.clamp(nccOf(r.x))}</td><td>${k.clamp(r.x.kho)}</td><td class="num${r.over ? ' due-over' : ''}">${esc(dmy(r.x.due))}</td>
+      cell: (r) => `<td><a class="link" data-go="${poHref(r.x)}">${esc(poNo(r.x))}</a></td><td>${hdLink(r.x.hd)}</td><td>${k.clamp(nccOf(r.x))}</td><td>${k.clamp(r.x.kho)}</td><td class="num${r.over ? ' due-over' : ''}">${esc(dmy(r.x.due))}</td>
         <td>${esc(r.l.mcode)}</td><td>${k.clamp(r.l.name)}</td><td>${esc(r.l.uom)}</td><td class="r num">${num(r.l.qty)}</td><td class="r num">${num(r.l.ship)}</td><td class="r num">${num(r.l.recv)}</td>
         <td class="r num">${num(r.l.rej)}</td><td class="r num">${num(r.l.ship - r.l.recv)}</td><td class="r num">${r.owe > 0 ? `<b>${num(r.owe)}</b>` : 0}</td><td class="r num">${r.over ? days(r.x.due, Q.today) : dash}</td>
         <td class="c">${badge(...PO_ST[poStKey(r.x)])}</td><td class="c">${!r.x.closed ? dash : r.manual ? badge('Đóng thủ công', 'warning') : badge('Thực tế', 'success')}</td>`,

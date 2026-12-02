@@ -59,7 +59,7 @@ test('Nút Hướng dẫn luôn hiện; bỏ chọn "Tự hiện" không làm m�
   await expect(page.locator('#tour-btn')).toBeVisible();
   await page.locator('#tour-btn').click();
   // T83: tab Đề xuất mua sắm (10 tour) mặc định; đổi tab Khoản đầu tư (4 tour), mở lại vẫn ở tab đã chọn.
-  await expect(page.locator('.overlay.tour-menu [data-tour-tab]')).toHaveText(['Đề xuất mua sắm', 'Khoản đầu tư', 'Thầu', 'Hợp đồng']);
+  await expect(page.locator('.overlay.tour-menu [data-tour-tab]')).toHaveText(['Đề xuất mua sắm', 'Khoản đầu tư', 'Thầu', 'Hợp đồng', 'Quản lý tài sản']);
   await expect(page.locator('.tour-list button')).toHaveCount(10);
   await page.locator('.overlay.tour-menu [data-tour-tab="kdt"]').click();
   await expect(page.locator('.tour-list button')).toHaveCount(4);

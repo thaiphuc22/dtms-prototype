@@ -2,6 +2,14 @@
 
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 
+## 2026-12-02 — Dữ liệu mẫu, tour Hướng dẫn, tên menu, comment #387 (nhánh `qlts/seed-huong-dan`)
+
+- **Dữ liệu mẫu** thêm cho demo 03/12: 16 phiếu mượn trả, 10 phiếu lấy hàng trước, 10 đơn hàng PO (12 ASN), 6 kho (thêm Kho sản phẩm mẫu — Nhà máy SXTN, Kho dự án vô tuyến — Tòa nhà R&D), 31 dòng tồn đầu kỳ; đủ trạng thái (mở, đang giao, quá hạn, trả một phần, tự đóng, đóng thủ công). Mã MT- / LT- / PO- / ASN- đánh theo ngày tạo khi sinh dữ liệu. Khoá lưu máy đổi thành `qlts-proto-v2` để người xem nhận bộ mới.
+- **Nút Hướng dẫn**: tab tour mới **Quản lý tài sản** — 5 tour (Mượn trả, Lấy hàng trước, Nợ hàng theo phiếu NXK, Kho / tồn kho, Việc của tôi + báo cáo công nợ). Đang ở phân hệ QLTS thì danh sách tour mở sẵn tab này; tour nạp lại dữ liệu mẫu QLTS, hỏi trước nếu dữ liệu đã sửa. File dùng chung `js/tour.js`.
+- **Tên menu**: "Đơn hàng PO – Giao hàng – Nhập kho" về tên cũ **Nợ hàng theo phiếu NXK** (người dùng 02/12: giữ màn PO, chỉ đổi tên menu).
+- **Comment #387** (bỏ cột Mã PO vì không rõ nguồn): bỏ Mã PO nội bộ khỏi danh sách, form, chi tiết, báo cáo, việc của tôi, thẻ kho; số đơn hàng hiện là **Số PO SAP** (bắt buộc, không trùng). Mã nội bộ chỉ còn trong đường dẫn.
+- e2e: `qlts.spec.mjs` 11 ca (mã mới, đếm báo cáo theo Tổng số bản ghi, ca #387 + menu + tồn không âm); `qlts-tour.spec.mjs` 6 ca.
+
 ## 2026-12-02 — Kho comment review 02/12 + PO – ASN – Nhập kho, Quản lý kho, Tồn kho, Việc của tôi (nhánh `qlts/comment-0212`)
 
 - Kho comment 02/12: #332 Xuất Excel tab Danh mục hàng hoá; #333 nút **Xuất tờ trình** ở hàng nút chính (mượn trả, lấy hàng trước); #357 đính kèm tệp ở cả lần giao và lần trả (vào tab Hồ sơ + cột Tệp đính kèm ở Lịch sử giao trả); #360 form Lấy hàng trước theo thứ tự Đề tài / dự án → ĐXMS → Hợp đồng.
