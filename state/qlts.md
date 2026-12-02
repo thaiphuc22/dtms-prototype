@@ -9,13 +9,13 @@
 
 ## Now
 
-2026-12-02 — `qlts/comment-0212`: sửa theo kho comment 02/12 (#332–#336, #339–#342, #356, #357, #360) + chỉ đạo người dùng: Nợ hàng NXK → chuỗi **PO – ASN – Nhập kho**; thêm Quản lý kho, Quản lý tồn kho, Việc của tôi. E2E `qlts.spec.mjs` 10 ca xanh. VERIFY — chờ duyệt, merge, deploy; chưa trả lời comment trên kho.
+2026-12-02 — `qlts/seed-huong-dan`: dữ liệu mẫu thêm (16 MT, 10 LT, 10 PO, 6 kho), tour QLTS ở nút Hướng dẫn (5 tour), menu về "Nợ hàng theo phiếu NXK", comment #387 (Số PO SAP thay Mã PO). E2E qlts 11 + qlts-tour 6 xanh. VERIFY — chờ duyệt PR, merge, deploy, trả lời #387.
 
 ## Việc đang làm
 
 | Nhánh | Việc | Pha | PR |
 |---|---|---|---|
-| `qlts/comment-0212` | Kho comment 02/12 + PO – ASN – Nhập kho, kho, tồn kho, việc của tôi | VERIFY | (chưa mở) |
+| `qlts/seed-huong-dan` | Dữ liệu mẫu, tour Hướng dẫn, tên menu, comment #387 | VERIFY | (chưa mở) |
 
 ## Màn
 
@@ -23,7 +23,7 @@
 |---|---|---|
 | SCR-QLTS-01…05 | Mượn trả: danh sách, thêm / sửa, chi tiết, cập nhật giao, cập nhật trả | `#/qlts/muon-tra`, `/create`, `/<mã>`, `/<mã>/edit` |
 | SCR-QLTS-06…09 | Lấy hàng trước: danh sách, thêm / sửa (chọn ĐXMS / hợp đồng ĐTMS), chi tiết, cập nhật tiến độ | `#/qlts/lay-truoc`… |
-| SCR-QLTS-10…13 | Đơn hàng PO (thay Nợ hàng NXK 02/12): danh sách, thêm / sửa từ hợp đồng, chi tiết (tab hàng hoá / ASN / phiếu nhập kho / hồ sơ), ghi nhận ASN, nhập kho | `#/qlts/po`… (`#/qlts/no-hang` chuyển hướng) |
+| SCR-QLTS-10…13 | Đơn hàng PO — menu "Nợ hàng theo phiếu NXK": danh sách, thêm / sửa từ hợp đồng, chi tiết (tab hàng hoá / ASN / phiếu nhập kho / hồ sơ), ghi nhận ASN, nhập kho | `#/qlts/po`… (`#/qlts/no-hang` chuyển hướng) |
 | SCR-QLTS-14…16 | Báo cáo công nợ mượn trả / lấy hàng trước / nhà cung cấp theo PO | `#/qlts/bao-cao/muon-tra`, `/lay-truoc`, `/po` |
 | SCR-QLTS-17…19 | Quản lý kho: danh sách, thêm / sửa, chi tiết | `#/qlts/kho`… |
 | SCR-QLTS-20…21 | Quản lý tồn kho, thẻ kho | `#/qlts/ton-kho`, `/<kho + mã hàng>` |
@@ -35,4 +35,6 @@ P-QLTS-01 vai trò / phạm vi · 02 mẫu export · 03 đóng thủ công · 04
 
 ## Đã xong
 
+- 2026-12-02 `qlts/seed-huong-dan`: dữ liệu mẫu thêm, tour QLTS ở nút Hướng dẫn, menu về "Nợ hàng theo phiếu NXK", comment #387 bỏ Mã PO (Số PO SAP làm số đơn hàng).
+- 2026-12-02 `qlts/comment-0212` (PR #15, đã merge): kho comment 02/12 + PO – ASN – Nhập kho, kho, tồn kho, việc của tôi.
 - 2026-12-02 `qlts/cong-no-hang` (PR #14, đã merge): dựng phân hệ cho demo 03/12.

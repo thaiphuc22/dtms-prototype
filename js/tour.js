@@ -6,7 +6,7 @@
    - Bắt đầu tour đưa hồ sơ demo tới bước cần xem (Flow.jumpToScene / jumpTo); hồ sơ đang chạy dở thì hỏi xác nhận trước.
    - Bước có `wait`: tự sang bước sau khi người xem làm xong; nút "Làm hộ" chạy `do`. Không thấy phần tử: popover giữa màn, ghi màn đã đổi.
    - index.html?tour=<1..7>: mở thẳng tour (liên kết từ HUONG-DAN.html).
-   T83 (plan docs/dtms/prototype-T83-huong-dan-tour-1911.md): tour chia tab theo cụm tính năng (TABS: Đề xuất mua sắm, Khoản đầu tư, Thầu, Hợp đồng);
+   T83 (plan docs/dtms/prototype-T83-huong-dan-tour-1911.md): tour chia tab theo cụm tính năng (TABS: Đề xuất mua sắm, Khoản đầu tư, Thầu, Hợp đồng; 02/12 thêm Quản lý tài sản);
    mã tour `<tab>-<n>` (vd dxms-8, kdt-2); số 1..7 cũ = dxms-1..7 (?tour=3 vẫn chạy). Tour mới dùng cảnh của bộ demo (Flow.jumpToScene) như Công cụ demo.
    Không làm Quản lý sản xuất (người dùng 19/11). Tab đang xem nhớ ở localStorage 'dtms-tour-tab' (bọc try/catch). */
 (function () {
@@ -321,12 +321,82 @@
       { enter: () => scene('MS24', 'P9'), sel: act('Đã thanh toán'), title: 'Thanh toán tiền', text: 'Ghi nhận đã thanh toán, cập nhật trạng thái và minh chứng.' },
       { enter: () => scene('MS24', 'P11'), sel: ['.vcard h3', 'Thông tin SAP'], title: 'Tổng kết — đồng bộ SAP', text: 'Đợt đã thanh toán, đồng bộ SAP; tab Thanh toán cập nhật số đã thanh toán, còn phải thanh toán.' }] },
   ];
+  /* ---------- Tour — tab Quản lý tài sản (02/12/2026, demo QLTS 03/12) ----------
+     Không dùng hồ sơ ĐXMS demo: bắt đầu tour nạp lại dữ liệu mẫu QLTS (Qlts.reset) để mã phiếu trong tour đúng; dữ liệu QLTS đã sửa trên máy thì hỏi trước. */
+  const QL = (who, hash) => () => { closeModals(); Flow.setPersona(who); go(hash); };
+  const qtab = (label) => ['[data-ttab]', label];
+  const qcard = (title) => ['.vcard h3', title];
+  const QLTS_DATA = {
+    doc: 'dữ liệu mẫu Quản lý tài sản',
+    dirty: () => { try { return !!localStorage.getItem('qlts-proto-v2'); } catch (e) { return false; } },
+    fresh: () => { if (window.Qlts) window.Qlts.reset(); },
+    busyText: 'Tour nạp lại dữ liệu mẫu của phân hệ Quản lý tài sản để các phiếu trong tour đúng trạng thái. Phiếu, đơn hàng, kho đã thêm / sửa trên máy này sẽ mất.',
+  };
+  const TOURS_QLTS = [
+    { n: 1, name: 'Mượn trả tài sản', who: 'Đơn vị yêu cầu, Thủ kho', steps: [
+      { enter: QL('minh', '#/qlts/muon-tra'), sel: '.sb-nav [data-go="qlts/muon-tra"]', title: 'Mượn trả tài sản',
+        text: `Vai <b>${pname('minh')}</b> (đơn vị yêu cầu). Menu <b>Mượn trả tài sản</b>: danh sách phiếu đề xuất mượn của đơn vị; Thủ kho thấy mọi phiếu.` },
+      { sel: '[data-go="qlts/muon-tra/create"]', title: 'Thêm mới', text: '<b>Bấm Thêm mới</b> để lập phiếu đề xuất mượn.', wait: route(/#\/qlts\/muon-tra\/create$/), do: () => go('#/qlts/muon-tra/create') },
+      { sel: '[data-vsel="qf-purpose"]', title: 'Mục đích mượn',
+        text: 'Ba mục đích theo BBLV 01/12: <b>Mượn có thời hạn và sẽ hoàn trả</b>, <b>Mượn KCS</b>, <b>Lấy hàng để sử dụng và chờ làm thủ tục xuất kho sau</b>. Chọn thêm Kho, Ngày bắt đầu, Hạn trả, Đề tài / dự án.' },
+      { sel: '[data-qlts-add]', title: 'Danh mục hàng hoá', text: 'Nhập từng dòng: mã hàng (nếu có), tên hàng, đơn vị tính, số lượng, nguồn gốc hàng. <b>Thêm dòng</b> để mượn nhiều mặt hàng.' },
+      { sel: 'form[data-qlts-form] button[type="submit"]', title: 'Lưu', text: '<b>Lưu</b> tạo phiếu trạng thái <b>Mở</b>. Sau đó <b>Xuất tờ trình</b> để trình ký, ký xong tải tờ trình đã ký lên phiếu.' },
+      { enter: QL('thukho', '#/qlts/muon-tra/MT-000014'), sel: '[data-qlts-giao]', title: 'Thủ kho giao hàng',
+        text: `Vai <b>${pname('thukho')}</b>. Phiếu MT-000014 chưa giao: <b>Cập nhật giao hàng</b> — số lượng giao từng dòng (giao một phần được), ngày giao, đính kèm biên bản giao hàng. Phiếu chuyển <b>Đang giao</b>.` },
+      { enter: QL('thukho', '#/qlts/muon-tra/MT-000007'), sel: '.hd-alert.error', title: 'Phiếu quá hạn trả',
+        text: 'MT-000007 đã quá hạn: cảnh báo đỏ ghi số ngày quá hạn và số lượng còn nợ; danh sách, Việc của tôi và báo cáo công nợ cùng đánh dấu quá hạn.' },
+      { sel: '[data-qlts-tra]', title: 'Cập nhật trả hàng',
+        text: 'Loại trả hàng: <b>Trả thực</b> (hàng về kho) hoặc <b>Xuất kho</b> (đơn vị giữ lại, nhập mã phiếu xuất kho). Số lượng không vượt số còn nợ. Tick dòng ở bảng Danh mục hàng hoá để cập nhật hàng loạt.' },
+      { sel: qtab('Lịch sử giao trả'), title: 'Lịch sử giao trả', text: 'Từng lần giao, trả thực, xuất kho: ngày, số lượng, người cập nhật, tệp đính kèm.' },
+      { sel: '[data-qlts-close]', title: 'Đóng phiếu',
+        text: 'Mọi dòng đã trả / xuất kho thì phiếu <b>tự động đóng</b>. Đơn vị không trả được phần còn lại thì Thủ kho <b>Đóng phiếu</b>, bắt buộc chọn lý do; báo cáo tách riêng phiếu đóng thủ công.' }] },
+    { n: 2, name: 'Lấy hàng trước', who: 'Đơn vị yêu cầu, Thủ kho', steps: [
+      { enter: QL('minh', '#/qlts/lay-truoc/create'), sel: '[data-vsel="qf-project"]', title: 'Lập phiếu lấy hàng trước',
+        text: `Vai <b>${pname('minh')}</b>. Đơn vị lấy hàng khi việc mua chưa xong. Chọn lần lượt <b>Đề tài / dự án → ĐXMS → Hợp đồng</b> trên ĐTMS (không bắt buộc).` },
+      { sel: '[data-vsel="qf-hd"]', title: 'Hồ sơ mua sắm trên ĐTMS', text: 'Chọn ĐXMS / hợp đồng thì hệ thống gợi ý <b>Lý do lấy hàng trước</b> và tình trạng mua theo hồ sơ; vẫn sửa được.' },
+      { sel: '[data-vsel="qf-reason"]', title: 'Lý do lấy hàng trước',
+        text: 'Bốn lý do: Chưa có đề xuất mua · Đã có đề xuất mua nhưng chưa chọn đối tác · Đã chọn đối tác nhưng chưa có hợp đồng · Đã ký hợp đồng nhưng chưa nhập kho.' },
+      { enter: QL('thukho', '#/qlts/lay-truoc/LT-000006'), sel: qcard('Hồ sơ mua sắm trên ĐTMS'), title: 'Liên kết ĐTMS',
+        text: `Vai <b>${pname('thukho')}</b>. Chi tiết LT-000006: khối <b>Hồ sơ mua sắm trên ĐTMS</b> — bấm mã hợp đồng để mở hồ sơ bên ĐTMS, xem trạng thái mua.` },
+      { sel: '[data-qlts-prog]', title: 'Cập nhật tiến độ',
+        text: 'Tick các dòng cần cập nhật: Tình trạng mua, Đã nhập kho (ngày), Đã KCS, Đã xuất kho (ngày). Mọi dòng đã xuất kho thì phiếu tự động đóng.' },
+      { sel: qtab('Lịch sử cập nhật'), title: 'Lịch sử cập nhật', text: 'Mỗi thay đổi tiến độ một dòng: trường, giá trị cũ → mới, người cập nhật, ghi chú.' }] },
+    { n: 3, name: 'Nợ hàng theo phiếu NXK', who: 'Thủ kho', steps: [
+      { enter: QL('thukho', '#/qlts/po'), sel: '.sb-nav [data-go="qlts/po"]', title: 'Nợ hàng theo phiếu NXK',
+        text: 'Theo dõi <b>đơn hàng mua (PO)</b> theo hợp đồng → <b>nhà cung cấp giao hàng (ASN)</b> → <b>phiếu nhập kho</b>. Nhà cung cấp còn nợ = số đặt − số đã nhập kho đạt.' },
+      { sel: ['main .vtable th', 'Số PO SAP'], title: 'Số PO SAP', text: 'Mỗi đơn hàng nhận diện bằng <b>Số PO SAP</b>; bấm số PO để mở chi tiết. Cột cuối: số dòng nhà cung cấp còn nợ, cờ quá hạn.' },
+      { sel: '[data-go="qlts/po/create"]', title: 'Thêm mới', text: '<b>Bấm Thêm mới</b> để lập đơn hàng.', wait: route(/#\/qlts\/po\/create$/), do: () => go('#/qlts/po/create') },
+      { sel: '[data-vsel="qf-hd"]', title: 'Chọn hợp đồng',
+        text: 'Chọn hợp đồng trên ĐTMS: hệ thống điền nhà cung cấp, hạn giao hàng và dòng hàng theo danh mục hàng của hợp đồng. Số PO SAP bắt buộc, không trùng.' },
+      { enter: QL('thukho', '#/qlts/po/PO-000007'), sel: '[data-qlts-gr]', title: 'Nhập kho theo ASN',
+        text: 'PO 4500018412 có thông báo giao hàng chờ nhập kho. <b>Nhập kho</b>: chọn ASN, số phiếu nhập kho, số lượng đạt / không đạt (không đạt phải có lý do). Số đạt cộng vào tồn kho.' },
+      { sel: '[data-qlts-asn]', title: 'Ghi nhận giao hàng (ASN)', text: 'Mỗi lần nhà cung cấp giao (phiếu giao hàng / vận đơn) là một ASN; số lượng không vượt số còn phải giao.' },
+      { enter: QL('thukho', '#/qlts/po/PO-000005'), sel: '.hd-alert.error', title: 'Đơn hàng quá hạn',
+        text: 'PO 4500017733 quá hạn giao, nhà cung cấp còn nợ: có 1 bộ phụ kiện không đạt phải giao bù. Việc của tôi của Thủ kho có việc <b>Đôn đốc nhà cung cấp giao bù</b>.' },
+      { sel: '[data-qlts-close]', title: 'Đóng PO', text: 'Nhà cung cấp không giao phần còn lại (thanh lý, phụ lục giảm số lượng) thì <b>Đóng PO</b> kèm lý do; mọi dòng nhập đủ thì tự chuyển <b>Đã nhập đủ</b>.' }] },
+    { n: 4, name: 'Quản lý kho, tồn kho', who: 'Thủ kho, Chỉ huy Kho', steps: [
+      { enter: QL('thukho', '#/qlts/kho'), sel: '[data-go="qlts/kho/create"]', title: 'Danh mục kho',
+        text: 'Thêm kho: mã kho không trùng, tên, loại kho, đơn vị quản lý, thủ kho, mã kho SAP, địa chỉ. Kho còn phiếu chưa đóng không ngừng hoạt động được; kho đã dùng không xoá được.' },
+      { enter: QL('thukho', '#/qlts/ton-kho'), sel: ['main .vtable th', 'Tồn thực tế tại kho'], title: 'Quản lý tồn kho',
+        text: '<b>Tồn sổ sách</b> = đầu kỳ + nhập đạt − xuất kho; <b>Đang cho mượn</b> = đã giao chưa trả; <b>Tồn thực tế tại kho</b> = sổ sách − đang cho mượn; <b>Đang về theo PO</b> = đặt chưa nhập.' },
+      { enter: QL('thukho', '#/qlts/ton-kho/' + encodeURIComponent('Kho thiết bị đo kiểm — Hòa Lạc|TB-DO-0207')), sel: qcard('Phát sinh'), title: 'Thẻ kho',
+        text: 'Bấm mã hàng ở danh sách tồn để mở thẻ kho: từng phát sinh nhập, xuất, giao cho mượn, nhận trả, kèm tồn sổ sách sau mỗi phát sinh; bấm chứng từ mở phiếu gốc.' }] },
+    { n: 5, name: 'Việc của tôi, báo cáo công nợ', who: 'Thủ kho', steps: [
+      { enter: QL('thukho', '#/qlts/viec-cua-toi'), sel: 'main .vtable', title: 'Việc của tôi',
+        text: 'Không có luồng phê duyệt: việc sinh từ trạng thái phiếu — giao hàng phiếu mượn, đôn đốc trả quá hạn, cập nhật tiến độ lấy hàng trước, nhập kho theo ASN, đôn đốc nhà cung cấp giao bù. Bấm mã phiếu để xử lý.' },
+      { enter: QL('thukho', '#/qlts/bao-cao/muon-tra'), sel: '[data-qlts-only="mt"]', title: 'Công nợ mượn trả',
+        text: 'Mỗi dòng là một dòng hàng: đã giao, đã trả, đã xuất kho, còn nợ, số ngày quá hạn. Mặc định chỉ dòng còn nợ; bỏ tích để xem cả dòng đã tất toán.' },
+      { enter: QL('thukho', '#/qlts/bao-cao/lay-truoc'), sel: '[data-qlts-only="lt"]', title: 'Công nợ lấy hàng trước', text: 'Tình trạng mua, nhập kho, KCS, xuất kho của từng dòng hàng đã lấy trước.' },
+      { enter: QL('thukho', '#/qlts/bao-cao/po'), sel: ['main .vtable th', 'NCC còn nợ'], title: 'Công nợ nhà cung cấp theo PO',
+        text: 'Số đặt, nhà cung cấp đã giao, đã nhập kho đạt, không đạt, còn nợ, quá hạn. Cột <b>Kết thúc</b> tách PO đóng thủ công với hoàn tất thực tế. <b>Xuất Excel</b> tải danh sách đang lọc.' }] },
+  ].map((t) => Object.assign(t, QLTS_DATA));
   /* id = <tab>-<n>; tab = cụm tính năng hiện ở hộp Hướng dẫn. */
   const TABS = [
     { key: 'dxms', name: 'Đề xuất mua sắm', tours: TOURS },
     { key: 'kdt', name: 'Khoản đầu tư', tours: TOURS_KDT },
     { key: 'thau', name: 'Thầu', tours: TOURS_THAU },
     { key: 'hd', name: 'Hợp đồng', tours: TOURS_HD },
+    { key: 'qlts', name: 'Quản lý tài sản', tours: TOURS_QLTS },
   ];
   TABS.forEach((tb) => tb.tours.forEach((t) => { t.tab = tb.key; t.id = `${tb.key}-${t.n}`; t.doc = t.doc || D.dxmsCode0; }));
   const ALL = TABS.flatMap((tb) => tb.tours);
@@ -356,11 +426,12 @@
   function start(n, opts) {
     const t = tourOf(n);
     if (!t) return false;
-    const go0 = () => { stop(); cur = { t, i: -1 }; ensureLayer(); next(); timer = setInterval(tick, 250); };
+    /* Tour QLTS (02/12): không dùng hồ sơ ĐXMS — tự nạp lại dữ liệu mẫu của phân hệ (t.fresh), hỏi trước khi dữ liệu phân hệ đã sửa (t.dirty). */
+    const go0 = () => { stop(); if (t.fresh) t.fresh(); cur = { t, i: -1 }; ensureLayer(); next(); timer = setInterval(tick, 250); };
     if (opts && opts.force) { go0(); return true; }
-    if (busy()) {
+    if (t.dirty ? t.dirty() : busy()) {
       const m = window.UI.modal(`<div class="modal-h"><h3>Bắt đầu tour "${esc(t.name)}"?</h3></div>
-        <div class="modal-b">Tour đưa hồ sơ demo ${esc(t.doc)} tới bước cần xem. Hồ sơ đang chạy dở trên máy này sẽ được thay bằng trạng thái của tour.</div>
+        <div class="modal-b">${t.busyText ? esc(t.busyText) : `Tour đưa hồ sơ demo ${esc(t.doc)} tới bước cần xem. Hồ sơ đang chạy dở trên máy này sẽ được thay bằng trạng thái của tour.`}</div>
         <div class="modal-f"><button class="btn secondary" data-close>Huỷ</button><button class="btn primary" id="tour-go">Bắt đầu</button></div>`);
       m.el.classList.add('tour-confirm');
       m.el.querySelector('#tour-go').onclick = () => { m.close(); go0(); };
@@ -466,6 +537,8 @@
     /* Không mở chồng: đang có danh sách tour thì giữ cái đó. */
     const open0 = document.querySelector('.overlay.tour-menu');
     if (open0) return { el: open0, close: () => open0.remove() };
+    /* Đang ở phân hệ Quản lý tài sản: mở sẵn tab tour của phân hệ. */
+    if (/^#\/qlts(\/|$)/.test(location.hash)) setTab('qlts');
     const m = window.UI.modal(`<div class="modal-h"><h3>Hướng dẫn theo tác vụ</h3></div>
       <div class="modal-b"><p class="tour-note">Chọn nhóm chức năng rồi chọn tác vụ muốn xem. Tour đưa hồ sơ demo tới đúng bước và chỉ từng chỗ cần bấm. Đây là công cụ của prototype, không có trong hệ thống thật.</p><div class="tour-body">${listHtml()}</div></div>
       <div class="modal-f"><label class="check tour-auto"><input type="checkbox" data-tour-auto ${enabled() ? 'checked' : ''}> Tự hiện danh sách tour mỗi lần mở prototype</label><button class="btn secondary" data-close>Đóng</button></div>`);
