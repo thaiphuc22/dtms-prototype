@@ -114,12 +114,13 @@ test('H1–H5: danh mục Mẫu hợp đồng 30 dòng; MS22 bước 3 đọc m�
   // H5: Danh sách hợp đồng — cột mới, lọc Giao hàng chậm.
   await page.locator('.vmodal [data-close]').first().click();
   await goto(page, '#/hop-dong');
-  await expect(page.locator('main .vtable thead')).toContainText('Còn phải thanh toán (VNĐ)'); // Review 28/11 #195, #196: phân hệ Hợp đồng theo VNĐ
+  await expect(page.locator('main .vtable thead')).not.toContainText('Còn phải thanh toán'); // 01/12 #312: bỏ cột
   await expect(page.locator('main .vtable thead')).toContainText('Hình thức ký');
   const late = await page.evaluate(() => HopDong.all().filter((h) => HopDong.lateMs(h).length).length);
   await page.locator('[data-tl="hdl:adv"]').click();
   await page.locator('[data-vsel="tf-hdl-dlLate"]').click();
   await page.locator('.vsel-panel [data-opt="CO"]').click();
+  await page.locator('[data-vsel-clear="tf-hdl-owner"]').click(); // 01/12 #315
   await page.locator('[data-tadv="hdl"] button[type="submit"]').click();
   await expect(page.locator('main .vtable tbody tr')).toHaveCount(late || 1);
   expect(await page.locator('main').innerText()).not.toMatch(BA);

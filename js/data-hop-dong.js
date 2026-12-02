@@ -20,5 +20,7 @@
       def: 'GIẢ LẬP — ánh xạ theo loại đề tài / dự án: KHCN → Chi phí nghiên cứu KHCN; Hoạt động TX → Chi phí hoạt động thường xuyên; Dự án đầu tư → Chi phí đầu tư; SXKD → Chi phí sản xuất kinh doanh' },
     'P-HD-06': { scr: 'SCR-84, SCR-86', src: 'QT-10.2.5; DG-MS23.03; HT-HD-IMG2 6524', q: 'Mức nghiệm thu PAC / FAC của từng hợp đồng và thời hạn ký từng biên bản: AI trích từ điều khoản hợp đồng hay chọn theo mẫu hợp đồng',
       def: 'GIẢ LẬP — mức nghiệm thu là trường của hợp đồng (AI trích ở MS23, sửa được — D-131 Q3): hàng hoá cần lắp đặt / tích hợp → PAC → FAC, hàng hoá khác → FAC, dịch vụ → nghiệm thu dịch vụ; thời hạn: PAC 15 ngày từ HOC, FAC theo mốc nghiệm thu tổng thể, thanh lý 30 ngày từ khi hết hạn hợp đồng' },
+    'P-HD-07': { scr: 'SCR-84, SCR-86', src: 'Kho comment 01/12 Nhi #184, #309; HT-HD-IMG2', q: 'Hình thức ký Ký MSC, Đặc biệt (hệ thống cũ): dùng trong trường hợp nào ở quy trình mới (MS22 chỉ có VContract / ký giấy); có đổi luồng ký không',
+      def: 'GIẢ LẬP — Hình thức ký có 4 giá trị Ký cứng, Ký điện tử, Ký MSC, Đặc biệt (lọc, cột, Chi tiết); hợp đồng ký VContract = Ký điện tử, ký giấy = Ký cứng; Ký MSC / Đặc biệt chỉ đến từ Nhập hợp đồng, chưa đổi luồng ký MS22' },
   });
 })();

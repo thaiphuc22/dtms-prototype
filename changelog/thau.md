@@ -3,6 +3,10 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-12-02 — Kho comment 02/12 ChauNNM1 #331 (nhánh `hop-dong/comment-1202`)
+
+- Chi tiết KHLCNT (SCR-80), tab Gói thầu: hộp thoại **Cập nhật gói thầu** thành popup ngang — vht-modal rộng (xl), lưới 4 cột, radio nằm ngang, nút Huỷ / Lưu kiểu vbtn. Trường và kiểm lỗi giữ nguyên. e2e `hop-dong-review-0112` ca #331.
+
 ## 2026-12-01 — Kho comment 01/12 hienvd #293, #294, #295 (nhánh `thau/comment-1201`)
 
 - Thêm mới / Chỉnh sửa KHLCNT (SCR-79): bỏ ô **Giá trị được duyệt**, **Văn bản phê duyệt** (#293, #294).

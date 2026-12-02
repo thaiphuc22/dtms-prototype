@@ -7,7 +7,7 @@ const goto = (page, hash) => page.evaluate((h) => { location.hash = h; }, hash);
 const tab = async (page, code, t) => { await page.evaluate(([c, x]) => { window.HopDong.openTab(c, x); window.App.render(); }, [code, t]); await expect(page.locator('main .vcard').first()).toBeVisible(); };
 const pick = async (page, id, opt) => { await page.locator(`[data-vsel="${id}"]`).click(); await page.locator(`.vsel-panel [data-opt="${opt}"]`).click(); };
 
-test('SCR-84: cột Số hợp đồng / Đồng tiền ký; lọc Phân loại gộp thỏa thuận khung, đơn hàng; lọc Nguồn hình thành; lọc ngày PAC', async ({ page }) => {
+test('SCR-84: cột Số hợp đồng / Đồng tiền ký; lọc Phân loại gộp thỏa thuận khung, đơn hàng; bỏ lọc Nguồn hình thành, ngày PAC (01/12 #304, #307)', async ({ page }) => {
   await fresh(page, '#/hop-dong');
   const head = page.locator('main thead');
   await expect(head).toContainText('Số hợp đồng');
@@ -15,7 +15,8 @@ test('SCR-84: cột Số hợp đồng / Đồng tiền ký; lọc Phân loại 
   await expect(page.locator('main tbody')).toContainText('012/2026/HĐMB-VHT');
   await expect(page.locator('main tbody')).not.toContainText('TTK-2026-0003');
   await page.locator('[data-tl="hdl:adv"]').click();
-  await expect(page.locator('main form.adv')).toContainText('Ngày ký PAC');
+  await expect(page.locator('main form.adv')).not.toContainText('Ngày ký PAC');
+  await expect(page.locator('main form.adv')).not.toContainText('Nguồn hình thành');
   await expect(page.locator('main form.adv')).toContainText('Ngày ký FAC'); // Review 28/11 #190
   await pick(page, 'tf-hdl-kind', 'TTK');
   await page.locator('main form.adv button[type="submit"]').click();
@@ -57,15 +58,14 @@ test('SCR-86: PAC / FAC, người phụ trách, Loại chi phí, ID / Mô tả, 
   expect(page.errors).toEqual([]);
 });
 
-test('SCR-85: tạo hợp đồng từ tờ trình / ĐXMS đã phê duyệt (theo đề xuất DX-17) — kiểm lỗi, phân bổ, chi tiết, lọc Nguồn hình thành', async ({ page }) => {
+test('SCR-85: tạo hợp đồng từ tờ trình (theo đề xuất DX-17) — kiểm lỗi, khoản mục chi phí, phân bổ, chi tiết, lọc Gói thầu/Tờ trình', async ({ page }) => {
   await fresh(page, '#/hop-dong/create');
   await goto(page, '#/hop-dong/create');
   await expect(page.locator('main')).toContainText('Người chuyển tiền');
   await pick(page, 'hd-srck', 'TTR');
-  await expect(page.locator('main')).toContainText('Tờ trình / ĐXMS đã phê duyệt');
+  await expect(page.locator('[data-vsel="hd-dx"]')).toBeVisible();
   await page.locator('#hd-save').click();
-  await expect(page.locator('main')).toContainText('Bạn cần chọn Tờ trình / ĐXMS đã phê duyệt.');
-  await expect(page.locator('main')).toContainText('Bạn cần chọn Khoản mục chi phí.');
+  await expect(page.locator('main')).toContainText('Bạn cần chọn Tờ trình.');
   // Nguồn: ĐXMS đã phê duyệt có phần công việc không áp dụng LCNT trong KHLCNT (Điều 23 khoản 2 điểm e).
   await page.locator('[data-vsel="hd-dx"]').click();
   const opt = page.locator('.vsel-panel [data-opt]').first();
@@ -73,7 +73,9 @@ test('SCR-85: tạo hợp đồng từ tờ trình / ĐXMS đã phê duyệt (th
   expect(dx).toMatch(/^ĐXMS-/);
   await opt.click();
   await expect(page.locator('main input[title*="phần không áp dụng LCNT"]')).toHaveCount(1);
-  await pick(page, 'hd-km', 'Chi phí thiết bị');
+  await page.locator('#hd-save').click();
+  await expect(page.locator('main')).toContainText('Bạn cần chọn Khoản mục chi phí.');
+  await pick(page, 'hd-km', '0'); // 01/12 #318: khoản mục = dòng của tờ trình (phần không áp dụng LCNT)
   await page.keyboard.press('Escape');
   await page.locator('[data-vsel="hd-ncc"]').click();
   await page.locator('.vsel-panel [data-opt]').first().click();
@@ -82,16 +84,17 @@ test('SCR-85: tạo hợp đồng từ tờ trình / ĐXMS đã phê duyệt (th
   await page.locator('#hd-save').click();
   await expect(page.locator('main')).toContainText('vượt giá trị được phép');
   await page.locator('#hd-val').fill('500.000.000');
-  await expect(page.locator('main')).toContainText('Phân bổ nguồn vốn / đề tài, dự án (theo ĐXMS và khoản mục đã chọn)');
+  await expect(page.locator('main')).toContainText('Phân bổ nguồn vốn / đề tài, dự án (theo tờ trình và khoản mục đã chọn)');
   await page.locator('#hd-save').click();
   await expect(page).toHaveURL(/#\/hop-dong\/H%C4%90-2026-/);
-  await expect(page.locator('main')).toContainText('Tờ trình ĐXMS');
+  const code = decodeURIComponent(page.url().split('#/hop-dong/')[1]);
+  await expect(page.locator('main')).toContainText('Tờ trình');
   await expect(page.locator('main')).toContainText(dx);
   await expect(page.locator('main')).toContainText('Không qua LCNT');
   await goto(page, '#/hop-dong');
   await page.locator('[data-tl="hdl:adv"]').click();
-  await pick(page, 'tf-hdl-srcK', 'TTR');
+  await page.locator('[data-tf="hdl:pkg"]').fill(dx); // lọc Gói thầu/Tờ trình theo mã ĐXMS; Người thực hiện mặc định = người tạo (#315)
   await page.locator('main form.adv button[type="submit"]').click();
-  await expect(page.locator('main tbody tr')).toHaveCount(1);
+  await expect(page.locator('main tbody')).toContainText(code);
   expect(page.errors).toEqual([]);
 });

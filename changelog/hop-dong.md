@@ -3,6 +3,13 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-12-02 — Kho comment 01/12 Nhi #304–#329 (nhánh `hop-dong/comment-1202`)
+
+- **Danh sách hợp đồng (SCR-84):** bỏ lọc Nguồn hình thành (#304), Ngày ký PAC (#307); lọc Gói thầu / ĐXMS → **Gói thầu/Tờ trình** (#305); **Hình thức ký** 4 loại Ký cứng · Ký điện tử · Ký MSC · Đặc biệt (#184, #309 — GIẢ LẬP P-HD-07); **Người thực hiện** mặc định là người đăng nhập (#315, chỉ áp cho dòng hợp đồng); cột Ngày ký hợp đồng sau Số hợp đồng (#308); bỏ cột Gói thầu / ĐXMS, Tiến độ, Đã thanh toán, Còn phải thanh toán, Tỷ lệ thanh toán (#310–#314).
+- **Thêm mới hợp đồng (SCR-85):** ẩn Mã hợp đồng (#316); Nguồn hình thành **Gói thầu** · **Tờ trình** (#317); thêm **Khoản mục chi phí** (chọn nhiều) = các dòng của gói thầu / tờ trình (tờ trình phần không áp dụng LCNT: các dòng của phần đó), dòng được chọn thành hạng mục hợp đồng, giá trị = tổng dòng (#318); bảng Hạng mục và Phân bổ nguồn vốn ngay dưới Khoản mục chi phí (#319, #320).
+- SCR-85: khối **Thành phần tham gia** (vai trò MS22–MS24 + người, khuôn Lập ĐXMS D-75) thay Đầu mối dự án, đơn vị / Đầu mối KCS (#325–#327); bỏ File CTKT, Ghi chú (#328, #329); file đính kèm bỏ ghi chú, cột Dung lượng, Ngày tải lên, tên tệp là liên kết tải (#321–#324). Chi tiết hợp đồng hiện card Thành phần tham gia; Hình thức ký Ký giấy → Ký cứng.
+- e2e: `hop-dong-review-0112` (mới); `hop-dong-review-2811`, `hop-dong-t79`, `hop-dong-t80-chuyen-giao`, `t80-review-3011` sửa theo luật mới.
+
 ## 2026-12-01 — Kho comment 01/12 hienvd #296, #297, #298 (nhánh `thau/comment-1201`)
 
 - Thêm mới hợp đồng (SCR-85), nguồn Tờ trình ĐXMS: thêm bảng **Danh sách hàng hoá / dịch vụ / công việc** sao chép từ bảng bóc tách chi phí của ĐXMS
