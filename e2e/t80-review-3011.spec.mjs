@@ -128,6 +128,6 @@ test('Hợp đồng: Nguồn hình thành Gói thầu / Tờ trình ĐXMS', asyn
   await expect(page.locator('main')).toContainText('Gói thầu');
   await expect(page.locator('main')).not.toContainText('(đã có KQLCNT)');
   await page.locator('[data-vsel="hd-srck"]').click();
-  await expect(page.locator('.vsel-panel [data-opt]')).toHaveText(['Gói thầu', 'Tờ trình ĐXMS']); // #251, #252
+  await expect(page.locator('.vsel-panel [data-opt]')).toHaveText(['Gói thầu', 'Tờ trình']); // #251, #252; 01/12 #317
   expect(page.errors).toEqual([]);
 });

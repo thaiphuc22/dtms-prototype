@@ -4,7 +4,7 @@
    SCR-78 #/khlcnt, SCR-79 #/khlcnt/create[/<loại>/<mã nguồn>], SCR-80 #/khlcnt/<mã>, SCR-81 #/goi-thau, SCR-82 #/goi-thau/<mã>, SCR-83 #/nha-thau. */
 (function () {
   const D = window.D, Flow = window.Flow, S = window.Screens;
-  const { esc, icon, ty, vSelect, badge, pager, norm, toast, persona, modal } = window.UI;
+  const { esc, icon, ty, vSelect, badge, pager, norm, toast, persona, modal, vModal } = window.UI;
   const rerender = () => window.App.render();
   const head = (o) => S.head(o);
   const dash = '<span class="dash">-</span>';
@@ -902,24 +902,21 @@
     if (!b) return;
     const g = pkOf(b.dataset.pkEdit), k = khOf(g.kh) || {}, x = pkExtra(g, k);
     const sel0 = (id, val, list) => `<select class="vctl" id="${id}">${list.map(([v, l]) => `<option value="${esc(v)}" ${v === val ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
-    const rad = (name, val, list) => list.map(([v, l]) => `<label class="vradio"><input type="radio" name="${name}" value="${v}" ${String(v) === String(val) ? 'checked' : ''}> ${esc(l)}</label>`).join(' ');
+    const rad = (name, val, list) => `<div style="display:flex;gap:20px;align-items:center;min-height:36px">${list.map(([v, l]) => `<label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer"><input type="radio" style="width:auto;margin:0" name="${name}" value="${v}" ${String(v) === String(val) ? 'checked' : ''}> ${esc(l)}</label>`).join('')}</div>`;
     const inp = (id, val, o) => `<input class="vctl" id="${id}" value="${esc(val == null ? '' : val)}" ${o || ''}>`;
-    const f = (l, ctl, req0, cls) => `<div class="vfield ${cls || ''}"><div class="lr"><label>${l}</label>${req0 ? '<span class="req" aria-hidden="true">*</span>' : ''}</div>${ctl}</div>`;
+    /* [Kho comment 02/12 ChauNNM1 #331] popup ngang cho màn desktop: khuôn vht-modal rộng (xl), lưới 4 cột, nút Huỷ / Lưu kiểu vbtn. */
+    const f = (l, ctl, req0, w) => `<div class="vfield"${w ? ` style="grid-column:span ${w}"` : ''}><div class="lr"><label>${l}</label>${req0 ? '<span class="req" aria-hidden="true">*</span>' : ''}</div>${ctl}</div>`;
     const cats = (key) => window.Catalog.rows(key).map((r) => [r.code, r.name]);
-    const m = modal(`<div class="modal-h"><h3>Cập nhật gói thầu</h3></div><div class="modal-b"><div class="grid3">
-        ${f('Tên KHLCNT', inp('pe-kh', k.title, 'disabled'), false, 'span3')}
-        ${f('Tên gói thầu', inp('pe-name', g.name, 'maxlength="500"'), true, 'span3')}
-        ${f('Số gói thầu', inp('pe-no', x.no), true)}${f('Người phụ trách', inp('pe-owner', ownerOf(k), 'disabled'), true)}${f('Ký hợp đồng', rad('pe-sign', x.sign ? 1 : 0, [[1, 'Có'], [0, 'Không']]))}
-        ${f('Tóm tắt công việc chính gói thầu', `<textarea class="vctl ta" id="pe-sum" maxlength="2000">${esc(x.summary)}</textarea>`, false, 'span3')}
-        ${f('Mật / Không mật', rad('pe-secret', g.secret ? 1 : 0, [[1, 'Mật'], [0, 'Không mật']]), true)}${f('Giá gói thầu sau thuế (VNĐ)', inp('pe-price', Math.round(g.price * 1e9).toLocaleString('vi-VN')), true)}${f('Tỷ giá', inp('pe-rate', x.rate), true)}
-        ${f('Hình thức LCNT', sel0('pe-form', g.form, cats('hinh-thuc-lcnt')), true)}${f('Phương thức LCNT', sel0('pe-method', g.method, cats('phuong-thuc-lcnt')))}${f('Loại hợp đồng', sel0('pe-contract', g.contract, cats('loai-hop-dong')), true)}
-        ${f('LCNT trong nước / quốc tế', rad('pe-intl', g.intl ? 1 : 0, [[0, 'Trong nước'], [1, 'Quốc tế']]))}${f('Sơ tuyển', rad('pe-pre', 0, [[1, 'Sơ tuyển'], [0, 'Không sơ tuyển']]))}${f('LCNT qua mạng', rad('pe-online', g.online ? 1 : 0, [[1, 'Qua mạng'], [0, 'Không qua mạng']]))}
-        ${f('Áp dụng danh sách ngắn', rad('pe-short', g.short ? 1 : 0, [[1, 'Có'], [0, 'Không']]))}${f('Lĩnh vực', inp('pe-field', x.field, 'disabled'), true)}${f('Thời gian bắt đầu LCNT (mm/yyyy)', inp('pe-start', startMY(g.start), 'placeholder="mm/yyyy"'), true)}
-        ${f('Thời gian tổ chức LCNT', inp('pe-sel', g.selTime))}${f('Thời gian thực hiện HĐ theo KHLCNT', inp('pe-hd', x.hdTime))}${f('Thời gian thực hiện gói thầu', inp('pe-exec', g.execTime))}
-        ${f('Đơn vị sử dụng', inp('pe-unit', (totals(k).s || {}).unit, 'disabled'), true)}${f('Chủ đầu tư', inp('pe-owner-org', OWNER_ORG, 'disabled'), false, 'span2')}
-        ${f('Ghi chú', `<textarea class="vctl ta" id="pe-note" maxlength="1000"></textarea>`, false, 'span3')}
-        <p class="msg" id="pe-err" role="alert" hidden></p></div></div>
-      <div class="modal-f"><button class="btn secondary" data-close>Huỷ</button><button class="btn primary" id="pe-ok">Lưu</button></div>`);
+    const m = vModal({ title: 'Cập nhật gói thầu', size: 'xl', body: `<div class="grid4" data-pe-form>
+        ${f('Tên KHLCNT', inp('pe-kh', k.title, 'disabled'), false, 2)}${f('Tên gói thầu', inp('pe-name', g.name, 'maxlength="500"'), true, 2)}
+        ${f('Số gói thầu', inp('pe-no', x.no), true)}${f('Người phụ trách', inp('pe-owner', ownerOf(k), 'disabled'), true)}${f('Ký hợp đồng', rad('pe-sign', x.sign ? 1 : 0, [[1, 'Có'], [0, 'Không']]))}${f('Mật / Không mật', rad('pe-secret', g.secret ? 1 : 0, [[1, 'Mật'], [0, 'Không mật']]), true)}
+        ${f('Giá gói thầu sau thuế (VNĐ)', inp('pe-price', Math.round(g.price * 1e9).toLocaleString('vi-VN')), true)}${f('Tỷ giá', inp('pe-rate', x.rate), true)}${f('Hình thức LCNT', sel0('pe-form', g.form, cats('hinh-thuc-lcnt')), true)}${f('Phương thức LCNT', sel0('pe-method', g.method, cats('phuong-thuc-lcnt')))}
+        ${f('Loại hợp đồng', sel0('pe-contract', g.contract, cats('loai-hop-dong')), true)}${f('LCNT trong nước / quốc tế', rad('pe-intl', g.intl ? 1 : 0, [[0, 'Trong nước'], [1, 'Quốc tế']]))}${f('Sơ tuyển', rad('pe-pre', 0, [[1, 'Sơ tuyển'], [0, 'Không sơ tuyển']]))}${f('LCNT qua mạng', rad('pe-online', g.online ? 1 : 0, [[1, 'Qua mạng'], [0, 'Không qua mạng']]))}
+        ${f('Áp dụng danh sách ngắn', rad('pe-short', g.short ? 1 : 0, [[1, 'Có'], [0, 'Không']]))}${f('Lĩnh vực', inp('pe-field', x.field, 'disabled'), true)}${f('Thời gian bắt đầu LCNT (mm/yyyy)', inp('pe-start', startMY(g.start), 'placeholder="mm/yyyy"'), true)}${f('Thời gian tổ chức LCNT', inp('pe-sel', g.selTime))}
+        ${f('Thời gian thực hiện HĐ theo KHLCNT', inp('pe-hd', x.hdTime))}${f('Thời gian thực hiện gói thầu', inp('pe-exec', g.execTime))}${f('Đơn vị sử dụng', inp('pe-unit', (totals(k).s || {}).unit, 'disabled'), true)}${f('Chủ đầu tư', inp('pe-owner-org', OWNER_ORG, 'disabled'))}
+        ${f('Tóm tắt công việc chính gói thầu', `<textarea class="vctl ta" id="pe-sum" maxlength="2000">${esc(x.summary)}</textarea>`, false, 2)}${f('Ghi chú', `<textarea class="vctl ta" id="pe-note" maxlength="1000"></textarea>`, false, 2)}
+        <p class="msg" id="pe-err" role="alert" hidden style="grid-column:1/-1"></p></div>`,
+      actions: '<button type="button" class="vbtn secondary grey" data-close>Huỷ</button><button type="button" class="vbtn primary" id="pe-ok">Lưu</button>' });
     m.el.querySelector('#pe-ok').onclick = () => {
       const q = (id) => m.el.querySelector('#' + id), r = (n) => (m.el.querySelector(`input[name="${n}"]:checked`) || {}).value === '1';
       const name = q('pe-name').value.trim(), price = Number(q('pe-price').value.replace(/\./g, '').replace(/,/g, '.')) / 1e9, start = q('pe-start').value.trim();

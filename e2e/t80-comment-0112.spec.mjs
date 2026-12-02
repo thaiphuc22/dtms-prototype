@@ -32,16 +32,19 @@ test('#296: Thêm mới hợp đồng nguồn Tờ trình ĐXMS có bảng hàng
   await fresh(page, '#/hop-dong/create');
   await goto(page, '#/hop-dong/create');
   await pick(page, 'hd-srck', 'TTR');
-  await expect(card(page, 'Danh sách hàng hoá / dịch vụ / công việc')).toHaveCount(0);
+  await expect(page.locator('main')).not.toContainText('Hạng mục hợp đồng');
   await page.locator('[data-vsel="hd-dx"]').click();
   const opt = page.locator('.vsel-panel [data-opt]').first();
   const dx = await opt.getAttribute('data-opt');
   await opt.click();
-  const goods = card(page, 'Danh sách hàng hoá / dịch vụ / công việc');
+  // 01/12 #318: dòng của tờ trình là Khoản mục chi phí; chọn dòng nào thì dòng đó vào bảng Hạng mục (ĐVT, Số lượng, Đơn giá, Thành tiền).
+  await page.locator('[data-vsel="hd-km"]').click();
+  expect(await page.locator('.vsel-panel [data-opt]').count()).toBeGreaterThan(0);
+  await page.locator('.vsel-panel [data-opt="0"]').click();
+  await page.keyboard.press('Escape');
+  const goods = page.locator('main .span3', { hasText: 'Hạng mục hợp đồng (từ khoản mục chi phí của tờ trình)' });
   await expect(goods.locator('thead')).toContainText('Đơn giá (VNĐ)');
-  const n = await goods.locator('tbody tr').count();
-  expect(n).toBeGreaterThan(0);
-  const want = await page.evaluate((c) => window.HopDong && window.HopDong.ttrGoods ? window.HopDong.ttrGoods(c).length : null, dx);
-  if (want != null) expect(n).toBe(want);
+  await expect(goods.locator('tbody tr')).toHaveCount(1);
+  expect(dx).toMatch(/^ĐXMS-/);
   expect(page.errors).toEqual([]);
 });

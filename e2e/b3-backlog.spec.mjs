@@ -66,7 +66,9 @@ test('Hợp đồng: Tạo hợp đồng từ KQLCNT (GT-2026-0027) — sao ché
   await as(page, 'minh', '#/goi-thau/GT-2026-0027');
   await page.locator('.pg-head [data-go="hop-dong/create/GT-2026-0027"]').click();
   await expect(page.locator('.pg-title')).toHaveText('Thêm mới hợp đồng');
-  await expect(page.locator('main')).toContainText('Hạng mục hợp đồng (sao chép từ phạm vi gói thầu)');
+  // 01/12 #318–#320: chọn Khoản mục chi phí (dòng của gói) → bảng Hạng mục ngay dưới.
+  for (const i of await page.evaluate(() => (Thau.pkOf('GT-2026-0027').items || []).map((_, j) => String(j)))) { await page.locator('[data-vsel="hd-km"]').click(); await page.locator(`.vsel-panel [data-opt="${i}"]`).click(); await page.keyboard.press('Escape'); }
+  await expect(page.locator('main')).toContainText('Hạng mục hợp đồng (từ khoản mục chi phí của gói thầu)');
   await expect(page.locator('input[value="Công ty TNHH Công nghệ Alpha"]')).toHaveCount(1);
   await page.locator('#hd-save').click();
   expect(await lastToast(page)).toContain('Thêm mới hợp đồng thành công');
@@ -98,6 +100,7 @@ test('Hợp đồng: phụ lục vượt giới hạn bị chặn; tạo hồ s�
   await page.locator('[data-tl="hdl:adv"]').click();
   await page.locator('[data-vsel="tf-hdl-prog"]').click();
   await page.locator('.vsel-panel [data-opt="Chậm tiến độ"]').click();
+  await page.locator('[data-vsel-clear="tf-hdl-owner"]').click(); // 01/12 #315: Người thực hiện mặc định là người đăng nhập
   await page.locator('[data-tadv="hdl"] button[type="submit"]').click();
   await expect(rows(page)).toHaveCount(3); // T67: + HĐ-2026-0035 giao hàng đợt 2 quá hạn; 17/11: + HĐ-2026-0018 báo cáo RTL đợt 2 quá hạn
   await expect(rows(page).filter({ hasText: 'HĐ-2025-0187' })).toHaveCount(1);

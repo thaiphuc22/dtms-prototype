@@ -38,8 +38,9 @@ test('GT-2026-0045: bước 22 xong → Tạo hợp đồng sao chép thông tin
   const cg = card(page, 'Thông tin chuyển giao để ký hợp đồng');
   await expect(cg).toBeVisible();
   for (const t of ['Ngày thư chấp thuận HSDT và trao hợp đồng', 'Ký hợp đồng trước ngày', '3,0% giá hợp đồng', '90 ngày kể từ ngày hợp đồng có hiệu lực', 'Lê Văn Đầu Mối', rep[0], rep[1]]) await expect(cg).toContainText(t);
-  // Đầu mối dự án, đơn vị gợi ý theo đầu mối đơn vị sử dụng của thư trao.
-  await expect(page.locator('[data-vsel="hd-focal"]')).toContainText(dvsd);
+  // Đầu mối đơn vị sử dụng của thư trao vào Thành phần tham gia (01/12 #325–#327: thay ô Đầu mối dự án, đơn vị).
+  await expect(page.locator('[data-hd-members]')).toContainText(dvsd);
+  await page.locator('[data-vsel="hd-km"]').click(); await page.locator('.vsel-panel [data-opt="0"]').click(); await page.keyboard.press('Escape');
   expect(await page.locator('main').innerText()).not.toMatch(BA);
   await page.locator('#hd-save').click();
   await expect(page).toHaveURL(/#\/hop-dong\/H%C4%90-|#\/hop-dong\/HĐ-/);
