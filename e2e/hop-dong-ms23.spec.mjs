@@ -35,7 +35,11 @@ test('MS23: 5 nhánh sự kiện từ công cụ demo; bước 3 qua eForm, bắ
   const main = page.locator('.main');
   // Bước 2
   await event(page, 'Đến mốc giao hàng');
-  await expect(main).toContainText('Nhắc giao hàng đã gửi');
+  await expect(main).toContainText('Lịch sử nhắc giao hàng'); // T108 L4: email cho nhà thầu, đồng gửi người liên quan (BB-0110 §2.3)
+  const nhac = main.locator('.vcard', { has: page.locator('h3', { hasText: 'Lịch sử nhắc giao hàng' }) }).locator('tbody tr').first();
+  await expect(nhac).toContainText('Nhà thầu (email liên hệ trên hợp đồng)');
+  await expect(nhac).toContainText('Đầu mối theo dõi; Đơn vị sử dụng; Phòng Quản lý tài sản');
+  await expect(nhac).toContainText('Đã gửi');
   await expect(main).toContainText('Đã gửi nhắc: Giao đợt 1');
   // Bước 3: có việc của Phòng Hợp đồng ở Việc của tôi
   await event(page, 'Nhà thầu thông báo giao hàng');
@@ -61,7 +65,9 @@ test('MS23: 5 nhánh sự kiện từ công cụ demo; bước 3 qua eForm, bắ
   // Bước 4 ghi về hồ sơ theo dõi
   await goto(page, HREF);
   await expect(main).toContainText('Thông báo giao hàng của nhà thầu');
-  await expect(main).toContainText('Phòng Quản lý tài sản');
+  // T108 L4 (C20 e): hàng hóa → Phòng Quản lý tài sản; dịch vụ → Đơn vị sử dụng, bản sao Phòng Thầu; HĐ mẫu lĩnh vực Hỗn hợp → cả hai
+  expect(await page.evaluate((c) => Flow.caseOf(c).vars.notices.map((n) => n.to), CASE)).toEqual(['Phòng Quản lý tài sản; Đơn vị sử dụng; bản sao Phòng Thầu']);
+  expect(await page.evaluate(() => [D.hdNotifyOf(['HH']), D.hdNotifyOf(['DV'])])).toEqual(['Phòng Quản lý tài sản', 'Đơn vị sử dụng; bản sao Phòng Thầu']);
   // Đến hạn
   await event(page, 'Đến hạn nghiệm thu');
   await expect(main).toContainText('Luồng con cần khởi tạo');

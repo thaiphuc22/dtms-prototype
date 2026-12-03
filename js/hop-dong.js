@@ -1480,8 +1480,8 @@
     const trackCards = (x) => {
       if (!x.track) return '';
       const v = x.track.vars;
-      return ((v.reminds || []).length ? k.card('Nhắc giao hàng đã gửi', k.table([['Mốc', 360], ['Hạn', 120], ['Ngày gửi', 120], ['Người nhận', 240], ['Kênh', 240]], v.reminds,
-          (r) => `<td>${k.clamp(r.ms)}</td><td class="num">${esc(r.plan)}</td><td class="num">${esc(r.at)}</td><td>${k.clamp(r.to)}</td><td>${k.clamp(r.ch)}</td>`)) : '')
+      return ((v.reminds || []).length ? k.card('Lịch sử nhắc giao hàng', k.table([['Mốc', 320], ['Hạn giao', 110], ['Ngày gửi', 110], ['Gửi tới', 220], ['Đồng gửi (cc)', 260], ['Kênh', 100], ['Trạng thái', 110, 'c']], v.reminds,
+          (r) => `<td>${k.clamp(r.ms)}</td><td class="num">${esc(r.plan)}</td><td class="num">${esc(r.at)}</td><td>${k.clamp(r.to)}</td><td>${r.cc ? k.clamp(r.cc) : k.dash}</td><td>${k.clamp(r.ch)}</td><td class="c">${badge(r.st || 'Đã gửi', 'success')}</td>`), 'Email tự động trước hạn giao 7 ngày') : '')
         + ((v.notices || []).length ? k.card('Thông báo giao hàng của nhà thầu', k.table([['Đợt', 260], ['Ngày dự kiến giao', 130], ['Địa điểm', 230], ['Kênh tiếp nhận', 120], ['Đã thông báo', 280]], v.notices,
           (r) => `<td>${k.clamp(r.dot)}</td><td class="num">${esc(r.ngay)}</td><td>${k.clamp(r.site)}</td><td>${esc(r.kenh)}</td><td>${k.clamp(r.to)}</td>`), 'Hồ sơ giao hàng chuyển sang Bàn giao hàng hoá / dịch vụ') : '')
         + ((v.triggers || []).length ? k.card('Luồng con cần khởi tạo', k.table([['Quy trình', 120], ['Tên', 200], ['Lý do', 280], ['Ngày', 120], ['Trạng thái', 150, 'c'], ['Hồ sơ', 170]], v.triggers,
@@ -1973,7 +1973,7 @@
     /* T80 L3: dùng ở eForm MS22 (người đại diện nhà thầu, thư trao hợp đồng). */
     nccRep, traoOf,
     /* T108 L2: trường Yêu cầu biên bản thanh lý — cổng G3 MS23.03, eForm bước 6, nút Sửa thông tin (L3). */
-    tlYc: (code) => tlYcOf(hdOf(code)), tlYcEditable, setTlYc };
+    tlYc: (code) => tlYcOf(hdOf(code)), tlYcEditable, setTlYc, fieldOf: (code) => { const h = hdOf(code); return h ? fieldOf(h) : 'Hàng hóa'; } };
   /* T108 L1: nhắc đến đợt thanh toán cho Đơn vị đề xuất mua sắm (GIẢ LẬP P-HD-13 = Đơn vị sử dụng) — chuông đọc qua window.TbFeeds (sự kiện CONTRACT_PAYMENT_DUE). */
   window.HopDong.payReminders = (pid) => { if (pid !== 'dvsd' && !D.allAccess(pid)) return []; const h = hdOf(RUN);
     return h && h.track && ['TH', 'TL', 'DONG'].includes(h.st) ? payDue(h).filter((p) => !p.used && p.at).map((p) => ({ code: h.code, title: h.title, name: p.name, value: p.value, at: p.at })) : []; };
