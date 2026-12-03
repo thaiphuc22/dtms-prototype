@@ -41,6 +41,7 @@ test('GT-2026-0045: bước 22 xong → Tạo hợp đồng sao chép thông tin
   // Đầu mối đơn vị sử dụng của thư trao vào Thành phần tham gia (01/12 #325–#327: thay ô Đầu mối dự án, đơn vị).
   await expect(page.locator('[data-hd-members]')).toContainText(dvsd);
   await page.locator('[data-vsel="hd-km"]').click(); await page.locator('.vsel-panel [data-opt="0"]').click(); await page.keyboard.press('Escape');
+  await page.locator('[data-hd-kmadd]').click(); // 03/12 #389
   expect(await page.locator('main').innerText()).not.toMatch(BA);
   await page.locator('#hd-save').click();
   await expect(page).toHaveURL(/#\/hop-dong\/H%C4%90-|#\/hop-dong\/HĐ-/);
@@ -48,9 +49,9 @@ test('GT-2026-0045: bước 22 xong → Tạo hợp đồng sao chép thông tin
   expect(h.exec).toBe('90 ngày kể từ ngày hợp đồng có hiệu lực');
   expect(h.trao.rep).toBe(rep[0]);
   await page.evaluate(([c]) => { HopDong.openTab(c, 'tt'); App.render(); }, [h.code]);
-  await expect(page.locator('main')).toContainText('Người đại diện bên bán');
-  await expect(page.locator('main')).toContainText(rep[0]);
-  await expect(card(page, 'Thông tin chuyển giao để ký hợp đồng')).toContainText('Lê Văn Đầu Mối');
+  // 03/12 #417–#419: tab Thương thảo & ký kết không còn Đại diện ký / thông tin chuyển giao (dữ liệu vẫn lưu ở hợp đồng — h.trao).
+  await expect(page.locator('main')).not.toContainText('Người đại diện bên bán');
+  await expect(page.locator('main')).toContainText('Dự thảo hợp đồng đã gửi đối tác');
   expect(await page.locator('main').innerText()).not.toMatch(BA);
   expect(page.errors).toEqual([]);
 });

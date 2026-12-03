@@ -52,9 +52,10 @@ test('#316–#329: Thêm mới hợp đồng — khoản mục chi phí theo gó
   expect((await page.locator('.vsel-panel [data-opt]').allInnerTexts()).map((x) => x.split(' — ')[0])).toEqual(items);
   await page.keyboard.press('Escape');
   await page.locator('#hd-save').click();
-  await expect(main).toContainText('Bạn cần chọn Khoản mục chi phí.');
+  await expect(main).toContainText('Bạn cần thêm Khoản mục chi phí vào Hạng mục hợp đồng.'); // 03/12 #389
   await pick(page, 'hd-km', '0');
   await page.keyboard.press('Escape');
+  await page.locator('[data-hd-kmadd]').click();
   // #319: Hạng mục nằm trong khối Thông tin chung, ngay sau Khoản mục chi phí, trước Tên hợp đồng; 02/12 #349: bỏ bảng Phân bổ nguồn vốn trên màn tạo.
   const info = main.locator('form section.vcard').first();
   const txt = await info.innerText();

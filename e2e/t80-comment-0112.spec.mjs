@@ -33,7 +33,7 @@ test('#296: Thêm mới hợp đồng nguồn Tờ trình ĐXMS có bảng hàng
   await fresh(page, '#/hop-dong/create');
   await goto(page, '#/hop-dong/create');
   await pick(page, 'hd-srck', 'TTR');
-  await expect(page.locator('main')).not.toContainText('Hạng mục hợp đồng');
+  await expect(page.locator('main [data-hd-hmdel]')).toHaveCount(0); // 03/12 #389: bảng Hạng mục luôn hiện, trống tới khi Thêm mới
   await page.locator('[data-vsel="hd-dx"]').click();
   const opt = page.locator('.vsel-panel [data-opt]').first();
   const dx = await opt.getAttribute('data-opt');
@@ -43,7 +43,8 @@ test('#296: Thêm mới hợp đồng nguồn Tờ trình ĐXMS có bảng hàng
   expect(await page.locator('.vsel-panel [data-opt]').count()).toBeGreaterThan(0);
   await page.locator('.vsel-panel [data-opt="0"]').click();
   await page.keyboard.press('Escape');
-  const goods = page.locator('main .span3', { hasText: 'Hạng mục hợp đồng (từ khoản mục chi phí của tờ trình)' });
+  await page.locator('[data-hd-kmadd]').click(); // 03/12 #389: Thêm mới vào Hạng mục hợp đồng
+  const goods = page.locator('main .span3', { has: page.locator('h4', { hasText: 'Hạng mục hợp đồng' }) });
   await expect(goods.locator('thead')).toContainText('Giá trị HĐ phân bổ (VNĐ)'); // 02/12 #345–#348
   await expect(goods.locator('thead')).toContainText('Số tờ trình');
   await expect(goods.locator('tbody tr')).toHaveCount(1);

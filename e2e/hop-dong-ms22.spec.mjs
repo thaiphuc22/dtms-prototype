@@ -151,8 +151,10 @@ test('MS22 đủ 13 bước: song song 2 ‖ 3, AI cảnh báo → thống nhấ
   await expect(page.locator('.hd-alert.error')).toHaveCount(0);
   await page.locator('.dx-tabs [data-ttab="tt"]').click();
   await expect(page.locator('[data-hd-cases]')).toContainText('Hoàn thành');
-  await expect(main).toContainText('Nhà thầu đồng ý 24 tháng');
-  await expect(main).toContainText('Thủ trưởng VHT');
+  // 03/12 #417–#419: tab chỉ còn hồ sơ MS22, dự thảo đã gửi đối tác, bản ký cuối cùng gửi đối tác (vòng thương thảo xem trong hồ sơ con)
+  await expect(page.locator('main section.vcard', { has: page.locator('h3', { hasText: 'Dự thảo hợp đồng đã gửi đối tác' }) })).toContainText('Du-thao-');
+  await expect(page.locator('main section.vcard', { has: page.locator('h3', { hasText: 'Bản hợp đồng ký cuối cùng gửi đối tác' }) })).toContainText('052-2026-HĐMB-VHT.pdf');
+  await expect(main).not.toContainText('Đại diện ký hợp đồng');
   await expect(page.locator('[data-hd-newcase]')).toHaveCount(0);
   // Danh sách: hợp đồng đổi trạng thái
   await goto(page, '#/hop-dong');

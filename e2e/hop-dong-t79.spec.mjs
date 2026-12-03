@@ -32,11 +32,13 @@ test('SCR-86: PAC / FAC, người phụ trách, Loại chi phí, ID / Mô tả, 
   const code = 'HĐ-2026-0012';
   await tab(page, code, 'info');
   const m = page.locator('main');
-  for (const t of ['Người chuyển tiền', 'Đầu mối dự án, đơn vị', 'Đầu mối KCS', 'Loại chi phí', 'Chi phí nghiên cứu KHCN']) await expect(m).toContainText(t);
+  // 03/12 #392, #398: Loại chi phí ở bảng Hạng mục hợp đồng (bỏ khối Phân bổ nguồn vốn).
+  for (const t of ['Người chuyển tiền', 'Đầu mối dự án, đơn vị', 'Đầu mối KCS', 'Loại chi phí']) await expect(m).toContainText(t);
+  await expect(m).not.toContainText('Phân bổ nguồn vốn');
   // 02/12 #378, #379: bỏ Mức nghiệm thu áp dụng, File CTKT khỏi Thông tin chung.
   for (const t of ['Mức nghiệm thu áp dụng', 'File CTKT']) await expect(m.locator('.ginfo').first()).not.toContainText(t);
   await tab(page, code, 'hm');
-  await expect(m.locator('thead').first()).toContainText('ID hàng hóa');
+  await expect(m.locator('thead').first()).toContainText('ID hàng hoá'); // 03/12 #416: cột theo tab Hàng hoá theo PL HĐ hệ thống cũ
   await expect(m.locator('thead').first()).toContainText('Mô tả');
   await expect(m).toContainText('64 cổng 400G QSFP-DD');
   await tab(page, code, 'td');
@@ -76,9 +78,10 @@ test('SCR-85: tạo hợp đồng từ tờ trình (theo đề xuất DX-17) —
   await opt.click();
   await expect(page.locator('main input[title*="phần không áp dụng LCNT"]')).toHaveCount(1);
   await page.locator('#hd-save').click();
-  await expect(page.locator('main')).toContainText('Bạn cần chọn Khoản mục chi phí.');
+  await expect(page.locator('main')).toContainText('Bạn cần thêm Khoản mục chi phí vào Hạng mục hợp đồng.');
   await pick(page, 'hd-km', '0'); // 01/12 #318: khoản mục = dòng của tờ trình (phần không áp dụng LCNT)
   await page.keyboard.press('Escape');
+  await page.locator('[data-hd-kmadd]').click(); // 03/12 #389
   await page.locator('[data-vsel="hd-ncc"]').click();
   await page.locator('.vsel-panel [data-opt]').first().click();
   await pick(page, 'hd-type', 'TRON_GOI');
