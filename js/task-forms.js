@@ -85,7 +85,8 @@
         if (d === 'no' && e.decide.reasonKey && !String(vals[e.decide.reasonKey] || '').trim()) return 'Bạn cần nhập ý kiến khi từ chối.';
         return window.EVars.check(tok, d === 'no' ? noChoice : choice, vals);
       },
-      decide: dec ? { yes: e.decide.yes, no: e.decide.no } : null, aiKey: `${Flow.state.code}:${tok.id}`, onAiDone: (src) => aiDoneClosed(tok, src),
+      /* Kho comment 03/12 hienvd #461: e.okLabel = nhãn riêng của nút xác nhận (MS18 bước 8 "Xác nhận cam kết"). */
+      okLabel: e.okLabel, decide: dec ? { yes: e.decide.yes, no: e.decide.no } : null, aiKey: `${Flow.state.code}:${tok.id}`, onAiDone: (src) => aiDoneClosed(tok, src),
       docs: (vals) => window.EVars.reqDocs(tok, vals).filter((x) => !x.inForm && (!x.only || x.only.test(choice ? choice.label : ''))), draftOnly: !!(opt && opt.draftOnly), draftLabel: e.draftLabel,
       preview: previewsOf(tok, e) });
     if (!r) return null;

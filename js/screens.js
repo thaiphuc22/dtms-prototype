@@ -55,7 +55,7 @@
     const base = { code: ci.code, dxms: ci.dxms, title: ci.name, flow: ci.flow, flowLabel: ci.flowLabel, priority: ci.isKdt ? '' : ci.priority, type: ci.isKdt ? kdtKindText(ci.kind) : kindLabel(ci.kind) };
     const todo = Flow.tokensFor(pid).slice().sort((x, y) => y.since - x.since).map((t) => Object.assign({}, base, {
       name: (window.Kdt && window.Kdt.lapName(t)) || (window.Luong && window.Luong.isLap(t) ? window.Luong.LAP_NAME : Flow.taskName(t.task)), st: dueOf(t.task, t.since) < clock ? 'QUA_HAN' : 'CHUA_XU_LY',
-      created: Flow.dateOf(t.since), due: Flow.dateOf(dueOf(t.task, t.since)), go: 'task/' + t.id,
+      created: Flow.dateOf(t.since), due: Flow.dateOf(dueOf(t.task, t.since)), go: 'task/' + t.id, who: t.who,
     }));
     /* Sau 10b: ĐXMS thay thế đã được tạo, bước đầu tiên giao người tạo (mở bằng Flow.openReplacement). */
     if (Flow.state.status === 'moved' && (pid === 'minh' || all) && ci.isKdt) {
@@ -70,7 +70,7 @@
         created: Flow.dateOf(clock), due: Flow.dateOf(dueOf(1, clock)), openNew: true }));
     }
     const done = Flow.state.history.filter((h) => all || h.who === pid).slice().reverse().map((h) => Object.assign({}, base, {
-      name: Flow.taskName(h.task), st: 'HOAN_THANH', created: Flow.dateOf(h.since != null ? h.since : h.t), doneAt: Flow.dateOf(h.t),
+      name: Flow.taskName(h.task), st: 'HOAN_THANH', created: Flow.dateOf(h.since != null ? h.since : h.t), doneAt: Flow.dateOf(h.t), who: h.who,
       due: Flow.dateOf(dueOf(h.task, h.since != null ? h.since : h.t)), go: ci.isKdt ? kdtCaseHref(ci.code) : viewHref(ci.dxms, h.task),
     }, ci.isKdt && h.inh ? { code: h.inh, type: kdtKindText('CT'), go: kdtCaseHref(h.inh) } : {}));
     const cases = allCases();
@@ -78,19 +78,19 @@
     const sample = D.sampleTasks.filter((s) => (all || s.who === pid) && s.code !== lcode).map((s) => {
       const c = cases.find((x) => x.code === s.code);
       return { code: c.code, dxms: c.dxms, title: c.title, flow: c.flow, priority: c.priority, type: kindLabel(c.kind), name: (c.flow === 'MS02' ? window.BPMN_FLOWS.MS02.tasks : T)[s.task].name,
-        st: 'HOAN_THANH', created: s.created, due: s.due, go: viewHref(c.dxms, s.task) };
+        st: 'HOAN_THANH', created: s.created, due: s.due, go: viewHref(c.dxms, s.task), who: s.who };
     });
     /* Việc trên hồ sơ KĐT mẫu: mã KĐT ở cột mã đối tượng cha, Quy trình = nhóm KĐT (mã). */
     const kc = Flow.kdtCases(), T13 = window.BPMN_FLOWS.MS13.tasks;
     const kdtSample = D.sampleKdtTasks.filter((s) => (all || s.who === pid) && s.code !== lcode).map((s) => {
       const c = kc.find((x) => x.code === s.code), x = Flow.findKdt(c.kdt) || {};
       return { code: c.code, dxms: c.kdt, title: c.title || x.title, flow: c.flow || 'Chưa xác định nhóm', priority: '', type: kdtKindText(c.kind), name: T13[s.task].name,
-        st: 'HOAN_THANH', created: s.created, due: s.due, go: kdtCaseHref(c.code) };
+        st: 'HOAN_THANH', created: s.created, due: s.due, go: kdtCaseHref(c.code), who: s.who };
     });
     /* T29 B3a: việc Rà soát tồn kho của Kho (ngoài sơ đồ) khi hồ sơ ở bước 7. */
     const kho = !ci.isKdt && window.RaSoatKho ? window.RaSoatKho.taskRows(pid, base) : [];
     /* Việc đang chờ trên hồ sơ mẫu (ĐXMS, KĐT): mở → hồ sơ được nạp vào luồng chạy tại bước đó (#/chay-mau/<mã>). MS02 mẫu mở Chi tiết ĐXMS; MS14 không có. */
-    const pendRow = (c, x, more) => Object.assign({ code: c.code, name: x.name, st: c.late ? 'QUA_HAN' : 'CHUA_XU_LY', created: c.updated, due: sampleDue(c),
+    const pendRow = (c, x, more) => Object.assign({ code: c.code, name: x.name, who: x.who, st: c.late ? 'QUA_HAN' : 'CHUA_XU_LY', created: c.updated, due: sampleDue(c),
       go: Flow.canRunSample(c) ? 'chay-mau/' + encodeURIComponent(c.code) : 'luong/' + encodeURIComponent(c.dxms) }, more);
     const samplePend = D.otherCases.flatMap((o) => {
       const c = cases.find((x) => x.code === o.code) || o;
@@ -111,9 +111,9 @@
       const due = (k, s) => s + Math.max(1, Math.ceil(((F[k] || {}).nlv || 0.5) * 2));
       const base = { code: c.code, dxms: c.parent, title: c.name || h.title, flow, priority: '', type: p.type };
       const todo = c.tokens.filter((t) => all || t.who === pid).slice().sort((x, y) => y.since - x.since).map((t) => Object.assign({}, base, { name: Tk[t.task].name,
-        st: due(t.task, t.since) < c.clock ? 'QUA_HAN' : 'CHUA_XU_LY', created: Flow.dateOf(t.since), due: Flow.dateOf(due(t.task, t.since)), go: 'task/' + t.id }));
+        st: due(t.task, t.since) < c.clock ? 'QUA_HAN' : 'CHUA_XU_LY', created: Flow.dateOf(t.since), due: Flow.dateOf(due(t.task, t.since)), go: 'task/' + t.id, who: t.who }));
       const done = c.history.filter((x) => x.who && (all || x.who === pid)).slice().reverse().map((x) => { const s = x.since != null ? x.since : x.t;
-        return Object.assign({}, base, { name: Tk[x.task].name, st: 'HOAN_THANH', created: Flow.dateOf(s), doneAt: Flow.dateOf(x.t), due: Flow.dateOf(due(x.task, s)), go: 'ho-so-hd/' + c.code }); });
+        return Object.assign({}, base, { name: Tk[x.task].name, st: 'HOAN_THANH', created: Flow.dateOf(s), doneAt: Flow.dateOf(x.t), due: Flow.dateOf(due(x.task, s)), go: 'ho-so-hd/' + c.code, who: x.who }); });
       return todo.concat(done);
     });
   }
@@ -169,14 +169,16 @@
     /* my-task-columns.utils (dtms-fe): STT · Trạng thái · Mã hồ sơ · Mã nhiệm vụ · Tên nhiệm vụ · Cấp · Quy trình · Bước cần xử lý · Hạn xử lý
        (tab Đã hoàn thành: Bước bạn đã xử lý · Ngày xử lý). ĐTMS: Mã / Tên nhiệm vụ → Mã / Tên ĐXMS / KĐT, Cấp → Mức ưu tiên; không có cột Mã hồ sơ (D-92). */
     const done = M.tab === 'done';
-    const cols = [['Trạng thái', 140, 'c'], ['Mã ĐXMS / KĐT', 150], ['Tên ĐXMS / KĐT', 240], ['Mức ưu tiên', 110], ['Quy trình', 130],
-      [done ? 'Bước bạn đã xử lý' : 'Bước cần xử lý', 220], [done ? 'Ngày xử lý' : 'Hạn xử lý', done ? 150 : 120]];
+    /* Kho comment 03/12 hienvd #462, #463: Mã / Tên ĐXMS / KĐT → Mã hồ sơ / Tên hồ sơ (cột vẫn là đối tượng cha: ĐXMS, KĐT, KHLCNT, gói thầu, hợp đồng);
+       #464: thêm Người xử lý — phân biệt các việc cùng tên trên một hồ sơ (vd Xác nhận cam kết của từng thành viên Tổ thẩm định KHLCNT). */
+    const cols = [['Trạng thái', 140, 'c'], ['Mã hồ sơ', 150], ['Tên hồ sơ', 240], ['Mức ưu tiên', 110], ['Quy trình', 130],
+      [done ? 'Bước bạn đã xử lý' : 'Bước cần xử lý', 220], ['Người xử lý', 180], [done ? 'Ngày xử lý' : 'Hạn xử lý', done ? 150 : 120]];
     const found = searchedTasks(), cnt = (k) => found.filter((r) => TASK_TABS.find((x) => x[0] === k)[2].includes(r.st)).length;
     const tgt = (r) => (r.openNew ? 'data-open-new="1"' : `data-go="${r.go}"`);
     const body = rows.slice(from, from + M.size).map((r, i) => `<tr class="click" ${tgt(r)} data-code="${esc(r.code)}">
         <td class="ord">${from + i + 1}</td><td class="c">${badge(TASK_STATUS[r.st][0], TASK_STATUS[r.st][1])}</td>
         <td><a class="link" ${tgt(r)}>${esc(r.dxms)}</a></td><td>${r.title ? clamp(r.title) : dash}</td><td>${r.priority ? esc(r.priority) : dash}</td>
-        <td>${esc(r.flowLabel || r.flow)}</td><td>${clamp(r.name)}</td>
+        <td>${esc(r.flowLabel || r.flow)}</td><td>${clamp(r.name)}</td><td>${r.who ? esc(persona(r.who).name) : D.allAccess(p.id) ? dash : esc(p.name)}</td>
         <td class="num${!done && r.st === 'QUA_HAN' ? ' due-over' : ''}">${esc(done ? (r.doneAt || r.due || r.created) : r.due) || dash}</td></tr>`).join('');
     const info = {
       scr: 'SCR-01', name: 'Việc của tôi', uc: 'UC-03-01',
@@ -201,7 +203,7 @@
       ${head({ title: 'Việc của tôi', lg: true, info })}
       <div class="vcard pad24">
         <div class="pg-head"><h2 class="blk-t sm">Danh sách việc của tôi</h2><div class="r">
-          <label class="vsearch" style="width:320px">${icon('search')}<input id="my-kw" maxlength="255" placeholder="Tìm kiếm theo mã, tên ĐXMS / KĐT..." value="${esc(M.kw)}"></label>
+          <label class="vsearch" style="width:320px">${icon('search')}<input id="my-kw" maxlength="255" placeholder="Tìm kiếm theo mã, tên hồ sơ..." value="${esc(M.kw)}"></label>
           <button class="vbtn ${M.adv ? 'active' : 'secondary'}" data-m="adv">${M.adv ? 'Ẩn tìm kiếm nâng cao' : 'Tìm kiếm nâng cao'}</button></div></div>
         ${M.adv ? taskAdvPanel() : ''}
         <div class="my-tabbar" style="display:flex;align-items:flex-end;justify-content:space-between;gap:12px">
@@ -1176,6 +1178,11 @@
     if (vm.isKdt) return kdtGeneralInfo(vm, cols);
     if (vm.isHd) {
       const kv = (k, v) => `<div><div class="k">${k}</div><div class="v clamp">${v || '-'}</div></div>`;
+      /* #457 (03/12): đối tượng cha có obj.info (KHLCNT) → các dòng Thông tin chung của đối tượng cha, như màn xử lý việc. */
+      const oi = D.caseObj(vm.flow).info ? D.caseObj(vm.flow).info(vm.hd) : null;
+      if (oi) return `<section class="vcard pad24 gen"><h3>Thông tin chung</h3><div class="ginfo ${cols === 3 ? 'c3' : ''}">
+        ${kv('Mã hồ sơ', esc(vm.code))}${kv('Tên hồ sơ', esc(vm.title))}${kv('Loại hồ sơ', esc(D.hdProcesses[vm.flow].type))}${kv('Quy trình', esc(vm.proc))}
+        ${kv('Trạng thái', stBadge(vm.st))}${kv('Bước hiện tại', esc(vm.step))}${oi.map(([k, v]) => kv(k, v)).join('')}</div></section>`;
       return `<section class="vcard pad24 gen"><h3>Thông tin chung</h3><div class="ginfo ${cols === 3 ? 'c3' : ''}">
         ${kv('Mã hồ sơ', esc(vm.code))}${kv('Tên hồ sơ', esc(vm.title))}${kv(D.caseObj(vm.flow).label, objRef(vm.flow, vm.hd))}${kv('Loại hồ sơ', esc(D.hdProcesses[vm.flow].type))}${kv('Quy trình', esc(vm.proc))}
         ${kv('Trạng thái', stBadge(vm.st))}${kv('Bước hiện tại', esc(vm.step))}${kv('Đơn vị quản lý', esc(vm.unit))}${kv('Đầu mối theo dõi', esc(vm.lead))}${objTail(vm.flow, vm).map(([k, v]) => kv(k, v)).join('')}
@@ -1755,7 +1762,12 @@
     const lvD = (!quotedD && estD == null) || !/^MS01\.0/.test(ci.flow || '') ? { form: null, level: null }
       : /^MS01\.03/.test(ci.flow || '') ? { form: 'ĐXMS có giá trị dưới nhóm B', level: 'Tổng công ty' }
         : { form: 'ĐXMS có giá trị nhóm B trở lên', level: /^MS01\.01/.test(ci.flow || '') ? 'Tập đoàn' : 'Tổng công ty' };
-    const info = ci.isHd ? `${kv('Mã hồ sơ', esc(ci.code))}${kv('Tên hồ sơ', esc(ci.name))}${kv(D.caseObj(ci.flow).label, objRef(ci.flow, ci.hd))}${kv('Loại hồ sơ', esc(D.hdProcesses[ci.flow].type))}
+    /* Kho comment 03/12 hienvd #457: đối tượng cha khai báo obj.info (MS18 → các dòng Thông tin chung của Chi tiết KHLCNT, Thau.khInfoRows) thì màn xử lý việc
+       hiện thông tin hồ sơ + đúng các dòng đó, thay Đơn vị quản lý / Đầu mối theo dõi / dòng đuôi. */
+    const objInfo = ci.isHd && D.caseObj(ci.flow).info ? D.caseObj(ci.flow).info(ci.hd) : null;
+    const info = objInfo ? `${kv('Mã hồ sơ', esc(ci.code))}${kv('Tên hồ sơ', esc(ci.name))}${kv('Loại hồ sơ', esc(D.hdProcesses[ci.flow].type))}
+      ${kv('Quy trình', `${esc(ci.flow)} — ${esc(D.hdProcesses[ci.flow].name)}`)}${kv('Công việc', esc(t.name))}${kv('Hạn xử lý', due)}${objInfo.map(([k, v]) => kv(k, v)).join('')}`
+      : ci.isHd ? `${kv('Mã hồ sơ', esc(ci.code))}${kv('Tên hồ sơ', esc(ci.name))}${kv(D.caseObj(ci.flow).label, objRef(ci.flow, ci.hd))}${kv('Loại hồ sơ', esc(D.hdProcesses[ci.flow].type))}
       ${kv('Quy trình', `${esc(ci.flow)} — ${esc(D.hdProcesses[ci.flow].name)}`)}${kv('Công việc', esc(t.name))}${kv('Hạn xử lý', due)}${kv('Đơn vị quản lý', esc(ci.unit))}
       ${kv('Đầu mối theo dõi', esc(ci.owner))}${objTail(ci.flow, ci).map(([k, v]) => kv(k, v)).join('')}`
       : ci.isKdt ? `${kv('Mã hồ sơ', esc(ci.code))}${kv('Tên hồ sơ', esc(ci.name))}${kv('Mã KĐT', kdtRef(ci.kdt))}${kv('Loại hồ sơ', esc(kdtKindText(ci.kind)))}

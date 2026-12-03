@@ -45,7 +45,7 @@ test('GT-2026-0029 (01 HSDT): gia hạn dưới 03 ngày làm việc bị chặn
   await m.locator('[data-ef="lcDongMoi"]').fill(await plus(page, 7));
   await m.locator('[data-ef="lcMoMoi"]').fill(await plus(page, 7));
   await ok(page); await done(page);
-  expect(await steps3(page, HS)).toEqual(['3.1', '3.2', '3.3', '3.4']);
+  expect(await steps3(page, HS)).toEqual(['3.1', '3.2', '3.7', '3.3', '3.4']); // #472: 3.7 Phê duyệt HSMT
   expect(await page.evaluate((c) => Flow.caseOf(c).tokens.map((t) => String(t.task)), HS)).toEqual(['3.4']);
   expect(await page.evaluate((c) => Thau.pkRow(Thau.pkOf(c)).prog.issue, G)).toContain('Gia hạn đóng thầu đến');
 

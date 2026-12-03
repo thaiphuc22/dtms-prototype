@@ -309,7 +309,7 @@ test('T24 B3 — KHLCNT theo hệ thống cũ: cột (review 26/11), lọc Quy c
   await expect(page.locator('[data-kh-words]')).toHaveText('Hai trăm mười ba tỷ, sáu trăm triệu đồng');
   await page.locator('.dx-tabs [data-ttab="to-trinh"]').click();
   await expect(card(page, 'Thành viên Tổ thẩm định').locator('tbody tr')).toHaveCount(5);
-  for (const t of ['Mô tả tóm tắt', 'Giải trình nội dung KHLCNT', 'Văn bản kèm theo', 'Chi tiết danh mục mua sắm thuộc gói thầu']) await expect(card(page, t)).toHaveCount(0); // Kho comment 03/12 ChauNNM1 #436–#451: tab TTr KHLCNT chỉ còn Thành viên Tổ thẩm định; tab Gói thầu bỏ a)–e).
+  for (const t of ['Giải trình nội dung KHLCNT', 'Văn bản kèm theo', 'Chi tiết danh mục mua sắm thuộc gói thầu']) await expect(card(page, t)).toHaveCount(1); // #452 đảo #442–#451 // Kho comment 03/12 ChauNNM1 #436–#451: tab TTr KHLCNT chỉ còn Thành viên Tổ thẩm định; tab Gói thầu bỏ a)–e).
   expect(await mainText(page)).not.toMatch(BA);
   expect(page.errors).toEqual([]);
 });

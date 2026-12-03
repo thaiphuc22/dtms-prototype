@@ -15,7 +15,7 @@ test('KHLCNT đã phê duyệt (Tổng Công ty): 4 tab mới có dữ liệu, k
   const tabs = page.locator('.dx-tabs .tab');
   await expect(tabs.nth(1)).toHaveText('Căn cứ & Hạng mục');
   await expect(tabs.nth(11)).toHaveText('Tiến trình');
-  const i = card(page, 'I. Thông tin khởi tạo KHLCNT');
+  const i = card(page, 'Thông tin chung KHLCNT'); // Kho comment 03/12 #470: gộp một khối
   await expect(i).toContainText('Người soạn thảo');
   await expect(i).toContainText('Không mật');
 
@@ -102,11 +102,14 @@ test('MS18 bước 3: hạng mục điền sẵn từ ĐXMS nguồn, bỏ bớt 
   await expect(page).toHaveURL(/#\/task\/HSKH-2026-0017:k/);
   await page.locator('.task-acts [data-act]', { hasText: 'Hoàn thành tạo gói' }).click();
   const body = page.locator('.vmodal .ef-body');
-  await expect(body).toContainText('Hạng mục mua sắm từ hồ sơ nguồn');
-  const names = await body.locator('.ef-row:has([data-ef-chk$="::bo"])').evaluateAll((rs) => rs.map((r) => r.querySelector('.ef-text b').textContent));
-  expect(names.length).toBeGreaterThan(1);
-  const drop = names[0].replace(/^\d+\.\s*/, ''), keep = names[1].replace(/^\d+\.\s*/, '');
-  await page.locator('[data-ef-chk="khHangMuc::0::bo"]').check();
+  // Kho comment 03/12 #454: bước 3 là danh sách khối gói thầu – hạng mục; mặc định mỗi hạng mục nguồn một khối, xoá khối = bỏ hạng mục.
+  await expect(body).toContainText('Gói thầu và hạng mục');
+  const n = await body.locator('[data-ef-del="khGoi"]').count();
+  expect(n).toBeGreaterThan(1);
+  const hmOf = (i) => body.locator(`[data-vsel="ef-khGoi::${i}::hm"]`).innerText().then((s) => s.split(' (')[0].trim());
+  const drop = await hmOf(0), keep = await hmOf(1), names = { length: n };
+  await body.locator('[data-ef-del="khGoi"][data-i="0"]').click();
+  await expect(body.locator('[data-ef-del="khGoi"]')).toHaveCount(n - 1);
   await page.locator('.vmodal #ok').click();
   await expect(page).toHaveURL(/#\/viec-cua-toi$/);
 
@@ -172,8 +175,9 @@ test('Kho comment 03/12 (hienvd, ChauNNM1): một cột STT, giá trị gồm th
   expect(await dlg.locator('tbody tr').count()).toBeGreaterThan(0);
   await dlg.locator('[data-close]').first().click();
   // #442–#451
+  // #452 (03/12 chiều) đảo #442–#451: tab TTr KHLCNT đủ các khối
   await tab(page, 'to-trinh');
-  await expect(page.locator('main section.vcard h3')).toHaveText(['Thành viên Tổ thẩm định']);
+  for (const t of ['Danh sách thành viên tổ thẩm định', 'Hội đồng đầu tư và căn cứ', 'Giải trình nội dung KHLCNT', 'Chi tiết danh mục mua sắm thuộc gói thầu']) await expect(card(page, t)).toHaveCount(1);
   expect(page.errors).toEqual([]);
   // #434: Mốc văn bản của gói thầu
   await goto(page, '#/goi-thau/GT-2026-0021');

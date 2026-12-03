@@ -274,7 +274,7 @@
          Thật: gọi API xem trước của mẫu tài liệu (ProfileTaskFormService preview) với biến form hiện tại. */
       const pv = (o.preview || []).map((x, i) => `<button type="button" class="vbtn secondary ef-pv" data-ef-pv="${i}">${icon('file')} ${esc(x.label)}</button>`).join('');
       const acts = form.readOnly ? `${pv}<button class="vbtn secondary" data-close>Đóng</button>`
-        : `${pv}<button class="vbtn secondary" data-close>Hủy</button><button class="vbtn ${o.draftOnly ? 'primary' : 'secondary'}" id="ef-draft">${esc(o.draftLabel || 'Lưu nháp')}</button>${o.draftOnly ? '' : o.decide ? `<button class="vbtn red" id="ef-no">${esc(o.decide.no)}</button><button class="vbtn primary" id="ok">${esc(o.decide.yes)}</button>` : '<button class="vbtn primary" id="ok">Xác nhận</button>'}`;
+        : `${pv}<button class="vbtn secondary" data-close>Hủy</button><button class="vbtn ${o.draftOnly ? 'primary' : 'secondary'}" id="ef-draft">${esc(o.draftLabel || 'Lưu nháp')}</button>${o.draftOnly ? '' : o.decide ? `<button class="vbtn red" id="ef-no">${esc(o.decide.no)}</button><button class="vbtn primary" id="ok">${esc(o.decide.yes)}</button>` : `<button class="vbtn primary" id="ok">${esc(o.okLabel || 'Xác nhận')}</button>`}`;
       const m = vModal({ title: o.title, size: 'ef', body: `<div class="ef-scroll"><div class="ef-grid ef-body" data-ef-form="${esc(o.schema.id || '')}"></div><div class="ef-docs"></div></div>`, actions: acts });
       const body = m.el.querySelector('.ef-body'), scroller = m.el.querySelector('.ef-scroll'), docsEl = m.el.querySelector('.ef-docs');
       /* Tài liệu bắt buộc của hành động (E3): tải lên ngay trong hộp thoại — cùng khoá với dòng "chưa tải lên" ở Danh sách tài liệu của màn xử lý task. */
