@@ -1037,6 +1037,23 @@
      Hệ thống chọn mẫu theo bảng dưới (BM-HD-DS sheet tổng hợp: nhóm phức tạp 1.x / 3.x / 5; thỏa thuận khung 2 / 4 / 6; đối tác nước ngoài → HĐ quốc tế 9 / 10), mẫu đang hoạt động
      ở danh mục Mẫu hợp đồng (SCR-103). GIẢ LẬP P-HD-10 (INDEX C21): chưa có tiêu chí chọn nhóm đơn giản 7.x / 8.x / 11.x; Vật tư linh kiện theo mẫu hàng hóa sẵn có; Xây dựng chưa có mẫu.
      HĐ PO dùng Mẫu đơn hàng (Phụ lục VI) của thỏa thuận khung (BM-HD-2026-2). Mẫu dùng để soạn hợp đồng ở MS22; không hiện ở Chi tiết hợp đồng (#377). */
+  /* T108 L5 (INDEX C21 b–d, f): danh mục Mẫu hợp đồng (SCR-103) theo BM-HD-DS — thêm 11.0–11.2 "VHT tự xây dựng" (chưa có tệp mẫu → Ngừng áp dụng, nạp tệp
+     rồi bật); 7.3 / 7.4 / 7.5 / 7.7 (không có trong sheet tổng hợp) và 8.x (có thể được 11.x thay) giữ nguyên, ghi chờ xác nhận — ❓ C21 b, c (P-HD-10);
+     mẫu 2 / 4 / 6 là bản sửa 18/11/2026 (C21 d). Tỷ lệ 10-30-60 theo tên tệp (C21 f). Thật: danh mục cấu hình có cờ Đang áp dụng, mẫu lưu theo phiên bản. */
+  (() => {
+    const c = window.Catalog && window.Catalog.CATALOGS.find((x) => x.key === 'mau-hop-dong');
+    if (!c || c.t108) return;
+    c.t108 = true;
+    c.seed.forEach((r) => {
+      if (['7.3', '7.4', '7.5', '7.7'].includes(r[0])) r[2] = 'Chờ VHT xác nhận còn áp dụng — danh mục mẫu 11/2026 không liệt kê';
+      else if (/^8\./.test(r[0])) r[2] = 'Chờ VHT xác nhận — có thể được mẫu 11.x thay thế';
+      else if (['2', '4', '6'].includes(r[0])) r[2] = 'Bản sửa 18/11/2026: thêm ký điện tử, căn cứ luật chuyên ngành, phụ lục I–VI';
+    });
+    const at = c.seed.findIndex((r) => r[0] === '9');
+    c.seed.splice(at, 0, ...[['11.0', 'HĐ dịch vụ phi tư vấn đơn giản (VHT tự xây dựng)'], ['11.1', 'HĐ dịch vụ phi tư vấn đơn giản — vận chuyển (VHT tự xây dựng)'],
+      ['11.2', 'HĐ dịch vụ phi tư vấn đơn giản — đào tạo (VHT tự xây dựng)']].map(([code, name]) => [code, name, 'Chưa có tệp mẫu — bật áp dụng khi VHT gửi tệp', false, 0,
+      { group: 'DON_GIAN', field: 'PHI_TU_VAN', nature: 'KAD', svc: 'CO', tt: '10 / 90', lang: 'VI', file: '' }]));
+  })();
   const TT_K = [['10 / 30 / 60', '10-30-60'], ['10 / 90', '10-90'], ['100', '100']];
   const ttLb = (tt) => (TT_K.find((x) => x[0] === tt) || [, tt])[1];
   const MAU_GOODS = { 'Hàng hóa sẵn có': ['1.0', '1.1', '1.2'], 'Vật tư linh kiện': ['1.0', '1.1', '1.2'], 'HH Theo yêu cầu': ['1.3', '1.4', '1.5'], 'Phần mềm/License phần mềm': ['1.8'],
@@ -1325,6 +1342,8 @@
         '<b>T108 L1 (BA 03/12, INDEX C20 c):</b> hồ sơ thanh toán (yêu cầu chuyển tiền) do <b>Đơn vị đề xuất mua sắm</b> lập — bước 1, 3 của MS24; Phòng Hợp đồng tiếp nhận từ bước 2 (lệch QT-10.2.5 bước 2, 11, theo BA). <b>Giả lập P-HD-13</b>: Đơn vị đề xuất = Đơn vị sử dụng. Đến đợt (mốc căn cứ có ngày thực tế) hệ thống gửi email + thông báo nhắc — sự kiện CONTRACT_PAYMENT_DUE, cột <b>Nhắc đến đợt</b>. <b>Đợt cuối</b> của hợp đồng có yêu cầu thanh lý mở khi biên bản thanh lý đã ký (BM-HD-2026 mẫu trong nước; BB-2909 §2.4), kể cả khi hợp đồng đã thanh lý. <b>Bổ sung đợt thanh toán</b> (kho comment 03/12 #479): Phòng Hợp đồng, căn cứ hợp đồng đã ký hoặc phụ lục đã ký; tổng tỷ lệ vượt 100% chỉ với phụ lục; ghi Lịch sử tác động. <b>Thông tin SAP</b> chuyển sang tab Thông tin chung (#450).',
         '<b>T108 L2 (INDEX C20 a, b):</b> Thông tin chung có <b>Yêu cầu biên bản thanh lý</b> (Có / Không — AI trích điều khoản ở MS23, sửa được tới khi nghiệm thu chốt phương án ký; mặc định theo mẫu: 9, 10 hợp đồng ngoại không có thanh lý, 28 mẫu trong nước có — BM-HD-2026). Cổng G3 MS23.03 đọc trường này: Không → chỉ nghiệm thu, Mốc biên bản ghi "Hợp đồng không yêu cầu thanh lý"; Có → MS23.03 bước 6 chỉ chọn ký chung / ký riêng (không chọn tay "không thanh lý"). Ký chung chỉ khi biên bản thanh lý đã hoàn thiện (G2). Thanh lý khởi tạo tại G1, không chặn khi chưa thanh toán đủ; đợt thanh toán cuối chờ biên bản thanh lý (P-160 — ❓ C20 a còn hỏi BA).',
         '<b>T108 L3 (BA 03/12, INDEX C20 d):</b> văn bản phát sinh / phụ lục (MS23.01) chỉ lập khi hợp đồng đã ký — nút Tạo hồ sơ, Thêm phụ lục ẩn khi hợp đồng còn Soạn / Trình ký (luật hiện nút theo trạng thái hợp đồng, BPMN MS23.01 không kiểm). Sửa đổi hợp đồng = loại Phụ lục hợp đồng của MS23.01, qua đề xuất duyệt (QT-10.2.4 bước 9; P-161). <b>Sửa thông tin</b> (Phòng Hợp đồng, hợp đồng đã ký chưa đóng) chỉ sửa dữ liệu nhập sai của trường không thuộc nội dung đã ký — Tên hợp đồng, Hàng hóa, Người chuyển tiền, Đầu mối dự án, Đầu mối KCS, Ghi chú (danh sách trường = cấu hình); bắt buộc lý do, ghi Lịch sử tác động giá trị cũ → mới. Giá trị, tiến độ, hạng mục, điều khoản giữ bất biến, chỉ đổi qua phụ lục. Khuôn: task-create mode edit + API cập nhật hợp đồng có audit log, không dev riêng.',
+        '<b>T108 L4 (INDEX C20 e, g; BB-0110 §2.3):</b> tab Tiến độ — Lịch sử nhắc giao hàng: email cho nhà thầu trước hạn 7 ngày, đồng gửi Đầu mối theo dõi, Đơn vị sử dụng (hàng hóa thêm Phòng Quản lý tài sản). Thông báo giao hàng chuyển theo lĩnh vực: hàng hóa → Phòng Quản lý tài sản; dịch vụ → Đơn vị sử dụng, bản sao Phòng Thầu (P-138). Hạn bổ sung / thay thế khi bàn giao: 7 ngày lịch từ ngày lập biên bản không đạt (P-122, ❓ C20 g ngày lịch / làm việc).',
+        '<b>T108 L5 (HD-NOTE Note 1):</b> Văn bản đầu ra = tài liệu hệ thống sinh của hợp đồng và các hồ sơ con, đã gom ở tab <b>Tài liệu</b> (lọc theo Loại tài liệu) — không thêm tab riêng.',
       ],
       q: ['P-80', 'P-273', 'P-274', 'P-HD-01', 'P-HD-02', 'P-HD-04', 'P-HD-05', 'P-HD-06', 'P-HD-08', 'P-HD-09', 'P-HD-13', 'P-161', 'P-120', 'P-135', 'P-136', 'P-138', 'P-139', 'P-140', 'P-141', 'P-142', 'P-143', 'P-147', 'P-122', 'P-123', 'P-171', 'P-173', 'P-178', 'P-179'], src: 'task-management/components/task-create (mode detail) · /task-management/detail/:id',
     };
@@ -1480,8 +1499,8 @@
     const trackCards = (x) => {
       if (!x.track) return '';
       const v = x.track.vars;
-      return ((v.reminds || []).length ? k.card('Nhắc giao hàng đã gửi', k.table([['Mốc', 360], ['Hạn', 120], ['Ngày gửi', 120], ['Người nhận', 240], ['Kênh', 240]], v.reminds,
-          (r) => `<td>${k.clamp(r.ms)}</td><td class="num">${esc(r.plan)}</td><td class="num">${esc(r.at)}</td><td>${k.clamp(r.to)}</td><td>${k.clamp(r.ch)}</td>`)) : '')
+      return ((v.reminds || []).length ? k.card('Lịch sử nhắc giao hàng', k.table([['Mốc', 320], ['Hạn giao', 110], ['Ngày gửi', 110], ['Gửi tới', 220], ['Đồng gửi (cc)', 260], ['Kênh', 100], ['Trạng thái', 110, 'c']], v.reminds,
+          (r) => `<td>${k.clamp(r.ms)}</td><td class="num">${esc(r.plan)}</td><td class="num">${esc(r.at)}</td><td>${k.clamp(r.to)}</td><td>${r.cc ? k.clamp(r.cc) : k.dash}</td><td>${k.clamp(r.ch)}</td><td class="c">${badge(r.st || 'Đã gửi', 'success')}</td>`), 'Email tự động trước hạn giao 7 ngày') : '')
         + ((v.notices || []).length ? k.card('Thông báo giao hàng của nhà thầu', k.table([['Đợt', 260], ['Ngày dự kiến giao', 130], ['Địa điểm', 230], ['Kênh tiếp nhận', 120], ['Đã thông báo', 280]], v.notices,
           (r) => `<td>${k.clamp(r.dot)}</td><td class="num">${esc(r.ngay)}</td><td>${k.clamp(r.site)}</td><td>${esc(r.kenh)}</td><td>${k.clamp(r.to)}</td>`), 'Hồ sơ giao hàng chuyển sang Bàn giao hàng hoá / dịch vụ') : '')
         + ((v.triggers || []).length ? k.card('Luồng con cần khởi tạo', k.table([['Quy trình', 120], ['Tên', 200], ['Lý do', 280], ['Ngày', 120], ['Trạng thái', 150, 'c'], ['Hồ sơ', 170]], v.triggers,
@@ -1973,7 +1992,7 @@
     /* T80 L3: dùng ở eForm MS22 (người đại diện nhà thầu, thư trao hợp đồng). */
     nccRep, traoOf,
     /* T108 L2: trường Yêu cầu biên bản thanh lý — cổng G3 MS23.03, eForm bước 6, nút Sửa thông tin (L3). */
-    tlYc: (code) => tlYcOf(hdOf(code)), tlYcEditable, setTlYc };
+    tlYc: (code) => tlYcOf(hdOf(code)), tlYcEditable, setTlYc, fieldOf: (code) => { const h = hdOf(code); return h ? fieldOf(h) : 'Hàng hóa'; } };
   /* T108 L1: nhắc đến đợt thanh toán cho Đơn vị đề xuất mua sắm (GIẢ LẬP P-HD-13 = Đơn vị sử dụng) — chuông đọc qua window.TbFeeds (sự kiện CONTRACT_PAYMENT_DUE). */
   window.HopDong.payReminders = (pid) => { if (pid !== 'dvsd' && !D.allAccess(pid)) return []; const h = hdOf(RUN);
     return h && h.track && ['TH', 'TL', 'DONG'].includes(h.st) ? payDue(h).filter((p) => !p.used && p.at).map((p) => ({ code: h.code, title: h.title, name: p.name, value: p.value, at: p.at })) : []; };

@@ -90,7 +90,8 @@ test('MS19 chỉ định thầu (GT-2026-0022) và bước gộp (GT-2026-0034 �
 
 test('H1–H5: danh mục Mẫu hợp đồng 30 dòng; MS22 bước 3 đọc mẫu 1.6; Chi tiết hợp đồng kế hoạch 10 / 30 / 60; Danh sách hợp đồng cột và lọc mới', async ({ page }) => {
   await fresh(page, '#/viec-cua-toi');
-  expect(await page.evaluate(() => Catalog.rows('mau-hop-dong').length)).toBe(30);
+  expect(await page.evaluate(() => Catalog.rows('mau-hop-dong').length)).toBe(33); // T108 L5 (C21): + 11.0–11.2 chưa có tệp mẫu, Ngừng áp dụng
+  expect(await page.evaluate(() => Catalog.rows('mau-hop-dong').filter((r) => r.active).length)).toBe(30);
   expect(await page.evaluate(() => D.mauOf('1.6').tt)).toBe('10 / 30 / 60');
   // H4: HĐ-2026-0052 — mẫu 1.6, kế hoạch 19,12 / 76,48 / 114,72.
   await as(page, 'phd');

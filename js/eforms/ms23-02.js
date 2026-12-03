@@ -40,7 +40,7 @@
       schema: () => ({ components: [head(), dot(), ta('bgKhongDat', 'Nội dung không đạt', req())] }),
       notes: () => ['Cổng "Hướng xử lý lần đầu?" chọn bằng nút. <b>Giả lập P-122</b>: Phòng Quản lý tài sản quyết định; hạn 7 ngày làm việc từ ngày lập biên bản.'], write: (v) => pick(v, ['bgKhongDat']) },
     8: { id: 'dtms-ms2302-t08-theo-doi-thay-the', q: ['P-122'],
-      schema: () => ({ components: [head(), dot(), txt('Hạn bổ sung, thay thế: **{{bgHan}}**'), dt('bgNgayBs', 'Ngày giao bổ sung, thay thế', req({ layout: { columns: 8 } })), ta('bgBoSung', 'Hàng bổ sung, thay thế')] }),
+      schema: () => ({ components: [head(), dot(), txt('Hạn bổ sung, thay thế: **{{bgHan}}** (07 ngày kể từ ngày lập biên bản không đạt)'), dt('bgNgayBs', 'Ngày giao bổ sung, thay thế', req({ layout: { columns: 8 } })), ta('bgBoSung', 'Hàng bổ sung, thay thế')] }),
       notes: () => ['Có hàng trong hạn → bước 3 làm lại giao nhận, kiểm tra. Hệ thống chặn ngày giao sau hạn: khi đó chọn Không khắc phục trong hạn → bước 9. <b>Giả lập P-122</b>.'], write: (v) => pick(v, ['bgNgayBs', 'bgBoSung']) },
     9: note('dtms-ms2302-t09-quyen-tu-choi', 'bgTuChoi', 'Căn cứ từ chối', ['Từ chối ngay, quá hạn hoặc kiểm tra lại vẫn không đạt. Bản vẽ bước 9 không có mũi tên ra; theo diễn giải sang bước 10 (P-185).'], ['P-122', 'P-185']),
     10: note('dtms-ms2302-t10-tra-hang', 'bgTraHang', 'Kết quả trả hàng, vướng mắc', ['Cổng "Hướng xử lý theo HĐ / PO?" chọn bằng nút; ba hướng không tuần tự. <b>Giả lập P-177</b>: Đơn vị sử dụng chọn.'], ['P-177', 'P-185']),

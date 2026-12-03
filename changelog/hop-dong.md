@@ -3,6 +3,14 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-12-03 — T108 L4, L5: MS23 / MS23.02 và MS22, mẫu hợp đồng theo bộ 03/12 (INDEX C20 e, f, g; C21) (nhánh `hop-dong/c20-l4-0312`)
+
+- **L4 — MS23 nhắc giao hàng** (BB-0110 §2.3): card **Lịch sử nhắc giao hàng** ở tab Tiến độ — email cho nhà thầu trước hạn 7 ngày, đồng gửi Đầu mối theo dõi, Đơn vị sử dụng (hàng hóa thêm Phòng Quản lý tài sản), trạng thái Đã gửi; P-136 có nguồn.
+- **L4 — người nhận thông báo giao hàng theo lĩnh vực** (BA 03/12, C20 e; QT-10.2.5 bước 3a): hàng hóa → Phòng Quản lý tài sản; dịch vụ → Đơn vị sử dụng, bản sao Phòng Thầu; Hỗn hợp → cả hai (P-138). **Hạn bổ sung / thay thế MS23.02** = 7 ngày lịch từ ngày lập biên bản không đạt, eForm bước 8 ghi rõ (P-122, ❓ C20 g).
+- **L5 — MS22 bước 3:** khối **Căn cứ hợp đồng** (QĐ KQLCNT, thư trao, biên bản thương thảo từ gói thầu; HĐ không qua thầu chỉ còn biên bản thương thảo — ❓ C21 e); **Phụ lục 1** thêm Số lô (= đợt giao), Thuế GTGT theo dòng (mặc định 8%), dòng tổng theo mức thuế (❓ C21 g); Phụ lục 5 mẫu bảo lãnh chỉ gửi kèm. (i) bước 3, 9 gộp nguồn C20 f.
+- **L5 — danh mục Mẫu hợp đồng (SCR-103):** + 11.0–11.2 chưa có tệp (Ngừng áp dụng), 7.3 / 7.4 / 7.5 / 7.7 / 8.x ghi chờ VHT xác nhận, mẫu 2 / 4 / 6 bản 18/11 (C21 b–d; P-HD-10). Văn bản đầu ra = tab Tài liệu (chỉ ghi (i), không thêm tab).
+- e2e mới `hop-dong-t108-l5`; sửa `hop-dong-ms23`, `hop-dong-ms23-02`, `t67-t5-ms19-hop-dong` (33 mẫu, 30 đang áp dụng).
+
 ## 2026-12-03 — T108 L3: MS23.01 theo trả lời BA 03/12 (INDEX C20 d) (nhánh `hop-dong/c20-l3-0312`, song song L2)
 
 - **Văn bản phát sinh (MS23.01) chỉ sau ký:** hợp đồng Soạn Hợp đồng / Trình ký không có Tạo hồ sơ, Thêm phụ lục; tab Văn bản phát sinh hiện chú thích "lập được sau khi hợp đồng đã ký" (luật hiện nút theo trạng thái, BPMN không kiểm).

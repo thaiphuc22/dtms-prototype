@@ -127,9 +127,13 @@ test('Không đạt, thay thế: chặn ngày giao sau hạn 7 ngày; trong hạ
   await reason(page, 'dvsd', 6, 'Không đạt');
   await step(page, 'qlts', 7, 'Cho bổ sung', () => text(page, 'bgKhongDat', 'Lò hàn sai cấu hình'));
   const han = await page.evaluate((c) => Flow.caseOf(c).vars.bgHan, BG);
+  // T108 L4 (C20 g, BA 03/12): 7 ngày lịch kể từ ngày lập biên bản không đạt (bước 7)
+  expect(await page.evaluate((c) => { const p = (s) => { const [d, m, y] = s.split('/').map(Number); return Date.UTC(y, m - 1, d); }, x = Flow.caseOf(c);
+    return (p(x.vars.bgHan) - p(Flow.dateOf(x.clock))) / 864e5; }, BG)).toBe(7);
   await openTask(page, 'qlts', 8);
   await act(page, 'Có hàng trong hạn');
   await expect(page.locator('.vmodal')).toContainText(han);
+  await expect(page.locator('.vmodal')).toContainText('07 ngày kể từ ngày lập biên bản không đạt');
   await page.locator('[data-ef="bgNgayBs"]').fill('31/12/2099');
   await ok(page);
   await expect(page.locator('.toast').last()).toContainText('sau hạn');

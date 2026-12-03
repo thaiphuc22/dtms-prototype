@@ -43,10 +43,16 @@
     3: { id: 'dtms-ms22-t03-body-phu-luc-gia', q: ['P-119', 'P-126'], outputs: () => ['HD-BODY', 'HD-PL1'],
       schema: () => ({ components: [head(),
         txt('Mẫu hợp đồng theo hồ sơ mời thầu của gói **{{hd.goi}}**: **{{mau.ten}}** · phương thức thanh toán **{{mau.tt}}**.'),
+        txt('**Căn cứ hợp đồng**\n{{canCu}}', 0, '=not(canCu)'),
         tbl('Thông tin điền vào mẫu', 'tron', [['truong', 'Trường'], ['giaTri', 'Giá trị'], ['nguon', 'Nguồn']]),
-        tbl('Phụ lục 1 — Giá, danh mục hàng hoá', 'items', [['ten', 'Hàng hoá / dịch vụ'], ['dvt', 'Đơn vị tính'], ['sl', 'Số lượng'], ['gia', 'Đơn giá (tỷ đồng)'], ['tien', 'Thành tiền (tỷ đồng)']]),
+        tbl('Phụ lục 1 — Danh mục hàng hóa, dịch vụ và giá cả', 'items', [['ten', 'Hàng hoá / dịch vụ'], ['dvt', 'Đơn vị tính'], ['sl', 'Số lượng'], ['gia', 'Đơn giá (tỷ đồng)'], ['tien', 'Thành tiền (tỷ đồng)'], ['vat', 'Thuế GTGT (%)'], ['lo', 'Số lô']]),
+        txt('{{pl1}}'),
+        txt('Phụ lục 5 — Các mẫu bảo lãnh: gửi kèm mẫu của hợp đồng cho nhà thầu, không nhập trên hệ thống.'),
         ta('hdGhiChuBody', 'Ghi chú body hợp đồng')] }),
-      notes: () => ['<b>T67 H3</b>: mẫu lấy từ HSMT / HSYC của gói thầu (danh mục Mẫu hợp đồng, BM-HD-2026), chỉ xem — bỏ ô chọn 3 mẫu tự đặt (P-119 phần nguồn mẫu đã có). Bảng Thông tin điền vào mẫu = trường trộn của mẫu và nguồn dữ liệu (T66 §3); trường chưa có giá trị ghi "Chưa có dữ liệu", hồ sơ vẫn đi tiếp. Thư trao hợp đồng: MS19 chưa có bước phát hành (❓ P-236). <b>Giả lập P-126</b>: mã văn bản tạm.'],
+      notes: () => ['<b>T67 H3</b>: mẫu lấy từ HSMT / HSYC của gói thầu (danh mục Mẫu hợp đồng, BM-HD-2026), chỉ xem — bỏ ô chọn 3 mẫu tự đặt (P-119 phần nguồn mẫu đã có). Bảng Thông tin điền vào mẫu = trường trộn của mẫu và nguồn dữ liệu (T66 §3); trường chưa có giá trị ghi "Chưa có dữ liệu", hồ sơ vẫn đi tiếp. Thư trao hợp đồng: MS19 chưa có bước phát hành (❓ P-236). <b>Giả lập P-126</b>: mã văn bản tạm.',
+        '<b>T108 L5 (INDEX C21 e)</b>: khối Căn cứ hợp đồng đọc từ gói thầu (SRS 51 tab QĐ KQLCNT: số, ngày; tab Thư trao hợp đồng; tab Biên bản thương thảo) và bước 4. Hợp đồng không qua gói thầu: không có QĐ KQLCNT / thư trao → bỏ câu đó, chỉ giữ biên bản thương thảo lập ở bước 4 (QT-10.2.4 bước 3) — ❓ C21 e câu căn cứ ghi gì (tạm ẩn).',
+        '<b>T108 L5 (BM-HD-PL1, C21 g)</b>: Phụ lục 1 thêm cột Số lô (lô = đợt giao hàng, P-HD-08) và thuế suất theo dòng hàng (từ gói thầu / HSDT, mặc định 8%); dòng tổng ghi "Thuế GTGT (x%)", nhiều mức thuế thì mỗi mức một dòng — ❓ C21 g (tạm tách dòng). Phụ lục 5 (mẫu bảo lãnh) không có trường nhập, chỉ gửi kèm mẫu (HD-NOTE Q&A 9).',
+        '<b>T108 L5 (INDEX C20 f, BB-2909 §2.2, BB-0110 §2.2)</b>: Đơn vị sử dụng làm phụ lục kỹ thuật (bước 2) song song Phòng Hợp đồng làm body + Phụ lục 1 (bước 3); AI kiểm tra (bước 5) trước Trưởng phòng Hợp đồng; trao đổi nhà thầu qua email (bước 4, 6). eForm hiện tại khớp, không đổi.'],
       write: (v) => pick(v, ['hdGhiChuBody']) },
     4: { id: 'dtms-ms22-t04-thuong-thao', outputs: () => ['HD-DT'],
       schema: () => ({ components: [head(),
@@ -81,7 +87,7 @@
         tf('hdVanBanKienNghi', 'Số văn bản giải quyết kiến nghị', req({ conditional: { hide: '=not(hd.dangTamDung)' } })),
         chk('hdNhayTtms', 'Chữ ký nháy', req({ text: 'Trung tâm Mua sắm đã ký nháy' })),
         chk('hdNhayDvsd', 'Chữ ký nháy', req({ text: 'Đơn vị sử dụng đã ký nháy' }))] }),
-      notes: () => ['Theo DG-MS22 bước 9: chỉ Trung tâm Mua sắm và Đơn vị sử dụng ký nháy; BPMN không có lane riêng nên Phòng Hợp đồng ghi nhận. Bộ hợp đồng có ký nháy tải lên ở Danh sách tài liệu (bắt buộc).',
+      notes: () => ['Theo DG-MS22 bước 9: chỉ Trung tâm Mua sắm và Đơn vị sử dụng ký nháy, sau khi Trưởng phòng Hợp đồng duyệt (bước 8; BB-0110 §2.2, INDEX C20 f); BPMN không có lane riêng nên Phòng Hợp đồng ghi nhận. Bộ hợp đồng có ký nháy tải lên ở Danh sách tài liệu (bắt buộc).',
         '<b>Giả lập P-134</b>: HĐ-2026-0052 đang tạm dừng ký do kiến nghị KQLCNT (Điều 38). BPMN không thể hiện; prototype bắt buộc nhập số văn bản giải quyết kiến nghị trước khi trình ký, xong bước này cảnh báo trên Chi tiết hợp đồng tắt.'],
       write: (v) => pick(v, ['hdVanBanKienNghi', 'hdNhayTtms', 'hdNhayDvsd']) },
     10: { id: 'dtms-ms22-t10-ky-hop-dong', q: ['P-130', 'P-131'],
@@ -106,7 +112,7 @@
   window.EForms.MS22 = (tok) => F[tok.task] || null;
 
   /* Văn bản đầu ra của MS22 (mã tạm, GIẢ LẬP P-126): by = bước sinh văn bản. */
-  const DOCS = [{ code: 'HD-PLKT', name: 'Phụ lục kỹ thuật', by: 2 }, { code: 'HD-BODY', name: 'Body hợp đồng', by: 3 }, { code: 'HD-PL1', name: 'Phụ lục 1 — Giá, danh mục hàng hoá', by: 3 },
+  const DOCS = [{ code: 'HD-PLKT', name: 'Phụ lục kỹ thuật', by: 2 }, { code: 'HD-BODY', name: 'Body hợp đồng', by: 3 }, { code: 'HD-PL1', name: 'Phụ lục 1 — Danh mục hàng hóa, dịch vụ và giá cả', by: 3 },
     { code: 'HD-DT', name: 'Dự thảo hợp đồng và phụ lục', by: 4 }, { code: 'HD-KY', name: 'Hợp đồng đã ký đầy đủ', by: 13 }];
   const REQ = { 4: [['hdBb1', 'Biên bản thương thảo đã ký, đóng dấu']], 9: [['hdKyNhay', 'Bộ hợp đồng có ký nháy']], 13: [['hdBanKy', 'Hợp đồng đã ký đầy đủ', /^Ghi nhận đã ký/]] };
   const at = (n) => { const h = Flow.lastOf(n); return h ? Flow.dateOf(h.t) : null; };
@@ -114,7 +120,7 @@
   function vars(tok) {
     const h = hd(), u = Flow.ui, k = window.HopDong.kit(), g = window.HopDong.pkgOf(h), ai = Flow.state.vars.aiHd;
     const rows = u.hdRows || (h.items || []).map((r, i) => ({ ten: r[0], dvt: r[1], sl: r[2], maHang: 'VT-' + String(10201 + i) }));
-    const w = warranty(), m = mauOf(h) || {}, n = D.nccOf(h.ncc) || {}, none = 'Chưa có dữ liệu', vat = h.vat || 10;
+    const w = warranty(), m = mauOf(h) || {}, n = D.nccOf(h.ncc) || {}, none = 'Chưa có dữ liệu', vat = h.vat || 10, pl1 = pl1Of(h);
     const pre = Math.round((h.value / (1 + vat / 100)) * 1000) / 1000, tax = Math.round((h.value - pre) * 1000) / 1000, inW = window.UI.inWords;
     /* Trường trộn của mẫu (T66 §3) → nguồn dữ liệu. Người đại diện / chức vụ nhà thầu nhập ở bước 4 (H-Q5 = B). */
     /* T79: giá trị mặc định của các trường người phụ trách (bước 1) lấy từ hợp đồng. */
@@ -135,10 +141,28 @@
       ...stDef,
       hd: { code: h.code, ten: h.title, ncc: k.nccName(h.ncc), gia: h.value, goi: h.pkg, kq: g && g.kq ? `${g.kq[0]} ngày ${g.kq[1]}` : '', loai: k.cat('loai-hop-dong', h.type), thoiGian: h.exec,
         tamDung: h.held || '', dangTamDung: !!h.held, hinhThuc: Flow.state.vars.hdSign === 'GIAY' ? 'Ký cứng, gửi lại bản giấy đã đóng dấu' : 'VContract' },
-      items: (h.items || []).map((r) => ({ ten: r[0], dvt: r[1], sl: r[2], gia: r[3], tien: Math.round(r[2] * r[3] * 1000) / 1000 })),
+      items: pl1.rows, pl1: pl1.text, canCu: canCuOf(h, g),
       ai: ai ? { ketQua: ai.ok ? 'Đạt' : 'Chưa đạt', issues: ai.issues, tomTat: ai.ok ? `Kết quả lần ${ai.lan}: **Đạt** — dự thảo khớp KQLCNT, HSMT và HSDT trúng thầu.` : `Kết quả lần ${ai.lan}: **Chưa đạt** — ${ai.issues.length} cảnh báo cần xử lý.` } : { issues: [], tomTat: 'Chưa có kết quả kiểm tra.' },
       doiChieu: window.HopDong.checkRows(w) });
   }
+  /* T108 L5 (C21 e): câu căn cứ đầu hợp đồng — gói qua LCNT: QĐ KQLCNT, thư trao hợp đồng, biên bản thương thảo; không qua gói thầu: chỉ biên bản thương thảo (bước 4). */
+  const canCuOf = (h, g) => {
+    const bb = at(4) ? `Biên bản thương thảo hợp đồng ngày ${at(4)}` : '', L = [];
+    if (g && g.kq) L.push(`Quyết định phê duyệt KQLCNT số ${g.kq[0]} ngày ${g.kq[1]}` + (h.trao ? `; Thông báo chấp thuận HSDT và trao hợp đồng ngày ${h.trao.ngayThu}` : ''));
+    if (bb) L.push(bb); else if (g && g.kq) L.push('Biên bản thương thảo hợp đồng (lập ở bước thương thảo)');
+    return L.map((s) => '- Căn cứ ' + s.charAt(0).toLowerCase() + s.slice(1)).join('\n');
+  };
+  /* T108 L5 (BM-HD-PL1, C21 g): Phụ lục 1 — số lô = đợt giao hàng chứa hạng mục (hồ sơ theo dõi MS23), thuế suất theo dòng (mặc định 8%), tổng theo từng mức thuế. */
+  const PL1_VAT = 8;
+  const pl1Of = (h) => {
+    const giao = ((D.hdTrack || {})[h.code] || []).filter((m) => m.kind === 'GIAO'), ty = (x) => window.UI.ty(Math.round(x * 1000) / 1000, 3);
+    const rows = (h.items || []).map((r, i) => { const k = giao.findIndex((m) => (m.qty || []).some((q) => q[0] === i));
+      return { ten: r[0], dvt: r[1], sl: r[2], gia: r[3], tien: Math.round(r[2] * r[3] * 1000) / 1000, vat: (h.vatLines || [])[i] || PL1_VAT, lo: 'Lô ' + (k < 0 ? 1 : k + 1) }; });
+    const pre = rows.reduce((s, r) => s + r.tien, 0), rates = [...new Set(rows.map((r) => r.vat))];
+    const tax = rates.map((v) => [v, rows.filter((r) => r.vat === v).reduce((s, r) => s + r.tien * v / 100, 0)]);
+    const text = rows.length ? `Cộng (chưa thuế): **${ty(pre)} tỷ đồng** · ${tax.map(([v, t]) => `Thuế GTGT (${v}%): **${ty(t)} tỷ đồng**`).join(' · ')} · Tổng cộng: **${ty(pre + tax.reduce((s, x) => s + x[1], 0))} tỷ đồng**` : '';
+    return { rows, text };
+  };
   function reqDocs(tok) { return (REQ[tok.task] || []).map(([key, name, only]) => ({ key, name, only, have: !!Flow.ui[key] })); }
   const files = () => {
     const u = Flow.ui, h = hd(), no = h.code.replace('Đ', 'D'), g = window.HopDong.pkgOf(h), rows = [];

@@ -28,8 +28,8 @@
     'P-HD-09': { scr: 'SCR-85, SCR-86', src: 'Kho comment 02/12 Nhi #343, #366, #367', q: 'Trường Hàng hóa là ô tóm tắt hay danh mục chọn; hợp đồng gộp nhiều gói thầu có bắt buộc cùng đối tác, cùng KHLCNT không; chọn Loại hợp đồng HĐ Khung / HĐ PO ở màn Thêm mới thì có sinh thỏa thuận khung / đơn hàng không',
       def: 'GIẢ LẬP — nhiều gói thầu: bắt buộc cùng đối tác trúng thầu (kiểm khi Lưu), không bắt buộc cùng KHLCNT. Đã có nguồn (03/12): Hàng hóa là dropdown 11 loại (#388); HĐ PO gắn một HĐ khung (HD-NOTE Q&A 2, #460); HĐ Khung chạy thương thảo, ký, thanh lý, HĐ PO chạy thực hiện (người dùng chốt 03/12) — xem P-HD-11' },
     /* Bộ Hợp đồng 03/12 (HD-NOTE, BM-HD-DS) — luồng Thêm mới hợp đồng. */
-    'P-HD-10': { scr: 'SCR-85', src: 'HD-NOTE Q&A 1, Note 1; BM-HD-DS; INDEX C21', q: 'Chọn mẫu hợp đồng theo Loại HĐ × Hàng hóa × Điều kiện thanh toán: khi nào dùng nhóm đơn giản (7.x, 8.x, 11.x) thay nhóm phức tạp; Vật tư linh kiện, Xây dựng dùng mẫu nào; số mẫu HĐ ngoại (Mẫu 8 / 10 trong danh mục, 9 / 10 trong bộ tệp)',
-      def: 'GIẢ LẬP — chọn nhóm phức tạp (1.x hàng hóa, 3.x dịch vụ phi tư vấn, 5 tư vấn); thỏa thuận khung 2 / 4 / 6; đối tác nước ngoài → 10 (hàng hóa) / 9 (dịch vụ) theo tên tệp; Vật tư linh kiện theo mẫu hàng hóa sẵn có; Xây dựng và tổ hợp không có mẫu → "soạn tay ở MS22"' },
+    'P-HD-10': { src: 'HD-NOTE Q&A 1, Note 1; BM-HD-DS; INDEX C21', q: 'Chọn mẫu hợp đồng theo Loại HĐ × Hàng hóa × Điều kiện thanh toán: khi nào dùng nhóm đơn giản (7.x, 8.x, 11.x) thay nhóm phức tạp; Vật tư linh kiện, Xây dựng dùng mẫu nào; số mẫu HĐ ngoại (Mẫu 8 / 10 trong danh mục, 9 / 10 trong bộ tệp)',
+      def: 'GIẢ LẬP — chọn nhóm phức tạp (1.x hàng hóa, 3.x dịch vụ phi tư vấn, 5 tư vấn); thỏa thuận khung 2 / 4 / 6; đối tác nước ngoài → 10 (hàng hóa) / 9 (dịch vụ) theo tên tệp; Vật tư linh kiện theo mẫu hàng hóa sẵn có; Xây dựng và tổ hợp không có mẫu → "soạn tay ở MS22". Danh mục SCR-103 (T108 L5): 11.0–11.2 thêm dạng chưa có tệp, Ngừng áp dụng; 7.3 / 7.4 / 7.5 / 7.7 / 8.x giữ, ghi chờ VHT xác nhận (❓ C21 b, c); mẫu 2 / 4 / 6 bản 18/11 (C21 d)', scr: 'SCR-85, SCR-103' },
     'P-HD-11': { scr: 'SCR-85, SCR-87', src: 'HD-NOTE Q&A 2; BM-HD-2026-2', q: 'Hợp đồng Loại HĐ Khung tạo ở Thêm mới: thời hạn hiệu lực của thỏa thuận khung lấy ở đâu (nhập khi tạo / AI trích từ thỏa thuận khung đã ký)',
       def: 'GIẢ LẬP — giá trị HĐ khung = tổng hạng mục, hiệu lực từ ngày ký (chưa ký: ngày tạo) đến hết 24 tháng; HĐ PO chỉ gọi được trong thời hạn này' },
     /* P-HD-12 (HĐ PO có chạy MS22 không) — người dùng chốt 03/12: HĐ PO không thương thảo, ký, thanh lý; chạy thực hiện. HĐ Khung chạy MS22 + MS23.04, không chạy thực hiện. */
@@ -65,4 +65,35 @@
      Sửa dữ liệu nhập sai (không phải sửa đổi) ở Chi tiết hợp đồng, có Lịch sử tác động — js/hop-dong.js EDIT_F. */
   D.openPoints['P-161'] = Object.assign({}, D.openPoints['P-161'], { src: D.openPoints['P-161'].src + '; INDEX C20 d (BA 03/12); QT-10.2.4 bước 9',
     def: 'BA 03/12: sửa đổi hợp đồng là loại Phụ lục hợp đồng, qua đề xuất duyệt (bước 2, 3), chỉ lập khi hợp đồng đã ký. Còn GIẢ LẬP — danh mục bốn loại Phụ lục hợp đồng, Biên bản làm việc, Biên bản phạt, Văn bản khác; chỉ Phụ lục hợp đồng là sửa đổi hợp đồng. Sửa dữ liệu nhập sai không qua MS23.01: nút Sửa thông tin ở Chi tiết hợp đồng (trường không thuộc nội dung đã ký), ghi Lịch sử tác động' });
+
+  /* T108 L4 (INDEX C20 e, g; BB-0110 §2.3, §2.5; QT-10.2.5 bước 3a, 4.a): MS23 nhắc giao hàng gửi email cho nhà thầu trước hạn 7 ngày, đồng gửi người liên quan,
+     lưu lịch sử đã nhắc; thông báo giao hàng chuyển theo lĩnh vực hợp đồng (hàng hóa → Phòng Quản lý tài sản; dịch vụ → Đơn vị sử dụng, Phòng Thầu nhận bản sao);
+     MS23.02 hạn bổ sung / thay thế cố định 7 ngày lịch từ ngày lập biên bản không đạt. Thật: người nhận là cấu hình theo lĩnh vực, hạn là hằng số quy trình (K1). */
+  /* Lĩnh vực hợp đồng → phần hàng hóa / dịch vụ: Phi tư vấn, Tư vấn = dịch vụ; Hỗn hợp = cả hai; còn lại = hàng hóa. */
+  const partsOf = (v) => { const f = window.HopDong.fieldOf(v.hd); return f === 'Hỗn hợp' ? ['HH', 'DV'] : ['Phi tư vấn', 'Tư vấn'].includes(f) ? ['DV'] : ['HH']; };
+  const isHH = (v) => partsOf(v).includes('HH');
+  D.hdNotifyOf = (parts) => [parts.includes('HH') ? 'Phòng Quản lý tài sản' : '', parts.includes('DV') ? 'Đơn vị sử dụng; bản sao Phòng Thầu' : ''].filter(Boolean).join('; ');
+  const run2 = D.flows.MS23[2].run, run4 = D.flows.MS23[4].run;
+  D.flows.MS23[2].run = (v, u) => {
+    const n0 = (v.reminds || []).length;
+    run2(v, u);
+    if (v.reminds && v.reminds.length > n0) Object.assign(v.reminds[v.reminds.length - 1], { to: 'Nhà thầu (email liên hệ trên hợp đồng)',
+      cc: 'Đầu mối theo dõi; Đơn vị sử dụng' + (isHH(v) ? '; Phòng Quản lý tài sản' : ''), ch: 'Email', st: 'Đã gửi' });
+  };
+  D.flows.MS23[4].run = (v, u) => {
+    run4(v, u);
+    const n = v.notices[v.notices.length - 1];
+    n.to = D.hdNotifyOf(partsOf(v));
+  };
+  const calAdd = (s, n) => { const [d, m, y] = s.split('/').map(Number), x = new Date(y, m - 1, d + n); return [x.getDate(), x.getMonth() + 1].map((p) => String(p).padStart(2, '0')).join('/') + '/' + x.getFullYear(); };
+  D.hdBsDays = 7;
+  D.flows['MS23.02'].h8.run = (v) => { v.bgHan = calAdd(window.Flow.dateOf(window.Flow.state.clock), D.hdBsDays); };
+  Object.assign(D.openPoints, {
+    'P-122': Object.assign({}, D.openPoints['P-122'], { src: 'DG-MS23.02 §D 4, 5; INDEX C20 g (BA 03/12); BB-0110 §2.5; BM-HD-2026-1.0',
+      def: 'BA 03/12: hạn bổ sung, thay thế cố định 7 ngày theo quy trình VHT, tính từ ngày lập biên bản không đạt, không lấy theo từng hợp đồng; ngày giao bổ sung phải trong hạn; Phòng Quản lý tài sản quyết định ở bước 7. Còn ❓ C20 g: ngày lịch hay ngày làm việc — tạm ngày lịch (chữ mẫu hợp đồng hàng hóa "bảy (07) ngày kể từ ngày hai Bên lập Biên bản"; mẫu 3.0 ghi "07 ngày làm việc")' }),
+    'P-136': Object.assign({}, D.openPoints['P-136'], { src: 'DG-MS23 §D 2; BB-0110 §2.3; INDEX C20',
+      def: 'Có nguồn (BB-0110 §2.3): AI gửi email cho đối tác, có màn lịch sử đã nhắc. GIẢ LẬP — mỗi mốc giao hàng chưa hoàn thành nhắc một lần, trước hạn 7 ngày; đồng gửi Đầu mối theo dõi, Đơn vị sử dụng (hàng hóa thêm Phòng Quản lý tài sản); dừng khi mốc đã có ngày giao thực tế' }),
+    'P-138': Object.assign({}, D.openPoints['P-138'], { src: 'DG-MS23 §D 4; INDEX C20 e (BA 03/12); QT-10.2.5 bước 3a, 4.a; BB-0110 §2.3',
+      def: 'BA 03/12: hàng hóa → Phòng Quản lý tài sản (nhận hàng, bàn giao); dịch vụ → Đơn vị sử dụng (theo dõi nhà thầu, xác nhận dịch vụ). GIẢ LẬP — hợp đồng lĩnh vực Hỗn hợp gửi cả hai; Phòng Thầu nhận bản sao với hợp đồng dịch vụ (❓ C20 e); lĩnh vực lấy theo hợp đồng; gửi mỗi lần nhà thầu thông báo' }),
+  });
 })();
