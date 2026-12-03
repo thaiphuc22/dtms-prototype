@@ -25,7 +25,8 @@ async function sign(page, who, n) {
 }
 async function pickSet(page) { await openPanel(page); await page.locator('[data-demo-set="MS24"]').click(); await expect(page).toHaveURL(/#\/hop-dong\//); }
 async function create(page) {
-  await page.evaluate(() => Flow.setPersona('phd'));
+  // T108 L1 (C20 c, BA 03/12): Đơn vị đề xuất mua sắm (GIẢ LẬP P-HD-13 = Đơn vị sử dụng) lập hồ sơ thanh toán
+  await page.evaluate(() => Flow.setPersona('dvsd'));
   await page.locator('[data-hd-pay]').click();
   await page.locator('.vmodal #pay-ok').click();
   await expect(page).toHaveURL(/#\/task\/HSTT-2026-0052-01:k/);
@@ -113,7 +114,7 @@ test('MS24 đủ hai tuyến ký 4 cấp qua eForm; tab Thanh toán, SAP, tổng
   await expect(main).toContainText(/19\.12\d\.\d{3}\.\d{3}/); // Review 28/11 #195, #196: phân hệ Hợp đồng theo VNĐ
   expect(await main.innerText()).not.toMatch(BA);
   // Hết đợt đủ điều kiện: nút biến mất cho tới khi có mốc
-  await as(page, 'phd');
+  await as(page, 'dvsd');
   await expect(page.locator('[data-hd-pay]')).toHaveCount(0);
   // Chi tiết hồ sơ con, BPMN
   await row.locator('a').click();
@@ -126,12 +127,11 @@ test('MS24 đủ hai tuyến ký 4 cấp qua eForm; tab Thanh toán, SAP, tổng
   expect(page.errors).toEqual([]);
 });
 
-test('MS24: đợt theo điều kiện mốc — có biên bản bàn giao mới tạo được đợt 1, không trùng đợt; chỉ Phòng Hợp đồng tạo', async ({ page }) => {
+test('MS24: đợt theo điều kiện mốc — có biên bản bàn giao mới tạo được đợt 1, không trùng đợt; chỉ Đơn vị đề xuất tạo', async ({ page }) => {
   await fresh(page, '#/viec-cua-toi');
   await pickSet(page);
-  await as(page, 'tckt');
-  await expect(page.locator('[data-hd-pay]')).toHaveCount(0);
-  await as(page, 'phd');
+  for (const who of ['tckt', 'phd']) { await as(page, who); await expect(page.locator('[data-hd-pay]')).toHaveCount(0); }
+  await as(page, 'dvsd');
   await page.locator('[data-hd-pay]').click();
   await page.locator('[data-vsel="pay-dot"]').click();
   await expect(page.locator('.vsel-panel [data-opt]')).toHaveCount(1);

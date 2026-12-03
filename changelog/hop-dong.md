@@ -3,6 +3,13 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-12-03 — T108 L1: MS24 theo trả lời BA 03/12 (INDEX C20 c) + kho comment #479, #450 (nhánh `hop-dong/c20-0312`)
+
+- **MS24:** bước 1, 3 (lập / bổ sung hồ sơ thanh toán) giao **Đơn vị đề xuất mua sắm** — GIẢ LẬP P-HD-13 = Đơn vị sử dụng (persona `dvsd`); P-144 đóng bằng BA 03/12. Nút Tạo hồ sơ thanh toán chỉ hiện với đơn vị đề xuất.
+- **Nhắc đến đợt:** kế hoạch thanh toán có cột **Nhắc đến đợt** (Đã nhắc ngày … / Chưa đến đợt / Chờ biên bản thanh lý / Đã lập hồ sơ); sự kiện thông báo mới `CONTRACT_PAYMENT_DUE` (mẫu Email + In-app) — chuông của đơn vị đề xuất hiện nhắc.
+- **Đợt cuối** (HĐ-2026-0052 đợt 2) mở khi biên bản thanh lý đã ký nếu hợp đồng có yêu cầu thanh lý (BM-HD-2026 trong nước, BB-2909 §2.4); hợp đồng Đã thanh lý vẫn lập được đợt còn lại.
+- **#479** nút **Bổ sung đợt thanh toán** (Phòng Hợp đồng) ở card Kế hoạch thanh toán — căn cứ hợp đồng / phụ lục đã ký, kiểm tỷ lệ, ghi Lịch sử tác động. **#450** card **Thông tin SAP** (Số HĐ, PO, hoá đơn, bảng tổng hợp thanh toán) chuyển sang tab Thông tin chung.
+- Ngoài phân hệ: `js/thong-bao.js` (sự kiện + 2 mẫu + nguồn chuông), `js/tour.js` (tour hd-6). e2e mới `hop-dong-t108`; sửa `hop-dong-ms24`, `hop-dong-ms23-nt-tl`, `hop-dong-ms23-02`.
 ## 2026-12-03 — Luồng Thêm mới hợp đồng theo bộ Hợp đồng 03/12 (nhánh `hop-dong/tao-moi-0312`)
 
 - **Thêm mới hợp đồng (SCR-85) — một gói thầu chia nhiều hợp đồng** (HD-NOTE Q&A 3, #482): gói còn khoản mục chưa phân bổ hết vẫn chọn được; bảng Hạng mục thêm **Giá trị thầu phân bổ** (giá trị khoản mục theo giá trúng thầu − phần hợp đồng khác đã phân bổ), **Giá trị HĐ phân bổ** là ô nhập (mặc định = Giá trị thầu phân bổ, không vượt — lỗi theo dòng khi Lưu); Giá trị HĐ sau thuế = tổng.

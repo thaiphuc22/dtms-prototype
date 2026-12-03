@@ -34,4 +34,15 @@
       def: 'GIẢ LẬP — giá trị HĐ khung = tổng hạng mục, hiệu lực từ ngày ký (chưa ký: ngày tạo) đến hết 24 tháng; HĐ PO chỉ gọi được trong thời hạn này' },
     /* P-HD-12 (HĐ PO có chạy MS22 không) — người dùng chốt 03/12: HĐ PO không thương thảo, ký, thanh lý; chạy thực hiện. HĐ Khung chạy MS22 + MS23.04, không chạy thực hiện. */
   });
+  /* T108 L1 (INDEX C20 c, BA 03/12): MS24 — Đơn vị đề xuất mua sắm của hợp đồng lập yêu cầu chuyển tiền (bước 1, bổ sung bước 3) sau khi hệ thống nhắc
+     đến đợt; Phòng Hợp đồng tiếp nhận từ bước 2. Ghi đè cấu hình bước của js/data.js (vai trò trên bước = cấu hình, không đổi BPMN).
+     Đợt cuối của hợp đồng có yêu cầu thanh lý chỉ mở khi biên bản thanh lý đã ký (BM-HD-2026 mẫu trong nước: đợt cuối sau BB nghiệm thu và BB thanh lý; BB-2909 §2.4). */
+  [1, 3].forEach((n) => Object.assign(D.flows.MS24[n], { who: 'dvsd', q: ['P-144', 'P-HD-13'] }));
+  D.demoSets.find((s) => s.key === 'MS24').scenes[0].who = 'dvsd';
+  Object.assign(D.hdPayPlan['HĐ-2026-0052'][2], { cond: 'Sau nghiệm thu và Biên bản thanh lý đã ký — 60% giá trị hợp đồng', liq: true });
+  Object.assign(D.openPoints, {
+    'P-144': Object.assign({}, D.openPoints['P-144'], { def: 'BA 03/12 (INDEX C20 c): Đơn vị đề xuất mua sắm của hợp đồng lập yêu cầu chuyển tiền khi hệ thống email / thông báo nhắc đến đợt thanh toán; Phòng Hợp đồng tiếp nhận, kiểm tra từ bước 2. Lệch QT-10.2.5 bước 2, 11 (ĐVMS lập YCCT) — theo BA. Đơn vị cụ thể: P-HD-13' }),
+    'P-HD-13': { scr: 'SCR-86, SCR-102', src: 'INDEX C20 c (BA 03/12); QT-10.2.5 bước 2, 11; T107 nguồn gói thầu', q: '"Đơn vị đề xuất mua sắm" của hợp đồng (người nhận nhắc đến đợt, người lập yêu cầu chuyển tiền MS24) là đơn vị nào khi gói thầu gộp nhiều ĐXMS của nhiều đơn vị',
+      def: 'GIẢ LẬP — Đơn vị sử dụng trên hợp đồng (D-168); tài khoản demo: Chuyên viên Đơn vị sử dụng' },
+  });
 })();

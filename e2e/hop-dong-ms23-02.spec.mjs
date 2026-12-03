@@ -101,7 +101,8 @@ test('Hàng hoá đủ 22 bước qua eForm: hồ sơ tự sinh; đợt đang b�
   expect(await main.innerText()).not.toMatch(BA);
   await page.locator('.dx-tabs [data-ttab="td"]').click();
   await expect(main).toContainText('AI cập nhật ngày thực tế 05/02/2027');
-  // Đợt thanh toán 1 mở theo bàn giao thật
+  // Đợt thanh toán 1 mở theo bàn giao thật; Đơn vị đề xuất lập hồ sơ (T108 L1)
+  await page.evaluate(() => Flow.setPersona('dvsd'));
   await page.locator('.dx-tabs [data-ttab="pay"]').click();
   await page.locator('[data-hd-pay]').click();
   await page.locator('[data-vsel="pay-dot"]').click();
