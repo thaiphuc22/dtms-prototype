@@ -3,6 +3,12 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-12-03 — T109 B0c: mẫu hợp đồng theo HSMT khi tạo từ gói thầu (nhánh `hop-dong/mau-theo-hsmt`)
+
+- **Thêm mới hợp đồng:** Nguồn hình thành = Gói thầu thì Mẫu hợp đồng áp dụng = mẫu của HSMT gói (mẫu chốt ở MS19 / gợi ý theo loại gói), ghi "(theo HSMT gói …)", không đổi theo Hàng hóa / Điều kiện thanh toán (quyết định D-169 của người tích hợp). Tờ trình vẫn tự chọn theo Loại HĐ × Hàng hóa × Điều kiện thanh toán; HĐ PO giữ mẫu đơn hàng.
+- HĐ Khung từ gói thầu mà HSMT không dùng mẫu khung (2 / 4 / 6): chọn mẫu khung theo Hàng hóa — GIẢ LẬP, chờ trả lời khung 1 hay 3 mẫu.
+- e2e `hop-dong-tao-moi-0312`: ca mẫu tự chọn tách tờ trình / gói thầu.
+
 ## 2026-12-03 — SCR-87 HĐ khung & HĐ PO: khung nhập từ hệ thống cũ thành HĐ Khung (nhánh `hop-dong/scr87-hd-khung`, chồng trên L6)
 
 - **5 thỏa thuận khung TTK-… → HĐ Khung** (mã cũ giữ nguyên): có trong Danh sách hợp đồng (Loại HĐ Khung), mở **Chi tiết hợp đồng** như HĐ-2026-0060 — bỏ màn chi tiết thỏa thuận khung riêng. Lĩnh vực suy từ nội dung (dịch vụ → mẫu 4, hàng hóa → mẫu 2); một hạng mục "Toàn bộ phạm vi".

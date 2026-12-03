@@ -8,6 +8,7 @@
 
 ## Now
 
+2026-12-03 — `hop-dong/mau-theo-hsmt` (người tích hợp, T109 B0c): mẫu hợp đồng theo HSMT khi tạo từ gói thầu (D-169); tờ trình giữ bộ ba. VERIFY — npm test 751 xanh, chờ PR / merge.
 2026-12-03 — `hop-dong/c20-l6-0312` (người tích hợp, T108 L6): sổ điểm treo P-81, P-147 + (i) MS23 / MS23.02 / MS24; HĐ PO lấy lĩnh vực theo khung; đơn hàng ĐH-… chỉ xem. SCR-87 làm ở nhánh `hop-dong/scr87-hd-khung` (chồng trên L6): 5 TTK-… thành HĐ Khung, đơn hàng cũ chỉ xem ở tab Danh sách HĐ PO, đổi tên "HĐ khung & HĐ PO". VERIFY — chờ merge L6 rồi PR này.
 2026-12-03 — `hop-dong/c20-l4-0312` (người tích hợp, T108 L4 + L5; từ main sau PR #28): **L4** nhắc giao hàng email + cc + lịch sử (P-136), người nhận thông báo theo lĩnh vực (P-138), hạn bổ sung 7 ngày lịch (P-122). **L5** MS22 bước 3 Căn cứ hợp đồng, Phụ lục 1 Số lô + thuế theo dòng, Phụ lục 5; danh mục mẫu 33 dòng (11.x chưa có tệp). VERIFY — chờ người tích hợp merge / deploy. Còn L6 (sổ điểm treo P-144/147/155/160/161 trong data.js, ảnh SRS).
 2026-12-03 — `hop-dong/c20-0312` (người tích hợp, T108): **L1 xong** — MS24 Đơn vị đề xuất lập hồ sơ thanh toán, nhắc đến đợt (CONTRACT_PAYMENT_DUE), đợt cuối chờ biên bản thanh lý, comment #479, #450; P-HD-13. **L2 xong** — trường Yêu cầu biên bản thanh lý của hợp đồng quyết định cổng G3 MS23.03 (bước 6 chỉ chọn ký chung / riêng), P-160, P-155 theo C20 a, b. Tiếp L4–L6 (L3 ở nhánh `hop-dong/c20-l3-0312`); PR một lần cuối. Worktree `prototype/dtms-c20` (tách từ `hop-dong/tai-lieu-0312`, nhánh `hop-dong/tao-moi-0312` chưa merge).
