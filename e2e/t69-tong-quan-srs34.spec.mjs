@@ -18,8 +18,8 @@ test('L1, L2, L7: tiền theo đồng, mô tả ô theo SRS; Hồ sơ cần chú
   await expect(att(page).locator('thead')).toContainText('Giá trị (đồng)');
   expect((await attCodes(page)).map((s) => s.trim().slice(-4))).toEqual(['0101', '0134', '0121', '0128', '0135', '0129', '0136', '0130', '0137']);
   await page.locator('[data-tq4="hd"]').click();
-  await expect(tile(page, 'Giá trị đã thanh toán').locator('.n')).toHaveText('124.780.000.000 đồng'); // 17/11: + 14 hợp đồng mẫu
-  await expect(tile(page, 'Giá trị còn phải thanh toán').locator('.n')).toHaveText('324.991.000.000 đồng');
+  await expect(tile(page, 'Giá trị đã thanh toán').locator('.n')).toHaveText('124.990.000.000 đồng'); // 03/12: + tạm ứng HĐ PO mẫu HĐ-2026-0061 // 17/11: + 14 hợp đồng mẫu
+  await expect(tile(page, 'Giá trị còn phải thanh toán').locator('.n')).toHaveText('326.881.000.000 đồng'); // 03/12: + HĐ PO mẫu (HĐ khung không tính — thanh toán ở PO)
   expect(page.errors).toEqual([]);
 });
 
