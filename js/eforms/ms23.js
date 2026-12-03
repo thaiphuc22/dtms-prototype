@@ -20,7 +20,8 @@
         tf('tdDiaDiem', 'Địa điểm giao hàng', req()),
         ta('tdNoiDung', 'Nội dung thông báo')] }),
       notes: () => ['Bước duy nhất người dùng xử lý của MS23 Tổng quan. Hoàn thành → service task 4: thông báo các bộ phận liên quan, tự sinh hồ sơ MS23.02 của đợt (nhà thầu báo lại cùng đợt thì không sinh thêm).',
-        '<b>Giả lập P-137</b>: Phòng Hợp đồng nhập tay, chọn kênh tiếp nhận. <b>Giả lập P-138</b>: bộ phận nhận thông báo tự đặt.'],
+        '<b>Giả lập P-137</b>: Phòng Hợp đồng nhập tay, chọn kênh tiếp nhận. <b>P-138</b> (BA 03/12, INDEX C20 e; QT-10.2.5 bước 3a): service task 4 gửi theo lĩnh vực hợp đồng — hàng hóa → Phòng Quản lý tài sản; dịch vụ → Đơn vị sử dụng, Phòng Thầu nhận bản sao (giả lập); Hỗn hợp → cả hai.',
+        '<b>P-136</b> (BB-0110 §2.3): service task 2 gửi email nhắc nhà thầu trước hạn giao 7 ngày, đồng gửi người liên quan; lịch sử nhắc ở tab Tiến độ của hợp đồng.'],
       write: (v) => pick(v, ['tdDot', 'tdNgayDuKien', 'tdKenh', 'tdDiaDiem', 'tdNoiDung']) },
   };
   window.EForms.MS23 = (tok) => F[tok.task] || null;

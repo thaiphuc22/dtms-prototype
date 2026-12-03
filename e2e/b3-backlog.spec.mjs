@@ -370,7 +370,7 @@ test('Giả lập P-80: ngưỡng cảnh báo là tham số hệ thống (thỏa
 });
 
 // Kho comment 01/12 hienvd #297, #298: bỏ nút Thêm đơn hàng (đơn hàng sinh từ nhà cung cấp của gói thầu); Chi tiết đơn hàng có bảng Hàng hoá.
-test('Giả lập P-81: đơn hàng từ nhà cung cấp của gói thầu, Chi tiết đơn hàng có bảng hàng hoá, chuyển bước Chờ xác nhận → Đang giao', async ({ page }) => {
+test('P-81: đơn hàng từ nhà cung cấp của gói thầu, Chi tiết đơn hàng có bảng hàng hoá; đơn hàng cũ chỉ xem (T108 L6 — đơn hàng mới = HĐ PO)', async ({ page }) => {
   await as(page, 'minh', '#/thoa-thuan-khung/TTK-2026-0003');
   await expect(page.locator('[data-fw-new]')).toHaveCount(0);
   await expect(card(page, 'Danh sách đơn hàng')).toContainText('nhà cung cấp của gói thầu GT-2025-0177');
@@ -380,7 +380,9 @@ test('Giả lập P-81: đơn hàng từ nhà cung cấp của gói thầu, Chi 
   await expect(page.locator('.vmodal')).toContainText('Tổng cộng: 6.200.000.000 VNĐ');
   await page.locator('.vmodal [data-close]').first().click();
   await page.locator('[data-fw-order="TTK-2026-0003|ĐH-2026-0003-04"]').click();
-  await page.locator('#ord-next').click();
-  await expect(card(page, 'Danh sách đơn hàng').locator('tbody tr').filter({ hasText: 'ĐH-2026-0003-04' })).toContainText('Đang giao');
+  await expect(page.locator('#ord-next')).toHaveCount(0);
+  await expect(page.locator('.vmodal')).toContainText('Đơn hàng nhập từ hệ thống cũ, chỉ xem');
+  await page.locator('.vmodal [data-close]').first().click();
+  await expect(card(page, 'Danh sách đơn hàng').locator('tbody tr').filter({ hasText: 'ĐH-2026-0003-04' })).toContainText('Chờ nhà thầu xác nhận');
   expect(page.errors).toEqual([]);
 });
