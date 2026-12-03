@@ -33,12 +33,16 @@
       notes: () => ['Nội dung chưa đạt xem ở Lịch sử hồ sơ. Hoàn thành → về đơn vị chủ quản ký lại báo cáo KCS (bước 1 hoặc 2), rồi bước 3.'], write: (v) => pick(v, ['tnKhacPhuc']) },
     6: { id: 'dtms-ms2303-t06-hoan-thien', q: ['P-155'], outputs: () => ['NT-BB'],
       schema: () => ({ components: [head(), banner('AI kiểm tra lần trước không đạt: rà soát căn cứ và phiên bản biên bản.', '=not(aiLoi)'), aiBox('dự thảo biên bản theo mẫu', 'Dự thảo theo loại hồ sơ **{{tnLoai}}**, căn cứ báo cáo KCS đã ký.'), ta('tnNoiDung', 'Nội dung biên bản nghiệm thu', req()),
-        sel('tnPhuongAn', 'Phương án ký', req({ values: opts(Object.entries(PA)), conditional: { hide: '=daChotPa' } })), Object.assign(txt('Phương án ký đã chốt: **{{phuongAn}}**'), { conditional: { hide: '=not(daChotPa)' } })] }),
-      notes: () => ['Tại đây biên bản mới hoàn thiện nội dung, CHƯA KÝ. Hoàn thành lần đầu → G1: khởi tạo hồ sơ MS23.04.', '<b>Giả lập P-155</b>: phương án ký chốt một lần ở bước này; lần sửa sau chỉ xem.', 'Đây cũng là nơi quay lại khi AI hoặc cấp ký trả hồ sơ (P-156: ký chung cũng sửa ở đây).'],
+        sel('tnPhuongAn', 'Phương án ký', req({ values: opts([['CHUNG', PA.CHUNG], ['RIENG', PA.RIENG]]), conditional: { hide: '=daChotPa or not(tlYc)' } })),
+        Object.assign(txt('Phương án ký đã chốt: **{{phuongAn}}**'), { conditional: { hide: '=not(daChotPa) or not(tlYc)' } }),
+        Object.assign(txt('Hợp đồng **không yêu cầu biên bản thanh lý** (trường Yêu cầu biên bản thanh lý của hợp đồng) — chỉ ký biên bản nghiệm thu.'), { conditional: { hide: '=tlYc' } })] }),
+      notes: () => ['Tại đây biên bản mới hoàn thiện nội dung, CHƯA KÝ. Hoàn thành lần đầu → G1: khởi tạo hồ sơ MS23.04 khi hợp đồng có yêu cầu thanh lý.',
+        'Có thanh lý hay không lấy từ trường <b>Yêu cầu biên bản thanh lý</b> của hợp đồng (AI trích ở MS23, sửa ở Chi tiết hợp đồng) — không chọn tay ở đây. Người dùng chỉ chọn ký chung / ký riêng.',
+        '<b>Giả lập P-155</b>: phương án ký chốt một lần ở bước này; lần sửa sau chỉ xem.', 'Đây cũng là nơi quay lại khi AI hoặc cấp ký trả hồ sơ (P-156: ký chung cũng sửa ở đây).'],
       write: (v) => pick(v, ['tnNoiDung', 'tnPhuongAn']) },
     7: { id: 'dtms-ms2303-t07-tap-hop',
       schema: () => ({ components: [head(), chungBanner(), txt('Biên bản thanh lý đã hoàn thiện từ MS23.04: **{{tlHoSo}}**'), chk('tnDaTapHop', 'Xác nhận', req({ text: 'Đã tập hợp biên bản nghiệm thu và biên bản thanh lý vào cùng bộ hồ sơ' }))] }),
-      notes: () => ['Việc này chỉ có sau khi MS23.04 hoàn thiện biên bản thanh lý (G2). Một tuyến ký tại MS23.03, không chạy tuyến thanh lý song song.'], write: (v) => pick(v, ['tnDaTapHop']) },
+      notes: () => ['Việc này chỉ có sau khi MS23.04 hoàn thiện biên bản thanh lý (G2): lựa chọn ký chung chỉ thực hiện được khi biên bản thanh lý đã hoàn thiện. Một tuyến ký tại MS23.03, không chạy tuyến thanh lý song song.'], write: (v) => pick(v, ['tnDaTapHop']) },
     9: ky('dtms-ms2303-t09-ky', 9, 'tn', 'Trưởng phòng Hợp đồng ký duyệt. Không đồng ý → bước 6.', ['P-156']),
     10: ky('dtms-ms2303-t10-ky', 10, 'tn', 'Giám đốc ký. <b>Giả lập P-157</b>: Phó Tổng Giám đốc. Không đồng ý → bước 6.', ['P-156', 'P-157']),
     11: ky('dtms-ms2303-t11-kiem-tra', 11, 'tn', 'Văn thư kiểm tra. <b>Giả lập P-154</b>: bản vẽ để nhánh không đạt treo, diễn giải chỉ ghi trả Phòng Hợp đồng; prototype về bước 6.', ['P-154']),
@@ -79,9 +83,11 @@
   window.EForms['MS23.04'] = (tok) => TL[tok.task] || null;
 
   const vars = (key) => () => {
-    const h = hd(), u = Flow.ui, k = window.HopDong.kit(), v = Flow.state.vars, nt = peer('MS23.03'), tl = peer('MS23.04'), plan = v.plan || u.tnPhuongAn || 'RIENG';
+    const h = hd(), u = Flow.ui, k = window.HopDong.kit(), v = Flow.state.vars, nt = peer('MS23.03'), tl = peer('MS23.04');
+    /* T108 L2: có thanh lý hay không theo trường của hợp đồng (G3 chốt vào v.tlYc), không chọn tay. */
+    const tlYc = v.tlYc != null ? v.tlYc : key === 'tl' ? v.plan !== 'KHONG' : window.HopDong.tlYc(Flow.state.parent), plan = v.plan || (!tlYc ? 'KHONG' : u.tnPhuongAn === 'CHUNG' ? 'CHUNG' : 'RIENG');
     const ms = (Flow.caseOf(D.hdCaseCode(Flow.state.parent, 'MS23')).vars.track.ms || []).find((m) => m.kind === 'NT') || {};
-    return Object.assign({}, u, { tnKcsNoiDung: u.tnKcsNoiDung || 'Thiết bị đạt yêu cầu kỹ thuật theo hợp đồng', tnLoai: u.tnLoai || 'PAC / TAM', tnPhuongAn: u.tnPhuongAn || plan, phuongAn: PA[plan], laChung: plan === 'CHUNG', daChotPa: !!v.plan,
+    return Object.assign({}, u, { tnKcsNoiDung: u.tnKcsNoiDung || 'Thiết bị đạt yêu cầu kỹ thuật theo hợp đồng', tnLoai: u.tnLoai || 'PAC / TAM', tnPhuongAn: plan === 'KHONG' ? '' : u.tnPhuongAn || plan, phuongAn: PA[plan], tlYc, laChung: plan === 'CHUNG', daChotPa: !!v.plan,
       tnNgay: u.tnNgay || ms.plan, tlNgay: u.tlNgay || Flow.dateOf(Flow.state.clock), tlQuyetToan: u.tlQuyetToan != null ? u.tlQuyetToan : h.value, aiLoi: key === 'nt' ? !!(v.aiNt && !v.aiNt.ok) : !!(v.aiTl && !v.aiTl.ok),
       tlHoSo: tl ? tl.code : '', ntTrangThai: !nt ? 'Chưa có' : nt.status === 'approved' ? 'Đã ký đầy đủ, đã cập nhật ngày thực tế' : 'Đang xử lý',
       hd: { code: h.code, ten: h.title, ncc: k.nccName(h.ncc), gia: h.value } });

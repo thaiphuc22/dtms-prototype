@@ -101,7 +101,7 @@
       guar: [['BL_NH', 0.48, 5, '12/04/2026', '15/10/2026', 'Ngân hàng TMCP Ngoại thương Việt Nam']], warr: [['Máy chủ GPU, hệ thống lưu trữ', '36 tháng', '10/09/2026', '10/09/2029', 'Hỗ trợ tại chỗ 4 giờ']],
       plan: [['Thanh toán', 'Nghiệm thu tổng thể', 95, 9.12], ['Giữ lại', 'Hết thời hạn bảo hành năm đầu', 5, 0.48]],
       pays: [['TT-2026-0207', 'Thanh toán theo nghiệm thu tổng thể', 'NT-01', 9.6, 0, 0, 0.48, 'SIGN', null]],
-      docs: [], liq: { cond: [['Hoàn thành giao hàng, nghiệm thu toàn bộ hạng mục', true], ['Thanh toán đủ giá trị nghiệm thu (trừ phần giữ lại)', false], ['Không còn vi phạm, phạt chưa xử lý', true], ['Nghĩa vụ bảo hành chuyển sang theo dõi riêng', true]],
+      docs: [], liq: { cond: [['Hoàn thành giao hàng, nghiệm thu toàn bộ hạng mục', true], ['Thanh toán các đợt trước thanh lý (đợt cuối trả sau biên bản thanh lý)', false], ['Không còn vi phạm, phạt chưa xử lý', true], ['Nghĩa vụ bảo hành chuyển sang theo dõi riêng', true]],
         file: ['HSTL-2026-0009', '02/10/2026', 'Đang lập — chờ thanh toán đợt cuối (MS24) trước khi ký biên bản thanh lý'], final: 9.6 } },
     { code: 'HĐ-2025-0152', src: 'IMPORT', pkgText: 'GT-2025-0102', khText: 'KHLCNT-2025-0031', originText: 'ĐXMS-2025-0127', title: 'Hợp đồng dịch vụ bảo trì, hiệu chuẩn hệ thống buồng đo anten', ncc: 'NCC-000004',
       type: 'TRON_GOI', form: 'CDT_TT', value: 3.8, cap: 4.0, cur: 'VND', vat: 10, unit: 'Trung tâm Vô tuyến', owner: 'Nguyễn Văn Minh', st: 'DONG', esign: true, no: '152/2025/HĐDV-VHT',
@@ -115,7 +115,7 @@
       pays: [['TT-2025-0281', 'Quý III/2025', 'NT-01', 0.75, 0, 0, 0, 'PAID', '15/10/2025'], ['TT-2026-0004', 'Quý IV/2025', 'NT-02', 1.15, 0, 0, 0, 'PAID', '08/01/2026'],
         ['TT-2026-0098', 'Quý I/2026', 'NT-03', 0.75, 0, 0, 0, 'PAID', '15/04/2026'], ['TT-2026-0161', 'Quý II/2026 (quyết toán)', 'NT-04', 1.07, 0, 0, 0, 'PAID', '15/08/2026']],
       docs: [['Biên bản làm việc', 'BBLV-HĐ0152-01', '20/05/2026', 'Thống nhất không thực hiện hiệu chuẩn lần 2, giảm trừ giá trị tương ứng khi quyết toán', -0.08, 'Đã ký']],
-      liq: { cond: [['Hoàn thành giao hàng, nghiệm thu toàn bộ hạng mục', true], ['Thanh toán đủ giá trị nghiệm thu (trừ phần giữ lại)', true], ['Không còn vi phạm, phạt chưa xử lý', true], ['Nghĩa vụ bảo hành chuyển sang theo dõi riêng', true]],
+      liq: { cond: [['Hoàn thành giao hàng, nghiệm thu toàn bộ hạng mục', true], ['Thanh toán các đợt trước thanh lý (đợt cuối trả sau biên bản thanh lý)', true], ['Không còn vi phạm, phạt chưa xử lý', true], ['Nghĩa vụ bảo hành chuyển sang theo dõi riêng', true]],
         file: ['HSTL-2026-0007', '20/08/2026', 'Đã ký biên bản thanh lý — hợp đồng đã đóng'], final: 3.72, closed: '20/08/2026' } },
     /* 17/11 (phuctd7 "mock thêm dữ liệu cho phần Hợp đồng và Thầu"): 5 hợp đồng từ KQLCNT của gói mới (đang trình ký, đang thực hiện đúng / chậm tiến độ,
        đang thanh lý, đã thanh lý) + 9 hợp đồng nhập từ dữ liệu cũ (EUR / USD, chấm dứt do không nộp bảo đảm, phạt chậm giao, bảo đảm sắp hết hạn, hợp đồng sắp hết hạn, nghiệm thu chưa đạt). */
@@ -153,7 +153,7 @@
       warr: [['Module quang QSFP-DD 400G', '12 tháng', '19/06/2026', '19/06/2027', 'Đổi mới trong 07 ngày']],
       plan: [['Thanh toán', 'Bàn giao và nghiệm thu', 100, 3.86]],
       pays: [['TT-2026-0168', 'Thanh toán theo nghiệm thu', 'NT-01', 3.86, 0, 0, 0, 'PAID', '10/07/2026']], docs: [],
-      liq: { cond: [['Hoàn thành giao hàng, nghiệm thu toàn bộ hạng mục', true], ['Thanh toán đủ giá trị nghiệm thu (trừ phần giữ lại)', true], ['Không còn vi phạm, phạt chưa xử lý', true], ['Nghĩa vụ bảo hành chuyển sang theo dõi riêng', false]],
+      liq: { cond: [['Hoàn thành giao hàng, nghiệm thu toàn bộ hạng mục', true], ['Thanh toán các đợt trước thanh lý (đợt cuối trả sau biên bản thanh lý)', true], ['Không còn vi phạm, phạt chưa xử lý', true], ['Nghĩa vụ bảo hành chuyển sang theo dõi riêng', false]],
         file: ['HSTL-2026-0011', '30/09/2026', 'Đang lập — chờ nhà thầu xác nhận cam kết bảo hành sau thanh lý'], final: 3.86 },
       qty: { 'BG-01': [[0, 32], [1, 100]], 'NT-01': [[0, 32], [1, 100]] } },
     { code: 'HĐ-2026-0018', src: 'KQ', pkg: 'GT-2026-0042', title: 'Hợp đồng tư vấn thẩm tra thiết kế vi mạch ASIC 28 nm', ncc: 'NCC-000006',
@@ -175,7 +175,7 @@
       guar: [], warr: [], plan: [['Tạm ứng', 'Ký hợp đồng', 10, 0.155], ['Thanh toán', 'Nghiệm thu từng khoá — trừ tạm ứng tương ứng', 90, 1.395]],
       pays: [['TT-2026-0151', 'Tạm ứng', null, 0.155, 0, 0, 0, 'PAID', '08/06/2026'], ['TT-2026-0176', 'Khoá 1', 'NT-01', 0.775, 0.0775, 0, 0, 'PAID', '10/07/2026'],
         ['TT-2026-0203', 'Khoá 2 (quyết toán)', 'NT-02', 0.775, 0.0775, 0, 0, 'PAID', '12/08/2026']], docs: [],
-      liq: { cond: [['Hoàn thành giao hàng, nghiệm thu toàn bộ hạng mục', true], ['Thanh toán đủ giá trị nghiệm thu (trừ phần giữ lại)', true], ['Không còn vi phạm, phạt chưa xử lý', true], ['Nghĩa vụ bảo hành chuyển sang theo dõi riêng', true]],
+      liq: { cond: [['Hoàn thành giao hàng, nghiệm thu toàn bộ hạng mục', true], ['Thanh toán các đợt trước thanh lý (đợt cuối trả sau biên bản thanh lý)', true], ['Không còn vi phạm, phạt chưa xử lý', true], ['Nghĩa vụ bảo hành chuyển sang theo dõi riêng', true]],
         file: ['HSTL-2026-0010', '20/08/2026', 'Đã ký biên bản thanh lý — hợp đồng đã đóng'], final: 1.55, closed: '20/08/2026' },
       qty: { 'NT-01': [[0, 1], [1, 15]], 'NT-02': [[0, 1], [1, 15]] } },
     { code: 'HĐ-2026-0039', src: 'IMPORT', mau: '10', pkgText: 'GT-2026-0017', khText: 'KHLCNT-2026-0008', originText: 'ĐXMS-2026-0061', title: 'Hợp đồng cung cấp hệ thống đo kiểm giao thức O-RAN', ncc: 'NCC-000003',
@@ -200,7 +200,7 @@
       guar: [['BL_NH', 0.139, 3, '02/05/2026', '04/09/2026', 'Ngân hàng TMCP Quân đội']], warr: [['Máy tính trạm, màn hình', '36 tháng', '24/06/2026', '24/06/2029', 'Bảo hành tại chỗ ngày làm việc kế tiếp']],
       plan: [['Tạm ứng', 'Ký hợp đồng và nộp bảo lãnh tạm ứng', 10, 0.462], ['Thanh toán', 'Bàn giao và nghiệm thu — trừ tạm ứng', 90, 4.158]],
       pays: [['TT-2026-0121', 'Tạm ứng', null, 0.462, 0, 0, 0, 'PAID', '12/05/2026'], ['TT-2026-0172', 'Thanh toán', 'NT-01', 4.62, 0.462, 0, 0, 'PAID', '10/07/2026']], docs: [],
-      liq: { cond: [['Hoàn thành giao hàng, nghiệm thu toàn bộ hạng mục', true], ['Thanh toán đủ giá trị nghiệm thu (trừ phần giữ lại)', true], ['Không còn vi phạm, phạt chưa xử lý', true], ['Nghĩa vụ bảo hành chuyển sang theo dõi riêng', true]],
+      liq: { cond: [['Hoàn thành giao hàng, nghiệm thu toàn bộ hạng mục', true], ['Thanh toán các đợt trước thanh lý (đợt cuối trả sau biên bản thanh lý)', true], ['Không còn vi phạm, phạt chưa xử lý', true], ['Nghĩa vụ bảo hành chuyển sang theo dõi riêng', true]],
         file: ['HSTL-2026-0012', '01/10/2026', 'Đang lập — chờ ký biên bản thanh lý'], final: 4.62 },
       qty: { 'BG-01': [[0, 8], [1, 16]], 'NT-01': [[0, 8], [1, 16]] } },
     { code: 'HĐ-2026-0027', src: 'IMPORT', mau: '1.8', pkgText: 'GT-2025-0229', khText: 'KHLCNT-2025-0066', originText: 'ĐXMS-2025-0258', title: 'Hợp đồng cung cấp bản quyền phần mềm mô phỏng điện từ trường 3D', ncc: 'NCC-000001',
@@ -254,7 +254,7 @@
       acc: [['NT-01', '6 tháng đầu năm', '05/07/2025', '16 chuyến (9 nội tỉnh, 7 liên tỉnh)', 0.575, 'Đạt', ''], ['NT-02', '6 tháng cuối năm', '05/01/2026', '17 chuyến (10 nội tỉnh, 7 liên tỉnh)', 0.6, 'Đạt', 'Thực hiện 33 / 35 chuyến — quyết toán theo khối lượng thực tế']],
       guar: [], warr: [], plan: [['Thanh toán theo đợt', 'Nghiệm thu khối lượng 6 tháng', 100, 1.25]],
       pays: [['TT-2025-0207', '6 tháng đầu năm', 'NT-01', 0.575, 0, 0, 0, 'PAID', '20/07/2025'], ['TT-2026-0021', '6 tháng cuối năm (quyết toán)', 'NT-02', 0.6, 0, 0, 0, 'PAID', '22/01/2026']], docs: [],
-      liq: { cond: [['Hoàn thành giao hàng, nghiệm thu toàn bộ hạng mục', true], ['Thanh toán đủ giá trị nghiệm thu (trừ phần giữ lại)', true], ['Không còn vi phạm, phạt chưa xử lý', true], ['Nghĩa vụ bảo hành chuyển sang theo dõi riêng', true]],
+      liq: { cond: [['Hoàn thành giao hàng, nghiệm thu toàn bộ hạng mục', true], ['Thanh toán các đợt trước thanh lý (đợt cuối trả sau biên bản thanh lý)', true], ['Không còn vi phạm, phạt chưa xử lý', true], ['Nghĩa vụ bảo hành chuyển sang theo dõi riêng', true]],
         file: ['HSTL-2026-0002', '20/02/2026', 'Đã ký biên bản thanh lý — hợp đồng đã đóng'], final: 1.175, closed: '20/02/2026' },
       qty: { 'NT-01': [[0, 9], [1, 7]], 'NT-02': [[0, 10], [1, 7]] } },
     { code: 'HĐ-2025-0219', src: 'IMPORT', mau: '10', pkgText: 'GT-2025-0061', khText: 'KHLCNT-2025-0018', originText: 'ĐXMS-2025-0077', title: 'Hợp đồng cung cấp module RF front-end cho mẫu thử trạm vô tuyến', ncc: 'NCC-000009',
@@ -269,7 +269,7 @@
       pays: [['TT-2025-0198', 'Thanh toán đợt 1', 'NT-01', 4.0, 0, 0, 0, 'PAID', '20/08/2025'], ['TT-2025-0312', 'Thanh toán đợt 2', 'NT-02', 2.4, 0, 0.036, 0, 'PAID', '10/12/2025']],
       docs: [['Biên bản phạt', 'BBP-HĐ0219-01', '20/11/2025', 'Phạt chậm giao đợt 2: 0,1%/ngày × 15 ngày × 2,40 tỷ đồng', -0.036, 'Đã ký']],
       penalty: [['Phạt chậm giao đợt 2', 0.036, 'Khấu trừ khi thanh toán đợt 2', 'Đã khấu trừ']],
-      liq: { cond: [['Hoàn thành giao hàng, nghiệm thu toàn bộ hạng mục', true], ['Thanh toán đủ giá trị nghiệm thu (trừ phần giữ lại)', true], ['Không còn vi phạm, phạt chưa xử lý', true], ['Nghĩa vụ bảo hành chuyển sang theo dõi riêng', true]],
+      liq: { cond: [['Hoàn thành giao hàng, nghiệm thu toàn bộ hạng mục', true], ['Thanh toán các đợt trước thanh lý (đợt cuối trả sau biên bản thanh lý)', true], ['Không còn vi phạm, phạt chưa xử lý', true], ['Nghĩa vụ bảo hành chuyển sang theo dõi riêng', true]],
         file: ['HSTL-2026-0004', '30/03/2026', 'Đã ký biên bản thanh lý — hợp đồng đã đóng'], final: 6.364, closed: '30/03/2026' },
       qty: { 'BG-01': [[0, 40]], 'BG-02': [[1, 40]], 'NT-01': [[0, 40]], 'NT-02': [[1, 40]] } },
     { code: 'HĐ-2025-0203', src: 'IMPORT', mau: '10', pkgText: 'GT-2025-0176', khText: 'KHLCNT-2025-0049', originText: 'ĐXMS-2025-0221', title: 'Hợp đồng cung cấp máy thu đo nhiễu EMI và anten đo chuẩn', ncc: 'NCC-000008',
@@ -455,7 +455,8 @@
       ['PAC — Biên bản kiểm tra kỹ thuật sơ bộ', L.includes('PAC') ? '15 ngày kể từ HOC' : 'Hợp đồng không áp dụng', L.includes('PAC') && hocPlan ? dateAdd(hocPlan, 15) : null, pacDone ? lastPac[2] : null, pacDone ? bbntNo(h, lastPac) + '.pdf' : null, !L.includes('PAC')],
       [fin === 'DV' ? 'Biên bản nghiệm thu dịch vụ' : 'FAC — Biên bản nghiệm thu kỹ thuật cuối cùng', fin === 'DV' ? 'Theo kết quả thực hiện dịch vụ' : L.includes('PAC') ? 'Sau vận hành thử, theo mốc nghiệm thu tổng thể' : 'Sau bàn giao, theo mốc nghiệm thu',
         finPlan, finDone ? lastFin[2] : null, finDone ? bbntNo(h, lastFin) + '.pdf' : null, false],
-      ['Biên bản thanh lý', '30 ngày kể từ khi hết hạn hợp đồng', h.end ? dateAdd(h.end, 30) : null, h.liq && h.liq.closed ? h.liq.closed : null, h.liq && h.liq.closed ? `BB-thanh-ly-${h.code}.pdf` : null, false]];
+      tlYcOf(h) ? ['Biên bản thanh lý', '30 ngày kể từ khi hết hạn hợp đồng', h.end ? dateAdd(h.end, 30) : null, h.liq && h.liq.closed ? h.liq.closed : null, h.liq && h.liq.closed ? `BB-thanh-ly-${h.code}.pdf` : null, false]
+        : ['Biên bản thanh lý', 'Hợp đồng không yêu cầu thanh lý', null, null, null, true]];
   }
   /* L2 Hoá đơn (DG-MS24 bước 5 "Cung cấp hoá đơn thanh toán"): một hồ sơ thanh toán có thể nhiều hoá đơn. GIẢ LẬP P-273: số / ngày suy từ hồ sơ;
      hồ sơ trên 15 tỷ đồng tách hai hoá đơn 60 / 40. Hàng: [số, ngày, mã hồ sơ, giá trị, tệp, ngày tải lên]. */
@@ -512,6 +513,7 @@
     (h.docs || []).forEach((d) => L.push([d[2], h.owner, `${d[0]} ${d[1]} — ${d[5]}`]));
     (h.planAdd || []).forEach((p) => L.push([p.at, p.by, `Bổ sung đợt thanh toán ${p.name} (${p.rate}%) — căn cứ: ${p.base}`]));
     if (h.liq && h.liq.closed) L.push([h.liq.closed, h.owner, 'Ký biên bản thanh lý, khoá dữ liệu hợp đồng']);
+    ((h.track && h.track.vars.track.tlYcLog) || []).forEach((x) => L.push(x));
     if (h.updated) L.push([h.updated, h.owner, 'Cập nhật thông tin hợp đồng']);
     return L.filter((x) => x[0]).sort((a, b) => dk(b[0]).localeCompare(dk(a[0])));
   }
@@ -658,13 +660,32 @@
     if (!c || c.vars.plan === 'KHONG') return;
     const closed = c.status === 'approved', done = (out.ms || []).every((m) => m[2]), hold = D.hdPayPlan[out.code].slice(-1)[0].value;
     out.st = closed ? 'DONG' : 'TL';
-    out.liq = { cond: [['Hoàn thành giao hàng, nghiệm thu toàn bộ hạng mục', done], ['Thanh toán đủ giá trị nghiệm thu (trừ phần giữ lại)', out.value - paidSum(out) <= hold + 0.001], ['Không còn vi phạm, phạt chưa xử lý', true], ['Nghĩa vụ bảo hành chuyển sang theo dõi riêng', true]],
+    out.liq = { cond: [['Hoàn thành giao hàng, nghiệm thu toàn bộ hạng mục', done], ['Thanh toán các đợt trước thanh lý (đợt cuối trả sau biên bản thanh lý)', out.value - paidSum(out) <= hold + 0.001], ['Không còn vi phạm, phạt chưa xử lý', true], ['Nghĩa vụ bảo hành chuyển sang theo dõi riêng', true]],
       file: [c.code, Flow.dateOf(c.history[0].t), closed ? 'Đã ký biên bản thanh lý — hợp đồng đã đóng' : c.vars.hold || 'Đang lập'], final: c.ui.tlQuyetToan != null ? Number(c.ui.tlQuyetToan) : out.value, closed: closed ? c.ui.tlNgay || Flow.dateOf(c.clock) : null };
   }
   const casesOf24 = (code) => Flow.cases(code).filter((c) => c.vars.process === 'MS24');
   /* T108 L1: hợp đồng có yêu cầu thanh lý không (hồ sơ MS23.04 chọn "Không thực hiện thanh lý" thì không) và ngày ký biên bản thanh lý. */
   const tlCase = (h) => Flow.caseOf(D.hdCaseCode(h.code, 'MS23.04'));
-  const tlReq = (h) => { const c = tlCase(h); return h.tlYc !== false && !(c && c.vars.plan === 'KHONG'); };
+  /* T108 L2 (INDEX C20 a, b; HD-NOTE Q&A 10 "tùy hợp đồng có yêu cầu biên bản thanh lý không"): Yêu cầu biên bản thanh lý là trường của hợp đồng — AI trích từ điều khoản
+     ở MS23 bước 1, sửa được (nút Sửa thông tin, L3) tới khi MS23.03 chốt phương án ký ở cổng G3. Thứ tự đọc: giá trị đã chốt trên hồ sơ MS23.03 → giá trị đã sửa trên hồ sơ
+     theo dõi MS23 → theo mẫu hợp đồng: mẫu 9, 10 (hợp đồng ngoại) không có thanh lý, 28 mẫu trong nước có (BM-HD-2026). */
+  const tlYcOf = (h) => {
+    if (!h) return true;
+    const n = Flow.caseOf(D.hdCaseCode(h.code, 'MS23.03')), t = Flow.caseOf(D.hdCaseCode(h.code, 'MS23')), tr = t && t.vars.track;
+    if (n && n.vars.tlYc != null) return n.vars.tlYc;
+    if (tr && tr.tlYc != null) return tr.tlYc;
+    return !['9', '10'].includes((mauHd(h) || {}).code || h.mau);
+  };
+  /* Sửa trường (dữ liệu AI trích sai — C20 d: sửa trực tiếp, có nhật ký). Chỉ khi đã có hồ sơ theo dõi MS23 và MS23.03 chưa chốt phương án ký. */
+  const tlYcEditable = (code) => { const n = Flow.caseOf(D.hdCaseCode(code, 'MS23.03')), t = Flow.caseOf(D.hdCaseCode(code, 'MS23')); return !!(t && t.vars.track) && !(n && n.vars.plan); };
+  function setTlYc(code, val, by) {
+    if (!tlYcEditable(code)) return false;
+    const tr = Flow.caseOf(D.hdCaseCode(code, 'MS23')).vars.track, old = tlYcOf(hdOf(code));
+    tr.tlYc = !!val;
+    if (old !== !!val) tr.tlYcLog = (tr.tlYcLog || []).concat([[Flow.dateOf(Flow.state.clock), by || (D.personas.find((x) => x.id === Flow.state.persona) || {}).name || '', `Sửa Yêu cầu biên bản thanh lý: ${old ? 'Có' : 'Không'} → ${val ? 'Có' : 'Không'}`]]);
+    return true;
+  }
+  const tlReq = (h) => { const c = tlCase(h); return tlYcOf(h) && !(c && c.vars.plan === 'KHONG'); };
   const tlSigned = (h) => { const c = tlCase(h); return c && c.status === 'approved' ? c.ui.tlNgay || Flow.dateOf(c.clock) : null; };
   /* Đợt đến hạn (GIẢ LẬP P-147 phần checklist): đủ điều kiện khi mốc căn cứ có ngày thực tế (tạm ứng: ngày hợp đồng đã ký, bắt đầu theo dõi MS23); đợt cuối (liq) thêm biên bản thanh lý đã ký
      nếu hợp đồng có yêu cầu thanh lý. Ngày đủ điều kiện = ngày hệ thống gửi email + thông báo nhắc Đơn vị đề xuất (job theo kế hoạch thanh toán — sự kiện CONTRACT_PAYMENT_DUE). */
@@ -1253,6 +1274,7 @@
         '<b>Kho comment 03/12 (Nhi #396–#419):</b> Giá trị: bỏ Giá trị ban đầu (trước phụ lục) — hệ thống cũ không có, giá trị theo phụ lục xem ở tab Văn bản phát sinh. Thông tin chung: bảng Hạng mục hợp đồng cùng cột với màn Thêm mới, bỏ khối Phân bổ nguồn vốn. Tab <b>Hàng hóa</b> theo tab Hàng hoá theo PL HĐ của hệ thống cũ: tìm theo Lô hàng, Mã & tên hàng hoá; cột STT, ID hàng hoá, Mã tài sản, Số lô, Tên hàng hoá, Ký mã hiệu / PART NUMBER, Hãng sản xuất, Xuất xứ / NPP, Chủng loại, Mô tả, Năm sản xuất, Bảo hành, Đóng gói / ĐVT, Số lượng, Đơn giá chưa VAT, Thành tiền; mỗi dòng là hàng hoá trong một lô (khối lượng theo lô từ kế hoạch giao hàng). Tab <b>Lô hàng theo HĐ</b>: Mã lô hàng → Số lô, bỏ Hàng hoá trong lô, thêm Giá trị phạt chưa / có VAT (GIẢ LẬP P-HD-08: phạt chậm giao của đợt theo biên bản phạt, giá trị biên bản là chưa VAT). Tab <b>Thương thảo & ký kết</b> chỉ còn hồ sơ MS22, <b>Dự thảo hợp đồng đã gửi đối tác</b> (mỗi phiên bản gửi đối tác, tệp dự thảo) và <b>Bản hợp đồng ký cuối cùng gửi đối tác</b>; bỏ Đối tác ký, Đại diện ký, Hợp đồng đã ký, thông tin chuyển giao, vòng thương thảo, đối chiếu, trình ký (xem trong hồ sơ MS22); giữ Liên danh nhà thầu khi có. Hợp đồng nhập từ dữ liệu cũ: hai khối để trống, bản ký xem ở tab Tài liệu.',
         '<b>MS24 (HĐ-2026-0052):</b> Tạo hồ sơ thanh toán ở tab Thanh toán = phát sinh một đợt, mỗi đợt một hồ sơ con. <b>Giả lập P-147:</b> kế hoạch và số tiền từng đợt đặt trong dữ liệu mẫu; đợt có mốc chưa có ngày thực tế thì chưa tạo được hồ sơ. Đợt Giữ lại bảo hành chưa tới kỳ.',
         '<b>T108 L1 (BA 03/12, INDEX C20 c):</b> hồ sơ thanh toán (yêu cầu chuyển tiền) do <b>Đơn vị đề xuất mua sắm</b> lập — bước 1, 3 của MS24; Phòng Hợp đồng tiếp nhận từ bước 2 (lệch QT-10.2.5 bước 2, 11, theo BA). <b>Giả lập P-HD-13</b>: Đơn vị đề xuất = Đơn vị sử dụng. Đến đợt (mốc căn cứ có ngày thực tế) hệ thống gửi email + thông báo nhắc — sự kiện CONTRACT_PAYMENT_DUE, cột <b>Nhắc đến đợt</b>. <b>Đợt cuối</b> của hợp đồng có yêu cầu thanh lý mở khi biên bản thanh lý đã ký (BM-HD-2026 mẫu trong nước; BB-2909 §2.4), kể cả khi hợp đồng đã thanh lý. <b>Bổ sung đợt thanh toán</b> (kho comment 03/12 #479): Phòng Hợp đồng, căn cứ hợp đồng đã ký hoặc phụ lục đã ký; tổng tỷ lệ vượt 100% chỉ với phụ lục; ghi Lịch sử tác động. <b>Thông tin SAP</b> chuyển sang tab Thông tin chung (#450).',
+        '<b>T108 L2 (INDEX C20 a, b):</b> Thông tin chung có <b>Yêu cầu biên bản thanh lý</b> (Có / Không — AI trích điều khoản ở MS23, sửa được tới khi nghiệm thu chốt phương án ký; mặc định theo mẫu: 9, 10 hợp đồng ngoại không có thanh lý, 28 mẫu trong nước có — BM-HD-2026). Cổng G3 MS23.03 đọc trường này: Không → chỉ nghiệm thu, Mốc biên bản ghi "Hợp đồng không yêu cầu thanh lý"; Có → MS23.03 bước 6 chỉ chọn ký chung / ký riêng (không chọn tay "không thanh lý"). Ký chung chỉ khi biên bản thanh lý đã hoàn thiện (G2). Thanh lý khởi tạo tại G1, không chặn khi chưa thanh toán đủ; đợt thanh toán cuối chờ biên bản thanh lý (P-160 — ❓ C20 a còn hỏi BA).',
       ],
       q: ['P-80', 'P-273', 'P-274', 'P-HD-01', 'P-HD-02', 'P-HD-04', 'P-HD-05', 'P-HD-06', 'P-HD-08', 'P-HD-09', 'P-HD-13', 'P-120', 'P-135', 'P-136', 'P-138', 'P-139', 'P-140', 'P-141', 'P-142', 'P-143', 'P-147', 'P-122', 'P-123', 'P-171', 'P-173', 'P-178', 'P-179'], src: 'task-management/components/task-create (mode detail) · /task-management/detail/:id',
     };
@@ -1281,6 +1303,7 @@
         ${k.kv('Đối tác ký hợp đồng', esc(nccName(h.ncc)), 'span2')}${k.kv('Lĩnh vực', esc(h.fieldK || fieldOf(h)))}
         ${k.kv('Đơn vị sử dụng', esc(unitLb(h.unit)))}${k.kv('Người thực hiện', esc(h.owner))}${k.kv('Người chuyển tiền', esc(st.payer))}
         ${k.kv('Đầu mối dự án, đơn vị', esc(st.focal))}${k.kv('Đầu mối KCS', esc(st.kcs))}${k.kv('Ghi chú', st.note ? esc(st.note) : null)}
+        ${k.kv('Yêu cầu biên bản thanh lý', tlYcOf(h) ? 'Có' : 'Không')}
         ${k.kv('Người / Ngày tạo', `${esc(h.owner)} / ${esc(h.created)} · <a class="link-red" href="#" data-hd-log="${esc(h.code)}">Lịch sử tác động</a>`, 'span2')}</div>`)
       + k.card('Giá trị hợp đồng', `<div class="ginfo c3">
         ${k.kv('Giá trị HĐ trước thuế', vndT(preTax(h.value, h.vat)))}${k.kv('Giá trị HĐ sau thuế', vndT(h.value))}${k.kv('Thuế GTGT', h.vat + '%')}${k.kv('Đồng tiền ký', esc(k.cat('tien-te', h.cur)))}
@@ -1447,7 +1470,7 @@
       return caseCard(h, 'MS23.04') + (l ? k.card('Điều kiện thanh lý', k.table([['Nghĩa vụ', 520], ['Kết quả', 160, 'c']], l.cond, (c) => `<td>${esc(c[0])}</td><td class="c">${c[1] ? badge('Đã hoàn thành', 'success') : badge('Chưa hoàn thành', 'warning')}</td>`))
           + k.card('Hồ sơ thanh lý', `<div class="ginfo c3">${k.kv('Mã hồ sơ thanh lý', esc(l.file[0]))}${k.kv('Ngày lập', esc(l.file[1]))}${k.kv('Tình trạng', esc(l.file[2]))}
             ${k.kv('Giá trị quyết toán cuối cùng', vndT(l.final))}${k.kv('Biên bản thanh lý', l.closed ? `<a class="link-red" href="#" data-dl="BB-thanh-ly-${esc(h.code)}.pdf">BB-thanh-ly-${esc(h.code)}.pdf</a>` : null)}${k.kv('Trạng thái dữ liệu', l.closed ? badge('Đã khoá chỉnh sửa', 'default') : badge('Đang mở', 'info'))}</div>`)
-        : k.emptyCard('Thanh lý hợp đồng', 'Hồ sơ thanh lý được lập khi các nghĩa vụ của hợp đồng đã hoàn thành (MS23.04).'))
+        : k.emptyCard('Thanh lý hợp đồng', tlYcOf(h) ? 'Hồ sơ thanh lý (MS23.04) tự lập khi biên bản nghiệm thu đã hoàn thiện nội dung, chưa cần ký xong.' : 'Hợp đồng không yêu cầu biên bản thanh lý — kết thúc sau khi nghiệm thu, thanh toán đủ các đợt.'))
         + `<p class="cap">Hồ sơ vòng đời hợp đồng (${docs.length} văn bản) xem ở tab <b>Tài liệu</b>.</p>`;
     };
     /* T75 B6: checklist hồ sơ của hệ thống cũ → card Danh sách tài liệu (S3 loại 4), thêm Số bản / Loại chứng từ. */
@@ -1800,7 +1823,9 @@
     /* T79: dùng ở eForm MS22 bước 1, MS23.02 bước 3. */
     isImport, staffOf, ntLoai, PAYERS, KCS_HH,
     /* T80 L3: dùng ở eForm MS22 (người đại diện nhà thầu, thư trao hợp đồng). */
-    nccRep, traoOf };
+    nccRep, traoOf,
+    /* T108 L2: trường Yêu cầu biên bản thanh lý — cổng G3 MS23.03, eForm bước 6, nút Sửa thông tin (L3). */
+    tlYc: (code) => tlYcOf(hdOf(code)), tlYcEditable, setTlYc };
   /* T108 L1: nhắc đến đợt thanh toán cho Đơn vị đề xuất mua sắm (GIẢ LẬP P-HD-13 = Đơn vị sử dụng) — chuông đọc qua window.TbFeeds (sự kiện CONTRACT_PAYMENT_DUE). */
   window.HopDong.payReminders = (pid) => { if (pid !== 'dvsd' && !D.allAccess(pid)) return []; const h = hdOf(RUN);
     return h && h.track && ['TH', 'TL', 'DONG'].includes(h.st) ? payDue(h).filter((p) => !p.used && p.at).map((p) => ({ code: h.code, title: h.title, name: p.name, value: p.value, at: p.at })) : []; };
