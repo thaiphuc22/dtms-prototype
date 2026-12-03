@@ -328,7 +328,7 @@
   const qcard = (title) => ['.vcard h3', title];
   const QLTS_DATA = {
     doc: 'dữ liệu mẫu Quản lý tài sản',
-    dirty: () => { try { return !!localStorage.getItem('qlts-proto-v2'); } catch (e) { return false; } },
+    dirty: () => { try { return !!localStorage.getItem('qlts-proto-v3'); } catch (e) { return false; } },
     fresh: () => { if (window.Qlts) window.Qlts.reset(); },
     busyText: 'Tour nạp lại dữ liệu mẫu của phân hệ Quản lý tài sản để các phiếu trong tour đúng trạng thái. Phiếu, đơn hàng, kho đã thêm / sửa trên máy này sẽ mất.',
   };
@@ -337,17 +337,17 @@
       { enter: QL('minh', '#/qlts/muon-tra'), sel: '.sb-nav [data-go="qlts/muon-tra"]', title: 'Mượn trả tài sản',
         text: `Vai <b>${pname('minh')}</b> (đơn vị yêu cầu). Menu <b>Mượn trả tài sản</b>: danh sách phiếu đề xuất mượn của đơn vị; Thủ kho thấy mọi phiếu.` },
       { sel: '[data-go="qlts/muon-tra/create"]', title: 'Thêm mới', text: '<b>Bấm Thêm mới</b> để lập phiếu đề xuất mượn.', wait: route(/#\/qlts\/muon-tra\/create$/), do: () => go('#/qlts/muon-tra/create') },
-      { sel: '[data-vsel="qf-purpose"]', title: 'Mục đích mượn',
-        text: 'Ba mục đích theo BBLV 01/12: <b>Mượn có thời hạn và sẽ hoàn trả</b>, <b>Mượn KCS</b>, <b>Lấy hàng để sử dụng và chờ làm thủ tục xuất kho sau</b>. Chọn thêm Kho, Ngày bắt đầu, Hạn trả, Đề tài / dự án.' },
-      { sel: '[data-qlts-add]', title: 'Danh mục hàng hoá', text: 'Nhập từng dòng: mã hàng (nếu có), tên hàng, đơn vị tính, số lượng, nguồn gốc hàng. <b>Thêm dòng</b> để mượn nhiều mặt hàng.' },
+      { sel: '[data-vsel="qf-purpose"]', title: 'Loại mượn',
+        text: 'Chọn <b>Người nhận quản lý tài sản</b> (đơn vị lấy theo người nhận) và <b>Loại mượn</b>: Mượn có thời hạn và sẽ hoàn trả · Mượn KCS · Lấy hàng để sử dụng và chờ làm thủ tục xuất kho sau. Nhập Ngày bắt đầu, Hạn trả, Trích yếu nội dung mượn.' },
+      { sel: '[data-qlts-add]', title: 'Danh mục hàng hoá', text: 'Mỗi dòng: gõ <b>mã hàng</b> để tìm trong danh mục (tự điền tên, đơn vị tính, đơn giá), chọn <b>Mã Sloc</b> (kho) — cột Tồn tại kho hiện số còn ở kho đó, nhập số lượng, chọn <b>Đề tài dự án</b> (nhiều). <b>Thêm dòng</b> để mượn nhiều mặt hàng.' },
       { sel: 'form[data-qlts-form] button[type="submit"]', title: 'Lưu', text: '<b>Lưu</b> tạo phiếu trạng thái <b>Mở</b>. Sau đó <b>Xuất tờ trình</b> để trình ký, ký xong tải tờ trình đã ký lên phiếu.' },
       { enter: QL('thukho', '#/qlts/muon-tra/MT-000014'), sel: '[data-qlts-giao]', title: 'Thủ kho giao hàng',
-        text: `Vai <b>${pname('thukho')}</b>. Phiếu MT-000014 chưa giao: <b>Cập nhật giao hàng</b> — số lượng giao từng dòng (giao một phần được), ngày giao, đính kèm biên bản giao hàng. Phiếu chuyển <b>Đang giao</b>.` },
+        text: `Vai <b>${pname('thukho')}</b>. Phiếu MT-000014 chưa giao: <b>Cập nhật giao hàng</b> — người giao, vị trí giao, số lượng và chất lượng tài sản từng dòng (giao một phần được), đính kèm biên bản; tick để xuất biên bản bàn giao của ngày giao. Phiếu chuyển <b>Đang giao</b>.` },
       { enter: QL('thukho', '#/qlts/muon-tra/MT-000007'), sel: '.hd-alert.error', title: 'Phiếu quá hạn trả',
         text: 'MT-000007 đã quá hạn: cảnh báo đỏ ghi số ngày quá hạn và số lượng còn nợ; danh sách, Việc của tôi và báo cáo công nợ cùng đánh dấu quá hạn.' },
       { sel: '[data-qlts-tra]', title: 'Cập nhật trả hàng',
-        text: 'Loại trả hàng: <b>Trả thực</b> (hàng về kho) hoặc <b>Xuất kho</b> (đơn vị giữ lại, nhập mã phiếu xuất kho). Số lượng không vượt số còn nợ. Tick dòng ở bảng Danh mục hàng hoá để cập nhật hàng loạt.' },
-      { sel: qtab('Lịch sử giao trả'), title: 'Lịch sử giao trả', text: 'Từng lần giao, trả thực, xuất kho: ngày, số lượng, người cập nhật, tệp đính kèm.' },
+        text: 'Chọn người trả; từng dòng chọn Loại trả: <b>Trả hàng vật lý</b> (hàng về kho) hoặc <b>Lập phiếu xuất</b> (đơn vị giữ lại, nhập mã phiếu xuất), ghi tình trạng lúc trả. Số lượng không vượt số còn nợ. Tick dòng ở bảng Danh mục hàng hoá để cập nhật hàng loạt.' },
+      { sel: qtab('Lịch sử giao trả'), title: 'Lịch sử giao trả', text: 'Từng lần giao, trả hàng vật lý, lập phiếu xuất: ngày, số lượng, người giao / trả, chất lượng, tệp đính kèm. Biên bản bàn giao / trả hàng theo ngày xuất ở Thao tác khác.' },
       { sel: '[data-qlts-close]', title: 'Đóng phiếu',
         text: 'Mọi dòng đã trả / xuất kho thì phiếu <b>tự động đóng</b>. Đơn vị không trả được phần còn lại thì Thủ kho <b>Đóng phiếu</b>, bắt buộc chọn lý do; báo cáo tách riêng phiếu đóng thủ công.' }] },
     { n: 2, name: 'Lấy hàng trước', who: 'Đơn vị yêu cầu, Thủ kho', steps: [

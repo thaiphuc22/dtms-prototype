@@ -33,7 +33,7 @@ for (const n of [1, 2, 3, 4, 5]) {
 
 test('Tour QLTS: dữ liệu phân hệ đã sửa thì hỏi trước; Bắt đầu nạp lại dữ liệu mẫu', async ({ page }) => {
   await fresh(page, '#/qlts/muon-tra/MT-000014');
-  await page.evaluate(() => { const d = Qlts.db(); d.mt.find((x) => x.code === 'MT-000014').closed = { by: 'thukho', at: '2026-12-02 10:00', reason: 'Lý do khác', manual: true }; localStorage.setItem('qlts-proto-v2', JSON.stringify(d)); });
+  await page.evaluate(() => { const d = Qlts.db(); d.mt.find((x) => x.code === 'MT-000014').closed = { by: 'thukho', at: '2026-12-02 10:00', reason: 'Lý do khác', manual: true }; localStorage.setItem('qlts-proto-v3', JSON.stringify(d)); }); // v3: dữ liệu mẫu 03/12
   await page.locator('#tour-btn').click();
   await page.locator('[data-tour-start="qlts-1"]').click();
   await expect(page.locator('.overlay.tour-confirm')).toContainText('dữ liệu mẫu của phân hệ Quản lý tài sản');

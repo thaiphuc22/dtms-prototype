@@ -28,6 +28,19 @@
     rejReasons: ['Thiếu so với phiếu giao hàng', 'Hàng hỏng, lỗi ngoại quan', 'Không đạt KCS', 'Sai chủng loại / cấu hình'],
     poCloseReasons: ['Thanh lý hợp đồng, nhà cung cấp không giao phần còn lại', 'Điều chỉnh giảm số lượng theo phụ lục hợp đồng', 'Huỷ đơn hàng theo chỉ đạo', 'Lý do khác'],
     closeReasons: ['Đơn vị đã hoàn tất thủ tục xuất kho ngoài hệ thống', 'Hàng đã trả đủ, đối chiếu xong với đơn vị', 'Huỷ đề xuất theo chỉ đạo', 'Lý do khác'],
+    /* Review 03/12 (#399, #415): đơn giá theo mã hàng (VNĐ, chưa VAT) — GIẢ LẬP P-QLTS-13: thật lấy giá bình quân của vật tư trên SAP MM. */
+    prices: {
+      'CCDC-DO-008': 14500000, 'CCDC-ESD-021': 8200000, 'CCDC-ESD-034': 350000, 'CCDC-HAN-014': 6800000, 'CCDC-HAN-021': 42000000,
+      'PK-ANT-0102': 96000000, 'PK-FLT-078': 3200000, 'PK-MC-0201': 18500000, 'PK-NG-0044': 27000000, 'PK-NG-0051': 31000000, 'PK-NG-0060': 4500000,
+      'PK-QG-0005': 180000, 'PK-QG-0400': 21000000, 'PK-QG-0401': 26500000, 'PK-RF-0012': 2400000, 'PK-RF-0031': 5600000, 'PK-RF-0105': 950000,
+      'PK-RF-0107': 1250000, 'PK-RF-0220': 68000000, 'PK-RF-0330': 7400000, 'PK-TD-0416': 145000000,
+      'SP-ANT-M01': 380000000, 'SP-BBU-5G-01': 215000000, 'SP-RFFE-078': 12800000, 'SP-RRU-4G-03': 96000000, 'SP-RRU-5G-02': 142000000,
+      'TB-DO-0207': 1450000000, 'TB-DO-0315': 820000000, 'TB-DO-0412': 690000000, 'TB-DO-0520': 1180000000, 'TB-DO-0611': 54000000,
+      'TB-DO-0701': 610000000, 'TB-DO-0805': 4200000000, 'TB-DO-0910': 2350000000, 'TB-DO-0950': 1650000000, 'TB-DO-0951': 1280000000,
+      'TB-LT-0200': 3900000000, 'TB-MC-0118': 385000000, 'TB-MC-0131': 6800000000, 'TB-MC-0144': 142000000, 'TB-MN-0301': 16500000,
+      'TB-NG-0060': 98000000, 'TB-NG-0061': 76000000, 'TB-TD-0118': 520000000, 'TB-TD-0205': 860000000, 'TB-TD-0310': 410000000,
+      'TB-TD-0401': 2750000000, 'VT-LK-2210': 2600000, 'VT-LK-3305': 48000000, 'VT-LK-4102': 3100000,
+    },
   };
 
   /* ---------- Dữ liệu mẫu (đặt lại bằng Reset dữ liệu mẫu) ----------
@@ -227,12 +240,23 @@
     });
     return list.reverse();
   }
+  /* Review 03/12 (#404, #406, #409–#411): phiếu mượn không còn Kho, Đề tài / dự án ở đầu phiếu — mỗi dòng hàng có Mã Sloc (kho) và Đề tài dự án (chọn nhiều);
+     Đơn vị yêu cầu đổi thành Người nhận quản lý tài sản (đơn vị lấy theo người nhận); dòng hàng có đơn giá. Dữ liệu mẫu cũ chuyển sang cấu trúc mới tại đây. */
+  function mtV3(x) {
+    x.lines.forEach((l) => {
+      l.kho = x.kho; l.projects = x.project ? [x.project] : []; l.price = D.QLTS.prices[l.mcode] || 0; delete l.origin;
+    });
+    x.receiver = x.creator;
+    const p = D.personas.find((y) => y.id === x.receiver); if (p) x.unit = p.unit; // đơn vị theo người nhận (P-QLTS-14)
+    delete x.kho; delete x.project;
+    return x;
+  }
   D.QLTS.seed = () => {
     const po = numberAll(poSeed(), 'PO');
     po.flatMap((x) => x.asn).sort((a, b) => (a.at < b.at ? -1 : 1)).forEach((a, i) => { a.code = pad('ASN', i + 1); });
     po.forEach((x) => x.gr.forEach((g) => { g.asn = x.asn[g.asn - 1].code; }));
     return {
-      mt: numberAll(mtSeed(), 'MT'),
+      mt: numberAll(mtSeed(), 'MT').map(mtV3),
       lt: numberAll(ltSeed(), 'LT'),
       po,
       /* Danh mục kho (menu Quản lý kho). sap = mã kho SAP (plant / storage location) khi tích hợp. */
@@ -277,6 +301,8 @@
     'P-QLTS-10': { scr: 'QLTS', q: 'Tồn kho lấy từ SAP hay hệ thống tự tính? Đã cho mượn có trừ vào tồn sổ sách không?', def: 'GIẢ LẬP: tồn sổ sách = số dư đầu kỳ + nhập kho đạt theo PO − xuất kho; đang cho mượn tách riêng (vẫn thuộc sổ sách kho); tồn thực tế tại kho = sổ sách − đang cho mượn. Thật: số dư và nhập / xuất đồng bộ SAP MM, hệ thống chỉ cộng phần cho mượn.' },
     'P-QLTS-11': { scr: 'QLTS', q: 'Việc của tôi khi phân hệ không có luồng duyệt: việc nào hiện cho ai?', def: 'GIẢ LẬP: việc sinh từ trạng thái phiếu. Thủ kho: giao hàng phiếu mượn, theo dõi trả quá hạn, cập nhật tiến độ lấy hàng trước, nhập kho theo ASN, đôn đốc NCC giao bù PO quá hạn. Đơn vị: trả hàng mượn quá hạn, tải tờ trình đã ký.' },
     'P-QLTS-12': { scr: 'QLTS', q: 'Danh mục kho do phân hệ quản lý hay đồng bộ từ SAP (plant / storage location)? Ai được thêm, sửa, ngừng kho?', def: 'GIẢ LẬP: Chỉ huy Kho, Thủ kho thêm / sửa / ngừng hoạt động; xoá chỉ khi kho chưa có tồn và chưa có phiếu. Mã kho SAP nhập tay để đối chiếu.' },
+    'P-QLTS-13': { scr: 'QLTS', q: 'Đơn giá hàng hoá (Tổng tiền phiếu mượn, giá trị tồn kho — review 03/12 #399, #415) lấy từ đâu: giá bình quân SAP, giá hợp đồng mua hay nhập tay?', def: 'GIẢ LẬP: đơn giá theo mã hàng (danh mục giá mẫu), tự điền khi chọn mã hàng ở phiếu mượn, sửa được; giá trị tồn = tồn sổ sách × đơn giá. Thật: giá bình quân vật tư đồng bộ SAP MM.' },
+    'P-QLTS-14': { scr: 'QLTS', q: 'Review 03/12 #409: "Người nhận quản lý tài sản" thay "Đơn vị yêu cầu" — đơn vị của phiếu (phạm vi xem, báo cáo công nợ theo đơn vị) có lấy theo đơn vị của người nhận không? Loại trả "Lập phiếu xuất" có bắt buộc nhập Mã phiếu không?', def: 'GIẢ LẬP: chọn người nhận (bắt buộc), đơn vị tự lấy theo người nhận, chỉ xem; báo cáo vẫn lọc theo đơn vị. Lập phiếu xuất bắt buộc nhập Mã phiếu xuất để đối chiếu SAP.' },
     'P-QLTS-06': { scr: 'QLTS', q: 'Liên kết với ĐTMS: lấy hàng trước chọn ĐXMS / hợp đồng liên quan để theo dõi tiến độ mua; đơn hàng mua (PO) lập từ hợp đồng ĐTMS. Khách đã đồng ý cách liên kết này chưa?', def: 'GIẢ LẬP: chọn ĐXMS / hợp đồng từ ĐTMS (không bắt buộc); lý do lấy hàng trước và tình trạng mua gợi ý theo hồ sơ đã chọn, thủ kho vẫn sửa được. Thật: API đọc ĐXMS / hợp đồng của ĐTMS.' },
     'P-QLTS-07': { scr: 'QLTS', q: 'Tên phân hệ: "Quản lý tài sản" (BBLV) hay "Quản lý hàng hóa đề tài dự án" (thẻ COMING_SOON trong danh sách phân hệ của core-fe)?', def: 'GIẢ LẬP: dùng "Quản lý tài sản", thay thẻ COMING_SOON trong Danh sách phân hệ.' },
     'P-QLTS-08': { scr: 'QLTS', q: 'Mã phiếu (MT-/LT-/PO-/ASN- + 6 số) và mã hàng hóa: dùng mã SAP hay mã nội bộ khi chưa tích hợp?', def: 'GIẢ LẬP: mã phiếu MT-000001…; mã hàng nhập tay (không bắt buộc) — khi tích hợp SAP chọn từ danh mục vật tư (DC-01).' },
