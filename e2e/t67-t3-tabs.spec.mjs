@@ -4,7 +4,7 @@ import { test, expect } from '@playwright/test';
 import { fresh } from './helpers.mjs';
 
 const BA = /SCR-|UC-|task \d|Prototype|minh hoạ|GIẢ LẬP|P-2\d\d|ngoài BPMN/;
-const TABS = ['Thông tin chung', 'Checklist', 'Gói thầu/ Công việc thuộc KHLCNT', 'TTr KHLCNT', 'TĐ KHLCNT', 'Cam kết TTĐ', 'QĐ KHLCNT', 'Phiếu trình GQCV'];
+const TABS = ['Thông tin chung', 'Căn cứ & Hạng mục', 'Tài liệu & Văn bản', 'Thành phần tham gia', 'Checklist', 'Gói thầu/ Công việc thuộc KHLCNT', 'TTr KHLCNT', 'TĐ KHLCNT', 'Cam kết TTĐ', 'QĐ KHLCNT', 'Phiếu trình GQCV', 'Tiến trình'];
 const as = (page, id) => page.evaluate((x) => Flow.setPersona(x), id);
 const goto = (page, hash) => page.evaluate((h) => { location.hash = h; }, hash);
 const card = (page, title) => page.locator('main section.vcard', { has: page.locator('h3', { hasText: title }) });
@@ -49,11 +49,21 @@ test('Tập đoàn: các tab điền dần theo bước — Checklist, TĐ, Cam 
   expect(await page.locator('main').innerText()).not.toMatch(BA);
   // Bước 12 thẩm định → tab TĐ có Bảng số 2 và lần thẩm định.
   await openTask(page, 'binh', 12);
+  await page.evaluate(() => Flow.setUi('khBaoLuu', 'Thành viên phụ trách tài chính bảo lưu ý kiến về cơ sở giá gói 02.'));
   await act(page, 'Kết quả thẩm định'); await ok(page); await done(page);
   await detail(page, KH);
   await tab(page, 'tham-dinh');
   await expect(card(page, 'Báo cáo thẩm định KHLCNT').locator('tbody tr')).toHaveCount(7);
   await expect(card(page, 'Các lần thẩm định').locator('tbody tr')).toHaveCount(1);
+  // PROTO-THAU-KHLCNT 03/12: ý kiến theo BM02 Tập đoàn; tab Tiến trình theo bước gộp 1, 2, 3b, 4b…
+  const yk = card(page, 'Nhận xét và kiến nghị');
+  await expect(yk).toContainText('Kết quả tổng thể');
+  await expect(yk).toContainText('bảo lưu ý kiến về cơ sở giá gói 02');
+  await tab(page, 'tien-trinh');
+  await expect(page.locator('main .steps-h .sh.done')).toHaveCount(3);
+  await expect(page.locator('main .steps-h .sh.on')).toContainText('Ý kiến Ban ĐTXD');
+  expect(await card(page, 'Lịch sử xử lý').locator('tbody tr').count()).toBeGreaterThan(3);
+  await expect(card(page, 'Dữ liệu điều khiển chuyển bước')).toContainText('3/3 thành viên đã cam kết');
   await tab(page, 'checklist');
   await expect(card(page, 'Checklist kế hoạch lựa chọn nhà thầu').locator('tbody tr').nth(1)).toContainText('/BC-TTĐ');
   // Bước 13 ghi nhận Phiếu nhận xét → tab Phiếu trình và dòng Checklist "Nhận xét của Ban Đầu tư XD".

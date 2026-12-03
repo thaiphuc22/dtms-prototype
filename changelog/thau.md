@@ -3,6 +3,14 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-12-03 — Chi tiết KHLCNT 12 tab theo prototype Excel của BA (nhánh `thau/khlcnt-12-tab`)
+
+- Chi tiết KHLCNT (SCR-80) 12 tab theo thứ tự tệp BA: thêm **Căn cứ & Hạng mục** (căn cứ pháp lý theo mẫu BM01 của cấp phê duyệt + văn bản nguồn; hồ sơ nguồn, loại dự án, đấu thầu trước, kinh phí còn được phân bổ; phân bổ hạng mục vào gói), **Tài liệu & Văn bản** (khối Văn bản phê duyệt chuyển sang đây + danh mục tài liệu pháp lý), **Thành phần tham gia**, **Tiến trình** (bước gộp 1 / 2 / 3a–4a hoặc 3b–4b–5 / 6a–6b / 7, lịch sử xử lý, dữ liệu điều khiển chuyển bước).
+- Thông tin chung thêm khối I (Mật / Không mật, Người soạn thảo). Tab Gói thầu thêm phân bổ hạng mục và các phần công việc. TĐ KHLCNT thêm Kết quả tổng thể; cấp Tập đoàn thêm ý kiến theo BM02 (căn cứ pháp lý, phân chia gói, ba phần công việc, tổng giá trị, bảo lưu); VHT thêm Kiến nghị — eForm MS18 bước 10, 12.
+- Form Thêm mới / Chỉnh sửa KHLCNT: Người soạn thảo, Mật / Không mật, Loại dự án nguồn, Đấu thầu trước (+ Hồ sơ chủ trương, bắt buộc khi Có).
+- Điểm treo mới **P-THAU-06** (GIẢ LẬP: kinh phí / SL còn được phân bổ, đơn giá theo hạng mục). Câu hỏi BA Q-THAU-03…05 (lỗi trong tệp BA, không làm theo).
+- e2e mới `thau-khlcnt-12-tab`; sửa `t67-t3-tabs` (12 tab, ý kiến BM02, Tiến trình khi chạy luồng), `t80-comment-0112`, `thau-review-2711` (Văn bản phê duyệt ở tab Tài liệu & Văn bản).
+
 ## 2026-12-02 — Luồng Thầu theo 2 tệp prototype của BA + BA trả lời L2, L3, DX-29, DX-30 (nhánh `thau/proto-ba-0212`)
 
 - **MS18:** kiểm tra / thẩm định Không đạt → bước 9 sửa → về thẳng kiểm tra / thẩm định, không chọn lại / cam kết lại Tổ thẩm định (BA trả lời L2). Không đạt **quá 2 lần** → bước mới **9.1 Họp thống nhất** (ngày, chủ trì, thành phần, kết luận; Thông qua → đi tiếp như Đạt, Chỉnh sửa → 9) — DX-31, điểm treo P-THAU-05. Bước 20 ký cứng có nút **Người ký từ chối** → 19.

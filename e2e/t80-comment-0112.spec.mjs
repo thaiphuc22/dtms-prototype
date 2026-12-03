@@ -21,10 +21,11 @@ test('#293, #294, #295: form Thêm mới KHLCNT bỏ hai ô nguồn; Người ph
   await expect(page.locator('.vsel-panel [data-opt]').first()).toContainText('Nguyễn Văn Minh (minhnv) - Trung tâm Vô tuyến');
   await page.keyboard.press('Escape');
   await goto(page, '#/khlcnt/' + encodeURIComponent('KHLCNT-2026-0009'));
+  await expect(card(page, 'Kiểm soát giá trị')).not.toContainText('Văn bản phê duyệt');
+  await page.locator('.dx-tabs [data-ttab="tai-lieu"]').click(); // PROTO-THAU-KHLCNT 03/12: khối ở tab Tài liệu & Văn bản
   const vb = card(page, 'Văn bản phê duyệt');
   await expect(vb.locator('tbody tr')).toHaveCount(1);
   await expect(vb.locator('thead')).toContainText('Ngày ban hành');
-  await expect(card(page, 'Kiểm soát giá trị')).not.toContainText('Văn bản phê duyệt');
   expect(page.errors).toEqual([]);
 });
 

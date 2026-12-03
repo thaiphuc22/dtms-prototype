@@ -51,4 +51,7 @@
   D.openPoints['P-THAU-05'] = { scr: 'SCR-102', q: 'MS18 họp thống nhất khi kiểm tra / thẩm định Không đạt quá 2 lần (DX-31): ai chủ trì, thành phần; biên bản họp có mẫu riêng không; sau họp bộ đếm có đặt lại không?',
     src: 'BA trả lời 02/12 (yêu cầu nghiệp vụ VHT, tham khảo luồng ĐXMS bước 29–32); PROTO-THAU-LUONG bước 3a',
     def: 'GIẢ LẬP: Phòng Đầu tư – TTMS ghi nhận kết quả họp (ngày, chủ trì, thành phần, kết luận), biên bản tải ở Danh sách tài liệu; Thông qua → đi tiếp như Đạt, Chỉnh sửa → bước 9; bộ đếm không đặt lại (lần Không đạt sau lại vào họp).' };
+  D.openPoints['P-THAU-06'] = { scr: 'SCR-80', q: 'Chi tiết KHLCNT tab Căn cứ & Hạng mục: Giá trị kinh phí được phép phân bổ còn lại, SL được phép phân bổ còn lại và đơn giá dự kiến trước thuế theo từng hạng mục lấy từ đâu — hạng mục ĐXMS / KĐT có đơn giá, hay chỉ có giá gói thầu?',
+    src: 'PROTO-THAU-KHLCNT tab Căn cứ & Hạng mục (03/12); đối tượng nguồn trên prototype chỉ có giá trị được duyệt tổng, gói thầu chỉ có giá gói',
+    def: 'GIẢ LẬP: kinh phí còn được phân bổ = giá trị được duyệt của đối tượng nguồn − tổng giá các KHLCNT khác cùng nguồn (chưa huỷ); SL còn được phân bổ để trống chờ hạng mục nguồn; đơn giá / thuế / giá trị theo hạng mục chỉ tính khi gói có một hạng mục (giá gói ÷ 1,1 ÷ số lượng, thuế 10%), gói nhiều hạng mục hiện tổng theo gói.' };
 })();
