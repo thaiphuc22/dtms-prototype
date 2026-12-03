@@ -15,7 +15,7 @@
 
 | Nhánh | Việc | Pha | PR |
 |---|---|---|---|
-| `qlts/comment-0312` | Kho comment 03/12 (#393–#426) | VERIFY | (mở khi push) |
+| `qlts/comment-0312` | Kho comment 03/12 (#393–#426) | VERIFY | #20 |
 
 ## Màn
 
