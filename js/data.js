@@ -1663,7 +1663,7 @@
        Giám sát hoạt động thầu vẫn ẩn (màn chưa dựng). */
     { label: 'Quản lý thầu', icon: 'doi_tac', bl: 'Quản lý thầu', due: 'B2 (08/10)', children: [
       { label: 'Yêu cầu báo giá', path: 'ycbg', scr: 'SCR-73' },
-      { label: 'Kế hoạch lựa chọn nhà thầu', path: 'khlcnt', scr: 'SCR-78' },
+      { label: 'KHLCNT', path: 'khlcnt', scr: 'SCR-78' }, // kho comment 03/12 hienvd #413: tên ngắn cho dễ nhìn
       { label: 'Gói thầu', path: 'goi-thau', scr: 'SCR-81' },
       { label: 'Nhà thầu & kiểm soát rủi ro', path: 'nha-thau', scr: 'SCR-83' },
       { label: 'Công khai & tích hợp đấu thầu', path: 'cong-khai-thau', scr: 'SCR-94' },
