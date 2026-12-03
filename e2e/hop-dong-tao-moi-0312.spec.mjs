@@ -111,15 +111,16 @@ test('HD-NOTE Q&A 1: mẫu hợp đồng tự chọn theo Loại HĐ × Hàng h�
   expect(page.errors).toEqual([]);
 });
 
-test('#460: HĐ PO chọn HĐ khung — chặn vượt giá trị còn lại; Lưu thành hợp đồng HĐ PO và đơn hàng của thỏa thuận khung', async ({ page }) => {
+test('#460: HĐ PO gắn khung nhập từ hệ thống cũ — chặn vượt giá trị còn lại; Lưu là vào thực hiện, thành đơn hàng của thỏa thuận khung', async ({ page }) => {
   await fresh(page, '#/hop-dong');
   await goto(page, '#/hop-dong/create');
   await pick(page, 'hd-kind', 'PO');
-  // Không có Nguồn hình thành, Gói thầu, Khoản mục chi phí.
-  await expect(page.locator('[data-vsel="hd-srck"], [data-vsel="hd-pkg"], [data-vsel="hd-km"]')).toHaveCount(0);
+  // Không có Nguồn hình thành, Gói thầu.
+  await expect(page.locator('[data-vsel="hd-srck"], [data-vsel="hd-pkg"]')).toHaveCount(0);
   await page.locator('[data-vsel="hd-fw"]').click();
   const fwOpts = await page.locator('.vsel-panel [data-opt]').evaluateAll((els) => els.map((e) => e.dataset.opt));
   expect(fwOpts).toContain('TTK-2026-0003');
+  expect(fwOpts).toContain('HĐ-2026-0060'); // HĐ khung đã ký
   await page.locator('.vsel-panel [data-opt="TTK-2026-0003"]').click();
   const left = await page.evaluate(() => { const f = HopDong.fwAll().find((x) => x.code === 'TTK-2026-0003'); return f.value - HopDong.called(f); });
   await expect(page.locator('#hd-fw-left')).toHaveValue(fmt(left));
@@ -136,6 +137,8 @@ test('#460: HĐ PO chọn HĐ khung — chặn vượt giá trị còn lại; L�
   const h = await page.evaluate(() => HopDong.all().find((x) => x.kindK === 'PO'));
   expect(h.fw).toBe('TTK-2026-0003');
   expect(h.value).toBeCloseTo(1.25, 9);
+  expect(h.st).toBe('TH'); // không chạy MS22: Lưu là vào thực hiện
+  await expect(page.locator('.ginfo').first()).toContainText('Đôn đốc giao hàng');
   // Thỏa thuận khung: đơn hàng mới là hợp đồng HĐ PO (mở Chi tiết hợp đồng), Đã gọi tăng.
   await goto(page, '#/thoa-thuan-khung/TTK-2026-0003');
   const link = page.locator('main a.link', { hasText: h.code });
@@ -143,13 +146,13 @@ test('#460: HĐ PO chọn HĐ khung — chặn vượt giá trị còn lại; L�
   await expect(page.locator('main')).toContainText(fmt(left - 1.25));
   await link.click();
   await expect(page).toHaveURL(/#\/hop-dong\/(H%C4%90|HĐ)-2026-/);
-  // Danh sách: dòng HĐ PO lọc theo Loại hợp đồng HĐ PO, không trùng dòng đơn hàng.
-  const rows = await page.evaluate((c) => HopDong.all().filter((x) => x.code === c).length, h.code);
-  expect(rows).toBe(1);
+  expect(await page.evaluate((c) => HopDong.all().filter((x) => x.code === c).length, h.code)).toBe(1);
   expect(page.errors).toEqual([]);
 });
 
-test('#460: HĐ Khung — Lưu sinh thỏa thuận khung (SCR-87), giá trị theo hạng mục, MS22 chờ khởi tạo', async ({ page }) => {
+const tabs = (page) => page.locator('.dx-tabs [data-ttab]').evaluateAll((els) => els.map((e) => e.textContent.trim()));
+
+test('03/12: HĐ Khung — là hợp đồng chạy Thương thảo & ký, Thanh lý; không có tab thực hiện; chưa ký thì chưa gọi PO được', async ({ page }) => {
   await fresh(page, '#/hop-dong');
   await goto(page, '#/hop-dong/create/' + PKG);
   await pick(page, 'hd-kind', 'TTK');
@@ -157,18 +160,80 @@ test('#460: HĐ Khung — Lưu sinh thỏa thuận khung (SCR-87), giá trị th
   const val = await page.evaluate(() => Number(document.querySelector('[data-hd-hmval="0"]').value.replace(/\./g, '')) / 1e9);
   await common(page, 'Hàng hóa sẵn có', '10 / 30 / 60');
   await page.locator('#hd-save').click();
-  await expect(page).toHaveURL(/#\/thoa-thuan-khung\/TTK-2026-/);
-  const f = await page.evaluate(() => HopDong.fwAll().find((x) => x.ms22Wait));
-  expect(f.mau).toBe('2');
-  expect(f.value).toBeCloseTo(val, 6);
-  expect(f.basis).toBe('KQLCNT ' + PKG);
-  await expect(page.locator('main')).toContainText(f.code);
+  await expect(page).toHaveURL(/#\/hop-dong\/(H%C4%90|HĐ)-2026-/);
+  const h = await page.evaluate(() => HopDong.all().find((x) => x.kindK === 'TTK' && x.ms22Wait));
+  expect(h.mau).toBe('2');
+  expect(h.value).toBeCloseTo(val, 6);
+  expect(h.basis).toBe('KQLCNT ' + PKG);
+  expect(h.st).toBe('TT');
+  expect(await tabs(page)).toEqual(['Thông tin chung', 'Hàng hóa', 'Thương thảo & ký kết', 'Bảo đảm & bảo hành', 'Danh sách HĐ PO', 'Văn bản phát sinh', 'Thanh lý', 'Tài liệu']);
+  await expect(page.locator('.ginfo').first()).toContainText('Chưa hiệu lực');
+  await page.locator('.dx-tabs [data-ttab="tt"]').click();
   await expect(page.locator('main')).toContainText('Hồ sơ Thương thảo và ký hợp đồng (MS22) đang chờ khởi tạo.');
   expect(await page.locator('main').innerText()).not.toMatch(BA);
-  // Khoản mục đã dùng cho thỏa thuận khung không còn chọn được.
+  // SCR-87: khung là dòng của Danh sách thỏa thuận khung, mở Chi tiết hợp đồng; chưa ký thì không chọn được cho HĐ PO.
+  await goto(page, '#/thoa-thuan-khung');
+  await page.locator('main a.link', { hasText: h.code }).click();
+  await expect(page).toHaveURL(new RegExp('#/hop-dong/' + encodeURIComponent(h.code)));
+  await goto(page, '#/hop-dong/create');
+  await pick(page, 'hd-kind', 'PO');
+  await page.locator('[data-vsel="hd-fw"]').click();
+  await expect(page.locator(`.vsel-panel [data-opt="${h.code}"]`)).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  // Khoản mục đã dùng cho HĐ khung không còn chọn được.
   await goto(page, '#/hop-dong/create/' + PKG);
   await page.locator('[data-vsel="hd-km"]').click();
   await expect(page.locator('.vsel-panel [data-opt="0"]')).toHaveCount(0);
+  expect(page.errors).toEqual([]);
+});
+
+test('03/12: HĐ PO kế thừa HĐ khung đã ký (HĐ-2026-0060) — hạng mục khung, Giá trị khung còn lại; khung phản ánh PO (đã gọi, Danh sách HĐ PO, điều kiện thanh lý)', async ({ page }) => {
+  const FWC = 'HĐ-2026-0060';
+  await fresh(page, '#/hop-dong');
+  await goto(page, '#/hop-dong/create');
+  await pick(page, 'hd-kind', 'PO');
+  await pick(page, 'hd-fw', FWC);
+  // Kế thừa: hàng hóa, điều kiện thanh toán, đồng tiền, VAT theo khung — chỉ xem; đối tác, căn cứ, hình thức hợp đồng.
+  for (const id of ['hd-goods', 'hd-tt', 'hd-cur', 'hd-vat']) await expect(page.locator(`[data-vsel="${id}"]`)).toHaveClass(/\bdis\b/);
+  await expect(page.locator('[data-vsel="hd-goods"]')).toContainText('Vật tư linh kiện');
+  await expect(page.locator('[data-vsel="hd-tt"]')).toContainText('10-90');
+  await expect(fieldIn(page, 'Căn cứ').locator('input')).toHaveValue('KQLCNT GT-2026-0033 (0512/QĐ-VHT ngày 05/06/2026)');
+  await expect(fieldIn(page, 'Hình thức hợp đồng').locator('input')).not.toHaveValue('');
+  await expect(page.locator('#hd-val')).toHaveCount(0); // giá trị = tổng Giá trị HĐ phân bổ
+  // Hạng mục HĐ khung: dòng 1 còn 2,5 − 0,9 (HĐ-2026-0061) = 1,6 tỷ.
+  await pick(page, 'hd-km', '0'); await page.keyboard.press('Escape'); await page.locator('[data-hd-kmadd]').click();
+  const hm = hmBlock(page);
+  expect((await hm.locator('thead th').allInnerTexts()).slice(-3)).toEqual(['Hạng mục HĐ khung', 'Giá trị khung còn lại (VNĐ)', 'Giá trị HĐ phân bổ (VNĐ)']);
+  await expect(hm.locator('tbody tr').first().locator('td').nth(-2)).toHaveText(fmt(1.6));
+  await hm.locator('[data-hd-hmval="0"]').fill(fmt(1.7)); await hm.locator('[data-hd-hmval="0"]').blur();
+  await page.locator('#hd-save').click();
+  await expect(page.locator('[data-hd-hmerr]')).toContainText('vượt Giá trị khung còn lại');
+  await hmBlock(page).locator('[data-hd-hmval="0"]').fill(fmt(1.0)); await hmBlock(page).locator('[data-hd-hmval="0"]').blur();
+  await expect(page.locator('#hd-mau')).toHaveValue('Mẫu đơn hàng — Phụ lục VI của thỏa thuận khung');
+  expect(await page.locator('main').innerText()).not.toMatch(BA);
+  await page.locator('#hd-save').click();
+  await expect(page).toHaveURL(/#\/hop-dong\/(H%C4%90|HĐ)-2026-/);
+  const h = await page.evaluate(() => HopDong.all().find((x) => x.kindK === 'PO'));
+  expect([h.fw, h.st, h.ttK, h.goods, h.ncc]).toEqual([FWC, 'TH', '10 / 90', 'Vật tư linh kiện', 'NCC-000009']);
+  expect(h.value).toBeCloseTo(1.0, 9);
+  // PO: tab thực hiện, Theo HĐ khung thay Thương thảo & ký kết, không có Thanh lý.
+  expect(await tabs(page)).toEqual(['Thông tin chung', 'Hàng hóa', 'Lô hàng theo HĐ', 'Theo HĐ khung', 'Tiến độ thực hiện', 'Bàn giao & nghiệm thu', 'Thanh toán', 'Văn bản phát sinh', 'Tài liệu']);
+  await page.locator('.dx-tabs [data-ttab="fw"]').click();
+  await expect(page.locator('main')).toContainText('060/2026/HĐK-VHT');
+  await expect(page.locator('main')).toContainText('Bảo đảm thực hiện (theo HĐ khung)');
+  await page.locator('.dx-tabs [data-ttab="td"]').click();
+  await expect(page.locator('main')).toContainText('Hồ sơ Theo dõi thực hiện hợp đồng (MS23) đang chờ khởi tạo.');
+  expect(await page.locator('main').innerText()).not.toMatch(BA);
+  // Khung phản ánh: Danh sách HĐ PO có 2 PO, đã gọi 2,1 + 1,0; hạng mục 1 còn 0,6; thanh lý chờ 2 PO.
+  await goto(page, '#/hop-dong/' + FWC);
+  await page.locator('.dx-tabs [data-ttab="po"]').click();
+  const main = page.locator('main');
+  await expect(main.locator('section.vcard', { has: page.locator('h3', { hasText: 'Danh sách HĐ PO' }) }).locator('tbody tr')).toHaveCount(2);
+  await expect(main).toContainText(fmt(3.1) + ' VNĐ');
+  await expect(main.locator('section.vcard', { has: page.locator('h3', { hasText: 'Đã gọi theo hạng mục khung' }) }).locator('tbody tr').first()).toContainText(fmt(0.6));
+  await page.locator('.dx-tabs [data-ttab="tl"]').click();
+  await expect(main).toContainText('còn 2 HĐ PO đang thực hiện');
+  expect(await main.innerText()).not.toMatch(BA);
   expect(page.errors).toEqual([]);
 });
 
