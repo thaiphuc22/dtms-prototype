@@ -18,3 +18,25 @@ test('HĐ PO lấy lĩnh vực theo HĐ khung: khung hàng hóa → PO hàng hó
   expect(await page.evaluate(() => D.openPoints['P-81'].def)).toMatch(/^Người dùng 03\/12: đơn hàng = HĐ PO/);
   expect(page.errors).toEqual([]);
 });
+
+test('SCR-87 HĐ khung & HĐ PO: khung nhập từ hệ thống cũ là HĐ Khung — một màn Chi tiết hợp đồng, đơn hàng cũ chỉ xem, tên theo HĐ khung', async ({ page }) => {
+  page.errors = []; page.on('pageerror', (e) => page.errors.push(String(e)));
+  await fresh(page, '#/thoa-thuan-khung');
+  await expect(page.locator('.pg-title')).toHaveText('Danh sách HĐ khung');
+  await expect(page.locator('.sidebar, nav').first()).toContainText('HĐ khung & HĐ PO');
+  await expect(page.locator('main thead')).toContainText('Mã HĐ khung');
+  await expect(page.locator('main thead')).toContainText('Đã gọi — HĐ PO (VNĐ)');
+  // Khung cũ có trong Danh sách hợp đồng, Loại HĐ Khung; lĩnh vực dịch vụ → mẫu 4.
+  expect(await page.evaluate(() => ['TTK-2026-0003', 'TTK-2026-0005'].map((c) => { const h = HopDong.find(c); return [h.kindK, h.legacy, h.mau, HopDong.fieldOf(c)]; })))
+    .toEqual([['TTK', true, '2', 'Hàng hóa'], ['TTK', true, '4', 'Phi tư vấn']]);
+  await page.locator('main tbody a.link', { hasText: 'TTK-2026-0005' }).click();
+  await expect(page).toHaveURL(/#\/hop-dong\/TTK-2026-0005/);
+  await expect(page.locator('.pg-title')).toHaveText('Xem chi tiết hợp đồng');
+  await page.locator('.dx-tabs [data-ttab="po"]').click();
+  const old = page.locator('main section.vcard', { has: page.locator('h3', { hasText: 'Đơn hàng nhập từ hệ thống cũ' }) });
+  await expect(old).toContainText('ĐH-2026-0005-01');
+  await expect(page.locator('main section.vcard', { has: page.locator('h3', { hasText: 'Đã gọi theo hạng mục khung' }) })).toContainText('350.000.000');
+  await old.locator('[data-fw-order]').first().click();
+  await expect(page.locator('#ord-next')).toHaveCount(0);
+  expect(page.errors).toEqual([]);
+});

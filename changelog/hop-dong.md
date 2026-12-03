@@ -3,6 +3,13 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-12-03 — SCR-87 HĐ khung & HĐ PO: khung nhập từ hệ thống cũ thành HĐ Khung (nhánh `hop-dong/scr87-hd-khung`, chồng trên L6)
+
+- **5 thỏa thuận khung TTK-… → HĐ Khung** (mã cũ giữ nguyên): có trong Danh sách hợp đồng (Loại HĐ Khung), mở **Chi tiết hợp đồng** như HĐ-2026-0060 — bỏ màn chi tiết thỏa thuận khung riêng. Lĩnh vực suy từ nội dung (dịch vụ → mẫu 4, hàng hóa → mẫu 2); một hạng mục "Toàn bộ phạm vi".
+- **Đơn hàng ĐH-… cũ** ở tab Danh sách HĐ PO, card "Đơn hàng nhập từ hệ thống cũ" (chỉ xem), tính vào Đã gọi và vào phần đã gọi của hạng mục khung; HĐ PO mới gắn khung cũ chọn hạng mục như khung mới.
+- **Đổi tên:** menu "HĐ khung & HĐ PO" (`js/data.js`, người dùng đồng ý), Danh sách HĐ khung, cột Mã / Tên HĐ khung, "Đã gọi — HĐ PO".
+- Số hợp đồng mẫu 23 → 28: sửa `b3-backlog`, `t49-bao-cao`, `hop-dong-t79`, `hop-dong-tao-moi-0312` (#460 theo luồng HĐ PO mới); e2e `hop-dong-t108-l6` thêm ca SCR-87.
+
 ## 2026-12-03 — T108 L6: sổ điểm treo, (i) theo bộ 03/12; HĐ PO theo lĩnh vực khung; đơn hàng cũ chỉ xem (nhánh `hop-dong/c20-l6-0312`)
 
 - **HĐ PO lấy lĩnh vực theo HĐ khung** (sửa lỗi L4): PO của khung dịch vụ (mẫu 4, 6) gửi thông báo giao hàng cho Đơn vị sử dụng, không phải Phòng Quản lý tài sản.

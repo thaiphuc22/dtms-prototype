@@ -13,7 +13,6 @@ test('SCR-84: cột Số hợp đồng / Đồng tiền ký; lọc Phân loại 
   await expect(head).toContainText('Số hợp đồng');
   await expect(head).toContainText('Đồng tiền ký');
   await expect(page.locator('main tbody')).toContainText('012/2026/HĐMB-VHT');
-  await expect(page.locator('main tbody')).not.toContainText('TTK-2026-0003');
   await page.locator('[data-tl="hdl:adv"]').click();
   await expect(page.locator('main form.adv')).not.toContainText('Ngày ký PAC');
   await expect(page.locator('main form.adv')).not.toContainText('Nguồn hình thành');
@@ -23,7 +22,7 @@ test('SCR-84: cột Số hợp đồng / Đồng tiền ký; lọc Phân loại 
   await expect(page.locator('main tbody')).toContainText('TTK-2026-0003');
   await expect(page.locator('main tbody')).not.toContainText('HĐ-2026-0012');
   await page.locator('main tbody a.link', { hasText: 'TTK-2026-0003' }).click();
-  await expect(page).toHaveURL(/#\/thoa-thuan-khung\/TTK-2026-0003/);
+  await expect(page).toHaveURL(/#\/hop-dong\/TTK-2026-0003/); // T108 sau L6: khung cũ là HĐ Khung
   expect(page.errors).toEqual([]);
 });
 
