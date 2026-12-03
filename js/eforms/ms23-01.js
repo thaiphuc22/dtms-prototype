@@ -17,7 +17,7 @@
   const F = {
     1: { id: 'dtms-ms2301-t01-lap-thong-tin', q: ['P-161', 'P-166'],
       schema: () => ({ components: [head(), banner('AI kiểm tra căn cứ lần trước không đạt: sửa thông tin, tài liệu rồi thực hiện lại.', '=not(aiLoi)'), sel('vbLoai', 'Loại văn bản', req({ values: opts(D.hdVbTypes) })), ta('vbNoiDung', 'Nội dung / sự việc phát sinh', req())] }),
-      notes: () => ['Căn cứ tải lên ở Danh sách tài liệu (bắt buộc). <b>Giả lập P-161</b>: chỉ Phụ lục hợp đồng là sửa đổi hợp đồng (cổng "Là sửa đổi hợp đồng?") → bước 2, 3; loại khác hợp nhất tới bước 4.', 'Đây cũng là nơi quay lại khi AI bước 4 không đạt; phụ lục đi lại bước 2, 3.'],
+      notes: () => ['Căn cứ tải lên ở Danh sách tài liệu (bắt buộc). <b>BA 03/12 (INDEX C20 d):</b> sửa đổi hợp đồng = Phụ lục hợp đồng, qua đề xuất duyệt (QT-10.2.4 bước 9); hồ sơ chỉ tạo được khi hợp đồng đã ký. Sửa dữ liệu nhập sai không qua luồng này (Sửa thông tin ở Chi tiết hợp đồng). <b>Giả lập P-161</b>: chỉ Phụ lục hợp đồng là sửa đổi hợp đồng (cổng "Là sửa đổi hợp đồng?") → bước 2, 3; loại khác hợp nhất tới bước 4.', 'Đây cũng là nơi quay lại khi AI bước 4 không đạt; phụ lục đi lại bước 2, 3.'],
       write: (v) => pick(v, ['vbLoai', 'vbNoiDung']) },
     2: { id: 'dtms-ms2301-t02-de-xuat-sua-doi', q: ['P-162', 'P-173'], outputs: () => ['VB-TTR'],
       schema: () => ({ components: [head(), doc(), chk('vbDuocPhep', 'Xác nhận', req({ text: 'Nội dung thuộc trường hợp được phép sửa đổi theo pháp luật, Quy chế lựa chọn nhà thầu' })), ta('vbThongNhat', 'Nội dung sửa đổi đã thống nhất với Đơn vị sử dụng', req()),
