@@ -3,6 +3,13 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-12-03 — T108 L3: MS23.01 theo trả lời BA 03/12 (INDEX C20 d) (nhánh `hop-dong/c20-l3-0312`, song song L2)
+
+- **Văn bản phát sinh (MS23.01) chỉ sau ký:** hợp đồng Soạn Hợp đồng / Trình ký không có Tạo hồ sơ, Thêm phụ lục; tab Văn bản phát sinh hiện chú thích "lập được sau khi hợp đồng đã ký" (luật hiện nút theo trạng thái, BPMN không kiểm).
+- **Sửa đổi hợp đồng** = loại Phụ lục hợp đồng của MS23.01 qua đề xuất duyệt (QT-10.2.4 bước 9) — P-161 thêm căn cứ BA 03/12; (i) SCR-86, eForm MS23.01 bước 1.
+- **Sửa thông tin** (Chi tiết hợp đồng, Phòng Hợp đồng, hợp đồng đã ký chưa đóng): sửa dữ liệu nhập sai của Tên hợp đồng, Hàng hóa, Người chuyển tiền, Đầu mối dự án, Đầu mối KCS, Ghi chú; bắt buộc lý do; ghi **Lịch sử tác động** giá trị cũ → mới. Giá trị, tiến độ, hạng mục, điều khoản chỉ đổi qua phụ lục.
+- e2e mới `hop-dong-t108-l3`.
+
 ## 2026-12-03 — T108 L1: MS24 theo trả lời BA 03/12 (INDEX C20 c) + kho comment #479, #450 (nhánh `hop-dong/c20-0312`)
 
 - **MS24:** bước 1, 3 (lập / bổ sung hồ sơ thanh toán) giao **Đơn vị đề xuất mua sắm** — GIẢ LẬP P-HD-13 = Đơn vị sử dụng (persona `dvsd`); P-144 đóng bằng BA 03/12. Nút Tạo hồ sơ thanh toán chỉ hiện với đơn vị đề xuất.

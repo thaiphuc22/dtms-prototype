@@ -45,4 +45,8 @@
     'P-HD-13': { scr: 'SCR-86, SCR-102', src: 'INDEX C20 c (BA 03/12); QT-10.2.5 bước 2, 11; T107 nguồn gói thầu', q: '"Đơn vị đề xuất mua sắm" của hợp đồng (người nhận nhắc đến đợt, người lập yêu cầu chuyển tiền MS24) là đơn vị nào khi gói thầu gộp nhiều ĐXMS của nhiều đơn vị',
       def: 'GIẢ LẬP — Đơn vị sử dụng trên hợp đồng (D-168); tài khoản demo: Chuyên viên Đơn vị sử dụng' },
   });
+  /* T108 L3 (INDEX C20 d, BA 03/12): sửa đổi hợp đồng = Phụ lục hợp đồng của MS23.01 qua đề xuất duyệt (QT-10.2.4 bước 9); MS23.01 chỉ lập sau khi hợp đồng đã ký.
+     Sửa dữ liệu nhập sai (không phải sửa đổi) ở Chi tiết hợp đồng, có Lịch sử tác động — js/hop-dong.js EDIT_F. */
+  D.openPoints['P-161'] = Object.assign({}, D.openPoints['P-161'], { src: D.openPoints['P-161'].src + '; INDEX C20 d (BA 03/12); QT-10.2.4 bước 9',
+    def: 'BA 03/12: sửa đổi hợp đồng là loại Phụ lục hợp đồng, qua đề xuất duyệt (bước 2, 3), chỉ lập khi hợp đồng đã ký. Còn GIẢ LẬP — danh mục bốn loại Phụ lục hợp đồng, Biên bản làm việc, Biên bản phạt, Văn bản khác; chỉ Phụ lục hợp đồng là sửa đổi hợp đồng. Sửa dữ liệu nhập sai không qua MS23.01: nút Sửa thông tin ở Chi tiết hợp đồng (trường không thuộc nội dung đã ký), ghi Lịch sử tác động' });
 })();
