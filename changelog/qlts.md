@@ -2,6 +2,14 @@
 
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 
+## 2026-12-03 — Kho comment review 03/12: mượn trả, tồn kho (nhánh `qlts/comment-0312`)
+
+- **Danh sách mượn trả** (SCR-QLTS-01): 3 tab trạng thái Mở / Đang giao / Đóng, mặc định Mở (#393); bỏ Số dòng hàng hoá, Tiến độ giao, Tiến độ trả, thêm **Tổng số lượng**, **Tổng tiền** (#399–#401); phiếu quá hạn tô đỏ cả dòng (#403).
+- **Thêm / sửa phiếu mượn** (SCR-QLTS-02): Đơn vị yêu cầu → **Người nhận quản lý tài sản** (đơn vị lấy theo người nhận, #409), Mục đích mượn → **Loại mượn** (#394), Ghi chú → **Trích yếu nội dung mượn** (#395); bỏ Kho, Đề tài / dự án ở đầu phiếu (#404, #406) — mỗi dòng hàng có **Mã Sloc** (#410), **Tồn tại kho** (#414), **Đơn giá / Thành tiền**, **Đề tài dự án** chọn nhiều thay Nguồn gốc hàng (#411); ô Mã hàng hoá tìm / lọc theo danh mục, tự điền tên, ĐVT, đơn giá, Sloc (#412). Nhập Excel theo cột mới.
+- **Giao / trả** (SCR-QLTS-03): Cập nhật giao hàng có Người giao, Vị trí giao, Chất lượng tài sản từng dòng (#420); Cập nhật trả hàng có Người trả, Tình trạng lúc trả và **Loại trả từng dòng** — Trả hàng vật lý / Lập phiếu xuất kèm Mã phiếu (#423, #425); xuất **biên bản bàn giao / trả hàng theo ngày** — tick ở hộp thoại hoặc chọn ngày ở Thao tác khác (#422, #426).
+- **Quản lý tồn kho** (SCR-QLTS-20, 21): thêm Đơn giá, Giá trị tồn, tổng giá trị tồn (#415). Điểm treo mới P-QLTS-13 (nguồn đơn giá), P-QLTS-14 (đơn vị theo người nhận; mã phiếu xuất bắt buộc). Khoá lưu máy `qlts-proto-v3`.
+- e2e `qlts.spec.mjs` 15 ca (sửa ca mượn trả theo trường mới, thêm 4 ca 03/12). File dùng chung: `js/tour.js` (khoá dữ liệu v3, lời bước tour Mượn trả).
+
 ## 2026-12-02 — Dữ liệu mẫu, tour Hướng dẫn, tên menu, comment #387 (nhánh `qlts/seed-huong-dan`)
 
 - **Dữ liệu mẫu** thêm cho demo 03/12: 16 phiếu mượn trả, 10 phiếu lấy hàng trước, 10 đơn hàng PO (12 ASN), 6 kho (thêm Kho sản phẩm mẫu — Nhà máy SXTN, Kho dự án vô tuyến — Tòa nhà R&D), 31 dòng tồn đầu kỳ; đủ trạng thái (mở, đang giao, quá hạn, trả một phần, tự đóng, đóng thủ công). Mã MT- / LT- / PO- / ASN- đánh theo ngày tạo khi sinh dữ liệu. Khoá lưu máy đổi thành `qlts-proto-v2` để người xem nhận bộ mới.
