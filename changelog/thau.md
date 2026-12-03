@@ -3,6 +3,13 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-12-03 — Hạng mục gói thầu lấy từ ĐXMS / KĐT ở MS18 bước 3 (nhánh `thau/hang-muc-tu-nguon`)
+
+- BA trả lời P-THAU-06: danh sách hạng mục quyết định khi chạy quy trình, ở Việc của tôi — mặc định lấy hạng mục của ĐXMS / KĐT, người dùng xoá bớt.
+- eForm MS18 bước 3 (Tạo gói & phân bổ hạng mục) thêm bảng lặp **Hạng mục mua sắm từ hồ sơ nguồn** (`khHangMuc`): điền sẵn tên, ĐVT, SL mua, đơn giá dự kiến của hồ sơ nguồn; mỗi dòng chọn **Gói thầu** hoặc tích **Bỏ khỏi KHLCNT**.
+- Xong bước 3: **Phạm vi gói thầu** (Chi tiết gói thầu), **Danh mục mua sắm và phân bổ hạng mục** (Chi tiết KHLCNT), tóm tắt công việc, danh mục ở Tờ trình đọc biến này thay dữ liệu mẫu (`pkM` trong `thau.js`); đơn giá theo hạng mục lấy từ hồ sơ nguồn (thuế 10% — GIẢ LẬP P-THAU-06).
+- Câu hỏi mới **Q-THAU-06**: có cho sửa SL / tách một hạng mục vào nhiều gói không. e2e `thau-khlcnt-12-tab` thêm ca bỏ một hạng mục.
+
 ## 2026-12-03 — Menu KHLCNT (nhánh `thau/menu-khlcnt`)
 
 - Menu Quản lý thầu: "Kế hoạch lựa chọn nhà thầu" → **KHLCNT** cho dễ nhìn (kho comment 03/12 hienvd #413; sửa `js/data.js`, lời dẫn tour). e2e `quy-trinh` sửa nhãn.
