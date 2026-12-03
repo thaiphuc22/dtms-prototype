@@ -363,7 +363,30 @@
   }
   const khOf = (code) => khAll().find((k) => k.code === code) || null;
   /* T67 T5: kết quả MS19 (U.pk — KQLCNT, nhà thầu, mẫu hợp đồng) phủ lên dữ liệu mẫu của gói. */
-  const pkM = (g) => (g && U.pk && U.pk[g.code] ? Object.assign({}, g, U.pk[g.code]) : g);
+  /* BA trả lời P-THAU-06 (03/12): hạng mục của từng gói quyết định ở MS18 bước 3 (Việc của tôi) — eForm mặc định lấy hạng mục của ĐXMS / KĐT nguồn,
+     người lập bỏ bớt và chọn gói cho từng hạng mục (bảng lặp khHangMuc). Hạng mục nguồn: danh mục hàng hoá của hồ sơ nguồn (bộ mẫu demoCases;
+     ĐXMS điều chỉnh / sao chép dùng bộ của bản gốc như D.useCase), chỉ dòng có SL mua > 0. Thật: BE đọc danh mục hàng hoá của hồ sơ nguồn đã phê duyệt. */
+  function srcItems(kd, code) {
+    let c = code;
+    for (let i = 0; c && !D.demoCases[c] && i < 10; i++) {
+      const x = kd === 'KDT' ? Flow.findKdt(c) : Flow.findDxms(c), nx = x && (x.adjFrom || x.copyFrom);
+      if (!nx) break;
+      c = nx;
+    }
+    const dc = D.demoCases[c] || D.demoCases[kd === 'KDT' ? D.kdtCode0 : D.dxmsCode0] || {};
+    return (dc.items || []).filter((i) => Number(i.buy != null ? i.buy : i.prop) > 0)
+      .map((i) => ({ nguon: code, ten: i.name, dvt: i.uom, sl: i.buy != null ? i.buy : i.prop, donGia: i.price }));
+  }
+  /* Bước 3 xong → biến khHangMuc của hồ sơ MS18 thay dữ liệu mẫu của gói: items = [tên, ĐVT, SL, đơn giá (tỷ), mã hồ sơ nguồn]. */
+  const khHm = (khCode) => {
+    const C = khCode && Flow.caseOf ? khCaseOf(khCode) : null, hm = C && C.ui && C.ui.khHangMuc;
+    return Array.isArray(hm) && (C.history || []).some((h) => String(h.task) === '3' && h.who) ? hm : null;
+  };
+  const pkM = (g) => {
+    if (!g) return g;
+    const o = U.pk && U.pk[g.code] ? Object.assign({}, g, U.pk[g.code]) : g, hm = khHm(g.kh);
+    return hm ? Object.assign({}, o, { items: hm.filter((r) => !r.bo && r.goi === g.code).map((r) => [r.ten, r.dvt, Number(r.sl) || 0, r.donGia, r.nguon]) }) : o;
+  };
   const pkOf = (code) => pkM(PK.find((p) => p.code === code)) || null;
   const pkgsOf = (k) => (k.pkgs || []).map(pkOf).filter(Boolean);
   /* Đối tượng cha của hồ sơ MS18 (D.hdProcesses.MS18.obj.find → Flow.ci): tên, đơn vị lập, tổng giá gói, người phụ trách, cấp phê duyệt. */
@@ -889,9 +912,9 @@
     const hmRows = gs.flatMap((g) => (g.items || []).map((it, i, all) => ({ g, i, it, one: all.length === 1 })));
     const hmTable = () => table([['Số gói thầu', 170], ['Mã hạng mục', 150], ['Tên hàng hóa / dịch vụ', 320], ['Đơn vị tính', 110], ['SL phân bổ', 110, 'r'], ['SL được phép phân bổ còn lại', 200, 'r'],
       ['Đơn giá dự kiến trước thuế (VNĐ)', 220, 'r'], ['Thuế GTGT', 110, 'c'], ['Giá trị phân bổ gồm thuế (VNĐ)', 220, 'r']], hmRows,
-    (r) => { const unit = r.one && r.it[2] ? r.g.price / 1.1 / r.it[2] : null;
+    (r) => { const src = r.it[3] != null, unit = src ? r.it[3] : r.one && r.it[2] ? r.g.price / 1.1 / r.it[2] : null, val = src ? r.it[3] * r.it[2] * 1.1 : r.one ? r.g.price : null;
       return `<td>${esc(pkExtra(r.g, k).no)}</td><td>${esc(`HM-${r.g.code.slice(-4)}-${String(r.i + 1).padStart(2, '0')}`)}</td><td>${clamp(r.it[0])}</td><td>${esc(r.it[1])}</td><td class="r num">${ty(r.it[2], 0)}</td>
-        <td class="r num">${dash}</td><td class="r num">${unit != null ? vnd(unit) : dash}</td><td class="c">${r.one ? '10%' : dash}</td><td class="r num">${r.one ? vnd(r.g.price) : dash}</td>`; },
+        <td class="r num">${dash}</td><td class="r num">${unit != null ? vnd(unit) : dash}</td><td class="c">${val != null ? '10%' : dash}</td><td class="r num">${val != null ? vnd(val) : dash}</td>`; },
     hmRows.length ? `<tfoot><tr><td></td><td colspan="7"><b>Tổng giá các gói thầu</b></td><td class="r num"><b>${vnd(t.c)}</b></td></tr></tfoot>` : '');
     const hmCard = () => card('Danh mục mua sắm và phân bổ hạng mục', hmTable(), 'Gói nhiều hạng mục: giá trị theo gói, đơn giá từng hạng mục theo cơ sở tính giá gói thầu');
     const canCu = () => card('Căn cứ pháp lý', table([['STT', 60, 'c'], ['Tên tài liệu', 420], ['Loại tài liệu căn cứ', 260], ['Gắn vào', 200], ['Ngày tạo', 130, 'c']],
@@ -1754,5 +1777,5 @@
   const lcCase = (code) => { const g = pkOf(code); if (!g) return null; const k = khOf(g.kh) || {};
     const s = k.src ? ((k.src[0] === 'KDT' ? Flow.findKdt(k.src[1]) : Flow.findDxms(k.src[1])) || {}) : {};
     return { title: g.name, unit: s.unit, value: g.price, owner: k.code ? ownerOf(k) : '', levelText: cat('hinh-thuc-lcnt', g.form), g }; };
-  window.Thau = { KH0, KH_SAMPLE, PK_SAMPLE, lcRefPkgs, lcRefOf, lcCheck15, PP_DG, lcPpOf, lcXepHang, lcHs, lcTrao, lcTeam, certOf, certTxt, route, enter, reset, khBy, srcInfo, srcsOf, srcAgg, pkExtra, khAll, khOf, khCase, khFlowDone, lcCase, lcFlowDone, mauGoiY, totals, pkgsOf, pkOf, get PK() { return PK.map(pkM); }, KH_ST, PK_ST, KHL, LC, khStLabel, pkStLabel, khProg, pkRow, srcHref, kit, LEVEL, levelOf };
+  window.Thau = { KH0, KH_SAMPLE, PK_SAMPLE, lcRefPkgs, lcRefOf, lcCheck15, PP_DG, lcPpOf, lcXepHang, lcHs, lcTrao, lcTeam, certOf, certTxt, route, enter, reset, khBy, srcInfo, srcsOf, srcAgg, pkExtra, khAll, khOf, khCase, khFlowDone, srcItems, lcCase, lcFlowDone, mauGoiY, totals, pkgsOf, pkOf, get PK() { return PK.map(pkM); }, KH_ST, PK_ST, KHL, LC, khStLabel, pkStLabel, khProg, pkRow, srcHref, kit, LEVEL, levelOf };
 })();

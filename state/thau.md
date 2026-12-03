@@ -8,6 +8,8 @@
 
 ## Now
 
+**2026-12-03 — Hạng mục gói thầu từ ĐXMS / KĐT ở MS18 bước 3 (nhánh `thau/hang-muc-tu-nguon`, người tích hợp, VERIFY):** theo BA trả lời P-THAU-06 — eForm bước 3 điền sẵn hạng mục nguồn, bỏ bớt, chọn gói; xong bước 3 thì Phạm vi gói thầu và Danh mục mua sắm và phân bổ hạng mục đọc biến `khHangMuc`. Chờ BA: Q-THAU-06.
+
 **2026-12-03 — Chi tiết KHLCNT 12 tab theo prototype Excel của BA (nhánh `thau/khlcnt-12-tab`, người tích hợp, VERIFY):** thêm 4 tab Căn cứ & Hạng mục, Tài liệu & Văn bản, Thành phần tham gia, Tiến trình; khối I Thông tin chung; ý kiến BM02 Tập đoàn; form thêm Người soạn thảo, Mật, Loại dự án nguồn, Đấu thầu trước. P-THAU-06 giả lập. Chờ BA trả lời Q-THAU-03…05.
 
 **2026-12-02 — Luồng Thầu theo 2 tệp prototype BA + BA trả lời (nhánh `thau/proto-ba-0212`, người tích hợp, VERIFY):** MS18 9 → kiểm tra lại, > 2 lần Không đạt → 9.1 họp (DX-31, P-THAU-05); MS19 7.7 / 7.8 Mẫu 06A (DX-29), 6.1 thương thảo CGTT (DX-30); ký cứng từ chối. `npm test` xanh (chạy lại các ca chập chờn). Chờ BA: L9 (MSTT riêng hay biến thể CĐT rút gọn), bộ đếm sau họp có đặt lại không.
@@ -33,6 +35,7 @@ Lỗi trong tệp prototype Excel của BA (bản 03/12), hỏi lại BA, protot
 
 - **Q-THAU-03** — Tổng giá trị ĐXMS trong ví dụ của tệp chi tiết KHLCNT lệch 100 triệu đồng so với tổng các dòng. Prototype lấy giá trị được duyệt từ hồ sơ nguồn và tổng giá gói theo dữ liệu, không chép số trong tệp.
 - **Q-THAU-04** — Ví dụ KHLCNT một gói thầu vẫn ghi "gói 02". Prototype đánh số gói theo danh sách gói thực có.
+- **Q-THAU-06** — MS18 bước 3, bảng hạng mục từ hồ sơ nguồn: BA nêu người dùng chỉ xoá bớt hạng mục. Có cho sửa SL (phân bổ một phần, phần còn lại sang KHLCNT khác) hoặc tách một hạng mục vào nhiều gói không? Đơn giá ĐXMS / KĐT là trước hay sau thuế? Prototype tạm: không sửa SL, mỗi hạng mục một gói, đơn giá coi là trước thuế (thuế 10%).
 - **Q-THAU-05** — Tệp luồng thao tác: luồng VHT sau bước 6a / 6b dẫn sang bước 5, nhưng bước 5 (giải trình, Phiếu trình) chỉ có ở luồng Tập đoàn. Prototype theo BPMN-MS18-TOBE: luồng VHT ký xong đi bước 7 (xác nhận công khai).
 
 ## Đã xong

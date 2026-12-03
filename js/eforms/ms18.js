@@ -39,9 +39,17 @@
     3: { id: 'dtms-ms18-t03-tao-goi',
       schema: () => ({ components: [head(), txt('Hạng mục lấy từ hồ sơ nguồn **{{kh.nguon}}** — giá trị được duyệt **{{kh.duyet}} tỷ đồng**. Phân bổ vào một hoặc nhiều gói.'),
         /* hienvd #283 (30/11): cho phép thêm gói thầu — bảng lặp có nút thêm dòng; dòng mới nhập Tên, giá; Số gói thầu hệ thống sinh khi hoàn thành bước. */
-        dlAdd('khGoi', 'Gói thầu', [tf('ten', 'Tên gói thầu', req({ layout: { columns: 10 } })), tf('gia', 'Giá gói thầu (tỷ đồng)', req({ layout: { columns: 6 } }))])] }),
-      notes: () => ['Gói thầu là bảng lặp eForm (dynamiclist, cho thêm / xoá dòng — review 30/11 hienvd #283); hạng mục và giá trị được duyệt đọc từ hồ sơ nguồn (S4). Số gói thầu hệ thống sinh khi hoàn thành bước.'],
-      write: (v) => pick(v, ['khGoi']) },
+        dlAdd('khGoi', 'Gói thầu', [tf('ten', 'Tên gói thầu', req({ layout: { columns: 10 } })), tf('gia', 'Giá gói thầu (tỷ đồng)', req({ layout: { columns: 6 } }))]),
+        /* BA trả lời P-THAU-06 (03/12): danh sách hạng mục quyết định ở bước này — mặc định lấy hạng mục ĐXMS / KĐT nguồn, người lập bỏ bớt (mẫu Bỏ hạng mục của MS01 bước 5). */
+        dl('khHangMuc', 'Hạng mục mua sắm từ hồ sơ nguồn', [
+          txt('**{{this.stt}}. {{this.ten}}**\nĐVT: {{this.dvt}} · SL: **{{this.sl}}** · Đơn giá dự kiến: {{tienVnd(this.donGia)}} VNĐ · {{this.nguon}}', 9),
+          sel('goi', 'Gói thầu', req({ valuesKey: 'goiOptions', layout: { columns: 4 }, conditional: { hide: '=this.bo' } })),
+          chk('bo', 'Bỏ hạng mục', { text: 'Bỏ khỏi KHLCNT', layout: { columns: 3 } })])] }),
+      notes: () => ['Gói thầu là bảng lặp eForm (dynamiclist, cho thêm / xoá dòng — review 30/11 hienvd #283); giá trị được duyệt đọc từ hồ sơ nguồn (S4). Số gói thầu hệ thống sinh khi hoàn thành bước.',
+        '<b>Hạng mục mua sắm (BA trả lời P-THAU-06, 03/12)</b>: bảng lặp <code>khHangMuc</code> không thêm dòng — hệ thống điền sẵn hạng mục của ĐXMS / KĐT nguồn (tên, ĐVT, SL mua, đơn giá dự kiến); người lập tích <b>Bỏ khỏi KHLCNT</b> để bớt hạng mục và chọn gói cho từng hạng mục còn lại. '
+          + 'Hoàn thành bước → Phạm vi gói thầu (Chi tiết gói thầu) và Danh mục mua sắm và phân bổ hạng mục (Chi tiết KHLCNT) đọc biến này. Ô Gói thầu chọn trong các gói của KHLCNT; gói vừa thêm ở bảng trên chọn được sau khi lưu (cần dev: option theo bảng gói đang nhập).',
+        'GIẢ LẬP: không sửa SL, không tách một hạng mục vào nhiều gói (BA chỉ nêu bỏ bớt) — hỏi BA (Q-THAU-06).'],
+      write: (v) => pick(v, ['khGoi', 'khHangMuc']) },
     4: { id: 'dtms-ms18-t04-thong-tin-goi',
       schema: () => ({ components: [head(), goiTbl(),
         banner('Tổng giá các phần công việc {{kh.tongPhan}} tỷ đồng lệch giá trị được duyệt {{kh.duyet}} tỷ đồng.', '=kh.khop'),
@@ -159,6 +167,10 @@
       goi: gs.map((g) => ({ so: g.code, ten: g.name, gia: ty(g.price), hinhThuc: kit.cat('hinh-thuc-lcnt', g.form), phuongThuc: kit.cat('phuong-thuc-lcnt', g.method),
         loaiHd: kit.cat('loai-hop-dong', g.contract), batDau: g.start, thucHien: g.execTime })),
       khGoi: u.khGoi || gs.map((g) => ({ so: g.code, ten: g.name, gia: String(g.price) })),
+      goiOptions: gs.map((g) => ({ label: `${g.code} — ${g.name}`, value: g.code })),
+      /* Mặc định: gói duy nhất, hoặc gói có hạng mục trùng tên trong dữ liệu gói, còn lại gói đầu — người lập đổi được. */
+      khHangMuc: u.khHangMuc || (k.code ? T().srcsOf(k).flatMap(([kd, c]) => T().srcItems(kd, c)) : []).map((r, i) => Object.assign({ stt: i + 1 }, r, {
+        goi: ((gs.length > 1 && gs.find((g) => (g.items || []).some((x) => x[0] === r.ten))) || gs[0] || {}).code || null, bo: false })),
       bm01: td ? 'BM01 cấp Tập đoàn — Tờ trình xin phê duyệt KHLCNT gửi TGĐ Tập đoàn' : 'BM01 cấp VHT — Tờ trình KHLCNT của Phòng Đầu tư – TTMS gửi TGĐ Tổng Công ty',
       khTtd: team, nguoiOptions: D.personas.filter((p) => !p.all && !p.simulated).map((p) => ({ label: `${p.name} — ${p.role}`, value: p.id })),
       toi: { ten: pname(tok && tok.who), vaiTro: me.vaiTro || 'Thành viên' },

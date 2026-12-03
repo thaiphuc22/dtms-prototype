@@ -83,3 +83,39 @@ test('Form Thêm mới KHLCNT: Người soạn thảo, Mật, Loại dự án ng
   await expect(page.locator('#kh-prebid-doc')).toBeEnabled();
   expect(page.errors).toEqual([]);
 });
+
+// BA trả lời P-THAU-06 (03/12): hạng mục của gói quyết định ở MS18 bước 3 trên Việc của tôi — mặc định lấy hạng mục ĐXMS / KĐT nguồn, người lập bỏ bớt;
+// xong bước 3 thì Danh mục mua sắm và phân bổ hạng mục (Chi tiết KHLCNT) và Phạm vi gói thầu (Chi tiết gói thầu) đọc kết quả này.
+test('MS18 bước 3: hạng mục điền sẵn từ ĐXMS nguồn, bỏ bớt một hạng mục → Chi tiết KHLCNT và Phạm vi gói thầu theo kết quả', async ({ page }) => {
+  const KH = 'KHLCNT-2026-0017', PKG = 'GT-2026-0034';
+  await fresh(page, '#/viec-cua-toi');
+  await page.evaluate(() => Flow.setPersona('thau'));
+  await goto(page, '#/khlcnt/' + encodeURIComponent(KH));
+  await page.locator(`[data-kh-start="${KH}"]`).click();
+  await page.locator('#kh-start-ok').click();
+  await expect(page).toHaveURL(/#\/task\/HSKH-2026-0017:k/);
+  await page.locator('.task-acts [data-act]', { hasText: 'Hoàn thành tạo gói' }).click();
+  const body = page.locator('.vmodal .ef-body');
+  await expect(body).toContainText('Hạng mục mua sắm từ hồ sơ nguồn');
+  const names = await body.locator('.ef-row:has([data-ef-chk$="::bo"])').evaluateAll((rs) => rs.map((r) => r.querySelector('.ef-text b').textContent));
+  expect(names.length).toBeGreaterThan(1);
+  const drop = names[0].replace(/^\d+\.\s*/, ''), keep = names[1].replace(/^\d+\.\s*/, '');
+  await page.locator('[data-ef-chk="khHangMuc::0::bo"]').check();
+  await page.locator('.vmodal #ok').click();
+  await expect(page).toHaveURL(/#\/viec-cua-toi$/);
+
+  await goto(page, '#/khlcnt/' + encodeURIComponent(KH));
+  await tab(page, 'can-cu');
+  const hm = card(page, 'Danh mục mua sắm và phân bổ hạng mục');
+  await expect(hm.locator('tbody tr')).toHaveCount(names.length - 1);
+  await expect(hm).not.toContainText(drop);
+  await expect(hm).toContainText(keep);
+  await expect(hm.locator('tbody tr').first().locator('td').nth(7)).toHaveText('2.100.000.000'); // đơn giá dự kiến lấy từ hồ sơ nguồn (2,1 tỷ)
+
+  await goto(page, '#/goi-thau/' + PKG);
+  const pv = card(page, 'Phạm vi gói thầu');
+  await expect(pv).toContainText(keep);
+  await expect(pv).not.toContainText(drop);
+  expect(await page.locator('main').innerText()).not.toMatch(BA);
+  expect(page.errors).toEqual([]);
+});
