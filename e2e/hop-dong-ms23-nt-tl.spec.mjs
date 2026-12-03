@@ -190,6 +190,7 @@ test('Không yêu cầu thanh lý: hợp đồng giữ Đôn đốc giao hàng; 
   await expect(page.locator('[data-hd-cases]')).toContainText('Không thực hiện thanh lý');
   await page.locator('.dx-tabs [data-ttab="info"]').click();
   await expect(main).toContainText('Đôn đốc giao hàng');
+  await page.evaluate(() => Flow.setPersona('dvsd'));
   await page.locator('.dx-tabs [data-ttab="pay"]').click();
   await page.locator('[data-hd-pay]').click();
   await page.locator('[data-vsel="pay-dot"]').click();

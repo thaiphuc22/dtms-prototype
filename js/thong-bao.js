@@ -34,7 +34,7 @@
       nguoiXuLy: ['Họ tên người xử lý', 'Nguyễn Văn Minh'], lyDo: ['Lý do trả lại', 'Thiếu báo giá thứ ba'], thoiGianQuaHan: ['Thời gian đã quá hạn', '2 ngày'],
       maDoiTuong: ['Mã đối tượng (yêu cầu báo giá, đề nghị thanh toán, thỏa thuận khung)', 'YCBG-2026-0045'], tenDoiTuong: ['Tên đối tượng', 'Thỏa thuận khung linh kiện RF'],
       maHopDong: ['Mã hợp đồng', 'HĐ-2026-0052'], tenNhaThau: ['Tên nhà thầu', 'Công ty Iota Electronics'], ngayHetHan: ['Ngày hết hạn / hết hiệu lực', '31/12/2026'],
-      giaTri: ['Giá trị tiền', '1.250.000.000 VNĐ'], duongDan: ['Đường dẫn truy cập', 'https://…'] },
+      giaTri: ['Giá trị tiền', '1.250.000.000 VNĐ'], tenDot: ['Tên đợt thanh toán', 'Thanh toán đợt 1'], duongDan: ['Đường dẫn truy cập', 'https://…'] },
     SX: { maHoSo: ['Mã hồ sơ / phiếu / tài liệu', 'BT-2026-003'], tenHoSo: ['Tên hồ sơ / phiếu / tài liệu', 'Lỗi hàn thiếu thiếc chân chip Wi-Fi, lô 5'], tenQuyTrinh: ['Tên luồng', 'Kế hoạch sản xuất'],
       tenBuoc: ['Tên bước / hạng mục', 'Phê duyệt kế hoạch'], maDoiTuong: ['Mã dự án / công việc / vật tư', 'DA-SX-2026-001'], tenDoiTuong: ['Tên dự án / công việc / vật tư', 'Bộ phát VT-25'],
       hanXuLy: ['Hạn xử lý', '05/12/2026 17:00'], ngayHetHan: ['Ngày đến hạn', '20/12/2026'], thoiGianQuaHan: ['Thời gian quá hạn / chậm', '3 ngày'], nguoiXuLy: ['Người xử lý', 'Trần Quốc Việt'],
@@ -51,7 +51,7 @@
     'DTMS:TASK_OVERDUE': 'maHoSo tenHoSo tenBuoc hanXuLy nguoiXuLy thoiGianQuaHan duongDan', 'DTMS:PROFILE_RETURNED': 'maHoSo tenHoSo tenBuoc lyDo',
     'DTMS:PROFILE_APPROVED': 'maHoSo tenHoSo loaiHoSo duongDan', 'DTMS:YCBG_SENT': 'maDoiTuong tenDoiTuong ngayHetHan',
     'DTMS:CONTRACT_GUARANTEE_EXPIRING': 'maHopDong tenNhaThau ngayHetHan', 'DTMS:CONTRACT_MILESTONE_LATE': 'maHopDong tenBuoc thoiGianQuaHan',
-    'DTMS:CONTRACT_EXPIRING': 'maHopDong tenNhaThau ngayHetHan', 'DTMS:PAYMENT_REQUEST_SIGNED': 'maDoiTuong maHopDong giaTri', 'DTMS:FRAMEWORK_EXPIRING': 'maDoiTuong tenDoiTuong ngayHetHan giaTri',
+    'DTMS:CONTRACT_EXPIRING': 'maHopDong tenNhaThau ngayHetHan', 'DTMS:PAYMENT_REQUEST_SIGNED': 'maDoiTuong maHopDong giaTri', 'DTMS:CONTRACT_PAYMENT_DUE': 'maHopDong tenDoiTuong tenDot giaTri duongDan', 'DTMS:FRAMEWORK_EXPIRING': 'maDoiTuong tenDoiTuong ngayHetHan giaTri',
     'SX:SX_TASK_ASSIGNED': 'maHoSo tenQuyTrinh maDoiTuong tenBuoc hanXuLy', 'SX:SX_WORK_DUE_SOON': 'maDoiTuong tenDoiTuong ngayHetHan',
     'SX:SX_WORK_OVERDUE': 'maDoiTuong tenDoiTuong ngayHetHan thoiGianQuaHan nguoiXuLy duongDan', 'SX:SX_ISSUE_SLA_OVERDUE': 'maHoSo tenHoSo maDoiTuong tenBuoc thoiGianQuaHan nguoiXuLy',
     'SX:SX_PLAN_LATE': 'maDoiTuong tenDoiTuong tenBuoc thoiGianQuaHan', 'SX:SX_MATERIAL_ORDER_DUE': 'maDoiTuong tenDoiTuong ngayHetHan giaTri',
@@ -75,6 +75,9 @@
     ['CONTRACT_GUARANTEE_EXPIRING_EMAIL', 'Bảo đảm thực hiện hợp đồng sắp hết hạn', 'EMAIL', '[ĐTMS] Bảo đảm thực hiện hợp đồng {{maHopDong}} sắp hết hạn', 'Bảo đảm thực hiện hợp đồng {{maHopDong}} với {{tenNhaThau}} hết hiệu lực ngày {{ngayHetHan}} trong khi nghĩa vụ hợp đồng chưa hoàn thành. Đề nghị yêu cầu nhà thầu gia hạn bảo đảm.', '18/09/2026'],
     ['CONTRACT_MILESTONE_LATE_IN_APP', 'Hợp đồng chậm tiến độ', 'IN_APP', 'Hợp đồng {{maHopDong}} chậm tiến độ', 'Mốc {{tenBuoc}} của hợp đồng {{maHopDong}} đã quá hạn {{thoiGianQuaHan}}.', '18/09/2026'],
     ['CONTRACT_EXPIRING_EMAIL', 'Hợp đồng sắp hết hạn', 'EMAIL', '[ĐTMS] Hợp đồng {{maHopDong}} sắp hết hạn', 'Hợp đồng {{maHopDong}} với {{tenNhaThau}} hết hạn ngày {{ngayHetHan}}. Đề nghị rà soát nghĩa vụ còn lại, lập phụ lục gia hạn hoặc chuẩn bị thanh lý.', '18/09/2026'],
+    /* T108 L1 (INDEX C20 c, BA 03/12): đến đợt thanh toán theo hợp đồng, email nhắc Đơn vị đề xuất mua sắm tạo yêu cầu chuyển tiền (MS24). */
+    ['CONTRACT_PAYMENT_DUE_EMAIL', 'Nhắc đến đợt thanh toán hợp đồng', 'EMAIL', '[ĐTMS] Đến đợt thanh toán hợp đồng {{maHopDong}}', 'Kính gửi Anh/Chị,\nHợp đồng {{maHopDong}} - {{tenDoiTuong}} đã đến đợt {{tenDot}} ({{giaTri}}). Đề nghị đơn vị lập hồ sơ thanh toán (yêu cầu chuyển tiền) trên hệ thống.\nTruy cập: {{duongDan}}', '03/12/2026'],
+    ['CONTRACT_PAYMENT_DUE_IN_APP', 'Nhắc đến đợt thanh toán hợp đồng trên ứng dụng', 'IN_APP', 'Đến đợt thanh toán {{maHopDong}}', 'Hợp đồng {{maHopDong}} đã đến đợt {{tenDot}} ({{giaTri}}). Đề nghị lập hồ sơ thanh toán.', '03/12/2026'],
     ['PAYMENT_REQUEST_SIGNED_IN_APP', 'Đề nghị thanh toán đã được ký', 'IN_APP', 'Đề nghị thanh toán {{maDoiTuong}} đã ký', 'Đề nghị thanh toán {{maDoiTuong}} của hợp đồng {{maHopDong}} ({{giaTri}}) đã được ký, chuyển bộ phận tài chính thanh toán.', '25/09/2026'],
     ['FRAMEWORK_EXPIRING_EMAIL', 'Thỏa thuận khung sắp hết hạn', 'EMAIL', '[ĐTMS] Thỏa thuận khung {{maDoiTuong}} sắp hết hạn', 'Thỏa thuận khung {{maDoiTuong}} - {{tenDoiTuong}} hết hạn ngày {{ngayHetHan}}. Giá trị còn lại: {{giaTri}}.', '25/09/2026', 'INACTIVE'],
     /* T71 S12 (D-124): mẫu của phân hệ Quản lý sản xuất — hiện ở #/sx/mau-thong-bao. */
@@ -125,6 +128,7 @@
     ['CONTRACT_GUARANTEE_EXPIRING', 'Bảo đảm thực hiện hợp đồng sắp hết hạn', 'DTMS', 'SCHEDULED', 'BEFORE_DUE', 30, ['Đơn vị quản lý hợp đồng', 'Chuyên viên TTMS'], ['EMAIL', 'IN_APP'], '/hop-dong/{id}', 'Ngày hết hiệu lực bảo đảm thực hiện hợp đồng'],
     ['CONTRACT_MILESTONE_LATE', 'Hợp đồng chậm tiến độ', 'DTMS', 'SCHEDULED', 'AFTER_DUE', 1, ['Đơn vị quản lý hợp đồng'], ['IN_APP'], '/hop-dong/{id}', 'Ngày kế hoạch của mốc thực hiện hợp đồng (MS23)'],
     ['CONTRACT_EXPIRING', 'Hợp đồng sắp hết hạn', 'DTMS', 'SCHEDULED', 'BEFORE_DUE', 90, ['Đơn vị quản lý hợp đồng'], ['EMAIL', 'IN_APP'], '/hop-dong/{id}', 'Ngày hết hạn hợp đồng (hợp đồng đang thực hiện)'],
+    ['CONTRACT_PAYMENT_DUE', 'Đến đợt thanh toán hợp đồng', 'DTMS', 'SCHEDULED', 'AFTER_DUE', 0, ['Đơn vị đề xuất mua sắm của hợp đồng'], ['EMAIL', 'IN_APP'], '/hop-dong/{id}', 'Đợt thanh toán đủ điều kiện theo kế hoạch thanh toán: mốc căn cứ (MS23) có ngày thực tế; đợt cuối thêm biên bản thanh lý đã ký (MS23.04)'],
     ['PAYMENT_REQUEST_SIGNED', 'Đề nghị thanh toán đã được ký', 'DTMS', 'EVENT_DRIVEN', null, null, ['Phòng Tài chính', 'Đơn vị quản lý hợp đồng'], ['IN_APP'], '/hop-dong/{id}', 'Ký xong đề nghị chuyển tiền (MS24)'],
     ['FRAMEWORK_EXPIRING', 'Thỏa thuận khung sắp hết hạn', 'DTMS', 'SCHEDULED', 'BEFORE_DUE', 90, ['Đơn vị quản lý hợp đồng'], ['EMAIL'], '/thoa-thuan-khung/{id}', 'Ngày hết hạn thỏa thuận khung', 'INACTIVE'],
     /* T71 S12: sự kiện của phân hệ Quản lý sản xuất — luồng D.sxFlows và job quét hạn công việc / SLA / kế hoạch / hạn đặt hàng. */
@@ -396,6 +400,9 @@
       if (window.RaSoatKho && window.RaSoatKho.pendingFor(pid)) push(`TASK:${ci.code}:kho`, 'DTMS', 'TASK_ASSIGNED', { maHoSo: ci.code, tenHoSo: ci.title || ci.name || '', tenBuoc: 'Rà soát tồn kho', hanXuLy: due(7, Flow.state.clock) },
         window.RaSoatKho.target().slice(2), at(Flow.state.clock));
     }
+    /* T108 L1: nhắc đến đợt thanh toán của phân hệ Hợp đồng (job theo kế hoạch thanh toán). */
+    if (window.HopDong && window.HopDong.payReminders) window.HopDong.payReminders(pid).forEach((x) => push(`CONTRACT_PAYMENT_DUE:${x.code}:${x.name}`, 'DTMS', 'CONTRACT_PAYMENT_DUE',
+      { maHopDong: x.code, tenDoiTuong: x.title, tenDot: x.name, giaTri: Math.round(x.value * 1e9).toLocaleString('vi-VN') + ' VNĐ' }, 'hop-dong/' + encodeURIComponent(x.code), `${ymd(x.at)} 08:00`));
     /* Hồ sơ con của hợp đồng / KHLCNT: tên, hạn theo quy trình của hồ sơ con (như hdTasks của Việc của tôi). */
     Flow.caseTokens(pid).forEach((t) => {
       const c = Flow.caseOf(t.caseCode) || { vars: {} }, F = D.flows[c.vars.process] || {};

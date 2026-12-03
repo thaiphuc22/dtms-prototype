@@ -312,14 +312,14 @@
       { sel: ['.vcard h3', 'Kiểm soát điều chỉnh'], title: 'Kiểm soát điều chỉnh', text: 'Giá trị sau điều chỉnh không vượt giá gói thầu / giá trị nguồn; thời gian phù hợp dự án.' },
       { enter: () => scene('MS23.01', 'V2'), sel: act('Hoàn thành lập thông tin'), title: 'Lập thông tin, chọn loại văn bản', text: 'Chọn loại văn bản phát sinh; có sửa đổi thì lập đề xuất trình Tổng Giám đốc duyệt.' },
       { enter: () => scene('MS23.01', 'V8'), sel: actPrimary, title: 'Tổng Giám đốc ký', text: `Vai <b>${pname('tgd')}</b>. Ký văn bản; Phòng Hợp đồng cập nhật bản ký đầy đủ, gửi lại nhà thầu.` }] },
-    { n: 6, name: 'Thanh toán theo đợt (MS24)', who: 'Phòng Hợp đồng, Phòng Tài chính, lãnh đạo', doc: HD0, steps: [
+    { n: 6, name: 'Thanh toán theo đợt (MS24)', who: 'Đơn vị đề xuất mua sắm, Phòng Hợp đồng, Phòng Tài chính, lãnh đạo', doc: HD0, steps: [
       { enter: () => scene('MS24', 'P1'), sel: ['.vcard h3', 'Kế hoạch thanh toán'], title: 'Tab Thanh toán',
-        text: 'Kế hoạch thanh toán theo đợt của hợp đồng; đến đợt thì tạo hồ sơ thanh toán (quy trình MS24).' },
+        text: 'Kế hoạch thanh toán theo đợt của hợp đồng; đến đợt hệ thống email, thông báo nhắc Đơn vị đề xuất mua sắm tạo hồ sơ thanh toán (quy trình MS24). Đợt cuối mở khi biên bản thanh lý đã ký.' },
       { enter: () => scene('MS24', 'P2'), sel: act('Đủ căn cứ thanh toán'), title: 'Kiểm tra căn cứ thanh toán', text: 'Phòng Hợp đồng kiểm tra căn cứ của đợt; thiếu thì yêu cầu bổ sung.' },
       { enter: () => scene('MS24', 'P3'), sel: act('Cung cấp hoá đơn'), title: 'Hoá đơn', text: 'Xuất đề nghị thanh toán, cung cấp hoá đơn (số, ngày; nhiều hoá đơn).' },
       { enter: () => scene('MS24', 'P4'), sel: act('Đồng ý và ký'), title: 'Bảng tổng hợp thanh toán', text: `Vai <b>${pname('tckt')}</b>. AI lập bảng tổng hợp; Phòng Tài chính ký, sau đó Thủ trưởng VHT, Văn thư, Tổng Giám đốc Tập đoàn ký.` },
       { enter: () => scene('MS24', 'P9'), sel: act('Đã thanh toán'), title: 'Thanh toán tiền', text: 'Ghi nhận đã thanh toán, cập nhật trạng thái và minh chứng.' },
-      { enter: () => scene('MS24', 'P11'), sel: ['.vcard h3', 'Thông tin SAP'], title: 'Tổng kết — đồng bộ SAP', text: 'Đợt đã thanh toán, đồng bộ SAP; tab Thanh toán cập nhật số đã thanh toán, còn phải thanh toán.' }] },
+      { enter: () => scene('MS24', 'P11'), sel: ['.vcard h3', 'Hồ sơ thanh toán'], title: 'Tổng kết — đồng bộ SAP', text: 'Đợt đã thanh toán, đồng bộ SAP; tab Thanh toán cập nhật số đã thanh toán, còn phải thanh toán. Số hợp đồng, PO, hoá đơn trên SAP xem ở tab Thông tin chung.' }] },
   ];
   /* ---------- Tour — tab Quản lý tài sản (02/12/2026, demo QLTS 03/12) ----------
      Không dùng hồ sơ ĐXMS demo: bắt đầu tour nạp lại dữ liệu mẫu QLTS (Qlts.reset) để mã phiếu trong tour đúng; dữ liệu QLTS đã sửa trên máy thì hỏi trước. */
