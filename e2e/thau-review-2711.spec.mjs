@@ -33,9 +33,11 @@ test('#121: Thêm mới KHLCNT — Đối tượng nguồn chọn nhiều ĐXMS;
   expect(k.src).toEqual(['DXMS', free[0]]);
   const gi = card(page, 'Thông tin chung KHLCNT');
   for (const c of free.slice(0, 2)) await expect(gi).toContainText(c);
+  await page.locator('.dx-tabs [data-ttab="tai-lieu"]').click(); // PROTO-THAU-KHLCNT 03/12: khối ở tab Tài liệu & Văn bản
   const vb = card(page, 'Văn bản phê duyệt');
   await expect(vb.locator('tbody tr')).toHaveCount(2);
   for (const c of free.slice(0, 2)) await expect(vb).toContainText(c);
+  await page.locator('.dx-tabs [data-ttab="info"]').click();
   await expect(card(page, 'Kiểm soát giá trị')).toContainText(want.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' tỷ đồng');
   // Nguồn đã có KHLCNT thì không chọn lại được ở KHLCNT mới.
   await go(page, '#/khlcnt/create');
