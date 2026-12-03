@@ -3,6 +3,13 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-12-03 — Kho comment 03/12 Nhi #388–#419 (nhánh `hop-dong/comment-0312`)
+
+- **Thêm mới hợp đồng (SCR-85):** **Hàng hóa** là dropdown một lựa chọn 11 loại (#388); chọn **từng gói thầu** (tờ trình) như khối Đề tài / dự án của ĐXMS — Khoản mục chi phí theo gói đang chọn, nút **Thêm mới** đưa vào bảng Hạng mục, xoá từng dòng; gói khác đối tác trúng thầu báo lỗi ngay khi Thêm mới (#389, thay ô chọn nhiều gói của #343). Bảng **Hạng mục hợp đồng** bỏ phần trong ngoặc (#390), bỏ cột Hàng hoá / dịch vụ / công việc (#391), thêm **Loại chi phí**, **Khoản mục chi phí** sau Tên dự án / đề tài (#392).
+- **Chi tiết hợp đồng (SCR-86):** bỏ Giá trị ban đầu (#396), bỏ Phân bổ nguồn vốn (#398); Hạng mục cùng cột màn Thêm mới (#397). Tab **Hàng hóa**: tiêu đề Danh sách hàng hoá (#408), cột / lọc theo tab Hàng hoá theo PL HĐ hệ thống cũ — Lô hàng, Mã & tên hàng hoá; mỗi dòng là hàng hoá trong một lô (#416). Tab **Lô hàng theo HĐ**: Số lô (#402), bỏ Hàng hoá trong lô (#405), thêm Giá trị phạt chưa / có VAT (#407, P-HD-08).
+- Tab **Thương thảo & ký kết** (#417–#419): chỉ còn hồ sơ MS22, **Dự thảo hợp đồng đã gửi đối tác**, **Bản hợp đồng ký cuối cùng gửi đối tác** (+ Liên danh nhà thầu khi có); bỏ Đại diện ký, Hợp đồng đã ký, Đối tác ký, thông tin chuyển giao, vòng thương thảo / đối chiếu / trình ký (xem trong hồ sơ MS22).
+- e2e mới `hop-dong-review-0312`; sửa `b3-backlog`, `hop-dong-ms22`, `hop-dong-ms23-01`, `hop-dong-review-0112`, `hop-dong-review-0212`, `hop-dong-review-2811`, `hop-dong-t79`, `hop-dong-t80-chuyen-giao`, `t80-comment-0112` theo màn mới.
+
 ## 2026-12-02 — Kho comment 02/12 Nhi #343–#386 (nhánh `hop-dong/comment-0212`)
 
 - **Thêm mới hợp đồng (SCR-85):** Gói thầu **chọn nhiều** (cùng đối tác trúng thầu, kiểm khi Lưu — #343); bảng Hạng mục bỏ ĐVT / Số lượng / Đơn giá / ghi chú, thêm Số · Tên gói thầu, Hình thức, Giá gói, Giá trúng thầu, Người phụ trách, Số · Tên tờ trình, Tên dự án / đề tài, **Giá trị HĐ phân bổ** (#344–#348, #350); bỏ bảng Phân bổ nguồn vốn, Hình thức LCNT, QĐ KQLCNT (#349, #351–#353).

@@ -6,6 +6,10 @@ test.describe.configure({ timeout: 90_000 });
 const BA = /SCR-|UC-|task \d|Prototype|minh hoạ|GIẢ LẬP|P-2\d\d|P-HD|DX-1\d/;
 const goto = (page, hash) => page.evaluate((h) => { location.hash = h; }, hash);
 const pick = async (page, id, opt) => { await page.locator(`[data-vsel="${id}"]`).click(); await page.locator(`.vsel-panel [data-opt="${opt}"]`).click(); };
+/* 03/12 #389: chọn hết khoản mục của gói / tờ trình đang chọn rồi bấm Thêm mới (đưa vào Hạng mục hợp đồng). */
+const addAll = async (page) => { await page.locator('[data-vsel="hd-km"]').click(); const n = await page.locator('.vsel-panel [data-opt]').count();
+  for (let i = 0; i < n; i++) await page.locator('.vsel-panel [data-opt]').nth(i).click();
+  await page.keyboard.press('Escape'); await page.locator('[data-hd-kmadd]').click(); };
 const label = (page, l) => page.locator('main form .vfield label', { hasText: new RegExp('^' + l + '$') });
 /* Chỉ trong ca test: GT-2026-0026 (chưa có hợp đồng) cho trúng thầu cùng đối tác với GT-2026-0027 để gộp được hai gói. */
 const sameWinner = (page) => page.evaluate(() => { const a = Thau.pkOf('GT-2026-0027'), g = Thau.pkOf('GT-2026-0026');
@@ -27,17 +31,19 @@ test('#343–#354, #363, #365–#367: Thêm mới hợp đồng — nhiều gói
   for (const l of ['Số hợp đồng', 'Ngày ký', 'Lĩnh vực', 'Giá trị HĐ trước thuế \\(VNĐ\\)', 'Giá trị HĐ sau thuế \\(VNĐ\\)', 'VAT', 'Giá trị tiết kiệm \\(VNĐ\\)', 'Đồng tiền ký', 'Hình thức hợp đồng']) await expect(label(page, l)).toHaveCount(1);
   // #352, #353, #363, #365: bỏ Hình thức LCNT, QĐ phê duyệt KQLCNT, File CTKT; không còn nhãn Tiền tệ.
   for (const l of ['Hình thức lựa chọn nhà thầu', 'Quyết định phê duyệt KQLCNT', 'File CTKT \\(yêu cầu kỹ thuật\\)', 'Tiền tệ']) await expect(label(page, l)).toHaveCount(0);
-  // #343: chọn thêm gói GT-2026-0027 (cùng đối tác trúng thầu) — khoản mục là dòng của cả hai gói.
+  // #343 + 03/12 #389: chọn từng gói — Khoản mục chi phí theo gói đang chọn; Thêm mới đưa vào Hạng mục hợp đồng; thêm gói GT-2026-0027 (cùng đối tác trúng thầu).
+  const items = await page.evaluate(() => ['GT-2026-0026', 'GT-2026-0027'].flatMap((c) => Thau.pkOf(c).items.map((r) => r[0])));
+  await addAll(page);
   await pick(page, 'hd-pkg', 'GT-2026-0027');
   await page.keyboard.press('Escape');
-  const items = await page.evaluate(() => ['GT-2026-0026', 'GT-2026-0027'].flatMap((c) => Thau.pkOf(c).items.map((r) => r[0])));
   await page.locator('[data-vsel="hd-km"]').click();
-  expect((await page.locator('.vsel-panel [data-opt]').allInnerTexts()).map((x) => x.split(' — ')[0])).toEqual(items);
-  for (let i = 0; i < items.length; i++) await page.locator(`.vsel-panel [data-opt="${i}"]`).click();
+  expect((await page.locator('.vsel-panel [data-opt]').allInnerTexts()).map((x) => x.split(' — ')[0])).toEqual(await page.evaluate(() => Thau.pkOf('GT-2026-0027').items.map((r) => r[0])));
   await page.keyboard.press('Escape');
-  // #344–#351: bảng Hạng mục — cột gói thầu / tờ trình / đề tài, Giá trị HĐ phân bổ; bỏ ĐVT, Số lượng, Đơn giá, ghi chú; không có bảng Phân bổ nguồn vốn.
-  const hm = main.locator('.span3', { hasText: 'Hạng mục hợp đồng (từ khoản mục chi phí của gói thầu)' });
-  await expect(hm.locator('thead th')).toHaveText(['STT', 'Hàng hoá / dịch vụ / công việc', 'Số gói thầu', 'Tên gói thầu', 'Hình thức', 'Giá gói thầu (VNĐ)', 'Giá trúng thầu (VNĐ)', 'Người phụ trách', 'Số tờ trình', 'Tên tờ trình', 'Tên dự án / đề tài', 'Giá trị HĐ phân bổ (VNĐ)']);
+  await addAll(page);
+  // #344–#351, 03/12 #390–#392: bảng Hạng mục hợp đồng — không còn phần trong ngoặc, bỏ cột Hàng hoá / dịch vụ / công việc, thêm Loại chi phí, Khoản mục chi phí; không có bảng Phân bổ nguồn vốn.
+  const hm = main.locator('.span3', { has: page.locator('h4', { hasText: 'Hạng mục hợp đồng' }) });
+  await expect(hm.locator('h4')).toHaveText('Hạng mục hợp đồng');
+  await expect(hm.locator('thead th')).toHaveText(['STT', 'Thao tác', 'Số gói thầu', 'Tên gói thầu', 'Hình thức', 'Giá gói thầu (VNĐ)', 'Giá trúng thầu (VNĐ)', 'Người phụ trách', 'Số tờ trình', 'Tên tờ trình', 'Tên dự án / đề tài', 'Loại chi phí', 'Khoản mục chi phí', 'Giá trị HĐ phân bổ (VNĐ)']);
   await expect(hm.locator('tbody tr')).toHaveCount(items.length);
   await expect(hm).toContainText('GT-2026-0027');
   await expect(hm).toContainText('GT-2026-0026');
@@ -74,12 +80,15 @@ test('#343–#354, #363, #365–#367: Thêm mới hợp đồng — nhiều gói
 test('#343: gói thầu khác đối tác trúng thầu không gộp được vào một hợp đồng', async ({ page }) => {
   await fresh(page, '#/hop-dong');
   await goto(page, '#/hop-dong/create/GT-2026-0026');
+  await addAll(page);
   await pick(page, 'hd-pkg', 'GT-2026-0027');
   await page.keyboard.press('Escape');
   await pick(page, 'hd-km', '0');
   await page.keyboard.press('Escape');
-  await page.locator('#hd-save').click();
-  await expect(page.locator('main')).toContainText('Các gói thầu của một hợp đồng phải cùng đối tác trúng thầu.');
+  // 03/12 #389: kiểm ngay khi Thêm mới — gói khác đối tác trúng thầu không vào bảng Hạng mục.
+  await page.locator('[data-hd-kmadd]').click();
+  await expect(page.locator('main')).toContainText('khác đối tác trúng thầu với gói GT-2026-0026 đã thêm');
+  await expect(page.locator('main [data-hd-hmdel]')).toHaveCount(await page.evaluate(() => Thau.pkOf('GT-2026-0026').items.length));
   expect(page.errors).toEqual([]);
 });
 
@@ -116,9 +125,9 @@ test('#355–#386: Chi tiết hợp đồng — tab, Thông tin chung, Giá tr�
   await page.locator('.dx-tabs [data-ttab="lo"]').click();
   const lo = main.locator('section.vcard', { has: page.locator('h3', { hasText: 'Lô hàng theo hợp đồng' }) });
   await expect(lo.locator('tbody tr')).toHaveCount(await page.evaluate(() => HopDong.find('HĐ-2025-0187').dl.length));
-  // #355: thông tin đối tác chuyển sang tab Thương thảo & ký kết.
+  // 03/12 #417: bỏ Đại diện ký hợp đồng ở tab Thương thảo & ký kết.
   await page.locator('.dx-tabs [data-ttab="tt"]').click();
-  await expect(main).toContainText('Đại diện ký hợp đồng');
+  await expect(main).not.toContainText('Đại diện ký hợp đồng');
   expect(await main.innerText()).not.toMatch(BA);
   expect(page.errors).toEqual([]);
 });

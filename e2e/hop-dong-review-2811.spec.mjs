@@ -57,6 +57,8 @@ test('#201, #202: Thêm mới hợp đồng — Danh sách file đính kèm; Lư
   await page.locator('[data-vsel="hd-pkg"]').click();
   await page.locator('.vsel-panel [data-opt]').first().click();
   await pick(page, 'hd-km', '0'); // 01/12 #318: Khoản mục chi phí bắt buộc
+  await page.keyboard.press('Escape');
+  await page.locator('[data-hd-kmadd]').click(); // 03/12 #389: Thêm mới vào Hạng mục hợp đồng
   await page.locator('#hd-title').fill('Hợp đồng mua sắm máy đo phổ cầm tay');
   if (await page.locator('[data-vsel="hd-unit"] .ph').count()) { await page.locator('[data-vsel="hd-unit"]').click(); await page.locator('.vsel-panel [data-opt]').first().click(); }
   await page.locator('#hd-save').click();

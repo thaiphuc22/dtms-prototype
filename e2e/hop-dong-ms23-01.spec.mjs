@@ -123,7 +123,7 @@ test('Phụ lục đủ 12 bước qua eForm: chặn vượt giới hạn; xong 
   expect(h.plan).not.toBe(plan0);
   // Tab Thông tin chung, Hạng mục, Tiến độ
   await page.locator('.dx-tabs [data-ttab="info"]').click();
-  await expect(main).toContainText('Giá trị ban đầu (trước phụ lục)');
+  await expect(main).not.toContainText('Giá trị ban đầu (trước phụ lục)'); // 03/12 #396: bỏ — hệ thống cũ không có, giá trị theo phụ lục xem ở tab Văn bản phát sinh
   await page.locator('.dx-tabs [data-ttab="hm"]').click();
   await expect(main).toContainText('Khớp giá trị hợp đồng');
   await page.locator('.dx-tabs [data-ttab="td"]').click();

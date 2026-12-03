@@ -52,8 +52,9 @@ test('Hợp đồng: danh sách mở được mọi dòng; 10 tab chi tiết kh�
   await go(page, '#/hop-dong/' + encodeURIComponent('HĐ-2026-0052'));
   await expect(page.locator('.hd-alert.error')).toContainText('Tạm dừng ký hợp đồng');
   await page.locator('.dx-tabs [data-ttab="tt"]').click();
-  await expect(card(page, 'Đối chiếu dự thảo hợp đồng')).toContainText('Lệch');
-  await expect(card(page, 'So sánh dự thảo v1 / v2').locator('tbody tr')).toHaveCount(2);
+  // 03/12 #417–#419: tab Thương thảo & ký kết = hồ sơ MS22 + dự thảo đã gửi đối tác + bản ký cuối cùng (đối chiếu, so sánh dự thảo xem trong hồ sơ MS22)
+  await expect(card(page, 'Dự thảo hợp đồng đã gửi đối tác').locator('tbody tr')).toHaveCount(2);
+  await expect(card(page, 'Bản hợp đồng ký cuối cùng gửi đối tác')).toContainText('Có sau khi Thủ trưởng VHT và đối tác ký');
   // HĐ đã thanh lý: khoá chỉnh sửa, không có nút Thêm phụ lục
   await go(page, '#/hop-dong/' + encodeURIComponent('HĐ-2025-0152'));
   await expect(page.locator('.hd-alert.info')).toContainText('đã khoá chỉnh sửa');
@@ -67,8 +68,10 @@ test('Hợp đồng: Tạo hợp đồng từ KQLCNT (GT-2026-0027) — sao ché
   await page.locator('.pg-head [data-go="hop-dong/create/GT-2026-0027"]').click();
   await expect(page.locator('.pg-title')).toHaveText('Thêm mới hợp đồng');
   // 01/12 #318–#320: chọn Khoản mục chi phí (dòng của gói) → bảng Hạng mục ngay dưới.
+  // 03/12 #389: chọn khoản mục rồi Thêm mới vào Hạng mục hợp đồng
   for (const i of await page.evaluate(() => (Thau.pkOf('GT-2026-0027').items || []).map((_, j) => String(j)))) { await page.locator('[data-vsel="hd-km"]').click(); await page.locator(`.vsel-panel [data-opt="${i}"]`).click(); await page.keyboard.press('Escape'); }
-  await expect(page.locator('main')).toContainText('Hạng mục hợp đồng (từ khoản mục chi phí của gói thầu)');
+  await page.locator('[data-hd-kmadd]').click();
+  await expect(page.locator('main h4.sub-h', { hasText: 'Hạng mục hợp đồng' })).toHaveText('Hạng mục hợp đồng');
   await expect(page.locator('input[value="Công ty TNHH Công nghệ Alpha"]')).toHaveCount(1);
   await page.locator('#hd-save').click();
   expect(await lastToast(page)).toContain('Thêm mới hợp đồng thành công');
