@@ -38,7 +38,7 @@ test('D-15: menu theo 12 module Backlog; Quản lý quy trình có 3 mục (D-2)
   await page.locator('.sb-nav [data-toggle="Quản lý khoản đầu tư"]').click();
   expect(await kids('Quản lý khoản đầu tư')).toEqual(['Khoản đầu tư', 'Hồ sơ chủ trương KĐT', 'Hồ sơ phê duyệt KĐT']);
   await page.locator('.sb-nav [data-toggle="Quản lý thầu"]').click();
-  expect(await kids('Quản lý thầu')).toEqual(['Kế hoạch lựa chọn nhà thầu', 'Gói thầu', 'Nhà thầu & kiểm soát rủi ro', 'Công khai & tích hợp đấu thầu', 'Giám sát hoạt động thầu']);
+  expect(await kids('Quản lý thầu')).toEqual(['KHLCNT', 'Gói thầu', 'Nhà thầu & kiểm soát rủi ro', 'Công khai & tích hợp đấu thầu', 'Giám sát hoạt động thầu']);
   // Mục để sau (Giám sát hoạt động thầu — T16 B2): trang Đang phát triển.
   await page.locator('.sb-nav [data-go="ph/giam-sat-thau"]').click();
   await expect(page.locator('.soon h1')).toContainText('Tính năng đang được phát triển');

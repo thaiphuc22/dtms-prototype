@@ -218,7 +218,7 @@
   const TOURS_THAU = [
     { n: 1, name: 'Lập và phê duyệt KHLCNT (MS18)', who: 'Thầu TTMS, Tổ thẩm định', doc: KH0, steps: [
       { enter: () => { Flow.setPersona('thau'); go('#/khlcnt'); }, sel: '[data-go="khlcnt/create"]', title: 'Kế hoạch lựa chọn nhà thầu',
-        text: 'Menu <b>Quản lý thầu &gt; Kế hoạch lựa chọn nhà thầu</b>. <b>Thêm mới</b> là bước 1–2: tạo hồ sơ KHLCNT, chọn hồ sơ nguồn (ĐXMS / KĐT đã phê duyệt).' },
+        text: 'Menu <b>Quản lý thầu &gt; KHLCNT</b>. <b>Thêm mới</b> là bước 1–2: tạo hồ sơ KHLCNT, chọn hồ sơ nguồn (ĐXMS / KĐT đã phê duyệt).' },
       { enter: kh(3), sel: act('Hoàn thành tạo gói'), title: 'Bước 3 — Tạo gói, phân bổ hạng mục',
         text: `Vai <b>${pname('thau')}</b>. Chia hạng mục của hồ sơ nguồn vào các gói thầu; bước 4 hoàn thiện thông tin từng gói (hình thức, phương thức, loại hợp đồng, giá gói).` },
       { enter: kh(5), sel: act('Hoàn thành Tờ trình'), title: 'Bước 5 — Tờ trình KHLCNT', text: 'Lập Tờ trình phê duyệt KHLCNT từ danh sách gói.' },

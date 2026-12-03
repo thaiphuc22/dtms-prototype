@@ -3,6 +3,10 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-12-03 — Menu KHLCNT (nhánh `thau/menu-khlcnt`)
+
+- Menu Quản lý thầu: "Kế hoạch lựa chọn nhà thầu" → **KHLCNT** cho dễ nhìn (kho comment 03/12 hienvd #413; sửa `js/data.js`, lời dẫn tour). e2e `quy-trinh` sửa nhãn.
+
 ## 2026-12-03 — Chi tiết KHLCNT 12 tab theo prototype Excel của BA (nhánh `thau/khlcnt-12-tab`)
 
 - Chi tiết KHLCNT (SCR-80) 12 tab theo thứ tự tệp BA: thêm **Căn cứ & Hạng mục** (căn cứ pháp lý theo mẫu BM01 của cấp phê duyệt + văn bản nguồn; hồ sơ nguồn, loại dự án, đấu thầu trước, kinh phí còn được phân bổ; phân bổ hạng mục vào gói), **Tài liệu & Văn bản** (khối Văn bản phê duyệt chuyển sang đây + danh mục tài liệu pháp lý), **Thành phần tham gia**, **Tiến trình** (bước gộp 1 / 2 / 3a–4a hoặc 3b–4b–5 / 6a–6b / 7, lịch sử xử lý, dữ liệu điều khiển chuyển bước).
