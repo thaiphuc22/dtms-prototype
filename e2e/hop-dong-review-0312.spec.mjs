@@ -53,6 +53,7 @@ test('#388–#392: Thêm mới hợp đồng — Hàng hóa dropdown, chọn t�
   await page.keyboard.press('Escape');
   await page.locator('[data-hd-kmadd]').click();
   if (await page.locator('[data-vsel="hd-unit"] .ph').count()) { await page.locator('[data-vsel="hd-unit"]').click(); await page.locator('.vsel-panel [data-opt]').first().click(); }
+  await pick(page, 'hd-tt', '10 / 90'); // 03/12: Điều kiện thanh toán bắt buộc
   expect(await main.innerText()).not.toMatch(BA);
   await page.locator('#hd-save').click();
   await expect(page).toHaveURL(/#\/hop-dong\/H%C4%90-2026-|#\/hop-dong\/HĐ-2026-/);
@@ -73,7 +74,7 @@ test('#396–#408, #416: Chi tiết hợp đồng — Giá trị, Hạng mục, 
   await expect(main).not.toContainText('Phân bổ nguồn vốn');
   const hm = card(page, 'Hạng mục hợp đồng');
   await expect(hm.locator('thead th')).toHaveText(['STT', 'Số gói thầu', 'Tên gói thầu', 'Hình thức', 'Giá gói thầu (VNĐ)', 'Giá trúng thầu (VNĐ)', 'Người phụ trách', 'Số tờ trình', 'Tên tờ trình',
-    'Tên dự án / đề tài', 'Loại chi phí', 'Khoản mục chi phí', 'Giá trị HĐ phân bổ (VNĐ)']);
+    'Tên dự án / đề tài', 'Loại chi phí', 'Khoản mục chi phí', 'Giá trị thầu phân bổ (VNĐ)', 'Giá trị HĐ phân bổ (VNĐ)']); // 03/12 #482
   // #408, #416: tab Hàng hóa — Danh sách hàng hoá, cột theo hệ thống cũ, lọc Lô hàng / Mã & tên hàng hoá.
   await page.locator('.dx-tabs [data-ttab="hm"]').click();
   const hh = card(page, 'Danh sách hàng hoá');

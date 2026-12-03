@@ -276,7 +276,7 @@
         text: '<b>Gói thầu đã có KQLCNT</b> (luồng chính) hoặc <b>Tờ trình / ĐXMS đã phê duyệt</b> cho phần công việc không qua lựa chọn nhà thầu (theo đề xuất, chờ BA chốt).' },
       { sel: '[data-vsel="hd-pkg"]', title: 'Gói thầu',
         text: 'Chọn gói: nhà thầu, giá trúng thầu, hình thức, loại hợp đồng, hạng mục, phân bổ nguồn vốn sao chép từ KQLCNT, chỉ xem. Gói đã có thư trao hợp đồng thì hiện thêm <b>thông tin chuyển giao để ký hợp đồng</b> và điền sẵn đầu mối, thời gian thực hiện.' },
-      { sel: '#hd-save', title: 'Lưu', text: 'Đơn vị sử dụng, người chuyển tiền, đầu mối dự án, đầu mối KCS chọn ở đây (sửa được ở MS22 bước 1). <b>Lưu</b> tạo hợp đồng trạng thái Đang thương thảo.' }] },
+      { sel: '#hd-save', title: 'Lưu', text: 'Đơn vị sử dụng, người chuyển tiền, đầu mối dự án, đầu mối KCS chọn ở đây (sửa được ở MS22 bước 1). <b>Lưu</b> tạo hợp đồng trạng thái Soạn Hợp đồng.' }] },
     { n: 2, name: 'Thương thảo, ký hợp đồng (MS22)', who: 'Phòng Hợp đồng, Đơn vị sử dụng, Thủ trưởng VHT', doc: HD0, steps: [
       { enter: () => scene('MS22', 'H1'), sel: '[data-hd-newcase]', title: 'Tạo hồ sơ thương thảo, ký',
         text: `Chi tiết hợp đồng ${HD0}, tab <b>Thương thảo &amp; ký kết</b>: <b>Tạo hồ sơ</b> bắt đầu quy trình MS22.` },

@@ -19,23 +19,17 @@ test('#183–#200: Danh sách hợp đồng — Phân loại HĐ thường / PO 
   await expect(r).toContainText(Math.round(h0.value * 1e9).toLocaleString('vi-VN'));
   await page.locator('[data-tl="hdl:adv"]').click();
   const adv = page.locator('main form.adv');
-  for (const l of ['Gói thầu/Tờ trình', 'Đối tác', 'Ngày ký hợp đồng', 'Ngày ký FAC']) await expect(adv).toContainText(l);
+  for (const l of ['Đối tác', 'Ngày ký hợp đồng', 'Ngày ký FAC']) await expect(adv).toContainText(l);
+  await expect(adv).not.toContainText('Gói thầu/Tờ trình'); // 03/12 #306: bỏ lọc (thay #187 tìm theo mã ĐXMS)
   await expect(adv).not.toContainText('Ngày ký FAC / nghiệm thu');
   await page.locator('[data-vsel="tf-hdl-kind"]').click();
   await expect(page.locator('.vsel-panel [data-opt]')).toHaveText(['HĐ thường', 'HĐ PO', 'HĐ Khung']);
   await page.keyboard.press('Escape');
-  // #187: tìm theo mã ĐXMS đã phê duyệt (nguồn của KHLCNT có gói thầu của hợp đồng).
-  const [hc, dx] = await page.evaluate(() => { for (const h of window.HopDong.all()) { const g = h.pkg && window.Thau.pkOf(h.pkg), k = g && window.Thau.khAll().find((x) => x.code === g.kh); if (k && k.src[0] === 'DXMS') return [h.code, k.src[1]]; } return []; });
-  expect(dx).toMatch(/^ĐXMS-/);
-  await page.locator('[data-vsel-clear="tf-hdl-owner"]').click(); // 01/12 #315: Người thực hiện mặc định là người đăng nhập
-  await page.locator('[data-tf="hdl:pkg"]').fill(dx);
-  await page.locator('main form.adv button[type="submit"]').click();
-  await expect(page.locator('main tbody')).toContainText(hc);
   expect(await page.locator('main').innerText()).not.toMatch(BA);
   expect(page.errors).toEqual([]);
 });
 
-test('#201, #202: Thêm mới hợp đồng — Danh sách file đính kèm; Lưu nháp → dòng Bản nháp, mở lại, Lưu thành hợp đồng có tài liệu', async ({ page }) => {
+test('#201, #202: Thêm mới hợp đồng — Danh sách file đính kèm; Lưu nháp → dòng Soạn Hợp đồng, mở lại, Lưu thành hợp đồng có tài liệu', async ({ page }) => {
   await fresh(page, '#/hop-dong');
   await goto(page, '#/hop-dong/create');
   await expect(page.locator('[data-hd-files] h3')).toHaveText('Danh sách file đính kèm');
@@ -48,7 +42,7 @@ test('#201, #202: Thêm mới hợp đồng — Danh sách file đính kèm; Lư
   await page.locator('#hd-draft').click();
   await expect(page).toHaveURL(/#\/hop-dong$/);
   const row = page.locator('main tbody tr', { hasText: 'Hợp đồng mua sắm máy đo phổ cầm tay' });
-  await expect(row.locator('.vbadge').first()).toHaveText('Bản nháp');
+  await expect(row.locator('.vbadge').first()).toHaveText('Soạn Hợp đồng'); // 03/12 #185: bản nháp ở trạng thái đầu của hệ thống cũ
   // Mở lại bản nháp: giữ tên, tệp; Lưu đủ trường → hợp đồng mới, bản nháp mất.
   await row.locator('td').nth(4).click();
   await expect(page).toHaveURL(/#\/hop-dong\/nhap\//);
@@ -61,11 +55,14 @@ test('#201, #202: Thêm mới hợp đồng — Danh sách file đính kèm; Lư
   await page.locator('[data-hd-kmadd]').click(); // 03/12 #389: Thêm mới vào Hạng mục hợp đồng
   await page.locator('#hd-title').fill('Hợp đồng mua sắm máy đo phổ cầm tay');
   if (await page.locator('[data-vsel="hd-unit"] .ph').count()) { await page.locator('[data-vsel="hd-unit"]').click(); await page.locator('.vsel-panel [data-opt]').first().click(); }
+  await pick(page, 'hd-tt', '10 / 90'); // 03/12: Điều kiện thanh toán bắt buộc
   await page.locator('#hd-save').click();
   await expect(page).toHaveURL(/#\/hop-dong\/H%C4%90-2026-/);
   await page.locator('.dx-tabs [data-ttab="doc"]').click();
   await expect(page.locator('main')).toContainText('Du-thao-hop-dong.docx');
   await goto(page, '#/hop-dong');
-  await expect(page.locator('main tbody tr', { hasText: 'Bản nháp' })).toHaveCount(0);
+  const rows = page.locator('main tbody tr', { hasText: 'Hợp đồng mua sắm máy đo phổ cầm tay' });
+  await expect(rows).toHaveCount(1); // bản nháp mất, còn hợp đồng có mã
+  await expect(rows).toContainText('HĐ-2026-');
   expect(page.errors).toEqual([]);
 });

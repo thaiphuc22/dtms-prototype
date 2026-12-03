@@ -154,7 +154,7 @@ test('Không đạt, thay thế: chặn ngày giao sau hạn 7 ngày; trong hạ
   expect(page.errors).toEqual([]);
 });
 
-test('Ba hướng xử lý và dịch vụ: bảng đợt hiện đúng trạng thái; hủy toàn bộ làm hợp đồng Chấm dứt', async ({ page }) => {
+test('Ba hướng xử lý và dịch vụ: bảng đợt hiện đúng trạng thái; hủy toàn bộ làm hợp đồng Hủy hợp đồng', async ({ page }) => {
   await fresh(page, '#/viec-cua-toi');
   const main = page.locator('.main');
   // Xin ý kiến: chờ
@@ -183,7 +183,7 @@ test('Ba hướng xử lý và dịch vụ: bảng đợt hiện đúng trạng 
   await expect(page.locator('.toast').last()).toContainText('hủy toàn bộ hợp đồng');
   await expect(row(page, 'BG-01')).toContainText('Đã hủy');
   await goto(page, '#/hop-dong');
-  await expect(page.locator('.vtable tbody tr', { hasText: HD })).toContainText('Chấm dứt');
+  await expect(page.locator('.vtable tbody tr', { hasText: HD })).toContainText('Hủy hợp đồng');
   // Dịch vụ: dòng cần khởi tạo MS23.03, nhánh KCS dịch vụ
   await branch(page, 'Dịch vụ');
   await openTask(page, 'dvsd', 4);

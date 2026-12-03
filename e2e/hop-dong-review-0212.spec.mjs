@@ -23,7 +23,7 @@ test('#343–#354, #363, #365–#367: Thêm mới hợp đồng — nhiều gói
   // #366, #367: Loại hợp đồng (HĐ thường / HĐ Khung / HĐ PO), Hàng hóa, Hình thức ký ngay sau Nguồn hình thành.
   const labels = await main.locator('form section.vcard').first().locator('.vfield label').allInnerTexts();
   const L = labels.map((x) => x.replace(/\s*\*$/, '').trim());
-  expect(L.slice(0, 5)).toEqual(['Nguồn hình thành', 'Loại hợp đồng', 'Hàng hóa', 'Hình thức ký', 'Gói thầu']);
+  expect(L.slice(0, 7)).toEqual(['Nguồn hình thành', 'Loại hợp đồng', 'Hàng hóa', 'Hình thức ký', 'Điều kiện thanh toán', 'Mẫu hợp đồng áp dụng', 'Gói thầu']); // 03/12: Điều kiện thanh toán, mẫu tự chọn
   await page.locator('[data-vsel="hd-kind"]').click();
   await expect(page.locator('.vsel-panel [data-opt]')).toHaveText(['HĐ thường', 'HĐ PO', 'HĐ Khung']);
   await page.keyboard.press('Escape');
@@ -43,7 +43,7 @@ test('#343–#354, #363, #365–#367: Thêm mới hợp đồng — nhiều gói
   // #344–#351, 03/12 #390–#392: bảng Hạng mục hợp đồng — không còn phần trong ngoặc, bỏ cột Hàng hoá / dịch vụ / công việc, thêm Loại chi phí, Khoản mục chi phí; không có bảng Phân bổ nguồn vốn.
   const hm = main.locator('.span3', { has: page.locator('h4', { hasText: 'Hạng mục hợp đồng' }) });
   await expect(hm.locator('h4')).toHaveText('Hạng mục hợp đồng');
-  await expect(hm.locator('thead th')).toHaveText(['STT', 'Thao tác', 'Số gói thầu', 'Tên gói thầu', 'Hình thức', 'Giá gói thầu (VNĐ)', 'Giá trúng thầu (VNĐ)', 'Người phụ trách', 'Số tờ trình', 'Tên tờ trình', 'Tên dự án / đề tài', 'Loại chi phí', 'Khoản mục chi phí', 'Giá trị HĐ phân bổ (VNĐ)']);
+  await expect(hm.locator('thead th')).toHaveText(['STT', 'Thao tác', 'Số gói thầu', 'Tên gói thầu', 'Hình thức', 'Giá gói thầu (VNĐ)', 'Giá trúng thầu (VNĐ)', 'Người phụ trách', 'Số tờ trình', 'Tên tờ trình', 'Tên dự án / đề tài', 'Loại chi phí', 'Khoản mục chi phí', 'Giá trị thầu phân bổ (VNĐ)', 'Giá trị HĐ phân bổ (VNĐ)']); // 03/12 #482
   await expect(hm.locator('tbody tr')).toHaveCount(items.length);
   await expect(hm).toContainText('GT-2026-0027');
   await expect(hm).toContainText('GT-2026-0026');
@@ -59,6 +59,7 @@ test('#343–#354, #363, #365–#367: Thêm mới hợp đồng — nhiều gói
   await page.locator('#hd-no').fill('045/2026/HĐMB-VHT');
   await pick(page, 'hd-signf', 'Ký điện tử');
   await pick(page, 'hd-field', 'Hàng hóa');
+  await pick(page, 'hd-tt', '10 / 30 / 60');
   if (await page.locator('[data-vsel="hd-unit"] .ph').count()) { await page.locator('[data-vsel="hd-unit"]').click(); await page.locator('.vsel-panel [data-opt]').first().click(); }
   expect(await main.innerText()).not.toMatch(BA);
   await page.locator('#hd-save').click();

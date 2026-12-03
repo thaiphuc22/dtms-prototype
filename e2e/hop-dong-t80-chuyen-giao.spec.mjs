@@ -42,6 +42,7 @@ test('GT-2026-0045: bước 22 xong → Tạo hợp đồng sao chép thông tin
   await expect(page.locator('[data-hd-members]')).toContainText(dvsd);
   await page.locator('[data-vsel="hd-km"]').click(); await page.locator('.vsel-panel [data-opt="0"]').click(); await page.keyboard.press('Escape');
   await page.locator('[data-hd-kmadd]').click(); // 03/12 #389
+  await page.locator('[data-vsel="hd-tt"]').click(); await page.locator('.vsel-panel [data-opt="10 / 90"]').click(); // 03/12: Điều kiện thanh toán
   expect(await page.locator('main').innerText()).not.toMatch(BA);
   await page.locator('#hd-save').click();
   await expect(page).toHaveURL(/#\/hop-dong\/H%C4%90-|#\/hop-dong\/HĐ-/);

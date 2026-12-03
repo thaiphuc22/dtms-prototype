@@ -62,9 +62,9 @@ test('Báo cáo (T49 R8–R13): 2 kiểu xuất; KPI đến ký HĐ + đối tư
   await as(page, 'minh', '#/bao-cao/hop-dong');
   await page.locator('[data-rptab="hop-dong:tinh-hinh"]').click();
   await page.locator('[data-rp-export-all]').click();
-  expect(await lastToast(page)).toMatch(/Xuất báo cáo theo bộ lọc thành công \(4 chỉ tiêu, 4 chiều nhóm, 21 dòng chi tiết\)/); // T67: + 2 hợp đồng mẫu; 17/11: + 14
+  expect(await lastToast(page)).toMatch(/Xuất báo cáo theo bộ lọc thành công \(4 chỉ tiêu, 4 chiều nhóm, 23 dòng chi tiết\)/); // 03/12: + HĐ khung, HĐ PO mẫu // T67: + 2 hợp đồng mẫu; 17/11: + 14
   await page.locator('[data-rp-export]').click();
-  expect(await lastToast(page)).toContain('Xuất báo cáo thành công (21 dòng)');
+  expect(await lastToast(page)).toContain('Xuất báo cáo thành công (23 dòng)'); // 03/12: + HĐ khung, HĐ PO mẫu
   // Thanh toán theo đợt
   await page.locator('[data-rptab="hop-dong:thanh-toan"]').click();
   // 17/11: 21 hợp đồng mẫu — xem 50 dòng / trang để đếm đủ hợp đồng và đợt.

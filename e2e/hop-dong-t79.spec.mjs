@@ -62,7 +62,7 @@ test('SCR-86: PAC / FAC, người phụ trách, Loại chi phí, ID / Mô tả, 
   expect(page.errors).toEqual([]);
 });
 
-test('SCR-85: tạo hợp đồng từ tờ trình (theo đề xuất DX-17) — kiểm lỗi, khoản mục chi phí, phân bổ, chi tiết, lọc Gói thầu/Tờ trình', async ({ page }) => {
+test('SCR-85: tạo hợp đồng từ tờ trình (theo đề xuất DX-17) — kiểm lỗi, khoản mục chi phí, phân bổ, chi tiết, hiện ở Danh sách', async ({ page }) => {
   await fresh(page, '#/hop-dong/create');
   await goto(page, '#/hop-dong/create');
   await expect(page.locator('main')).toContainText('Người chuyển tiền');
@@ -90,16 +90,14 @@ test('SCR-85: tạo hợp đồng từ tờ trình (theo đề xuất DX-17) —
   await expect(page.locator('main')).toContainText('vượt giá trị được phép');
   await page.locator('#hd-val').fill('500.000.000');
   await expect(page.locator('#hd-pre')).toHaveValue(/^454\.545\.45/); // 02/12 #354: trước thuế = sau thuế / 1,1
+  await pick(page, 'hd-tt', '100'); // 03/12: Điều kiện thanh toán bắt buộc
   await page.locator('#hd-save').click();
   await expect(page).toHaveURL(/#\/hop-dong\/H%C4%90-2026-/);
   const code = decodeURIComponent(page.url().split('#/hop-dong/')[1]);
   await expect(page.locator('main')).toContainText('Số tờ trình'); // 02/12 #370, #386: nguồn xem ở bảng Hạng mục hợp đồng
   await expect(page.locator('main')).toContainText(dx);
   await expect(page.locator('main')).toContainText('Không qua LCNT');
-  await goto(page, '#/hop-dong');
-  await page.locator('[data-tl="hdl:adv"]').click();
-  await page.locator('[data-tf="hdl:pkg"]').fill(dx); // lọc Gói thầu/Tờ trình theo mã ĐXMS; Người thực hiện mặc định = người tạo (#315)
-  await page.locator('main form.adv button[type="submit"]').click();
-  await expect(page.locator('main tbody')).toContainText(code);
+  await goto(page, '#/hop-dong'); // 03/12 #306: bỏ lọc Gói thầu/Tờ trình; Người thực hiện mặc định = người tạo (#315)
+  await expect(page.locator('main tbody tr', { hasText: code })).toContainText('Soạn Hợp đồng');
   expect(page.errors).toEqual([]);
 });

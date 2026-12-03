@@ -85,6 +85,10 @@
 | HT-HD-IMG | 14 ảnh chụp hệ thống cũ, menu Hợp đồng / TTr MS (muasam.vht.vn, tệp gốc Mẫu HT.docx chỉ có ảnh, không có chữ; tách theo thứ tự ở Ảnh HT cũ/01.png…14.png). Gồm: danh sách HĐ / TTr M | [`_md/HT-HD-IMG.md`](_md/HT-HD-IMG.md) |
 | HT-HD-IMG2 | 40 ảnh chụp hệ thống cũ, menu Hợp đồng / TTr MS, bổ sung HT-HD-IMG (https://10.55.34.211/home.zul, cùng hệ thống; chụp bằng điện thoại 17/11/2026 15:59–16:12, gói tải từ Drive nhận | [`_md/HT-HD-IMG2.md`](_md/HT-HD-IMG2.md) |
 | BB-2909 | Biên bản làm việc 29/09/2026: MS13, MS14, MS18, MS19, MS22, MS23, MS24, KĐT KHCN | [`_md/BB-2909.md`](_md/BB-2909.md) |
+| DT-HD-TRIGGER | Đặc tả luồng và trigger Camunda phân hệ Quản lý hợp đồng ("phiên bản đề xuất 1.0", 02/12/2026): nguyên tắc hợp đồng là đối tượng gốc (contractId), các luồng sau ký khởi tạo theo sự | [`_md/DT-HD-TRIGGER.md`](_md/DT-HD-TRIGGER.md) |
+| HD-NOTE | Ghi chú làm việc phân hệ Hợp đồng (2 sheet). *Q&A*: 9 câu (thiếu câu 6) — mẫu HĐ phụ thuộc Loại HĐ (Thường / Khung / PO) × Hàng hóa × Điều kiện thanh toán; HĐ khung một mẫu, HĐ PO  | [`_md/HD-NOTE.md`](_md/HD-NOTE.md) |
+| BM-HD-DS | Danh sách mẫu hợp đồng và phạm vi áp dụng (11/2026; người tạo lienntq, sửa hanghtt2 04/11/2026). Sheet tổng hợp: 4 nhóm — I HĐ hàng hóa (phức tạp 1.0–1.8; thông dụng chỉ 7.0, 7.1,  | [`_md/BM-HD-DS.md`](_md/BM-HD-DS.md) |
+| BM-HD-PL1 | Mẫu Phụ lục I — Danh mục hàng hóa và giá cả (kèm biên bản thương thảo hợp đồng): 14 cột TT, Tên hàng hóa / VTLK / dịch vụ, Ký mã hiệu / Part number, Hãng sản xuất, Xuất xứ / Nhà ph | [`_md/BM-HD-PL1.md`](_md/BM-HD-PL1.md) |
 | BM-HD-2026-1.0 | HĐ hàng hóa sẵn có | [`_md/BM-HD-2026-1.0.md`](_md/BM-HD-2026-1.0.md) |
 | BM-HD-2026-1.1 | HĐ hàng hóa sẵn có | [`_md/BM-HD-2026-1.1.md`](_md/BM-HD-2026-1.1.md) |
 | BM-HD-2026-1.2 | HĐ hàng hóa sẵn có | [`_md/BM-HD-2026-1.2.md`](_md/BM-HD-2026-1.2.md) |
@@ -94,13 +98,13 @@
 | BM-HD-2026-1.6 | HĐ hàng hóa sẵn có và dịch vụ | [`_md/BM-HD-2026-1.6.md`](_md/BM-HD-2026-1.6.md) |
 | BM-HD-2026-1.7 | HĐ hàng hóa theo yêu cầu và dịch vụ | [`_md/BM-HD-2026-1.7.md`](_md/BM-HD-2026-1.7.md) |
 | BM-HD-2026-1.8 | HĐ hàng hóa phần mềm / license phần mềm | [`_md/BM-HD-2026-1.8.md`](_md/BM-HD-2026-1.8.md) |
-| BM-HD-2026-2 | Thỏa thuận khung hàng hóa | [`_md/BM-HD-2026-2.md`](_md/BM-HD-2026-2.md) |
+| BM-HD-2026-2 | Thỏa thuận khung hàng hóa — bản 18/11/2026 (bỏ biến so_thu_trao_hd; thêm ký điện tử, căn cứ luật chuyên ngành; phụ lục đánh số La Mã I–VI) | [`_md/BM-HD-2026-2.md`](_md/BM-HD-2026-2.md) |
 | BM-HD-2026-3.0 | HĐ dịch vụ phi tư vấn | [`_md/BM-HD-2026-3.0.md`](_md/BM-HD-2026-3.0.md) |
 | BM-HD-2026-3.1 | HĐ dịch vụ phi tư vấn — vận chuyển | [`_md/BM-HD-2026-3.1.md`](_md/BM-HD-2026-3.1.md) |
 | BM-HD-2026-3.2 | HĐ dịch vụ phi tư vấn — đào tạo | [`_md/BM-HD-2026-3.2.md`](_md/BM-HD-2026-3.2.md) |
-| BM-HD-2026-4 | Thỏa thuận khung phi tư vấn | [`_md/BM-HD-2026-4.md`](_md/BM-HD-2026-4.md) |
+| BM-HD-2026-4 | Thỏa thuận khung phi tư vấn — bản 18/11/2026 (bỏ biến so_thu_trao_hd; thêm ký điện tử, căn cứ luật chuyên ngành; phụ lục đánh số La Mã I–VI) | [`_md/BM-HD-2026-4.md`](_md/BM-HD-2026-4.md) |
 | BM-HD-2026-5 | HĐ dịch vụ tư vấn | [`_md/BM-HD-2026-5.md`](_md/BM-HD-2026-5.md) |
-| BM-HD-2026-6 | Thỏa thuận khung tư vấn | [`_md/BM-HD-2026-6.md`](_md/BM-HD-2026-6.md) |
+| BM-HD-2026-6 | Thỏa thuận khung tư vấn — bản 18/11/2026 (bỏ biến so_thu_trao_hd; thêm ký điện tử, căn cứ luật chuyên ngành; phụ lục đánh số La Mã I–VI) | [`_md/BM-HD-2026-6.md`](_md/BM-HD-2026-6.md) |
 | BM-HD-2026-7.0 | HĐ hàng hóa đơn giản sẵn có | [`_md/BM-HD-2026-7.0.md`](_md/BM-HD-2026-7.0.md) |
 | BM-HD-2026-7.1 | HĐ hàng hóa đơn giản sẵn có | [`_md/BM-HD-2026-7.1.md`](_md/BM-HD-2026-7.1.md) |
 | BM-HD-2026-7.2 | HĐ hàng hóa đơn giản sẵn có | [`_md/BM-HD-2026-7.2.md`](_md/BM-HD-2026-7.2.md) |

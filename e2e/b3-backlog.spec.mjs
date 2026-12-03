@@ -73,10 +73,11 @@ test('Hợp đồng: Tạo hợp đồng từ KQLCNT (GT-2026-0027) — sao ché
   await page.locator('[data-hd-kmadd]').click();
   await expect(page.locator('main h4.sub-h', { hasText: 'Hạng mục hợp đồng' })).toHaveText('Hạng mục hợp đồng');
   await expect(page.locator('input[value="Công ty TNHH Công nghệ Alpha"]')).toHaveCount(1);
+  await page.locator('[data-vsel="hd-tt"]').click(); await page.locator('.vsel-panel [data-opt="10 / 90"]').click(); // 03/12: Điều kiện thanh toán bắt buộc
   await page.locator('#hd-save').click();
   expect(await lastToast(page)).toContain('Thêm mới hợp đồng thành công');
   await expect(page.locator('.pg-title')).toHaveText('Xem chi tiết hợp đồng');
-  await expect(page.locator('main')).toContainText('Đang thương thảo');
+  await expect(page.locator('main')).toContainText('Soạn Hợp đồng'); // 03/12 #185: 7 trạng thái hệ thống cũ
   await go(page, '#/goi-thau/GT-2026-0027');
   await expect(page.locator('.pg-head')).toContainText('Xem hợp đồng');
   await go(page, '#/goi-thau/GT-2026-0021');
@@ -112,7 +113,7 @@ test('Hợp đồng: phụ lục vượt giới hạn bị chặn; tạo hồ s�
 
 test('Thỏa thuận khung: giá trị đã gọi / còn lại; mở chi tiết đơn hàng', async ({ page }) => {
   await as(page, 'minh', '#/thoa-thuan-khung');
-  await expect(rows(page)).toHaveCount(5); // 17/11: + TTK-2026-0008, TTK-2025-0004
+  await expect(rows(page)).toHaveCount(6); // 17/11: + TTK-2026-0008, TTK-2025-0004; 03/12: + HĐ khung HĐ-2026-0060
   await go(page, '#/thoa-thuan-khung/TTK-2026-0003');
   await expect(card(page, 'Giá trị thỏa thuận khung')).toContainText('26.700.000.000 VNĐ'); // Review 28/11 #195, #196: phân hệ Hợp đồng theo VNĐ
   await expect(card(page, 'Giá trị thỏa thuận khung')).toContainText('3.300.000.000 VNĐ');
@@ -322,7 +323,7 @@ test('Tổng quan: 4 tab không lỗi; ô chỉ số khớp dữ liệu; hợp �
     await page.locator(`[data-tq4="${t}"]`).click();
     expect(await mainText(page)).not.toMatch(BA);
   }
-  await expect(page.locator('.rp-tile', { hasText: 'Tổng số hợp đồng' }).locator('.n')).toHaveText('21'); // 17/11: + 14 hợp đồng mẫu
+  await expect(page.locator('.rp-tile', { hasText: 'Tổng số hợp đồng' }).locator('.n')).toHaveText('23'); // 17/11: + 14 hợp đồng mẫu; 03/12: + HĐ khung HĐ-2026-0060, HĐ PO HĐ-2026-0061
   await expect(page.locator('.rp-tile', { hasText: 'Hợp đồng chậm tiến độ' }).locator('.n')).toHaveText('3'); // T67: + HĐ-2026-0035; 17/11: + HĐ-2026-0018
   await page.locator('[data-rp-refresh="tq"]').click();
   expect(await lastToast(page)).toContain('Đã cập nhật số liệu Dashboard');
@@ -342,11 +343,11 @@ test('Báo cáo: 6 nhóm, mọi báo cáo dựng không lỗi; drill-down lọc 
       expect(await mainText(page)).not.toMatch(BA);
     }
   }
-  // Drill-down: bấm thanh "Đang thương thảo" của Báo cáo tình hình hợp đồng
+  // Drill-down: bấm thanh "Soạn Hợp đồng" của Báo cáo tình hình hợp đồng (03/12 #185: nhãn trạng thái hợp đồng theo hệ thống cũ)
   await go(page, '#/bao-cao/hop-dong');
   await page.locator('[data-rptab="hop-dong:tinh-hinh"]').click();
-  await page.locator('.bc-hr', { hasText: 'Đang thương thảo' }).first().click();
-  await expect(page.locator('.rp-det h3')).toContainText('Chi tiết — Theo trạng thái: Đang thương thảo');
+  await page.locator('.bc-hr', { hasText: 'Soạn Hợp đồng' }).first().click();
+  await expect(page.locator('.rp-det h3')).toContainText('Chi tiết — Theo trạng thái: Soạn Hợp đồng');
   await expect(page.locator('.rp-det tbody tr')).toHaveCount(1);
   await page.locator('[data-drill-clear]').click();
   await expect(page.locator('.rp-det tbody tr')).toHaveCount(10); // 17/11: 21 hợp đồng — trang đầu 10 dòng
@@ -354,7 +355,7 @@ test('Báo cáo: 6 nhóm, mọi báo cáo dựng không lỗi; drill-down lọc 
   await page.locator('.rp-det th', { hasText: 'Giá trị (đồng)' }).click(); // T70: tiền theo đồng (SRS 30 BR-BCC-C-06)
   await expect(page.locator('.rp-det tbody tr').first()).toContainText('HĐ-2025-0241'); // 17/11: hợp đồng mẫu nhỏ nhất 1,25 tỷ
   await page.locator('[data-rp-export]').click();
-  expect(await lastToast(page)).toContain('Xuất báo cáo thành công (21 dòng)');
+  expect(await lastToast(page)).toContain('Xuất báo cáo thành công (23 dòng)');
   // KPI xử lý theo bước (nhóm C comment Figma)
   await go(page, '#/bao-cao/tien-do');
   await page.locator('[data-rptab="tien-do:kpi-buoc"]').click();

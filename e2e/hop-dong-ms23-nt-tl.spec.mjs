@@ -53,7 +53,7 @@ async function toStep6(page) {
   await step(page, 'phd', 3, NT, 'Đủ hồ sơ, KCS đạt');
 }
 
-test('Ký riêng: MS23.03 đi hết rồi mới được chuẩn bị thanh lý; hợp đồng Đang thanh lý → Đã thanh lý; ngày thực tế về tab Tiến độ', async ({ page }) => {
+test('Ký riêng: MS23.03 đi hết rồi mới được chuẩn bị thanh lý; hợp đồng Thanh lý → Hoàn thành; ngày thực tế về tab Tiến độ', async ({ page }) => {
   await toStep6(page);
   const main = page.locator('.main');
   await step(page, 'phd', 6, NT, 'Hoàn thiện biên bản', async () => {
@@ -64,7 +64,7 @@ test('Ký riêng: MS23.03 đi hết rồi mới được chuẩn bị thanh lý;
   // G1: có hồ sơ thanh lý; hợp đồng Đang thanh lý
   await step(page, 'phd', 1, TL, 'Hoàn thành kiểm tra', () => check(page, 'tlDaKiemTra'));
   await goto(page, '#/hop-dong');
-  await expect(page.locator('.vtable tbody tr', { hasText: HD })).toContainText('Đang thanh lý');
+  await expect(page.locator('.vtable tbody tr', { hasText: HD })).toContainText('Thanh lý');
   // Bước 3 MS23.04 bị chặn khi nghiệm thu chưa xong
   await openTask(page, 'phd', 3, TL);
   expect(await main.innerText()).not.toMatch(BA);
@@ -114,7 +114,7 @@ test('Ký riêng: MS23.03 đi hết rồi mới được chuẩn bị thanh lý;
   await expect(page.locator('.hd-alert.info')).toContainText('15/06/2027');
   expect(await main.innerText()).not.toMatch(BA);
   await goto(page, '#/hop-dong');
-  await expect(page.locator('.vtable tbody tr', { hasText: HD })).toContainText('Đã thanh lý');
+  await expect(page.locator('.vtable tbody tr', { hasText: HD })).toContainText('Hoàn thành');
   // Chi tiết hồ sơ, BPMN
   await goto(page, '#/ho-so-hd/' + TL);
   await expect(main).toContainText('TL-BB');
@@ -178,18 +178,18 @@ test('Ký chung: chờ G2, một tuyến ký ở MS23.03, G3 về MS23.04; trả
   await ok(page);
   await expect(page).toHaveURL(/#\/hop-dong\//);
   await goto(page, '#/hop-dong');
-  await expect(page.locator('.vtable tbody tr', { hasText: HD })).toContainText('Đã thanh lý');
+  await expect(page.locator('.vtable tbody tr', { hasText: HD })).toContainText('Hoàn thành');
   expect(await page.evaluate((c) => Flow.caseOf(c).history.some((h) => String(h.task) === '9'), TL)).toBe(false);
   expect(page.errors).toEqual([]);
 });
 
-test('Không yêu cầu thanh lý: hợp đồng giữ Đang thực hiện; đợt 2 thanh toán mở sau nghiệm thu', async ({ page }) => {
+test('Không yêu cầu thanh lý: hợp đồng giữ Đôn đốc giao hàng; đợt 2 thanh toán mở sau nghiệm thu', async ({ page }) => {
   await fresh(page, '#/viec-cua-toi');
   await page.evaluate(() => { const b = D.demoSets.find((d) => d.key === 'MS23.03').branches[5]; Flow.jumpTo(b.task, b.who, b.vars, b.process, b.dxms, b.ui, b.settle, { legs: [['MS23.03', 'END', { tnPhuongAn: 'KHONG' }]] }); Flow.setPersona('phd'); HopDong.openTab('HĐ-2026-0052', 'tl'); });
   const main = page.locator('.main');
   await expect(page.locator('[data-hd-cases]')).toContainText('Không thực hiện thanh lý');
   await page.locator('.dx-tabs [data-ttab="info"]').click();
-  await expect(main).toContainText('Đang thực hiện');
+  await expect(main).toContainText('Đôn đốc giao hàng');
   await page.locator('.dx-tabs [data-ttab="pay"]').click();
   await page.locator('[data-hd-pay]').click();
   await page.locator('[data-vsel="pay-dot"]').click();
