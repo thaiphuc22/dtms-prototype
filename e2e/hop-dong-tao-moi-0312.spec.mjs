@@ -68,7 +68,8 @@ test('#482: một gói thầu chia hai hợp đồng — Giá trị thầu phân
   await r2.locator('[data-hd-hmval="0"]').fill(fmt(left + 0.1));
   await r2.locator('[data-hd-hmval="0"]').blur();
   await common(page, 'Hàng hóa sẵn có', '100');
-  await expect(page.locator('#hd-mau')).toHaveValue(/^Mẫu 1\.2 — /);
+  // T109 B0c (D-169): từ gói thầu, mẫu theo HSMT gói — đổi Hàng hóa / Điều kiện thanh toán không đổi mẫu.
+  await expect(page.locator('#hd-mau')).toHaveValue(/^Mẫu 1\.8 — .*\(theo HSMT gói GT-2026-0027\)$/);
   await page.locator('#hd-save').click();
   await expect(page.locator('[data-hd-hmerr]')).toContainText('Dòng 1: Giá trị HĐ phân bổ vượt Giá trị thầu phân bổ');
   await hmBlock(page).locator('[data-hd-hmval="0"]').fill(fmt(left));
@@ -83,10 +84,16 @@ test('#482: một gói thầu chia hai hợp đồng — Giá trị thầu phân
   expect(page.errors).toEqual([]);
 });
 
-test('HD-NOTE Q&A 1: mẫu hợp đồng tự chọn theo Loại HĐ × Hàng hóa × Điều kiện thanh toán', async ({ page }) => {
+test('HD-NOTE Q&A 1 + D-169: từ tờ trình mẫu tự chọn theo Loại HĐ × Hàng hóa × Điều kiện thanh toán; từ gói thầu theo HSMT', async ({ page }) => {
   await fresh(page, '#/hop-dong');
   await goto(page, '#/hop-dong/create/' + PKG);
   const mau = page.locator('#hd-mau');
+  await expect(mau).toHaveValue(/^Mẫu 1\.8 — .*\(theo HSMT gói GT-2026-0027\)$/);
+  await pick(page, 'hd-goods', 'HH Theo yêu cầu');
+  await pick(page, 'hd-tt', '100');
+  await expect(mau).toHaveValue(/^Mẫu 1\.8 — .*\(theo HSMT gói GT-2026-0027\)$/);
+  await pick(page, 'hd-srck', 'TTR');
+  await expect(mau).toHaveAttribute('placeholder', 'Theo Loại hợp đồng, Hàng hóa, Điều kiện thanh toán');
   await pick(page, 'hd-goods', 'HH Theo yêu cầu');
   await pick(page, 'hd-tt', '10 / 30 / 60');
   await expect(mau).toHaveValue(/^Mẫu 1\.3 — .*\(10-30-60\)$/);

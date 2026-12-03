@@ -1086,6 +1086,15 @@
     if (code) return { code, text: `Mẫu ${code} — ${D.mauOf(code).name} (${ttLb(tt)})` };
     return { text: cands.length ? `Chưa có mẫu cho "${goods}" với điều kiện thanh toán ${ttLb(tt)} — soạn tay ở MS22` : `Chưa có mẫu hợp đồng cho "${goods}" — soạn tay ở MS22` };
   }
+  /* T109 B0c (D-169 Q5): hợp đồng tạo từ gói thầu dùng mẫu hợp đồng của HSMT (Thau mẫu gói = mẫu chốt ở MS19 / gợi ý theo loại gói), không chọn lại
+     theo bộ ba; chỉ hợp đồng từ tờ trình (không có HSMT) mới tự chọn theo Loại HĐ × Hàng hóa × Điều kiện thanh toán (mauPick). */
+  function mauHsmt(g, v) {
+    const code = g.mau || T().mauGoiY(g), m = D.mauOf(code);
+    /* HĐ Khung: HSMT gói không dùng mẫu thỏa thuận khung (2 / 4 / 6) thì chọn mẫu khung theo Hàng hóa — GIẢ LẬP, ❓ E2 (khung 1 hay 3 mẫu). */
+    if (v.kind === 'TTK' && !['2', '4', '6'].includes(code)) return mauPick(v.kind, v.goods, v.tt, g.winner);
+    if (!m) return { text: `Gói ${g.code} chưa có mẫu hợp đồng trong HSMT — soạn tay ở MS22` };
+    return { code, text: `Mẫu ${code} — ${m.name} (theo HSMT gói ${g.code})` };
+  }
   /* Thỏa thuận khung chọn được cho HĐ PO: còn hiệu lực, còn giá trị chưa gọi. */
   const fwOpen = () => fwAll().filter((f) => !['Hết hạn', 'Chưa hiệu lực', 'Hết hiệu lực'].includes(fwSt(f)[0]) && f.value - called(f) > 1e-9);
   const addYears = (s, n) => { const [d, m, y] = s.split('/').map(Number), x = new Date(y + n, m - 1, d - 1); return [x.getDate(), x.getMonth() + 1].map((p) => String(p).padStart(2, '0')).join('/') + '/' + x.getFullYear(); };
@@ -1109,7 +1118,7 @@
           + '<b>(1) Một gói thầu chia nhiều hợp đồng</b> (HD-NOTE Q&A 3): chọn được gói còn khoản mục chưa phân bổ hết; bảng Hạng mục có <b>Giá trị thầu phân bổ</b> (giá trị khoản mục theo giá trúng thầu − phần các hợp đồng khác đã phân bổ) và <b>Giá trị HĐ phân bổ</b> là ô nhập, mặc định bằng Giá trị thầu phân bổ, không vượt (kiểm lại khi Lưu); Giá trị HĐ sau thuế = tổng Giá trị HĐ phân bổ. '
           + '<b>(2) Loại hợp đồng</b> (HD-NOTE Q&A 2; người dùng chốt 03/12): <b>HĐ Khung</b> chạy Thương thảo & ký (MS22) và Thanh lý (MS23.04), không chạy thực hiện — Lưu tạo hợp đồng Loại HĐ Khung ở Soạn Hợp đồng (MS22 chờ khởi tạo), cũng là dòng của SCR-87; giá trị khung = tổng hạng mục; hiệu lực 24 tháng từ ngày ký (GIẢ LẬP P-HD-11). '
           + '<b>HĐ PO</b> chạy thực hiện (MS23, MS23.01–.03, MS24), không thương thảo, ký, thanh lý — chọn <b>HĐ khung</b> đã ký, còn hiệu lực, còn giá trị; <b>kế thừa</b> đối tác, căn cứ, hình thức hợp đồng, hàng hóa, điều kiện thanh toán, đồng tiền, VAT, đơn vị (chỉ xem); chọn <b>Hạng mục HĐ khung</b>, cột <b>Giá trị khung còn lại</b> = giá trị dòng khung − phần các HĐ PO khác đã gọi, Giá trị HĐ phân bổ không vượt (khung nhập từ hệ thống cũ không có hạng mục: nhập giá trị, không vượt phần còn lại). Lưu là vào thực hiện (Đôn đốc giao hàng; MS23 chờ khởi tạo — D-48); PO hiện ở Danh sách HĐ PO của khung. '
-          + '<b>(3) Điều kiện thanh toán</b> 10-30-60 / 10-90 / 100 (bắt buộc); <b>Mẫu hợp đồng áp dụng</b> tự chọn theo Loại HĐ × Hàng hóa × Điều kiện thanh toán (BM-HD-DS — GIẢ LẬP P-HD-10 phần chưa có quy tắc); kế hoạch thanh toán ở tab Thanh toán theo điều kiện này.',
+          + '<b>(3) Điều kiện thanh toán</b> 10-30-60 / 10-90 / 100 (bắt buộc); <b>Mẫu hợp đồng áp dụng</b> (chỉ xem): từ gói thầu = <b>mẫu của HSMT</b> gói (D-169); từ tờ trình = tự chọn theo Loại HĐ × Hàng hóa × Điều kiện thanh toán (BM-HD-DS — GIẢ LẬP P-HD-10 phần chưa có quy tắc); HĐ PO = mẫu đơn hàng của thỏa thuận khung; kế hoạch thanh toán ở tab Thanh toán theo điều kiện này.',
         'Giá trị hợp đồng không được vượt giá trúng thầu / giá gói thầu (kiểm tra ở bước đối chiếu MS22 và khi lập phụ lục).',
         '<b>T75</b> (D-128): <b>Phân bổ nguồn vốn / đề tài, dự án</b> sao chép từ nguồn gói thầu, chia theo tỷ lệ giá trị (hệ thống cũ cho một hợp đồng phân bổ nhiều dự án / nguồn vốn — HT-HD-IMG2 6541). Nhãn theo hệ thống cũ: <b>Đơn vị sử dụng</b>, <b>Người thực hiện</b>.',
         '<b>T79 — Nguồn hình thành Tờ trình / ĐXMS</b> (D-131, dựng <b>theo đề xuất DX-17, chờ BA</b>; hệ thống cũ tạo hợp đồng / TTr MS từ tờ trình + khoản mục chi phí — HT-HD-IMG2 6507, 6508, 6540): chọn ĐXMS đã phê duyệt chưa đưa vào KHLCNT hoặc <b>phần công việc không áp dụng LCNT</b> của KHLCNT (Điều 23 khoản 2 điểm e; BM01), khoản mục chi phí (một hoặc nhiều), nhà thầu từ danh mục, giá trị (không vượt giá trị ĐXMS / phần không áp dụng LCNT), loại hợp đồng. Thật: cổng <code>nguonHopDong</code> ở MS22 bước 1, nhánh tờ trình bỏ bước đối chiếu KQLCNT; các bước sau giữ nguyên. GIẢ LẬP: các trường hợp được không qua LCNT chưa có nguồn.',
@@ -1187,14 +1196,14 @@
           ${po ? '' : k.field('Giá trị tiết kiệm (VNĐ)', `<input class="vctl" id="hd-save-v" value="${post && capV ? vnd(r2(capV - post)) : ''}" placeholder="${ttr ? 'Giá trị được phép − giá trị HĐ' : 'Giá gói thầu − giá trị HĐ'}" disabled>`)}`;
     /* #366, #367: Loại hợp đồng (HĐ thường / HĐ Khung / HĐ PO — như Phân loại ở Danh sách hợp đồng), Hàng hóa, Hình thức ký; #354: Số hợp đồng, Ngày ký, Lĩnh vực. */
     /* HD-NOTE Note 1: thêm Điều kiện thanh toán; mẫu hợp đồng áp dụng tự chọn (chỉ xem). Đổi Loại hợp đồng giữa HĐ PO và loại khác thì làm lại phần nguồn (PO không có gói thầu / khoản mục). */
-    const mp = mauPick(v.kind, v.goods, v.tt, ttr ? v.ncc : g && g.winner);
+    const mp = po || ttr ? mauPick(v.kind, v.goods, v.tt, v.ncc) : g ? mauHsmt(g, v) : { text: '' };
     const head3 = `
           ${k.field('Loại hợp đồng', vSelect({ id: 'hd-kind', value: v.kind, searchable: false, options: Object.entries(KIND_LB).map(([value, label]) => ({ value, label })),
             onChange: (x) => { grab(); if ((x === 'PO') !== po) { Object.assign(v, { hm: [], km: [], pkg: null, dx: null, fw: null, val: '' }); Object.keys(err).forEach((e) => delete err[e]); } v.kind = x; rerender(); } }), { req: true })}
           ${k.field('Hàng hóa', vSelect({ id: 'hd-goods', value: v.goods, searchable: false, disabled: !!poH, placeholder: 'Chọn hàng hóa', options: GOODS_K.map((x) => ({ value: x, label: x })), onChange: ch('goods') }))}
           ${k.field('Hình thức ký', vSelect({ id: 'hd-signf', value: v.signF, searchable: false, placeholder: 'Chọn hình thức ký', options: SIGN_K.map((x) => ({ value: x, label: x })), onChange: ch('signF') }))}
           ${k.field('Điều kiện thanh toán', vSelect({ id: 'hd-tt', value: v.tt, searchable: false, disabled: !!poH, placeholder: 'Chọn điều kiện thanh toán', invalid: !!err.tt, options: TT_K.map(([value, label]) => ({ value, label })), onChange: ch('tt') }), { req: true, err: err.tt })}
-          ${k.field('Mẫu hợp đồng áp dụng', `<input class="vctl" id="hd-mau" value="${esc(mp.text)}" title="${esc(mp.text)}" placeholder="Theo Loại hợp đồng, Hàng hóa, Điều kiện thanh toán" disabled>`, { cls: 'span2' })}`;
+          ${k.field('Mẫu hợp đồng áp dụng', `<input class="vctl" id="hd-mau" value="${esc(mp.text)}" title="${esc(mp.text)}" placeholder="${ttr ? 'Theo Loại hợp đồng, Hàng hóa, Điều kiện thanh toán' : 'Theo HSMT của gói thầu'}" disabled>`, { cls: 'span2' })}`;
     const tail = `
           ${k.field('Số hợp đồng', `<input class="vctl" id="hd-no" maxlength="100" placeholder="Nhập số hợp đồng (khi đã ký)" value="${esc(v.no)}">`)}
           ${k.field('Ngày ký', window.UI.vDate('id="hd-signd"', v.signD, { invalid: !!err.signD }), { err: err.signD })}
@@ -1297,7 +1306,7 @@
     const sel = po && !fwH ? [] : kmSel(v), gs0 = po ? [] : pkgsOfV(v);
     /* #354, #366, #367: Loại hợp đồng, Hàng hóa, Hình thức ký, Số hợp đồng, Ngày ký, Lĩnh vực, VAT; #344: dòng hạng mục giữ ngữ cảnh gói thầu / tờ trình;
        #482: dòng giữ khoản mục (key), Giá trị thầu phân bổ, Giá trị HĐ phân bổ; HD-NOTE: Điều kiện thanh toán, mẫu hợp đồng tự chọn; MS22 chờ khởi tạo (D-48). */
-    const mp = mauPick(v.kind, v.goods, v.tt, po ? fw.ncc : ttr ? v.ncc : (gs0[0] || {}).winner);
+    const mp = po || ttr || !gs0[0] ? mauPick(v.kind, v.goods, v.tt, po ? fw.ncc : v.ncc) : mauHsmt(gs0[0], v);
     /* 03/12 (người dùng): HĐ Khung chạy MS22 (thương thảo, ký) — MS22 chờ khởi tạo (D-48); hiệu lực khung 24 tháng từ ngày ký (chưa ký: ngày tạo — GIẢ LẬP P-HD-11).
        HĐ PO không chạy MS22: Lưu là vào thực hiện (Đôn đốc giao hàng), MS23 chờ khởi tạo (D-48). */
     Object.assign(staff, { kindK: v.kind, goods: (v.goods || '').trim() || null, signF: v.signF || null, noIn: (v.no || '').trim() || null, signD: v.signD || null, fieldK: v.field || null,
