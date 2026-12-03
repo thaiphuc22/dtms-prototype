@@ -67,7 +67,7 @@
     });
     const hd = HD().all().map((h) => {
       const g = h.pkg && gt.find((x) => x.code === h.pkg);
-      return { kind: 'HD', code: h.code, title: h.title, href: 'hop-dong/' + encodeURIComponent(h.code), unit: h.unit, field: g ? g.field : 'VTCNTT', fund: g ? g.fund : 'DTPT', st: HD().HD_ST[h.st][0], stc: h.st,
+      return { kind: 'HD', code: h.code, title: h.title, href: 'hop-dong/' + encodeURIComponent(h.code), unit: h.unit, field: g ? g.field : 'VTCNTT', fund: g ? g.fund : 'DTPT', st: HD().HD_ST[HD().stOf(h)][0], stc: HD().stOf(h),
         grp: h.st === 'DONG' ? 'done' : h.st === 'CD' ? 'stop' : 'run', value: h.value, cap: h.cap, paid: HD().paidSum(h), remain: HD().remain(h), adv: HD().advOf(h), type: h.type, esign: h.esign, signed: !!h.sign,
         prog: HD().prog(h)[0], eff: HD().eff(h)[0], date: h.sign || h.created, ncc: h.ncc, late: HD().lateMs(h), end: h.end, pays: h.pays || [], h };
     });
@@ -263,7 +263,7 @@
     if (x.kind === 'KDT') return x.stage === 'STOP' ? null : KDT_WAIT.includes(x.stage) ? 'wait' : ['OK', 'CT_OK'].includes(x.stage) ? 'done' : 'run';
     /* T69 L10: gói thầu theo trạng thái LC-… (THAU-TT-1311 §4.1): LC-01…07 Đang LCNT, LC-08 Chờ phê duyệt kết quả, LC-09…11 Đã có kết quả; CHO-KH, LC-X không vào nhóm. */
     if (x.kind === 'GOI') { const n = /^LC-(\d\d)$/.exec(x.lc || ''); return !n ? null : +n[1] <= 7 ? 'run' : +n[1] === 8 ? 'wait' : 'done'; }
-    return ['TT', 'KY', 'TH'].includes(x.stc) ? 'run' : x.stc === 'TL' ? 'wait' : x.stc === 'DONG' ? 'done' : null;
+    return ['TT', 'KY', 'TH', 'NT'].includes(x.stc) ? 'run' : x.stc === 'TL' ? 'wait' : x.stc === 'DONG' ? 'done' : null;
   }
   /* T69 L5 (SRS 34 BR-TQ-C-07): gói LC-01…08 chậm khi (a) kỳ bắt đầu LCNT trong KHLCNT ("Quý III/2026", "Tháng 11/2026") đã kết thúc trước ngày hiện tại,
      hoặc (b) việc đang mở của tiến trình LCNT quá hạn (Thau.pkRow prog.late). */

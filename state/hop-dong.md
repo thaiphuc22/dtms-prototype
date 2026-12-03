@@ -8,6 +8,12 @@
 
 ## Now
 
+2026-12-03 — `hop-dong/tao-moi-0312` (người tích hợp): luồng Thêm mới hợp đồng theo bộ Hợp đồng 03/12 (HD-NOTE, BM-HD-DS, BM-HD-2026-2) và comment #460, #482, #185, #306, #297.
+BUILD: (1) gói thầu chia nhiều hợp đồng, Giá trị HĐ phân bổ sửa được ≤ Giá trị thầu phân bổ; (2) Loại HĐ: HĐ Khung sinh thỏa thuận khung, HĐ PO chọn HĐ khung, chặn vượt giá trị khung;
+(3) Điều kiện thanh toán + mẫu hợp đồng tự chọn theo Loại HĐ × Hàng hóa × Điều kiện thanh toán; (4) Lưu xong MS22 chờ khởi tạo (GIẢ LẬP, giữ D-48); (5) nhãn trạng thái 7 trạng thái hệ thống cũ; bỏ lọc Gói thầu/Tờ trình.
+Q-HD-01: HĐ PO chạy MS22 đầy đủ hay chỉ ký đơn hàng theo Phụ lục VI — tạm như HĐ thường.
+VERIFY xong: npm test xanh (e2e 738, unit 132), bấm thử 4 màn. Chờ người tích hợp merge / deploy / trả lời comment #185, #306, #297, #358, #367, #407, #460, #482. Còn: 14 comment Chi tiết hợp đồng.
+
 2026-12-03 — `hop-dong/comment-0312` (người tích hợp): sửa 18 comment Nhi 03/12 #388–#419 (SCR-85 Hàng hóa dropdown, chọn từng gói + Thêm mới, bảng Hạng mục; SCR-86 Giá trị, Hạng mục, tab Hàng hóa theo lô, Lô hàng phạt, Thương thảo & ký kết chỉ còn dự thảo đã gửi + bản ký cuối). VERIFY — chờ merge / deploy / trả lời comment.
 
 2026-12-02 — `hop-dong/comment-0212` (người tích hợp): sửa 37 comment Nhi 02/12 #343–#386 (SCR-85 nhiều gói thầu, bảng Hạng mục, trường mới; SCR-86 tab, Thông tin chung, Giá trị, Lô hàng theo HĐ). VERIFY — chờ BA trả lời P-HD-08, P-HD-09; chờ merge / deploy.

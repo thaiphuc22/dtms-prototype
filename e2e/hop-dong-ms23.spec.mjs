@@ -9,7 +9,7 @@ const openPanel = async (page) => { if (!(await page.locator('.demo-panel').coun
 const event = async (page, label) => { await openPanel(page); await page.locator('[data-hd-event]', { hasText: label }).click(); };
 const pickSet = async (page) => { await openPanel(page); await page.locator('[data-demo-set="MS23"]').click(); await expect(page).toHaveURL(/#\/hop-dong\//); };
 
-test('MS23: chọn bộ demo → tab Tiến độ có hồ sơ theo dõi và mốc AI trích xuất; hợp đồng Đang thực hiện', async ({ page }) => {
+test('MS23: chọn bộ demo → tab Tiến độ có hồ sơ theo dõi và mốc AI trích xuất; hợp đồng Đôn đốc giao hàng', async ({ page }) => {
   await fresh(page, '#/viec-cua-toi');
   await pickSet(page);
   const main = page.locator('.main');
@@ -24,7 +24,7 @@ test('MS23: chọn bộ demo → tab Tiến độ có hồ sơ theo dõi và m�
   await expect(main).toContainText('BG-01');
   await expect(main).toContainText('Chưa giao');
   await page.locator('.dx-tabs [data-ttab="info"]').click();
-  await expect(main).toContainText('Đang thực hiện');
+  await expect(main).toContainText('Đôn đốc giao hàng');
   await expect(main).toContainText('Đúng tiến độ');
   expect(page.errors).toEqual([]);
 });

@@ -26,6 +26,13 @@
     'P-HD-08': { scr: 'SCR-86', src: 'Kho comment 02/12 Nhi #358', q: 'Tab Lô hàng theo HĐ: lô hàng là đợt giao hàng theo kế hoạch hợp đồng hay lô nhập kho (ASN / phiếu nhập của Quản lý kho); cần những trường nào, có gắn PO / ASN không',
       def: 'GIẢ LẬP — mỗi đợt giao hàng của hợp đồng (MS23 mốc giao hàng → MS23.02 đợt bàn giao) là một lô: mã lô, đợt, ngày giao kế hoạch / thực tế, địa điểm, hàng hoá trong lô, giá trị lô chưa VAT, số biên bản bàn giao, trạng thái (Chưa giao / Quá hạn giao / Đã giao / KCS)' },
     'P-HD-09': { scr: 'SCR-85, SCR-86', src: 'Kho comment 02/12 Nhi #343, #366, #367', q: 'Trường Hàng hóa là ô tóm tắt hay danh mục chọn; hợp đồng gộp nhiều gói thầu có bắt buộc cùng đối tác, cùng KHLCNT không; chọn Loại hợp đồng HĐ Khung / HĐ PO ở màn Thêm mới thì có sinh thỏa thuận khung / đơn hàng không',
-      def: 'GIẢ LẬP — Hàng hóa: ô văn bản, gợi ý bằng tên các khoản mục đã chọn, sửa được; nhiều gói thầu: bắt buộc cùng đối tác trúng thầu (kiểm khi Lưu), không bắt buộc cùng KHLCNT; HĐ Khung / HĐ PO chỉ ghi loại (thỏa thuận khung vẫn quản lý ở SCR-87)' },
+      def: 'GIẢ LẬP — nhiều gói thầu: bắt buộc cùng đối tác trúng thầu (kiểm khi Lưu), không bắt buộc cùng KHLCNT. Đã có nguồn (03/12): Hàng hóa là dropdown 11 loại (#388); HĐ Khung sinh thỏa thuận khung, HĐ PO gắn một HĐ khung (HD-NOTE Q&A 2, #460) — xem P-HD-11, P-HD-12' },
+    /* Bộ Hợp đồng 03/12 (HD-NOTE, BM-HD-DS) — luồng Thêm mới hợp đồng. */
+    'P-HD-10': { scr: 'SCR-85', src: 'HD-NOTE Q&A 1, Note 1; BM-HD-DS; INDEX C21', q: 'Chọn mẫu hợp đồng theo Loại HĐ × Hàng hóa × Điều kiện thanh toán: khi nào dùng nhóm đơn giản (7.x, 8.x, 11.x) thay nhóm phức tạp; Vật tư linh kiện, Xây dựng dùng mẫu nào; số mẫu HĐ ngoại (Mẫu 8 / 10 trong danh mục, 9 / 10 trong bộ tệp)',
+      def: 'GIẢ LẬP — chọn nhóm phức tạp (1.x hàng hóa, 3.x dịch vụ phi tư vấn, 5 tư vấn); thỏa thuận khung 2 / 4 / 6; đối tác nước ngoài → 10 (hàng hóa) / 9 (dịch vụ) theo tên tệp; Vật tư linh kiện theo mẫu hàng hóa sẵn có; Xây dựng và tổ hợp không có mẫu → "soạn tay ở MS22"' },
+    'P-HD-11': { scr: 'SCR-85, SCR-87', src: 'HD-NOTE Q&A 2; BM-HD-2026-2', q: 'Hợp đồng Loại HĐ Khung tạo ở Thêm mới: thời hạn hiệu lực của thỏa thuận khung lấy ở đâu (nhập khi tạo / AI trích từ thỏa thuận khung đã ký)',
+      def: 'GIẢ LẬP — thỏa thuận khung sinh khi Lưu, giá trị khung = giá trị hợp đồng, hiệu lực từ ngày ký (chưa ký: ngày tạo) đến hết 24 tháng' },
+    'P-HD-12': { scr: 'SCR-85', src: 'HD-NOTE Q&A 2; BM-HD-2026-2 Phụ lục VI', q: 'HĐ PO (đơn hàng của thỏa thuận khung) chạy MS22 đầy đủ (thương thảo, trình ký) hay chỉ ký đơn hàng theo Mẫu đơn hàng — Phụ lục VI',
+      def: 'GIẢ LẬP — HĐ PO chạy MS22 như HĐ thường; mẫu = Mẫu đơn hàng (Phụ lục VI) của thỏa thuận khung' },
   });
 })();

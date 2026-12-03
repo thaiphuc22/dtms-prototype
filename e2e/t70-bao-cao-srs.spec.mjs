@@ -86,7 +86,7 @@ test('SRS 30 BR-BCC-01-03, 02-03, C-06: trạng thái theo vòng đời (ô lọ
   await page.keyboard.press('Escape');
   await page.evaluate(() => { location.hash = '#/bao-cao/hop-dong'; });
   await page.locator('[data-rptab="hop-dong:tinh-hinh"]').click();
-  await expect(card(page, 'Theo trạng thái').locator('.bc-hl')).toHaveText(['Đang thương thảo', 'Đang trình ký', 'Đang thực hiện', 'Đang thanh lý', 'Đã thanh lý', 'Chấm dứt']);
+  await expect(card(page, 'Theo trạng thái').locator('.bc-hl')).toHaveText(['Soạn Hợp đồng', 'Trình ký', 'Đôn đốc giao hàng', 'Nghiệm thu', 'Thanh lý', 'Hoàn thành', 'Hủy hợp đồng']);
   await expect(tile(page, 'Tổng số hợp đồng').locator('.d')).toHaveText(/^[\d.]+ đồng$/);
   for (const g of ['tong-hop', 'dxms', 'kdt', 'lcnt', 'hop-dong', 'tien-do']) {
     await page.evaluate((x) => { location.hash = '#/bao-cao/' + x; }, g);

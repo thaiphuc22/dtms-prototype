@@ -8,7 +8,7 @@ const goto = (page, hash) => page.evaluate((h) => { location.hash = h; }, hash);
 const as = (page, id) => page.evaluate((x) => Flow.setPersona(x), id);
 const pick = async (page, id, opt) => { await page.locator(`[data-vsel="${id}"]`).click(); await page.locator(`.vsel-panel [data-opt="${opt}"]`).click(); };
 
-test('#304–#315: Danh sách hợp đồng — cột, lọc Gói thầu/Tờ trình, Hình thức ký 4 loại, Người thực hiện mặc định', async ({ page }) => {
+test('#304–#315: Danh sách hợp đồng — cột, bỏ lọc Gói thầu/Tờ trình (03/12 #306), Hình thức ký 4 loại, Người thực hiện mặc định', async ({ page }) => {
   await fresh(page, '#/hop-dong');
   await expect(page.locator('main .vtable thead th')).toHaveText(['STT', 'Trạng thái', 'Mã hợp đồng', 'Số hợp đồng', 'Ngày ký hợp đồng', 'Tên hợp đồng', 'Đối tác', 'Hình thức hợp đồng',
     'Giá trị HĐ trước thuế (VNĐ)', 'Giá trị HĐ sau thuế (VNĐ)', 'Đồng tiền ký', 'Hình thức ký', 'Đơn vị sử dụng', 'Người thực hiện']); // #308, #310–#314
@@ -18,8 +18,7 @@ test('#304–#315: Danh sách hợp đồng — cột, lọc Gói thầu/Tờ tr
   await expect(r.locator('td').nth(4)).toHaveText(sign);
   await page.locator('[data-tl="hdl:adv"]').click();
   const adv = page.locator('main form.adv');
-  await expect(adv).toContainText('Gói thầu/Tờ trình'); // #305
-  for (const l of ['Nguồn hình thành', 'Ngày ký PAC', 'Gói thầu / ĐXMS']) await expect(adv).not.toContainText(l); // #304, #306, #307
+  for (const l of ['Gói thầu/Tờ trình', 'Nguồn hình thành', 'Ngày ký PAC', 'Gói thầu / ĐXMS']) await expect(adv).not.toContainText(l); // #304, #306, #307; 03/12 #306 bỏ lọc Gói thầu/Tờ trình
   const me = await page.evaluate(() => UI.persona(Flow.state.persona).name);
   await expect(page.locator('[data-vsel="tf-hdl-owner"]')).toContainText(me); // #315
   await page.locator('[data-vsel="tf-hdl-signF"]').click();
@@ -81,6 +80,7 @@ test('#316–#329: Thêm mới hợp đồng — khoản mục chi phí theo gó
   await expect(files.locator('p.cap')).toHaveCount(0);
   await files.locator('a[data-dl="Du-thao-hop-dong.docx"]').click();
   expect(await lastToast(page)).toContain('Đã tải xuống Du-thao-hop-dong.docx');
+  await pick(page, 'hd-tt', '10 / 90'); // 03/12: Điều kiện thanh toán bắt buộc
   expect(await page.locator('main').innerText()).not.toMatch(BA);
   await page.locator('#hd-save').click();
   await expect(page).toHaveURL(/#\/hop-dong\/H%C4%90-2026-/);

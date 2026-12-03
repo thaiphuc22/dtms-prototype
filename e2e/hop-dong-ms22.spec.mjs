@@ -31,7 +31,7 @@ async function start(page) {
   await expect(page).toHaveURL(/#\/task\/HSHD-2026-0052:k/);
 }
 
-test('MS22 đủ 13 bước: song song 2 ‖ 3, AI cảnh báo → thống nhất lại, ký, Nhà thầu ký, hợp đồng Đang thực hiện', async ({ page }) => {
+test('MS22 đủ 13 bước: song song 2 ‖ 3, AI cảnh báo → thống nhất lại, ký, Nhà thầu ký, hợp đồng Đôn đốc giao hàng', async ({ page }) => {
   await start(page);
   expect(await page.locator('.main').innerText()).not.toMatch(BA);
   await expect(page.locator('.ginfo')).toContainText(HD);
@@ -144,7 +144,7 @@ test('MS22 đủ 13 bước: song song 2 ‖ 3, AI cảnh báo → thống nhấ
   // Chi tiết hợp đồng đọc từ hồ sơ con
   const main = page.locator('.main');
   await page.locator('.dx-tabs [data-ttab="info"]').click();
-  await expect(main).toContainText('Đang thực hiện');
+  await expect(main).toContainText('Đôn đốc giao hàng');
   await expect(main).toContainText('052/2026/HĐMB-VHT');
   await expect(main).toContainText('Ký điện tử (VContract)');
   await expect(main).toContainText('20/10/2026');
@@ -158,7 +158,7 @@ test('MS22 đủ 13 bước: song song 2 ‖ 3, AI cảnh báo → thống nhấ
   await expect(page.locator('[data-hd-newcase]')).toHaveCount(0);
   // Danh sách: hợp đồng đổi trạng thái
   await goto(page, '#/hop-dong');
-  await expect(page.locator('.vtable tbody tr', { hasText: HD })).toContainText('Đang thực hiện');
+  await expect(page.locator('.vtable tbody tr', { hasText: HD })).toContainText('Đôn đốc giao hàng');
   // Chi tiết hồ sơ con + BPMN sau khi kết thúc
   await goto(page, '#/ho-so-hd/' + CASE);
   await expect(main).toContainText('Hoàn thành');

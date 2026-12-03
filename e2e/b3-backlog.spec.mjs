@@ -73,10 +73,11 @@ test('Hợp đồng: Tạo hợp đồng từ KQLCNT (GT-2026-0027) — sao ché
   await page.locator('[data-hd-kmadd]').click();
   await expect(page.locator('main h4.sub-h', { hasText: 'Hạng mục hợp đồng' })).toHaveText('Hạng mục hợp đồng');
   await expect(page.locator('input[value="Công ty TNHH Công nghệ Alpha"]')).toHaveCount(1);
+  await page.locator('[data-vsel="hd-tt"]').click(); await page.locator('.vsel-panel [data-opt="10 / 90"]').click(); // 03/12: Điều kiện thanh toán bắt buộc
   await page.locator('#hd-save').click();
   expect(await lastToast(page)).toContain('Thêm mới hợp đồng thành công');
   await expect(page.locator('.pg-title')).toHaveText('Xem chi tiết hợp đồng');
-  await expect(page.locator('main')).toContainText('Đang thương thảo');
+  await expect(page.locator('main')).toContainText('Soạn Hợp đồng'); // 03/12 #185: 7 trạng thái hệ thống cũ
   await go(page, '#/goi-thau/GT-2026-0027');
   await expect(page.locator('.pg-head')).toContainText('Xem hợp đồng');
   await go(page, '#/goi-thau/GT-2026-0021');
@@ -342,11 +343,11 @@ test('Báo cáo: 6 nhóm, mọi báo cáo dựng không lỗi; drill-down lọc 
       expect(await mainText(page)).not.toMatch(BA);
     }
   }
-  // Drill-down: bấm thanh "Đang thương thảo" của Báo cáo tình hình hợp đồng
+  // Drill-down: bấm thanh "Soạn Hợp đồng" của Báo cáo tình hình hợp đồng (03/12 #185: nhãn trạng thái hợp đồng theo hệ thống cũ)
   await go(page, '#/bao-cao/hop-dong');
   await page.locator('[data-rptab="hop-dong:tinh-hinh"]').click();
-  await page.locator('.bc-hr', { hasText: 'Đang thương thảo' }).first().click();
-  await expect(page.locator('.rp-det h3')).toContainText('Chi tiết — Theo trạng thái: Đang thương thảo');
+  await page.locator('.bc-hr', { hasText: 'Soạn Hợp đồng' }).first().click();
+  await expect(page.locator('.rp-det h3')).toContainText('Chi tiết — Theo trạng thái: Soạn Hợp đồng');
   await expect(page.locator('.rp-det tbody tr')).toHaveCount(1);
   await page.locator('[data-drill-clear]').click();
   await expect(page.locator('.rp-det tbody tr')).toHaveCount(10); // 17/11: 21 hợp đồng — trang đầu 10 dòng
