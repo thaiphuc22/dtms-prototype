@@ -62,4 +62,8 @@
     'P-160': Object.assign({}, D.openPoints['P-160'], { src: 'DG-MS23.04; INDEX C20 a; BM-HD-2026; BB-2909 §2.4',
       def: 'GIẢ LẬP — không chặn thanh lý khi chưa thanh toán đủ: thanh lý khởi tạo tại G1 (biên bản nghiệm thu hoàn thiện), đợt thanh toán cuối mở sau khi biên bản thanh lý đã ký (28 mẫu hợp đồng trong nước; BB-2909 §2.4). Còn ❓ C20 a: BA trả lời "Đúng" chưa rõ là thanh lý tại G1 hay sau khi thanh toán 100%' }),
   });
+  /* T108 L3 (INDEX C20 d, BA 03/12): sửa đổi hợp đồng = Phụ lục hợp đồng của MS23.01 qua đề xuất duyệt (QT-10.2.4 bước 9); MS23.01 chỉ lập sau khi hợp đồng đã ký.
+     Sửa dữ liệu nhập sai (không phải sửa đổi) ở Chi tiết hợp đồng, có Lịch sử tác động — js/hop-dong.js EDIT_F. */
+  D.openPoints['P-161'] = Object.assign({}, D.openPoints['P-161'], { src: D.openPoints['P-161'].src + '; INDEX C20 d (BA 03/12); QT-10.2.4 bước 9',
+    def: 'BA 03/12: sửa đổi hợp đồng là loại Phụ lục hợp đồng, qua đề xuất duyệt (bước 2, 3), chỉ lập khi hợp đồng đã ký. Còn GIẢ LẬP — danh mục bốn loại Phụ lục hợp đồng, Biên bản làm việc, Biên bản phạt, Văn bản khác; chỉ Phụ lục hợp đồng là sửa đổi hợp đồng. Sửa dữ liệu nhập sai không qua MS23.01: nút Sửa thông tin ở Chi tiết hợp đồng (trường không thuộc nội dung đã ký), ghi Lịch sử tác động' });
 })();

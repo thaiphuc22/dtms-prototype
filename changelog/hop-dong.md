@@ -3,6 +3,13 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-12-03 — T108 L3: MS23.01 theo trả lời BA 03/12 (INDEX C20 d) (nhánh `hop-dong/c20-l3-0312`, song song L2)
+
+- **Văn bản phát sinh (MS23.01) chỉ sau ký:** hợp đồng Soạn Hợp đồng / Trình ký không có Tạo hồ sơ, Thêm phụ lục; tab Văn bản phát sinh hiện chú thích "lập được sau khi hợp đồng đã ký" (luật hiện nút theo trạng thái, BPMN không kiểm).
+- **Sửa đổi hợp đồng** = loại Phụ lục hợp đồng của MS23.01 qua đề xuất duyệt (QT-10.2.4 bước 9) — P-161 thêm căn cứ BA 03/12; (i) SCR-86, eForm MS23.01 bước 1.
+- **Sửa thông tin** (Chi tiết hợp đồng, Phòng Hợp đồng, hợp đồng đã ký chưa đóng): sửa dữ liệu nhập sai của Tên hợp đồng, Hàng hóa, Người chuyển tiền, Đầu mối dự án, Đầu mối KCS, Ghi chú; bắt buộc lý do; ghi **Lịch sử tác động** giá trị cũ → mới. Giá trị, tiến độ, hạng mục, điều khoản chỉ đổi qua phụ lục.
+- e2e mới `hop-dong-t108-l3`.
+
 ## 2026-12-03 — T108 L2: MS23.03 / MS23.04 nghiệm thu – thanh lý (INDEX C20 a, b) (nhánh `hop-dong/c20-0312`)
 
 - **Yêu cầu biên bản thanh lý** là trường của hợp đồng (HD-NOTE Q&A 10): Thông tin chung hiện Có / Không — AI trích ở MS23, sửa được tới khi MS23.03 chốt phương án ký (có Lịch sử tác động); mặc định theo mẫu: 9, 10 không có thanh lý, 28 mẫu trong nước có (BM-HD-2026).

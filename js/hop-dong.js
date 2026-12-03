@@ -512,8 +512,9 @@
     (h.pays || []).filter((p) => p[8]).forEach((p) => L.push([p[8], 'Phòng Tài chính', `Thanh toán ${p[0]} — ${p[1]}`]));
     (h.docs || []).forEach((d) => L.push([d[2], h.owner, `${d[0]} ${d[1]} — ${d[5]}`]));
     (h.planAdd || []).forEach((p) => L.push([p.at, p.by, `Bổ sung đợt thanh toán ${p.name} (${p.rate}%) — căn cứ: ${p.base}`]));
+    editsOf(h.code).forEach((x) => L.push([x.at, x.by, `Sửa thông tin: ${x.ch.map((c) => `${editLb(c[0])}: ${c[1] || '-'} → ${c[2] || '-'}`).join('; ')} — lý do: ${x.why}`]));
     if (h.liq && h.liq.closed) L.push([h.liq.closed, h.owner, 'Ký biên bản thanh lý, khoá dữ liệu hợp đồng']);
-    ((h.track && h.track.vars.track.tlYcLog) || []).forEach((x) => L.push(x));
+    ((U.tlYcLog || {})[h.code] || []).forEach((x) => L.push(x));
     if (h.updated) L.push([h.updated, h.owner, 'Cập nhật thông tin hợp đồng']);
     return L.filter((x) => x[0]).sort((a, b) => dk(b[0]).localeCompare(dk(a[0])));
   }
@@ -576,8 +577,16 @@
   let U = { hd: [], add: {} };
   try { U = Object.assign(U, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* bỏ qua */ }
   const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(U)); } catch (e) { /* bỏ qua */ } };
+  /* T108 L3 (BA 03/12, INDEX C20 d): Sửa thông tin = sửa dữ liệu nhập sai, không phải sửa đổi hợp đồng. Danh sách trường sửa được là cấu hình — chỉ trường quản lý
+     không thuộc nội dung đã ký; giá trị, tiến độ, hạng mục, điều khoản, đối tác, số / ngày ký chỉ đổi qua Phụ lục hợp đồng (MS23.01, QT-10.2.4 bước 9).
+     Mỗi lần sửa ghi Lịch sử tác động: trường, giá trị cũ → mới, lý do (audit log của hợp đồng). */
+  const EDIT_F = [['title', 'Tên hợp đồng'], ['goods', 'Hàng hóa'], ['payer', 'Người chuyển tiền'], ['focal', 'Đầu mối dự án, đơn vị'], ['kcs', 'Đầu mối KCS'], ['note', 'Ghi chú']];
+  const editLb = (f) => (EDIT_F.find((x) => x[0] === f) || [f, f])[1];
+  const editsOf = (code) => ((U.edit || {})[code] || []);
+  function applyEdit(o) { editsOf(o.code).forEach((x) => x.ch.forEach((c) => { o[c[0]] = c[2]; })); return o; }
+  const canEdit = (h) => ['TH', 'TL'].includes(h.st) && (Flow.state.persona === 'phd' || D.allAccess(Flow.state.persona));
   /* #479: đợt bổ sung — hợp đồng chạy luồng nối vào D.hdPayPlan (hồ sơ MS24 đọc theo chỉ số đợt), hợp đồng khác nối vào kế hoạch hiển thị. */
-  const all = () => U.hd.concat(H0).map((h) => { const a = U.add[h.code] || {}; const o = live(Object.assign({}, h, { docs: (h.docs || []).concat(a.docs || []), pays: (h.pays || []).concat(a.pays || []), planAdd: a.planAdd || [] }));
+  const all = () => U.hd.concat(H0).map((h) => { const a = U.add[h.code] || {}; const o = applyEdit(live(Object.assign({}, h, { docs: (h.docs || []).concat(a.docs || []), pays: (h.pays || []).concat(a.pays || []), planAdd: a.planAdd || [] })));
     if (o.planAdd.length && o.code !== RUN) o.plan = planOf(o).rows.concat(o.planAdd.map((p) => [p.name, p.cond, p.rate, p.value]));
     return o; });
   const hdOf = (code) => all().find((h) => h.code === code) || null;
@@ -667,22 +676,23 @@
   /* T108 L1: hợp đồng có yêu cầu thanh lý không (hồ sơ MS23.04 chọn "Không thực hiện thanh lý" thì không) và ngày ký biên bản thanh lý. */
   const tlCase = (h) => Flow.caseOf(D.hdCaseCode(h.code, 'MS23.04'));
   /* T108 L2 (INDEX C20 a, b; HD-NOTE Q&A 10 "tùy hợp đồng có yêu cầu biên bản thanh lý không"): Yêu cầu biên bản thanh lý là trường của hợp đồng — AI trích từ điều khoản
-     ở MS23 bước 1, sửa được (nút Sửa thông tin, L3) tới khi MS23.03 chốt phương án ký ở cổng G3. Thứ tự đọc: giá trị đã chốt trên hồ sơ MS23.03 → giá trị đã sửa trên hồ sơ
-     theo dõi MS23 → theo mẫu hợp đồng: mẫu 9, 10 (hợp đồng ngoại) không có thanh lý, 28 mẫu trong nước có (BM-HD-2026). */
+     ở MS23 bước 1, sửa được (nút Sửa thông tin, L3) tới khi MS23.03 chốt phương án ký ở cổng G3. Thứ tự đọc: giá trị đã chốt trên hồ sơ MS23.03 → giá trị đã sửa (U.tlYc,
+     khi đã có hồ sơ theo dõi MS23) → theo mẫu hợp đồng: mẫu 9, 10 (hợp đồng ngoại) không có thanh lý, 28 mẫu trong nước có (BM-HD-2026). */
   const tlYcOf = (h) => {
     if (!h) return true;
     const n = Flow.caseOf(D.hdCaseCode(h.code, 'MS23.03')), t = Flow.caseOf(D.hdCaseCode(h.code, 'MS23')), tr = t && t.vars.track;
     if (n && n.vars.tlYc != null) return n.vars.tlYc;
-    if (tr && tr.tlYc != null) return tr.tlYc;
+    if (tr && (U.tlYc || {})[h.code] != null) return U.tlYc[h.code];
     return !['9', '10'].includes((mauHd(h) || {}).code || h.mau);
   };
   /* Sửa trường (dữ liệu AI trích sai — C20 d: sửa trực tiếp, có nhật ký). Chỉ khi đã có hồ sơ theo dõi MS23 và MS23.03 chưa chốt phương án ký. */
   const tlYcEditable = (code) => { const n = Flow.caseOf(D.hdCaseCode(code, 'MS23.03')), t = Flow.caseOf(D.hdCaseCode(code, 'MS23')); return !!(t && t.vars.track) && !(n && n.vars.plan); };
   function setTlYc(code, val, by) {
     if (!tlYcEditable(code)) return false;
-    const tr = Flow.caseOf(D.hdCaseCode(code, 'MS23')).vars.track, old = tlYcOf(hdOf(code));
-    tr.tlYc = !!val;
-    if (old !== !!val) tr.tlYcLog = (tr.tlYcLog || []).concat([[Flow.dateOf(Flow.state.clock), by || (D.personas.find((x) => x.id === Flow.state.persona) || {}).name || '', `Sửa Yêu cầu biên bản thanh lý: ${old ? 'Có' : 'Không'} → ${val ? 'Có' : 'Không'}`]]);
+    const old = tlYcOf(hdOf(code));
+    (U.tlYc = U.tlYc || {})[code] = !!val;
+    if (old !== !!val) (U.tlYcLog = U.tlYcLog || {})[code] = ((U.tlYcLog || {})[code] || []).concat([[Flow.dateOf(Flow.state.clock), by || (D.personas.find((x) => x.id === Flow.state.persona) || {}).name || '', `Sửa Yêu cầu biên bản thanh lý: ${old ? 'Có' : 'Không'} → ${val ? 'Có' : 'Không'}`]]);
+    persist();
     return true;
   }
   const tlReq = (h) => { const c = tlCase(h); return tlYcOf(h) && !(c && c.vars.plan === 'KHONG'); };
@@ -1275,8 +1285,9 @@
         '<b>MS24 (HĐ-2026-0052):</b> Tạo hồ sơ thanh toán ở tab Thanh toán = phát sinh một đợt, mỗi đợt một hồ sơ con. <b>Giả lập P-147:</b> kế hoạch và số tiền từng đợt đặt trong dữ liệu mẫu; đợt có mốc chưa có ngày thực tế thì chưa tạo được hồ sơ. Đợt Giữ lại bảo hành chưa tới kỳ.',
         '<b>T108 L1 (BA 03/12, INDEX C20 c):</b> hồ sơ thanh toán (yêu cầu chuyển tiền) do <b>Đơn vị đề xuất mua sắm</b> lập — bước 1, 3 của MS24; Phòng Hợp đồng tiếp nhận từ bước 2 (lệch QT-10.2.5 bước 2, 11, theo BA). <b>Giả lập P-HD-13</b>: Đơn vị đề xuất = Đơn vị sử dụng. Đến đợt (mốc căn cứ có ngày thực tế) hệ thống gửi email + thông báo nhắc — sự kiện CONTRACT_PAYMENT_DUE, cột <b>Nhắc đến đợt</b>. <b>Đợt cuối</b> của hợp đồng có yêu cầu thanh lý mở khi biên bản thanh lý đã ký (BM-HD-2026 mẫu trong nước; BB-2909 §2.4), kể cả khi hợp đồng đã thanh lý. <b>Bổ sung đợt thanh toán</b> (kho comment 03/12 #479): Phòng Hợp đồng, căn cứ hợp đồng đã ký hoặc phụ lục đã ký; tổng tỷ lệ vượt 100% chỉ với phụ lục; ghi Lịch sử tác động. <b>Thông tin SAP</b> chuyển sang tab Thông tin chung (#450).',
         '<b>T108 L2 (INDEX C20 a, b):</b> Thông tin chung có <b>Yêu cầu biên bản thanh lý</b> (Có / Không — AI trích điều khoản ở MS23, sửa được tới khi nghiệm thu chốt phương án ký; mặc định theo mẫu: 9, 10 hợp đồng ngoại không có thanh lý, 28 mẫu trong nước có — BM-HD-2026). Cổng G3 MS23.03 đọc trường này: Không → chỉ nghiệm thu, Mốc biên bản ghi "Hợp đồng không yêu cầu thanh lý"; Có → MS23.03 bước 6 chỉ chọn ký chung / ký riêng (không chọn tay "không thanh lý"). Ký chung chỉ khi biên bản thanh lý đã hoàn thiện (G2). Thanh lý khởi tạo tại G1, không chặn khi chưa thanh toán đủ; đợt thanh toán cuối chờ biên bản thanh lý (P-160 — ❓ C20 a còn hỏi BA).',
+        '<b>T108 L3 (BA 03/12, INDEX C20 d):</b> văn bản phát sinh / phụ lục (MS23.01) chỉ lập khi hợp đồng đã ký — nút Tạo hồ sơ, Thêm phụ lục ẩn khi hợp đồng còn Soạn / Trình ký (luật hiện nút theo trạng thái hợp đồng, BPMN MS23.01 không kiểm). Sửa đổi hợp đồng = loại Phụ lục hợp đồng của MS23.01, qua đề xuất duyệt (QT-10.2.4 bước 9; P-161). <b>Sửa thông tin</b> (Phòng Hợp đồng, hợp đồng đã ký chưa đóng) chỉ sửa dữ liệu nhập sai của trường không thuộc nội dung đã ký — Tên hợp đồng, Hàng hóa, Người chuyển tiền, Đầu mối dự án, Đầu mối KCS, Ghi chú (danh sách trường = cấu hình); bắt buộc lý do, ghi Lịch sử tác động giá trị cũ → mới. Giá trị, tiến độ, hạng mục, điều khoản giữ bất biến, chỉ đổi qua phụ lục. Khuôn: task-create mode edit + API cập nhật hợp đồng có audit log, không dev riêng.',
       ],
-      q: ['P-80', 'P-273', 'P-274', 'P-HD-01', 'P-HD-02', 'P-HD-04', 'P-HD-05', 'P-HD-06', 'P-HD-08', 'P-HD-09', 'P-HD-13', 'P-120', 'P-135', 'P-136', 'P-138', 'P-139', 'P-140', 'P-141', 'P-142', 'P-143', 'P-147', 'P-122', 'P-123', 'P-171', 'P-173', 'P-178', 'P-179'], src: 'task-management/components/task-create (mode detail) · /task-management/detail/:id',
+      q: ['P-80', 'P-273', 'P-274', 'P-HD-01', 'P-HD-02', 'P-HD-04', 'P-HD-05', 'P-HD-06', 'P-HD-08', 'P-HD-09', 'P-HD-13', 'P-161', 'P-120', 'P-135', 'P-136', 'P-138', 'P-139', 'P-140', 'P-141', 'P-142', 'P-143', 'P-147', 'P-122', 'P-123', 'P-171', 'P-173', 'P-178', 'P-179'], src: 'task-management/components/task-create (mode detail) · /task-management/detail/:id',
     };
     const warn = [];
     if (h.held) warn.push(['error', h.held]);
@@ -1295,7 +1306,7 @@
     /* [Kho comment 03/12 Nhi #450] Thông tin SAP là một phần của tab Thông tin chung (trước ở tab Thanh toán): Số hợp đồng / PO trên SAP, Số hóa đơn, Số bảng tổng hợp thanh toán. */
     const sapCard = () => ((x) => k.card('Thông tin SAP', x ? `<div class="ginfo c3">${k.kv('Số hợp đồng trên SAP', esc(x.hd))}${k.kv('Số PO trên SAP', esc(x.po))}${k.kv('Số hóa đơn', esc(x.inv))}${k.kv('Số bảng tổng hợp thanh toán', esc(x.bth))}</div>`
           : '<p class="cap">Chưa đồng bộ SAP — các số được ghi khi hồ sơ thanh toán đầu tiên hoàn tất.</p>', x ? `Chỉ xem — đồng bộ từ SAP lần cuối ${esc(x.at)}` : 'Chỉ xem — đồng bộ từ SAP'))(sapOf(h));
-    const tInfo = () => k.card('Thông tin chung hợp đồng', `<div class="ginfo c3">
+    const tInfo = () => `<section class="vcard pad24"><div class="vcard-h"><h3>Thông tin chung hợp đồng</h3>${canEdit(h) ? `<button type="button" class="vbtn secondary" data-hd-edit="${esc(h.code)}">${icon('edit')} Sửa thông tin</button>` : ''}</div><div class="ginfo c3">
         ${k.kv('Mã hợp đồng', esc(h.code))}${k.kv('Tên hợp đồng', esc(h.title), 'span2')}
         ${k.kv('Số hợp đồng', h.no || h.noIn ? esc(h.no || h.noIn) : null)}${k.kv('Ngày ký', h.sign || h.signD || null)}${k.kv('Trạng thái', badge(...HD_ST[stOf(h)]))}
         ${k.kv('Loại hợp đồng', esc(KIND_LB[h.kindK || 'HD']))}${k.kv('Hàng hóa', esc(goodsOf(h)), 'span2')}
@@ -1304,7 +1315,7 @@
         ${k.kv('Đơn vị sử dụng', esc(unitLb(h.unit)))}${k.kv('Người thực hiện', esc(h.owner))}${k.kv('Người chuyển tiền', esc(st.payer))}
         ${k.kv('Đầu mối dự án, đơn vị', esc(st.focal))}${k.kv('Đầu mối KCS', esc(st.kcs))}${k.kv('Ghi chú', st.note ? esc(st.note) : null)}
         ${k.kv('Yêu cầu biên bản thanh lý', tlYcOf(h) ? 'Có' : 'Không')}
-        ${k.kv('Người / Ngày tạo', `${esc(h.owner)} / ${esc(h.created)} · <a class="link-red" href="#" data-hd-log="${esc(h.code)}">Lịch sử tác động</a>`, 'span2')}</div>`)
+        ${k.kv('Người / Ngày tạo', `${esc(h.owner)} / ${esc(h.created)} · <a class="link-red" href="#" data-hd-log="${esc(h.code)}">Lịch sử tác động</a>`, 'span2')}</div></section>`
       + k.card('Giá trị hợp đồng', `<div class="ginfo c3">
         ${k.kv('Giá trị HĐ trước thuế', vndT(preTax(h.value, h.vat)))}${k.kv('Giá trị HĐ sau thuế', vndT(h.value))}${k.kv('Thuế GTGT', h.vat + '%')}${k.kv('Đồng tiền ký', esc(k.cat('tien-te', h.cur)))}
         ${k.kv('Giá trị tiết kiệm', vnd(r2(h.cap - (h.value0 || h.value))) + ' VNĐ (giá gói thầu − giá trúng thầu)')}${k.kv('Đã thanh toán', vndT(paidSum(h)))}${k.kv('Còn phải thanh toán', vndT(remain(h)))}</div>`)
@@ -1453,8 +1464,10 @@
           (p) => `<td>${k.clamp(p[0])}</td><td class="r num">${vnd(p[1])}</td><td>${k.clamp(p[2])}</td><td class="c">${badge(p[3], 'warning')}</td>`)) : '');
     };
     const tVb = () => {
-      const can = h.st === 'TH' && h.code !== RUN;
+      /* T108 L3 (BA 03/12, INDEX C20 d): văn bản phát sinh / phụ lục chỉ lập khi hợp đồng đã ký (MS22 hoàn tất) — luật hiện nút theo trạng thái hợp đồng, không chặn trong BPMN MS23.01. */
+      const can = h.st === 'TH' && h.code !== RUN, unsigned = ['TT', 'KY'].includes(h.st);
       return caseCard(h, 'MS23.01') + `<section class="vcard pad24"><div class="vcard-h"><h3>Văn bản phát sinh</h3>${can ? `<button type="button" class="vbtn primary" data-hd-annex="${esc(h.code)}">${icon('add')} Thêm phụ lục</button>` : ''}</div>
+          ${unsigned ? '<p class="cap" data-hd-vb-wait>Văn bản phát sinh và phụ lục sửa đổi hợp đồng lập được sau khi hợp đồng đã ký.</p>' : ''}
           ${k.table([['Loại văn bản', 170], ['Số văn bản', 170], ['Ngày', 110], ['Nội dung', 400], ['Ảnh hưởng giá trị (VNĐ)', 180, 'r'], ['Trạng thái', 130, 'c']], h.docs || [],
             (d) => `<td>${esc(d[0])}</td><td>${esc(d[1])}</td><td class="num">${esc(d[2])}</td><td>${k.clamp(d[3])}</td><td class="r num">${d[4] == null ? k.dash : (d[4] > 0 ? '+' : '') + vnd(d[4])}</td><td class="c">${badge(d[5], d[5] === 'Đã ký' ? 'success' : 'default')}</td>`)}</section>`
         + (h.annex ? k.card(`So sánh trước / sau điều chỉnh (${h.annexName || 'Phụ lục 01'})`, k.table([['Nội dung', 300], ['Trước điều chỉnh', 300], ['Sau điều chỉnh', 300]], h.annex,
@@ -1599,6 +1612,41 @@
       a.docs = (a.docs || []).concat([['Phụ lục hợp đồng', no, Flow.dateOf(Flow.state.clock), c + (d ? `; gia hạn ${d} ngày` : ''), v || null, 'Dự thảo']]);
       persist(); m.close();
       toast('<b>Thành công</b><br>Thêm phụ lục hợp đồng thành công');
+      rerender();
+    };
+  }
+  /* T108 L3: Sửa thông tin (dialog như Thêm phụ lục) — bắt buộc lý do; không có thay đổi thì báo lỗi; lưu ghi Lịch sử tác động. */
+  function editDlg(code) {
+    const h = hdOf(code), st = staffOf(h), cur = { title: h.title, goods: goodsOf(h), payer: st.payer, focal: st.focal, kcs: st.kcs, note: st.note || '' }, v = Object.assign({}, cur);
+    /* T108 L2: Yêu cầu biên bản thanh lý (AI trích ở MS23) sửa được tới khi MS23.03 chốt phương án ký — ghi qua setTlYc, có Lịch sử tác động. */
+    const tlOn = tlYcEditable(code), tl0 = tlYcOf(h) ? 'CO' : 'KHONG'; let tl = tl0;
+    const inp = (f, req) => `<div class="vfield" id="ed-f-${f}"><div class="lr"><label>${editLb(f)}</label>${req ? '<span class="req">*</span>' : ''}</div><input class="vctl" id="ed-${f}" maxlength="500" value="${esc(cur[f])}"><p class="msg" hidden>Bạn cần nhập ${editLb(f)}.</p></div>`;
+    const m = vModal({ title: 'Sửa thông tin hợp đồng', size: 'w780', body: `
+        <p class="tb-hint">Sửa thông tin quản lý nhập sai. Giá trị, tiến độ, hạng mục và điều khoản của hợp đồng đã ký chỉ thay đổi bằng phụ lục hợp đồng (tab Văn bản phát sinh).</p>
+        ${inp('title', true)}
+        <div class="tb-grid2"><div class="vfield"><div class="lr"><label>Hàng hóa</label><span class="req">*</span></div>${vSelect({ id: 'ed-goods', value: cur.goods, searchable: false, options: GOODS_K.map((x) => ({ value: x, label: x })), onChange: (x) => { v.goods = x; } })}</div>
+        <div class="vfield"><div class="lr"><label>Người chuyển tiền</label><span class="req">*</span></div>${vSelect({ id: 'ed-payer', value: cur.payer, searchable: false, options: [...new Set(PAYERS.concat(cur.payer))].map((x) => ({ value: x, label: x })), onChange: (x) => { v.payer = x; } })}</div>
+        ${inp('focal', true)}${inp('kcs', true)}</div>
+        <div class="vfield"><div class="lr"><label>Ghi chú</label></div><textarea class="vctl ta" id="ed-note" rows="2" maxlength="1000">${esc(cur.note)}</textarea></div>
+        ${tlOn ? `<div class="vfield"><div class="lr"><label>Yêu cầu biên bản thanh lý</label><span class="req">*</span></div>${vSelect({ id: 'ed-tl', value: tl0, searchable: false, options: [{ value: 'CO', label: 'Có' }, { value: 'KHONG', label: 'Không' }], onChange: (x) => { tl = x; } })}</div>` : ''}
+        <div class="vfield" id="ed-f-why"><div class="lr"><label>Lý do sửa</label><span class="req">*</span></div><textarea class="vctl ta" id="ed-why" rows="2" maxlength="1000" placeholder="Nhập lý do sửa"></textarea><p class="msg" hidden>Bạn cần nhập Lý do sửa.</p></div>
+        <p class="msg err" id="ed-none" hidden>Chưa có thông tin nào thay đổi.</p>`,
+      actions: '<button class="vbtn secondary" data-close>Hủy</button><button class="vbtn primary" id="ed-ok">Lưu</button>' });
+    m.el.querySelector('#ed-ok').onclick = () => {
+      ['title', 'focal', 'kcs', 'note'].forEach((f) => { v[f] = m.el.querySelector('#ed-' + f).value.trim(); });
+      const why = m.el.querySelector('#ed-why').value.trim();
+      let bad = false;
+      ['title', 'focal', 'kcs'].forEach((f) => { const el = m.el.querySelector('#ed-f-' + f); el.classList.toggle('invalid', !v[f]); el.querySelector('.msg').hidden = !!v[f]; bad = bad || !v[f]; });
+      const fw = m.el.querySelector('#ed-f-why'); fw.classList.toggle('invalid', !why); fw.querySelector('.msg').hidden = !!why;
+      const ch = EDIT_F.map(([f]) => [f, cur[f], v[f]]).filter((c) => (c[1] || '') !== (c[2] || ''));
+      const tlCh = tlOn && tl !== tl0;
+      m.el.querySelector('#ed-none').hidden = !!ch.length || tlCh || bad;
+      if (bad || !why || (!ch.length && !tlCh)) return;
+      const by = (D.personas.find((x) => x.id === Flow.state.persona) || {}).name || '';
+      if (tlCh) setTlYc(code, tl === 'CO', by);
+      if (ch.length) { U.edit = U.edit || {}; U.edit[code] = editsOf(code).concat([{ at: Flow.dateOf(Flow.state.clock), by, ch, why }]); }
+      persist(); m.close();
+      toast('<b>Thành công</b><br>Cập nhật thông tin hợp đồng thành công');
       rerender();
     };
   }
@@ -1797,6 +1845,8 @@
     if (p) { if (p.dataset.hdPay === RUN) payCaseDlg(RUN); else payDlg(p.dataset.hdPay); return; }
     const pa = t.closest('[data-hd-payadd]');
     if (pa) { payAddDlg(pa.dataset.hdPayadd); return; }
+    const ed = t.closest('[data-hd-edit]');
+    if (ed) { editDlg(ed.dataset.hdEdit); return; }
     const a = t.closest('[data-hd-annex]');
     if (a) { annexDlg(a.dataset.hdAnnex); return; }
     const nw = t.closest('[data-fw-new]');
@@ -1814,7 +1864,7 @@
     if (parts[0] === 'hop-dong' && parts[1] === 'create') resetForm(parts[2] && decodeURIComponent(parts[2]));
     if (parts[0] === 'hop-dong' && parts[1] === 'nhap') openDraft(decodeURIComponent(parts[2] || ''));
   }
-  function reset() { U = { hd: [], add: {}, ord: {}, ordSt: {}, drafts: [] }; D.hdPayPlan[RUN] = D.hdPayPlan[RUN].filter((p) => !p.add); persist(); }
+  function reset() { U = { hd: [], add: {}, ord: {}, ordSt: {}, drafts: [], edit: {} }; D.hdPayPlan[RUN] = D.hdPayPlan[RUN].filter((p) => !p.add); persist(); }
   /* Cho Tổng quan / Báo cáo (S4: cùng một nguồn dữ liệu). */
   /* Mở một tab của Chi tiết hợp đồng (công cụ demo). */
   const setTab = (code, tab) => K().setTab('hd:' + code, tab);

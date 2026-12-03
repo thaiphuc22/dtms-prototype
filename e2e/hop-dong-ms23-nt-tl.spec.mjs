@@ -248,7 +248,17 @@ test('T108 L2: bước 6 không có lựa chọn "không thanh lý"; Thông tin 
 
 test('T108 L2: sửa trường thành Không trước nghiệm thu → bước 6 chỉ ký nghiệm thu, G3 không thanh lý, có nhật ký; chốt rồi không sửa được', async ({ page }) => {
   await toStep6(page);
-  expect(await page.evaluate((hd) => HopDong.setTlYc(hd, false, 'Phòng Hợp đồng'), HD)).toBe(true);
+  // Sửa thông tin (L3): Yêu cầu biên bản thanh lý Có → Không, bắt buộc lý do
+  await goto(page, HREF);
+  await page.locator('.dx-tabs [data-ttab="info"]').click();
+  await page.locator('[data-hd-edit]').click();
+  const m = page.locator('.vmodal');
+  await m.locator('[data-vsel="ed-tl"]').click();
+  await page.locator('.vsel-panel [data-opt="KHONG"]').click();
+  await m.locator('#ed-why').fill('Điều khoản hợp đồng không yêu cầu biên bản thanh lý');
+  await m.locator('#ed-ok').click();
+  await expect(m).toHaveCount(0);
+  await expect(page.locator('.ginfo > div', { hasText: 'Yêu cầu biên bản thanh lý' })).toContainText('Không');
   await step(page, 'phd', 6, NT, 'Hoàn thiện biên bản', async () => {
     await expect(page.locator('.vmodal')).toContainText('không yêu cầu biên bản thanh lý');
     await expect(page.locator('[data-vsel="ef-tnPhuongAn"]')).toHaveCount(0);
