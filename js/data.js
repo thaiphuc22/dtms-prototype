@@ -1670,7 +1670,7 @@
       { label: 'Giám sát hoạt động thầu', path: 'ph/giam-sat-thau', show: 'menuThau' }] },
     { label: 'Quản lý hợp đồng', icon: 'chuc_danh_khoa_hoc', children: [
       { label: 'Hợp đồng', path: 'hop-dong', scr: 'SCR-84' },
-      { label: 'Thỏa thuận khung & đơn hàng', path: 'thoa-thuan-khung', scr: 'SCR-87' }] },
+      { label: 'HĐ khung & HĐ PO', path: 'thoa-thuan-khung', scr: 'SCR-87' }] },
     { label: 'Báo cáo', icon: 'nguon_kinh_phi', children: [
       { label: 'Báo cáo tổng hợp', path: 'bao-cao/tong-hop', scr: 'SCR-93' },
       { label: 'Báo cáo ĐXMS', path: 'bao-cao/dxms', scr: 'SCR-93' },

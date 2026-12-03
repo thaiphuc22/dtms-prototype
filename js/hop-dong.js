@@ -326,6 +326,19 @@
       orders: [['ĐH-2025-0004-01', '20/02/2025', 'Switch truy nhập, bộ phát Wi-Fi tầng 3–5', 1.8, 'Đã giao đủ'], ['ĐH-2025-0004-02', '05/09/2025', 'Tường lửa chi nhánh, switch lõi văn phòng', 2.1, 'Đã giao đủ'],
         ['ĐH-2026-0004-03', '14/05/2026', 'Bộ phát Wi-Fi 7 cho khu thử nghiệm', 0.9, 'Đang giao']] },
   ];
+  /* SCR-87 (T108 sau L6, người dùng 03/12): thỏa thuận khung nhập từ hệ thống cũ cũng là **HĐ Khung** — một bản ghi hợp đồng (Danh sách hợp đồng, Chi tiết hợp đồng), mã cũ giữ nguyên.
+     Đơn hàng ĐH-… của hệ thống cũ là dòng chỉ xem của HĐ khung (orders); đơn hàng mới = HĐ PO. Lĩnh vực theo nội dung: dịch vụ → mẫu 4, hàng hóa → mẫu 2. */
+  const fwToH = (f) => {
+    const dv = /dịch vụ/i.test(f.title), g = (/GT-\d{4}-\d{4}/.exec(f.basis) || [''])[0];
+    return { code: f.code, kindK: 'TTK', legacy: true, src: 'KQ', pkg: null, pkgText: g || '-', khText: '-', originText: '-', basis: f.basis,
+      title: f.title.replace(/^Thỏa thuận khung/, 'Hợp đồng khung'), ncc: f.ncc, type: 'DG_CD', form: 'CGTT', value: f.value, cap: f.value, cur: 'VND', vat: dv ? 8 : 10,
+      unit: f.unit, owner: 'Nguyễn Văn Minh', st: 'TH', esign: false, no: `${f.code.slice(-4)}/${f.code.slice(4, 8)}/HĐK-VHT`, sign: f.from, eff: f.from, end: f.to, fwTo: f.to,
+      created: f.from, updated: f.from, exec: 'Theo từng đơn hàng / HĐ PO trong thời hạn hiệu lực của hợp đồng khung', goods: dv ? (/vận chuyển/i.test(f.title) ? 'Dịch vụ vận chuyển' : /đào tạo/i.test(f.title) ? 'Dịch vụ đào tạo' : 'Dịch vụ') : 'Vật tư linh kiện',
+      ttK: '10 / 90', mau: dv ? '4' : '2', items: [[f.title.replace(/^Thỏa thuận khung /, 'Toàn bộ phạm vi: '), 'Gói', 1, f.value]],
+      hm: [{ key: null, name: f.title.replace(/^Thỏa thuận khung /, 'Toàn bộ phạm vi: '), pkg: null, value: f.value }], neg: { rounds: [], check: [], versions: [], diff: [], sign: [] },
+      ms: [], dl: [], acc: [], guar: [], warr: [], pays: [], docs: [], orders: f.orders };
+  };
+  FW.forEach((f) => H0.push(fwToH(f)));
 
   /* [Kho comment 01/12 hienvd #298] hàng hoá của đơn hàng: [Part number, Hàng hoá / dịch vụ, ĐVT, Số lượng, Đơn giá (tỷ đồng)] — dữ liệu đơn hàng nhà cung cấp gửi.
      Đơn không có dòng mẫu: tách Nội dung đơn hàng theo dấu phẩy, chia đều giá trị (ordItems). */
@@ -799,7 +812,8 @@
       /* #460: HĐ PO tạo ở Thêm mới là dòng hợp đồng Phân loại HĐ PO (mở Chi tiết hợp đồng); stD = trạng thái hiển thị (#185). */
       kind: h.kindK === 'PO' || h.kindK === 'TTK' ? h.kindK : 'HD', stD: stOf(h), srcK: h.src }); };
   /* T79 L5 (D-131 Q4): lưới SCR-84 gộp dòng thỏa thuận khung / đơn hàng (PO) khi chọn Phân loại — mã dòng mở SCR-87. */
-  const fwRows = () => fwAll().filter((f) => !f.hd).flatMap((f) => [Object.assign({ kind: 'TTK', code: f.code, title: f.title, ncc: f.ncc, nccN: nccName(f.ncc), value: f.value, sign: f.from, unit: f.unit, cur: 'VND', fwCode: f.code, fwSt: fwSt(f) })]
+  /* SCR-87: HĐ khung đã là dòng hợp đồng (all()); chỉ thêm dòng đơn hàng ĐH-… cũ (chỉ xem) và thỏa thuận khung U.fw tạo trên prototype cũ. */
+  const fwRows = () => fwAll().flatMap((f) => (f.hd ? [] : [Object.assign({ kind: 'TTK', code: f.code, title: f.title, ncc: f.ncc, nccN: nccName(f.ncc), value: f.value, sign: f.from, unit: f.unit, cur: 'VND', fwCode: f.code, fwSt: fwSt(f) })])
     .concat(ordersOf(f).filter((o) => !/^HĐ-/.test(o[0])).map((o) => ({ kind: 'PO', code: o[0], title: o[2], ncc: f.ncc, nccN: nccName(f.ncc), value: o[3], sign: o[1], unit: f.unit, cur: 'VND', fwCode: f.code, ordSt: o[4] }))));
   /* [Review 28/11 Nhi #183] tên ba phân loại theo hệ thống cũ (HT-HD-IMG2): HĐ thường · HĐ PO · HĐ Khung. */
   const KIND_LB = { HD: 'HĐ thường', PO: 'HĐ PO', TTK: 'HĐ Khung' };
@@ -1008,7 +1022,9 @@
      thì coi đã dùng hết gói (khoá "<gói>#*"). Thật: BE tổng hợp từ bảng hạng mục hợp đồng theo khoản mục gói thầu. */
   const usedMap = () => { const m = new Map(), add = (k0, x) => m.set(k0, (m.get(k0) || 0) + x);
     all().concat(U.fw || []).forEach((h) => { if (h.hm && h.hm.length && h.hm.every((r) => r.key)) h.hm.forEach((r) => add(r.key, Number(r.value) || 0));
-      else [h.pkg].concat(h.pkgs || []).filter(Boolean).forEach((p) => m.set(p + '#*', Infinity)); });
+      else [h.pkg].concat(h.pkgs || []).filter(Boolean).forEach((p) => m.set(p + '#*', Infinity));
+      /* HĐ khung nhập từ hệ thống cũ: đơn hàng ĐH-… cũ đã gọi trên hạng mục duy nhất (mã khung#0). */
+      if (h.legacy && (h.orders || []).length) add(h.code + '#0', h.orders.reduce((s0, o) => s0 + o[3], 0)); });
     return m; };
   const usedKey = (m, key) => (m.get(String(key).split('#')[0] + '#*') || 0) + (m.get(key) || 0);
   /* Dòng còn chọn được = dòng của nguồn đang chọn chưa có trong Hạng mục hợp đồng, còn Giá trị thầu phân bổ. */
@@ -1438,6 +1454,9 @@
           (x) => `<td><a class="link" data-go="hop-dong/${encodeURIComponent(x.code)}">${esc(x.code)}</a></td><td class="num">${esc(x.created)}</td><td>${k.clamp(x.title)}</td><td class="r num">${vnd(x.value)}</td>
             <td class="r num">${vnd(accSum(x))}</td><td class="r num">${vnd(paidSum(x))}</td><td class="c">${badge(...prog(x))}</td><td class="c">${badge(...HD_ST[stOf(x)])}</td>`),
           `${P.length} HĐ PO — tạo ở Thêm mới hợp đồng, Loại hợp đồng HĐ PO, chọn HĐ khung này`)
+        + ((h.orders || []).length ? k.card('Đơn hàng nhập từ hệ thống cũ', k.table([['Mã đơn hàng', 170], ['Ngày đặt', 120], ['Nội dung', 380], ['Giá trị (VNĐ)', 150, 'r'], ['Trạng thái', 200, 'c']], ordersOf(f).filter((o) => !/^HĐ-/.test(o[0])),
+          (o) => `<td><a class="link" href="#" data-fw-order="${esc(h.code)}|${esc(o[0])}">${esc(o[0])}</a></td><td class="num">${esc(o[1])}</td><td>${k.clamp(o[2])}</td><td class="r num">${vnd(o[3])}</td><td class="c">${ordBadge(o[4])}</td>`),
+          'Chỉ xem — tính vào giá trị đã gọi của HĐ khung') : '')
         + (lines.length ? k.card('Đã gọi theo hạng mục khung', k.table([['Hạng mục HĐ khung', 380], ['Giá trị khung (VNĐ)', 170, 'r'], ['Đã gọi (VNĐ)', 150, 'r'], ['Còn lại (VNĐ)', 150, 'r']], lines,
           (r) => `<td>${k.clamp(r[0])}</td><td class="r num">${vnd(r[1])}</td><td class="r num">${vnd(r[2])}</td><td class="r num">${vnd(r2(r[1] - r[2]))}</td>`)) : '');
     };
@@ -1793,8 +1812,8 @@
   /* 03/12 (người dùng): HĐ Khung là một hợp đồng (Danh sách hợp đồng, Loại = HĐ Khung) chạy MS22 + MS23.04; SCR-87 là danh sách lọc sẵn các HĐ khung, mở Chi tiết hợp đồng.
      Thỏa thuận khung = HĐ Khung (hf: hợp đồng gốc) + mẫu FW / U.fw (nhập từ hệ thống cũ, xem ở SCR-87). */
   const fwOfH = (h) => ({ code: h.code, title: h.title, ncc: h.ncc, value: h.value, from: h.eff || h.signD || h.created, to: h.fwTo || h.end || addYears(h.eff || h.created, 2), unit: h.unit,
-    basis: h.basis || `KQLCNT ${h.pkgText || h.pkg || ''}`.trim(), orders: [], hd: h });
-  const fwAll = () => FW.concat(U.fw || [], all().filter((h) => h.kindK === 'TTK').map(fwOfH));
+    basis: h.basis || `KQLCNT ${h.pkgText || h.pkg || ''}`.trim(), orders: h.orders || [], hd: h });
+  const fwAll = () => (U.fw || []).concat(all().filter((h) => h.kindK === 'TTK').map(fwOfH));
   /* Hạng mục của HĐ khung (danh mục, giá trị khung theo dòng) — HĐ PO chọn hạng mục ở đây; khoá dòng = mã HĐ khung#thứ tự. */
   const fwLines = (h) => (h.hm || []).map((r, i) => ({ key: h.code + '#' + i, name: r.name, pkg: r.pkg || null, full: Number(r.value) || 0 }));
   /* HĐ PO của một HĐ khung (03/12): PO phản ánh về khung — đã gọi, còn lại, trạng thái, giao hàng, nghiệm thu, thanh toán. */
@@ -1812,19 +1831,19 @@
     // Theo: task-management (danh sách đối tượng cha)
     const k = K();
     return k.listPage({
-      id: 'ttk', title: 'Danh sách thỏa thuận khung', ph: 'Tìm kiếm theo mã, tên thỏa thuận khung, nhà thầu',
+      id: 'ttk', title: 'Danh sách HĐ khung', ph: 'Tìm kiếm theo mã, tên HĐ khung, nhà thầu',
       rows: () => fwAll().map((f) => Object.assign({}, f, { nccN: nccName(f.ncc) })), kwText: (f) => `${f.code} ${f.title} ${f.nccN}`,
       empty: () => ({ code: '', title: '', ncc: null }),
       match: (f, x) => k.has(x.code, f.code) && k.has(x.title, f.title) && (!x.ncc || f.ncc === x.ncc),
-      adv: (txt, sel) => `${txt('code', 'Mã thỏa thuận khung')}${txt('title', 'Tên thỏa thuận khung')}${sel('ncc', 'Đối tác', { options: fwAll().map((f) => ({ value: f.ncc, label: nccName(f.ncc) })) })}`,
-      cols: [['Trạng thái', 200, 'c'], ['Mã thỏa thuận khung', 160], ['Tên thỏa thuận khung', 320], ['Đối tác', 240], ['Giá trị khung (VNĐ)', 160, 'r'], ['Đã gọi (VNĐ)', 140, 'r'], ['Còn lại (VNĐ)', 140, 'r'], ['Thời hạn', 200]],
+      adv: (txt, sel) => `${txt('code', 'Mã HĐ khung')}${txt('title', 'Tên HĐ khung')}${sel('ncc', 'Đối tác', { options: fwAll().map((f) => ({ value: f.ncc, label: nccName(f.ncc) })) })}`,
+      cols: [['Trạng thái', 200, 'c'], ['Mã HĐ khung', 160], ['Tên HĐ khung', 320], ['Đối tác', 240], ['Giá trị khung (VNĐ)', 160, 'r'], ['Đã gọi — HĐ PO (VNĐ)', 170, 'r'], ['Còn lại (VNĐ)', 140, 'r'], ['Thời hạn', 200]],
       href: (f) => (f.hd ? 'hop-dong/' : 'thoa-thuan-khung/') + encodeURIComponent(f.code),
       cell: (f) => `<td class="c">${badge(...fwSt(f))}</td><td><a class="link" data-go="${f.hd ? 'hop-dong' : 'thoa-thuan-khung'}/${encodeURIComponent(f.code)}">${esc(f.code)}</a></td><td>${k.clamp(f.title)}</td><td>${k.clamp(f.nccN)}</td>
         <td class="r num">${m3(f.value)}</td><td class="r num">${m3(called(f))}</td><td class="r num">${m3(r2(f.value - called(f)))}</td><td class="num">${esc(f.from)} – ${esc(f.to)}</td>`,
       info: {
-        scr: 'SCR-87', name: 'Thỏa thuận khung & đơn hàng', uc: 'Backlog W1_T10 › Thỏa thuận khung & Đơn hàng (dòng 465–469)',
+        scr: 'SCR-87', name: 'HĐ khung & HĐ PO', uc: 'Backlog W1_T10 › Thỏa thuận khung & Đơn hàng (dòng 465–469)',
         notes: ['Khuôn task-management. Thỏa thuận khung hình thành từ KQLCNT (Quy chế cho phép); đơn hàng là các lần gọi hàng trong phạm vi khung. BE chặn đơn hàng làm tổng giá trị đã gọi vượt giá trị khung.',
-          '<b>03/12 (người dùng):</b> HĐ Khung là hợp đồng (Danh sách hợp đồng, Loại hợp đồng HĐ Khung) — danh sách này lọc sẵn các HĐ khung, bấm mở <b>Chi tiết hợp đồng</b> (một bản ghi); tình trạng Chưa hiệu lực khi chưa ký. Đơn hàng của khung = các <b>HĐ PO</b> gắn khung. Thỏa thuận khung mã TTK-… là dữ liệu nhập từ hệ thống cũ, xem ở màn này.',
+          '<b>03/12 (người dùng):</b> HĐ Khung là hợp đồng (Danh sách hợp đồng, Loại hợp đồng HĐ Khung) — danh sách này lọc sẵn các HĐ khung, bấm mở <b>Chi tiết hợp đồng</b> (một bản ghi); tình trạng Chưa hiệu lực khi chưa ký. Đơn hàng của khung = các <b>HĐ PO</b> gắn khung. <b>Sau T108 L6:</b> thỏa thuận khung TTK-… nhập từ hệ thống cũ cũng là HĐ Khung (mã cũ giữ nguyên, có trong Danh sách hợp đồng, mở Chi tiết hợp đồng); đơn hàng ĐH-… cũ ở tab Danh sách HĐ PO, chỉ xem. Lĩnh vực của khung cũ suy từ nội dung (dịch vụ → mẫu 4, hàng hóa → mẫu 2) — thật: lấy từ dữ liệu chuyển đổi.',
           `Cảnh báo sắp hết hạn trong ${warnDays('fw')} ngày (tham số hệ thống — giả lập P-80).`,
           '<b>P-81 (người dùng 03/12, T108 L6):</b> đơn hàng = <b>HĐ PO</b> — hợp đồng gắn HĐ khung, chạy thực hiện (MS23, giao hàng MS23.02, nghiệm thu MS23.03) và thanh toán (MS24); không còn luồng đơn hàng 4 bước. Đơn hàng ĐH-… của thỏa thuận khung TTK-… là dữ liệu nhập từ hệ thống cũ: chỉ xem, giữ trạng thái cũ, không chuyển tay.'],
         q: ['P-81'], src: 'task-management/task-management.component · /task-management',

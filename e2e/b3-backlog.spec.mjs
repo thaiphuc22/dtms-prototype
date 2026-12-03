@@ -22,7 +22,7 @@ const rows = (page) => page.locator('main .vtable tbody tr');
 test('Menu: Thông báo, Hợp đồng, Báo cáo mở màn thật; route cũ #/ph/… chuyển hướng; không chữ BA', async ({ page }) => {
   await as(page, 'minh', '#/ph/hop-dong');
   await expect(page).toHaveURL(/#\/hop-dong$/);
-  for (const [h, t] of [['#/ph/po', 'Danh sách thỏa thuận khung'], ['#/ph/mau-thong-bao', 'Mẫu thông báo'], ['#/ph/kenh-thong-bao', 'Kênh thông báo'],
+  for (const [h, t] of [['#/ph/po', 'Danh sách HĐ khung'], ['#/ph/mau-thong-bao', 'Mẫu thông báo'], ['#/ph/kenh-thong-bao', 'Kênh thông báo'],
     ['#/ph/bao-cao', 'Báo cáo tổng hợp'], ['#/ph/bao-cao-lcnt', 'Báo cáo lựa chọn nhà thầu'], ['#/tong-quan', 'Tổng quan']]) {
     await go(page, h);
     await expect(page.locator('.pg-title')).toHaveText(t);
@@ -111,12 +111,13 @@ test('Hợp đồng: phụ lục vượt giới hạn bị chặn; tạo hồ s�
   expect(page.errors).toEqual([]);
 });
 
-test('Thỏa thuận khung: giá trị đã gọi / còn lại; mở chi tiết đơn hàng', async ({ page }) => {
+test('HĐ khung: giá trị đã gọi / còn lại; khung nhập từ hệ thống cũ mở Chi tiết hợp đồng; mở chi tiết đơn hàng cũ', async ({ page }) => {
   await as(page, 'minh', '#/thoa-thuan-khung');
   await expect(rows(page)).toHaveCount(6); // 17/11: + TTK-2026-0008, TTK-2025-0004; 03/12: + HĐ khung HĐ-2026-0060
-  await go(page, '#/thoa-thuan-khung/TTK-2026-0003');
-  await expect(card(page, 'Giá trị thỏa thuận khung')).toContainText('26.700.000.000 VNĐ'); // Review 28/11 #195, #196: phân hệ Hợp đồng theo VNĐ
-  await expect(card(page, 'Giá trị thỏa thuận khung')).toContainText('3.300.000.000 VNĐ');
+  await go(page, '#/thoa-thuan-khung/TTK-2026-0003'); // T108 sau L6: khung cũ là HĐ Khung — Chi tiết hợp đồng, tab Danh sách HĐ PO
+  await page.locator('.dx-tabs [data-ttab="po"]').click();
+  await expect(card(page, 'Giá trị HĐ khung')).toContainText('26.700.000.000 VNĐ'); // Review 28/11 #195, #196: phân hệ Hợp đồng theo VNĐ
+  await expect(card(page, 'Giá trị HĐ khung')).toContainText('3.300.000.000 VNĐ');
   await page.locator('[data-fw-order]').first().click();
   await expect(page.locator('.vmodal')).toContainText('Chi tiết đơn hàng ĐH-2026-0003-01');
   expect(page.errors).toEqual([]);
@@ -323,7 +324,7 @@ test('Tổng quan: 4 tab không lỗi; ô chỉ số khớp dữ liệu; hợp �
     await page.locator(`[data-tq4="${t}"]`).click();
     expect(await mainText(page)).not.toMatch(BA);
   }
-  await expect(page.locator('.rp-tile', { hasText: 'Tổng số hợp đồng' }).locator('.n')).toHaveText('23'); // 17/11: + 14 hợp đồng mẫu; 03/12: + HĐ khung HĐ-2026-0060, HĐ PO HĐ-2026-0061
+  await expect(page.locator('.rp-tile', { hasText: 'Tổng số hợp đồng' }).locator('.n')).toHaveText('28'); // 03/12 sau T108 L6: + 5 HĐ khung nhập từ hệ thống cũ (TTK-…); 17/11: + 14 hợp đồng mẫu; 03/12: + HĐ khung HĐ-2026-0060, HĐ PO HĐ-2026-0061
   await expect(page.locator('.rp-tile', { hasText: 'Hợp đồng chậm tiến độ' }).locator('.n')).toHaveText('3'); // T67: + HĐ-2026-0035; 17/11: + HĐ-2026-0018
   await page.locator('[data-rp-refresh="tq"]').click();
   expect(await lastToast(page)).toContain('Đã cập nhật số liệu Dashboard');
@@ -355,7 +356,7 @@ test('Báo cáo: 6 nhóm, mọi báo cáo dựng không lỗi; drill-down lọc 
   await page.locator('.rp-det th', { hasText: 'Giá trị (đồng)' }).click(); // T70: tiền theo đồng (SRS 30 BR-BCC-C-06)
   await expect(page.locator('.rp-det tbody tr').first()).toContainText('HĐ-2025-0241'); // 17/11: hợp đồng mẫu nhỏ nhất 1,25 tỷ
   await page.locator('[data-rp-export]').click();
-  expect(await lastToast(page)).toContain('Xuất báo cáo thành công (23 dòng)');
+  expect(await lastToast(page)).toContain('Xuất báo cáo thành công (28 dòng)');
   // KPI xử lý theo bước (nhóm C comment Figma)
   await go(page, '#/bao-cao/tien-do');
   await page.locator('[data-rptab="tien-do:kpi-buoc"]').click();
@@ -373,7 +374,8 @@ test('Giả lập P-80: ngưỡng cảnh báo là tham số hệ thống (thỏa
 test('P-81: đơn hàng từ nhà cung cấp của gói thầu, Chi tiết đơn hàng có bảng hàng hoá; đơn hàng cũ chỉ xem (T108 L6 — đơn hàng mới = HĐ PO)', async ({ page }) => {
   await as(page, 'minh', '#/thoa-thuan-khung/TTK-2026-0003');
   await expect(page.locator('[data-fw-new]')).toHaveCount(0);
-  await expect(card(page, 'Danh sách đơn hàng')).toContainText('nhà cung cấp của gói thầu GT-2025-0177');
+  await page.locator('.dx-tabs [data-ttab="po"]').click();
+  await expect(card(page, 'Đơn hàng nhập từ hệ thống cũ')).toContainText('ĐH-2026-0003-01');
   await page.locator('[data-fw-order="TTK-2026-0003|ĐH-2026-0003-01"]').click();
   await expect(page.locator('.vmodal tbody tr')).toHaveCount(4);
   await expect(page.locator('.vmodal')).toContainText('TPS54360BDDAR');
@@ -383,6 +385,6 @@ test('P-81: đơn hàng từ nhà cung cấp của gói thầu, Chi tiết đơn
   await expect(page.locator('#ord-next')).toHaveCount(0);
   await expect(page.locator('.vmodal')).toContainText('Đơn hàng nhập từ hệ thống cũ, chỉ xem');
   await page.locator('.vmodal [data-close]').first().click();
-  await expect(card(page, 'Danh sách đơn hàng').locator('tbody tr').filter({ hasText: 'ĐH-2026-0003-04' })).toContainText('Chờ nhà thầu xác nhận');
+  await expect(card(page, 'Đơn hàng nhập từ hệ thống cũ').locator('tbody tr').filter({ hasText: 'ĐH-2026-0003-04' })).toContainText('Chờ nhà thầu xác nhận');
   expect(page.errors).toEqual([]);
 });
