@@ -8,8 +8,8 @@
 
 ## Now
 
+2026-12-03 — `hop-dong/c20-0312` (người tích hợp, T108): **L1 xong** — MS24 Đơn vị đề xuất lập hồ sơ thanh toán, nhắc đến đợt (CONTRACT_PAYMENT_DUE), đợt cuối chờ biên bản thanh lý, comment #479, #450; P-HD-13. **L2 xong** — trường Yêu cầu biên bản thanh lý của hợp đồng quyết định cổng G3 MS23.03 (bước 6 chỉ chọn ký chung / riêng), P-160, P-155 theo C20 a, b. Tiếp L4–L6 (L3 ở nhánh `hop-dong/c20-l3-0312`); PR một lần cuối. Worktree `prototype/dtms-c20` (tách từ `hop-dong/tai-lieu-0312`, nhánh `hop-dong/tao-moi-0312` chưa merge).
 2026-12-03 — `hop-dong/c20-l3-0312` (người tích hợp, T108 L3 song song L2; tách từ L1 đã rebase lên tao-moi `8c47824`): MS23.01 chỉ sau ký (chú thích tab Văn bản phát sinh), P-161 căn cứ BA 03/12, nút **Sửa thông tin** + Lịch sử tác động. Gộp với L2: xung đột nhẹ ở changelog / state.
-2026-12-03 — `hop-dong/c20-0312` (người tích hợp, T108): **L1 xong** — MS24 Đơn vị đề xuất lập hồ sơ thanh toán, nhắc đến đợt (CONTRACT_PAYMENT_DUE), đợt cuối chờ biên bản thanh lý, comment #479, #450; P-HD-13. Tiếp L2–L6; PR một lần cuối. Worktree `prototype/dtms-c20` (tách từ `hop-dong/tai-lieu-0312`, nhánh `hop-dong/tao-moi-0312` chưa merge).
 2026-12-03 — `hop-dong/tao-moi-0312` (người tích hợp): luồng Thêm mới hợp đồng theo bộ Hợp đồng 03/12 (HD-NOTE, BM-HD-DS, BM-HD-2026-2) và comment #460, #482, #185, #306, #297.
 BUILD: (1) gói thầu chia nhiều hợp đồng, Giá trị HĐ phân bổ sửa được ≤ Giá trị thầu phân bổ; (2) Loại HĐ: HĐ Khung sinh thỏa thuận khung, HĐ PO chọn HĐ khung, chặn vượt giá trị khung;
 (3) Điều kiện thanh toán + mẫu hợp đồng tự chọn theo Loại HĐ × Hàng hóa × Điều kiện thanh toán; (4) Lưu xong MS22 chờ khởi tạo (GIẢ LẬP, giữ D-48); (5) nhãn trạng thái 7 trạng thái hệ thống cũ; bỏ lọc Gói thầu/Tờ trình.

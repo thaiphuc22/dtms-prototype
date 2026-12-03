@@ -10,6 +10,13 @@
 - **Sửa thông tin** (Chi tiết hợp đồng, Phòng Hợp đồng, hợp đồng đã ký chưa đóng): sửa dữ liệu nhập sai của Tên hợp đồng, Hàng hóa, Người chuyển tiền, Đầu mối dự án, Đầu mối KCS, Ghi chú; bắt buộc lý do; ghi **Lịch sử tác động** giá trị cũ → mới. Giá trị, tiến độ, hạng mục, điều khoản chỉ đổi qua phụ lục.
 - e2e mới `hop-dong-t108-l3`.
 
+## 2026-12-03 — T108 L2: MS23.03 / MS23.04 nghiệm thu – thanh lý (INDEX C20 a, b) (nhánh `hop-dong/c20-0312`)
+
+- **Yêu cầu biên bản thanh lý** là trường của hợp đồng (HD-NOTE Q&A 10): Thông tin chung hiện Có / Không — AI trích ở MS23, sửa được tới khi MS23.03 chốt phương án ký (có Lịch sử tác động); mặc định theo mẫu: 9, 10 không có thanh lý, 28 mẫu trong nước có (BM-HD-2026).
+- **MS23.03 cổng G3** đọc trường này thay cho lựa chọn tay: bước 6 chỉ còn Ký chung / Ký riêng; hợp đồng không yêu cầu thanh lý thì bước 6 báo chỉ ký nghiệm thu, MS23.04 kết thúc "Không thực hiện thanh lý"; Mốc biên bản dòng Thanh lý ghi "Hợp đồng không yêu cầu thanh lý". Bước 7 ghi rõ ký chung chỉ khi biên bản thanh lý đã hoàn thiện (C20 b).
+- **P-160** đổi định nghĩa: không chặn thanh lý khi chưa thanh toán đủ — thanh lý khởi tạo tại G1, đợt thanh toán cuối chờ biên bản thanh lý (nối L1); ❓ C20 a còn hỏi BA. **P-155** thêm nguồn C20 b. Điều kiện thanh lý "Thanh toán các đợt trước thanh lý (đợt cuối trả sau biên bản thanh lý)".
+- e2e: 2 ca mới trong `hop-dong-ms23-nt-tl`; nhánh demo "Hợp đồng không yêu cầu thanh lý" đặt trường thay cho phương án KHONG.
+
 ## 2026-12-03 — T108 L1: MS24 theo trả lời BA 03/12 (INDEX C20 c) + kho comment #479, #450 (nhánh `hop-dong/c20-0312`)
 
 - **MS24:** bước 1, 3 (lập / bổ sung hồ sơ thanh toán) giao **Đơn vị đề xuất mua sắm** — GIẢ LẬP P-HD-13 = Đơn vị sử dụng (persona `dvsd`); P-144 đóng bằng BA 03/12. Nút Tạo hồ sơ thanh toán chỉ hiện với đơn vị đề xuất.

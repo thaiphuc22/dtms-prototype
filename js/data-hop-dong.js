@@ -45,6 +45,22 @@
     'P-HD-13': { scr: 'SCR-86, SCR-102', src: 'INDEX C20 c (BA 03/12); QT-10.2.5 bước 2, 11; T107 nguồn gói thầu', q: '"Đơn vị đề xuất mua sắm" của hợp đồng (người nhận nhắc đến đợt, người lập yêu cầu chuyển tiền MS24) là đơn vị nào khi gói thầu gộp nhiều ĐXMS của nhiều đơn vị',
       def: 'GIẢ LẬP — Đơn vị sử dụng trên hợp đồng (D-168); tài khoản demo: Chuyên viên Đơn vị sử dụng' },
   });
+  /* T108 L2 (INDEX C20 a, b): MS23.03 cổng G3 — có thanh lý hay không đọc trường Yêu cầu biên bản thanh lý của hợp đồng (HopDong.tlYc: AI trích ở MS23, sửa được;
+     mẫu 9, 10 không có thanh lý), chốt vào biến hồ sơ tlYc; người dùng ở bước 6 chỉ chọn ký chung / ký riêng. Thật: biến cổng do bộ xử lý hành động của bước 6 đặt từ dữ liệu
+     hợp đồng (K1 — cấu hình + dữ liệu, không thêm bước, không đổi BPMN). Ký chung chỉ khi biên bản thanh lý đã hoàn thiện (G2, bước 7 chờ). Thanh lý vẫn khởi tạo tại G1
+     (❓ C20 a: BA trả lời "Đúng" chưa rõ bên); không chặn thanh lý khi chưa thanh toán đủ — ngược lại đợt thanh toán cuối chờ biên bản thanh lý (L1). */
+  D.flows['MS23.03'].g3.run = (v, u) => {
+    if (v.tlYc == null) v.tlYc = window.HopDong.tlYc(window.Flow.state.parent);
+    v.plan = v.plan || (!v.tlYc ? 'KHONG' : u.tnPhuongAn === 'CHUNG' ? 'CHUNG' : 'RIENG');
+  };
+  const ntSet = D.demoSets.find((s) => s.key === 'MS23.03'), noTl = ntSet.branches.find((b) => b.name === 'Hợp đồng không yêu cầu thanh lý');
+  noTl.pre = { legs: [['MS23.03', 9, null, { tlYc: false }]] };
+  Object.assign(D.openPoints, {
+    'P-155': Object.assign({}, D.openPoints['P-155'], { src: 'DG-MS23.03 §C.6; DG-MS23.04 §C.1; INDEX C20 b',
+      def: 'GIẢ LẬP — chốt một lần ở MS23.03 bước 6, chỉ chọn ký chung / ký riêng; có thanh lý hay không theo trường Yêu cầu biên bản thanh lý của hợp đồng (AI trích ở MS23, sửa được; mẫu 9, 10 không có thanh lý — BM-HD-2026), không chọn tay. Ký chung chỉ khi biên bản thanh lý đã hoàn thiện (G2) — C20 b. MS23.04 bước 1 chỉ xác nhận' }),
+    'P-160': Object.assign({}, D.openPoints['P-160'], { src: 'DG-MS23.04; INDEX C20 a; BM-HD-2026; BB-2909 §2.4',
+      def: 'GIẢ LẬP — không chặn thanh lý khi chưa thanh toán đủ: thanh lý khởi tạo tại G1 (biên bản nghiệm thu hoàn thiện), đợt thanh toán cuối mở sau khi biên bản thanh lý đã ký (28 mẫu hợp đồng trong nước; BB-2909 §2.4). Còn ❓ C20 a: BA trả lời "Đúng" chưa rõ là thanh lý tại G1 hay sau khi thanh toán 100%' }),
+  });
   /* T108 L3 (INDEX C20 d, BA 03/12): sửa đổi hợp đồng = Phụ lục hợp đồng của MS23.01 qua đề xuất duyệt (QT-10.2.4 bước 9); MS23.01 chỉ lập sau khi hợp đồng đã ký.
      Sửa dữ liệu nhập sai (không phải sửa đổi) ở Chi tiết hợp đồng, có Lịch sử tác động — js/hop-dong.js EDIT_F. */
   D.openPoints['P-161'] = Object.assign({}, D.openPoints['P-161'], { src: D.openPoints['P-161'].src + '; INDEX C20 d (BA 03/12); QT-10.2.4 bước 9',

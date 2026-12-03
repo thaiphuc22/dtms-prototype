@@ -185,7 +185,7 @@ test('Ký chung: chờ G2, một tuyến ký ở MS23.03, G3 về MS23.04; trả
 
 test('Không yêu cầu thanh lý: hợp đồng giữ Đôn đốc giao hàng; đợt 2 thanh toán mở sau nghiệm thu', async ({ page }) => {
   await fresh(page, '#/viec-cua-toi');
-  await page.evaluate(() => { const b = D.demoSets.find((d) => d.key === 'MS23.03').branches[5]; Flow.jumpTo(b.task, b.who, b.vars, b.process, b.dxms, b.ui, b.settle, { legs: [['MS23.03', 'END', { tnPhuongAn: 'KHONG' }]] }); Flow.setPersona('phd'); HopDong.openTab('HĐ-2026-0052', 'tl'); });
+  await page.evaluate(() => { const b = D.demoSets.find((d) => d.key === 'MS23.03').branches[5]; Flow.jumpTo(b.task, b.who, b.vars, b.process, b.dxms, b.ui, b.settle, { legs: [['MS23.03', 'END', null, { tlYc: false }]] }); Flow.setPersona('phd'); HopDong.openTab('HĐ-2026-0052', 'tl'); });
   const main = page.locator('.main');
   await expect(page.locator('[data-hd-cases]')).toContainText('Không thực hiện thanh lý');
   await page.locator('.dx-tabs [data-ttab="info"]').click();
@@ -224,5 +224,54 @@ test('Hai bộ demo: mọi cảnh và nhánh phụ mở đúng việc, không c�
   await page.locator('[data-scene="C10"]').click();
   await expect(page).toHaveURL(/#\/hop-dong\//);
   await expect(page.locator('.dx-tabs [data-ttab="tl"].on')).toBeVisible();
+  expect(page.errors).toEqual([]);
+});
+
+/* T108 L2 (INDEX C20 a, b): có thanh lý hay không theo trường Yêu cầu biên bản thanh lý của hợp đồng; bước 6 chỉ chọn ký chung / ký riêng. */
+test('T108 L2: bước 6 không có lựa chọn "không thanh lý"; Thông tin chung, Mốc biên bản theo trường của hợp đồng', async ({ page }) => {
+  await toStep6(page);
+  await openTask(page, 'phd', 6, NT);
+  await act(page, 'Hoàn thiện biên bản');
+  await page.locator('[data-vsel="ef-tnPhuongAn"]').click();
+  await expect(page.locator('.vsel-panel [data-opt]')).toHaveCount(2);
+  await expect(page.locator('.vsel-panel [data-opt="KHONG"]')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  // Hợp đồng mẫu 10 (hợp đồng ngoại): Không; Mốc biên bản ghi không yêu cầu
+  await goto(page, '#/hop-dong/' + encodeURIComponent('HĐ-2025-0187'));
+  await expect(page.locator('.ginfo > div', { hasText: 'Yêu cầu biên bản thanh lý' })).toContainText('Không');
+  await page.locator('.dx-tabs [data-ttab="td"]').click();
+  await expect(page.locator('.main')).toContainText('Hợp đồng không yêu cầu thanh lý');
+  await goto(page, HREF);
+  await expect(page.locator('.ginfo > div', { hasText: 'Yêu cầu biên bản thanh lý' })).toContainText('Có');
+  expect(page.errors).toEqual([]);
+});
+
+test('T108 L2: sửa trường thành Không trước nghiệm thu → bước 6 chỉ ký nghiệm thu, G3 không thanh lý, có nhật ký; chốt rồi không sửa được', async ({ page }) => {
+  await toStep6(page);
+  // Sửa thông tin (L3): Yêu cầu biên bản thanh lý Có → Không, bắt buộc lý do
+  await goto(page, HREF);
+  await page.locator('.dx-tabs [data-ttab="info"]').click();
+  await page.locator('[data-hd-edit]').click();
+  const m = page.locator('.vmodal');
+  await m.locator('[data-vsel="ed-tl"]').click();
+  await page.locator('.vsel-panel [data-opt="KHONG"]').click();
+  await m.locator('#ed-why').fill('Điều khoản hợp đồng không yêu cầu biên bản thanh lý');
+  await m.locator('#ed-ok').click();
+  await expect(m).toHaveCount(0);
+  await expect(page.locator('.ginfo > div', { hasText: 'Yêu cầu biên bản thanh lý' })).toContainText('Không');
+  await step(page, 'phd', 6, NT, 'Hoàn thiện biên bản', async () => {
+    await expect(page.locator('.vmodal')).toContainText('không yêu cầu biên bản thanh lý');
+    await expect(page.locator('[data-vsel="ef-tnPhuongAn"]')).toHaveCount(0);
+    await text(page, 'tnNoiDung', 'Nghiệm thu tổng thể theo hợp đồng');
+  });
+  const r = await page.evaluate(([n, t]) => ({ plan: Flow.caseOf(n).vars.plan, tl: Flow.caseOf(t) && Flow.caseOf(t).vars.endText }), [NT, TL]);
+  expect(r.plan).toBe('KHONG');
+  expect(r.tl).toContain('Không thực hiện thanh lý');
+  expect(await page.evaluate((hd) => HopDong.setTlYc(hd, true), HD)).toBe(false);
+  await goto(page, HREF);
+  await page.locator('.dx-tabs [data-ttab="info"]').click();
+  await expect(page.locator('.ginfo > div', { hasText: 'Yêu cầu biên bản thanh lý' })).toContainText('Không');
+  await page.locator('[data-hd-log]').click();
+  await expect(page.locator('.vmodal')).toContainText('Sửa Yêu cầu biên bản thanh lý: Có → Không');
   expect(page.errors).toEqual([]);
 });
