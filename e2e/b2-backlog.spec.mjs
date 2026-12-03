@@ -183,9 +183,9 @@ test('KHLCNT: Lập KHLCNT từ KĐT đã duyệt → giá trị được duyệ
 test('Chi tiết KHLCNT: phân bổ công việc khớp giá trị được duyệt; gói thầu; điều chỉnh tạo phiên bản mới', async ({ page }) => {
   await as(page, 'minh', '#/khlcnt/' + encodeURIComponent('KHLCNT-2026-0009'));
   await expect(card(page, 'Kiểm soát giá trị')).toContainText('Khớp giá trị được duyệt');
-  // T67 T3: phân bổ công việc nằm trong tab TTr KHLCNT (như tab Tờ trình của hệ thống cũ).
+  await expect(card(page, 'Kiểm soát giá trị')).toContainText('236,40'); // Kho comment 03/12 ChauNNM1 #436–#451: tab TTr KHLCNT chỉ còn Thành viên Tổ thẩm định; tab Gói thầu bỏ a)–e).
   await page.locator('.dx-tabs [data-ttab="to-trinh"]').click();
-  await expect(card(page, 'e) Tổng hợp giá trị')).toContainText('236,40');
+  await expect(card(page, 'e) Tổng hợp giá trị')).toHaveCount(0);
   await page.locator('.dx-tabs [data-ttab="goi"]').click();
   await expect(card(page, 'Danh sách gói thầu').locator('tbody tr')).toHaveCount(2);
   await expect(card(page, 'Cơ sở phân chia gói thầu')).toHaveCount(0); // Review 30/11 ChauNNM1 #254
@@ -309,8 +309,7 @@ test('T24 B3 — KHLCNT theo hệ thống cũ: cột (review 26/11), lọc Quy c
   await expect(page.locator('[data-kh-words]')).toHaveText('Hai trăm mười ba tỷ, sáu trăm triệu đồng');
   await page.locator('.dx-tabs [data-ttab="to-trinh"]').click();
   await expect(card(page, 'Thành viên Tổ thẩm định').locator('tbody tr')).toHaveCount(5);
-  await expect(card(page, 'Giải trình nội dung KHLCNT').locator('tbody tr')).toHaveCount(9);
-  await expect(card(page, 'Chi tiết danh mục mua sắm thuộc gói thầu').locator('tbody tr')).toHaveCount(6);
+  for (const t of ['Mô tả tóm tắt', 'Giải trình nội dung KHLCNT', 'Văn bản kèm theo', 'Chi tiết danh mục mua sắm thuộc gói thầu']) await expect(card(page, t)).toHaveCount(0); // Kho comment 03/12 ChauNNM1 #436–#451: tab TTr KHLCNT chỉ còn Thành viên Tổ thẩm định; tab Gói thầu bỏ a)–e).
   expect(await mainText(page)).not.toMatch(BA);
   expect(page.errors).toEqual([]);
 });

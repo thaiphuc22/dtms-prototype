@@ -8,6 +8,8 @@
 
 ## Now
 
+**2026-12-03 — Tab Tiến trình như ĐXMS + kho comment 03/12 (nhánh `thau/comment-0312`, người tích hợp, VERIFY):** Tiến trình KHLCNT = Quy trình (vht-steps) + Lịch sử xử lý như Chi tiết ĐXMS; hienvd #427–#435, ChauNNM1 #434, #436–#451. `npm test` xanh (1 ca review-nhi-0611b chập chờn khi tải nặng, chạy lại xanh). Cần BA xác nhận: #428 giá trị gồm thuế = đơn giá + 10% (không nhân SL) — tổng cột khác giá gói khi SL > 1.
+
 **2026-12-03 — Hạng mục gói thầu từ ĐXMS / KĐT ở MS18 bước 3 (nhánh `thau/hang-muc-tu-nguon`, người tích hợp, VERIFY):** theo BA trả lời P-THAU-06 — eForm bước 3 điền sẵn hạng mục nguồn, bỏ bớt, chọn gói; xong bước 3 thì Phạm vi gói thầu và Danh mục mua sắm và phân bổ hạng mục đọc biến `khHangMuc`. Chờ BA: Q-THAU-06.
 
 **2026-12-03 — Chi tiết KHLCNT 12 tab theo prototype Excel của BA (nhánh `thau/khlcnt-12-tab`, người tích hợp, VERIFY):** thêm 4 tab Căn cứ & Hạng mục, Tài liệu & Văn bản, Thành phần tham gia, Tiến trình; khối I Thông tin chung; ý kiến BM02 Tập đoàn; form thêm Người soạn thảo, Mật, Loại dự án nguồn, Đấu thầu trước. P-THAU-06 giả lập. Chờ BA trả lời Q-THAU-03…05.

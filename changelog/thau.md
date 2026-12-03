@@ -3,6 +3,14 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-12-03 — Tab Tiến trình như ĐXMS + kho comment 03/12 KHLCNT (nhánh `thau/comment-0312`)
+
+- Chi tiết KHLCNT, tab **Tiến trình** cùng khuôn Chi tiết ĐXMS (người dùng 03/12): card **Quy trình** (vht-steps, bước người dùng MS18 theo số task, chip +N) + cột phải **Lịch sử xử lý** (timeline). Bỏ dải bước gộp PROTO-THAU-LUONG và card Dữ liệu điều khiển chuyển bước. `Screens.historyCard` xuất ra để dùng chung.
+- hienvd #427, #430: bỏ cột STT thêm tay (4 bảng). #428, #432: Giá trị phân bổ gồm thuế = Đơn giá dự kiến trước thuế + 10%. #429, #433: dòng Tổng dưới cột Giá trị phân bổ gồm thuế. #431: lăn chuột trên thanh tab cuộn ngang (mọi màn có `.tabs`, `ui.js`).
+- ChauNNM1 #436–#441: tab Gói thầu chỉ còn Danh sách gói thầu; bấm **Số gói thầu** mở popup Danh mục mua sắm và phân bổ hạng mục của gói. #442–#449, #451 (+ hienvd #435): tab TTr KHLCNT chỉ còn Thành viên Tổ thẩm định.
+- ChauNNM1 #434: Mốc văn bản (Chi tiết gói thầu, tab CheckList) cột Ngày → **Ngày văn bản** + **Ngày soạn thảo** (ngày soạn thảo chưa có dữ liệu riêng — lấy ngày hoàn thành bước, GIẢ LẬP).
+- e2e: `thau-khlcnt-12-tab` thêm 2 ca (Tiến trình chạy luồng, kho comment 03/12); sửa `b2-backlog`, `t67-t3-tabs`, `t80-review-3011` theo khối đã bỏ.
+
 ## 2026-12-03 — Hạng mục gói thầu lấy từ ĐXMS / KĐT ở MS18 bước 3 (nhánh `thau/hang-muc-tu-nguon`)
 
 - BA trả lời P-THAU-06: danh sách hạng mục quyết định khi chạy quy trình, ở Việc của tôi — mặc định lấy hạng mục của ĐXMS / KĐT, người dùng xoá bớt.
