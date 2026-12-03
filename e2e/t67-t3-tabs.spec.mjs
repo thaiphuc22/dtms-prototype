@@ -37,7 +37,7 @@ test('Tập đoàn: các tab điền dần theo bước — Checklist, TĐ, Cam 
   await expect(cl.locator('tbody tr').nth(1)).not.toContainText('/BC-TTĐ');
   await tab(page, 'to-trinh');
   await expect(card(page, 'Thành viên Tổ thẩm định').locator('tbody tr')).toHaveCount(3);
-  await expect(card(page, 'Giải trình nội dung KHLCNT').locator('tbody tr')).toHaveCount(7);
+  await expect(card(page, 'Giải trình nội dung KHLCNT')).toHaveCount(0); // Kho comment 03/12 ChauNNM1 #436–#451: tab TTr KHLCNT chỉ còn Thành viên Tổ thẩm định; tab Gói thầu bỏ a)–e).
   await tab(page, 'tham-dinh');
   await expect(page.locator('main')).toContainText('được cập nhật ở bước 12. Thẩm định KHLCNT');
   await tab(page, 'cam-ket');
@@ -55,15 +55,15 @@ test('Tập đoàn: các tab điền dần theo bước — Checklist, TĐ, Cam 
   await tab(page, 'tham-dinh');
   await expect(card(page, 'Báo cáo thẩm định KHLCNT').locator('tbody tr')).toHaveCount(7);
   await expect(card(page, 'Các lần thẩm định').locator('tbody tr')).toHaveCount(1);
-  // PROTO-THAU-KHLCNT 03/12: ý kiến theo BM02 Tập đoàn; tab Tiến trình theo bước gộp 1, 2, 3b, 4b…
+  // PROTO-THAU-KHLCNT 03/12: ý kiến theo BM02 Tập đoàn. Người dùng 03/12: tab Tiến trình cùng khuôn Chi tiết ĐXMS (Quy trình vht-steps + Lịch sử xử lý timeline).
   const yk = card(page, 'Nhận xét và kiến nghị');
   await expect(yk).toContainText('Kết quả tổng thể');
   await expect(yk).toContainText('bảo lưu ý kiến về cơ sở giá gói 02');
   await tab(page, 'tien-trinh');
-  await expect(page.locator('main .steps-h .sh.done')).toHaveCount(3);
-  await expect(page.locator('main .steps-h .sh.on')).toContainText('Ý kiến Ban ĐTXD');
-  expect(await card(page, 'Lịch sử xử lý').locator('tbody tr').count()).toBeGreaterThan(3);
-  await expect(card(page, 'Dữ liệu điều khiển chuyển bước')).toContainText('3/3 thành viên đã cam kết');
+  await expect(page.locator('main .dmain .vsteps-c.active')).toHaveCount(1);
+  await expect(page.locator('main .dmain .vsteps-l.active')).toHaveText('Ghi nhận ý kiến Ban ĐTXD');
+  expect(await page.locator('main .drail ul.vtl li').count()).toBeGreaterThan(3);
+  await expect(card(page, 'Dữ liệu điều khiển chuyển bước')).toHaveCount(0);
   await tab(page, 'checklist');
   await expect(card(page, 'Checklist kế hoạch lựa chọn nhà thầu').locator('tbody tr').nth(1)).toContainText('/BC-TTĐ');
   // Bước 13 ghi nhận Phiếu nhận xét → tab Phiếu trình và dòng Checklist "Nhận xét của Ban Đầu tư XD".

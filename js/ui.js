@@ -229,6 +229,24 @@
     window.App.render();
   });
 
+  /* ---------- Thanh tab cuộn ngang (kho comment 03/12 hienvd #431): lăn chuột dọc trên thanh tab dài → cuộn ngang (thanh cuộn ẩn);
+     bấm tab → sau khi vẽ lại, tab đang chọn được kéo vào vùng nhìn thấy. ---------- */
+  document.addEventListener('wheel', (e) => {
+    const nav = e.target.closest && e.target.closest('.tabs');
+    if (!nav || nav.scrollWidth <= nav.clientWidth || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+    const max = nav.scrollWidth - nav.clientWidth;
+    if ((e.deltaY < 0 && nav.scrollLeft <= 0) || (e.deltaY > 0 && nav.scrollLeft >= max)) return;
+    e.preventDefault();
+    nav.scrollLeft += e.deltaY;
+  }, { passive: false });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.tabs .tab')) return;
+    setTimeout(() => document.querySelectorAll('.tabs .tab.on').forEach((t) => {
+      const nav = t.closest('.tabs');
+      if (nav && nav.scrollWidth > nav.clientWidth) t.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }), 0);
+  });
+
   /* ---------- Hộp thoại ghi ý kiến cho điểm ❓ ---------- */
   function qDialog(id) {
     const p = D.openPoints[id];

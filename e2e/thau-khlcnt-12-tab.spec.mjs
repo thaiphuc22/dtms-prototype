@@ -40,19 +40,23 @@ test('KHLCNT đã phê duyệt (Tổng Công ty): 4 tab mới có dữ liệu, k
   await expect(card(page, 'Phân công và trình ký').locator('tbody tr')).toHaveCount(5);
 
   await tab(page, 'tien-trinh');
-  const st = page.locator('main .steps-h .sh');
-  await expect(st).toHaveCount(6);
-  await expect(page.locator('main .steps-h .sh.done')).toHaveCount(6);
-  await expect(card(page, 'Lịch sử xử lý').locator('tbody tr').first()).toBeVisible();
-  await expect(card(page, 'Dữ liệu điều khiển chuyển bước')).toContainText('Thành công');
+  // Người dùng 03/12: cùng khuôn tab Tiến trình của Chi tiết ĐXMS — Quy trình (vht-steps) + cột phải Lịch sử xử lý (timeline).
+  await expect(page.locator('main .dgrid .dmain .vsteps')).toBeVisible();
+  await expect(page.locator('main .vsteps .vsteps-c.active')).toHaveCount(0);
+  await expect(page.locator('main .vsteps .vsteps-c.upcoming')).toHaveCount(0);
+  await expect(page.locator('main .drail ul.vtl li').first()).toBeVisible();
+  await expect(page.locator('main .drail h3')).toHaveText('Lịch sử xử lý');
+  await expect(page.locator('main .steps-h')).toHaveCount(0);
+  await expect(card(page, 'Dữ liệu điều khiển chuyển bước')).toHaveCount(0);
 
   await tab(page, 'goi');
-  await expect(card(page, 'Danh mục mua sắm và phân bổ hạng mục')).toBeVisible();
+  await expect(card(page, 'Danh mục mua sắm và phân bổ hạng mục')).toHaveCount(0); // Kho comment 03/12 ChauNNM1 #436–#451: tab TTr KHLCNT chỉ còn Thành viên Tổ thẩm định; tab Gói thầu bỏ a)–e).
+  await expect(card(page, 'a) Phần công việc đã thực hiện')).toHaveCount(0);
   expect(await page.locator('main').innerText()).not.toMatch(BA);
   expect(page.errors).toEqual([]);
 });
 
-test('KHLCNT cấp Tập đoàn: Tiến trình có bước 3b / 4b / 5, Thành phần có Ban ĐTXD, căn cứ theo mẫu Tập đoàn', async ({ page }) => {
+test('KHLCNT cấp Tập đoàn: Tiến trình theo bước Tập đoàn 12–15, Thành phần có Ban ĐTXD, căn cứ theo mẫu Tập đoàn', async ({ page }) => {
   await fresh(page, '#/khlcnt');
   await goto(page, '#/khlcnt/' + encodeURIComponent('KHLCNT-2026-0016'));
   await tab(page, 'can-cu');
@@ -60,10 +64,12 @@ test('KHLCNT cấp Tập đoàn: Tiến trình có bước 3b / 4b / 5, Thành p
   await tab(page, 'thanh-phan');
   await expect(card(page, 'Thành phần tham gia')).toContainText('Ban Đầu tư – Xây dựng Tập đoàn');
   await tab(page, 'tien-trinh');
-  await expect(page.locator('main .steps-h .sh')).toHaveCount(7);
-  await expect(page.locator('main .steps-h')).toContainText('3b');
-  await expect(page.locator('main .steps-h')).toContainText('4b');
-  await expect(page.locator('main .steps-h .sh.on')).toHaveCount(1);
+  while (await page.locator('main .dmain [data-steps]').count()) await page.locator('main .dmain [data-steps]').first().click(); // bung chip +N
+  const vs = page.locator('main .dmain');
+  await expect(vs).toContainText('Thẩm định KHLCNT');
+  await expect(vs).toContainText('Ghi nhận ý kiến Ban ĐTXD');
+  await expect(vs).not.toContainText('Kiểm tra KHLCNT');
+  await expect(vs.locator('.vsteps-c.active')).toHaveCount(1);
   for (const k of ['info', 'can-cu', 'tai-lieu', 'thanh-phan', 'tham-dinh', 'tien-trinh']) {
     await tab(page, k);
     expect(await page.locator('main').innerText(), k).not.toMatch(BA);
@@ -117,5 +123,63 @@ test('MS18 bước 3: hạng mục điền sẵn từ ĐXMS nguồn, bỏ bớt 
   await expect(pv).toContainText(keep);
   await expect(pv).not.toContainText(drop);
   expect(await page.locator('main').innerText()).not.toMatch(BA);
+  expect(page.errors).toEqual([]);
+});
+
+test('Tiến trình KHLCNT chạy luồng MS18: Quy trình theo trạng thái việc, Lịch sử xử lý có việc đã xong và việc đang chờ', async ({ page }) => {
+  await fresh(page, '#/khlcnt');
+  await goto(page, '#/khlcnt/' + encodeURIComponent('KHLCNT-2026-0020'));
+  await page.locator('[data-kh-sample="KHLCNT-2026-0020"]').click();
+  await goto(page, '#/khlcnt/' + encodeURIComponent('KHLCNT-2026-0020'));
+  await tab(page, 'tien-trinh');
+  await expect(page.locator('main .dmain .vsteps .vsteps-c.active')).toHaveCount(1);
+  await expect(page.locator('main .dmain .vsteps')).toContainText('Xác nhận công khai KHLCNT');
+  const tl = page.locator('main .drail ul.vtl li');
+  expect(await tl.count()).toBeGreaterThan(5);
+  await expect(tl.last()).toContainText('Chưa xử lý');
+  expect(await page.locator('main').innerText()).not.toMatch(BA);
+  expect(page.errors).toEqual([]);
+});
+
+test('Kho comment 03/12 (hienvd, ChauNNM1): một cột STT, giá trị gồm thuế = đơn giá + 10%, Tổng đúng cột, popup hạng mục theo gói, cuộn thanh tab, Mốc văn bản 2 cột ngày', async ({ page }) => {
+  await fresh(page, '#/khlcnt');
+  await goto(page, '#/khlcnt/' + encodeURIComponent('KHLCNT-2026-0013'));
+  // #431: lăn chuột trên thanh tab → cuộn ngang
+  const nav = page.locator('main .dx-tabs');
+  await nav.hover();
+  await page.mouse.wheel(0, 400);
+  await expect.poll(() => nav.evaluate((n) => n.scrollLeft)).toBeGreaterThan(0);
+  // #427, #428, #429
+  await tab(page, 'can-cu');
+  await expect(card(page, 'Căn cứ pháp lý').locator('thead th', { hasText: /^STT$/ })).toHaveCount(1);
+  const hm = card(page, 'Danh mục mua sắm và phân bổ hạng mục');
+  const num = (s) => Number(String(s).replace(/\./g, '').replace(',', '.'));
+  const rows = await hm.locator('tbody tr').evaluateAll((trs) => trs.map((tr) => [...tr.cells].map((c) => c.innerText.trim())));
+  const priced = rows.filter((r) => /\d/.test(r[7]));
+  expect(priced.length).toBeGreaterThan(0);
+  for (const r of priced) expect(Math.abs(num(r[9]) - num(r[7]) * 1.1)).toBeLessThan(2);
+  const foot = await hm.locator('tfoot tr td').evaluateAll((tds) => tds.map((c) => c.colSpan));
+  expect(foot.reduce((a, b) => a + b, 0)).toBe(10); // Tổng ở cột cuối (Giá trị phân bổ gồm thuế)
+  // #430
+  await tab(page, 'thanh-phan');
+  for (const t of ['Thành phần tham gia', 'Phân công và trình ký']) await expect(card(page, t).locator('thead th', { hasText: /^STT$/ })).toHaveCount(1);
+  // #436–#441: Gói thầu chỉ còn danh sách; bấm Số gói thầu → popup phân bổ hạng mục của gói
+  await tab(page, 'goi');
+  await expect(page.locator('main section.vcard h3')).toHaveText(['Danh sách gói thầu']);
+  await page.locator('main [data-kh-hm]').first().click();
+  const dlg = page.locator('.vmodal, [role="dialog"]').filter({ hasText: 'Danh mục mua sắm và phân bổ hạng mục' });
+  await expect(dlg).toBeVisible();
+  expect(await dlg.locator('tbody tr').count()).toBeGreaterThan(0);
+  await dlg.locator('[data-close]').first().click();
+  // #442–#451
+  await tab(page, 'to-trinh');
+  await expect(page.locator('main section.vcard h3')).toHaveText(['Thành viên Tổ thẩm định']);
+  expect(page.errors).toEqual([]);
+  // #434: Mốc văn bản của gói thầu
+  await goto(page, '#/goi-thau/GT-2026-0021');
+  const ck = page.locator('.dx-tabs [data-ttab="ck"]'); if (await ck.count()) await ck.click();
+  const heads = await card(page, 'Mốc văn bản').locator('thead th').allInnerTexts();
+  expect(heads).toEqual(expect.arrayContaining(['Ngày văn bản', 'Ngày soạn thảo']));
+  expect(heads).not.toContain('Ngày');
   expect(page.errors).toEqual([]);
 });

@@ -362,6 +362,9 @@
       issue: k.st === 'ADJ' ? 'Điều chỉnh: ' + (k.adjWhy || '') : k.st === 'OPINION' ? 'Chờ Phiếu nhận xét của Ban ĐTXD Tập đoàn' : nok ? `${nok[0]}: ${nok[1]}` : '' });
   }
   const khOf = (code) => khAll().find((k) => k.code === code) || null;
+  /* Popup Danh mục mua sắm và phân bổ hạng mục của một gói (tab Gói thầu của Chi tiết KHLCNT, ChauNNM1 #441): màn chi tiết gán KH_HM.fn khi vẽ. */
+  const KH_HM = { fn: null };
+  document.addEventListener('click', (e) => { const a = e.target.closest('[data-kh-hm]'); if (a && KH_HM.fn) { e.preventDefault(); KH_HM.fn(a.dataset.khHm); } });
   /* T67 T5: kết quả MS19 (U.pk — KQLCNT, nhà thầu, mẫu hợp đồng) phủ lên dữ liệu mẫu của gói. */
   /* BA trả lời P-THAU-06 (03/12): hạng mục của từng gói quyết định ở MS18 bước 3 (Việc của tôi) — eForm mặc định lấy hạng mục của ĐXMS / KĐT nguồn,
      người lập bỏ bớt và chọn gói cho từng hạng mục (bảng lặp khHangMuc). Hạng mục nguồn: danh mục hàng hoá của hồ sơ nguồn (bộ mẫu demoCases;
@@ -709,20 +712,6 @@
         ${kv('Giá trị được duyệt của đối tượng nguồn', t.approved != null ? ty(t.approved, 2) + ' tỷ đồng' : null)}
         ${kv('Tổng giá các gói thầu', ty(t.c, 2) + ' tỷ đồng')}${kv('Tổng giá trị các phần công việc', ty(t.all, 2) + ' tỷ đồng')}${kv('Chênh lệch', t.diff == null ? null : ty(t.diff, 2) + ' tỷ đồng')}
         ${kv('Kết quả đối chiếu', !gs.length && !t.all ? badge('Chưa lập phân bổ', 'default') : ok ? badge('Khớp giá trị được duyệt', 'success') : badge('Lệch giá trị được duyệt', 'error'))}</div>`);
-    const partT = (title, rows, cols, cell, total) => card(title, table(cols, rows, cell, rows.length ? `<tfoot><tr><td></td><td colspan="${cols.length - 1}"><b>Cộng</b></td><td class="r num"><b>${ty(total, 2)}</b></td></tr></tfoot>` : ''));
-    const p = k.parts || {};
-    const phanBo = () => partT('a) Phần công việc đã thực hiện', p.done || [], [['Nội dung công việc', 420], ['Căn cứ pháp lý', 320], ['Giá trị (tỷ đồng)', 160, 'r']],
-      (r) => `<td>${clamp(r.name)}</td><td>${clamp(r.legal)}</td><td class="r num">${money(r.value)}</td>`, t.a)
-      + partT('b) Phần công việc không áp dụng hình thức lựa chọn nhà thầu', p.na || [], [['Nội dung công việc', 420], ['Lý do', 320], ['Giá trị (tỷ đồng)', 160, 'r']],
-        (r) => `<td>${clamp(r.name)}</td><td>${clamp(r.why)}</td><td class="r num">${money(r.value)}</td>`, t.b)
-      + partT('c) Phần công việc thuộc KHLCNT', gs, [['Mã gói thầu', 150], ['Tên gói thầu', 420], ['Hình thức LCNT', 200], ['Giá gói thầu (tỷ đồng)', 170, 'r']],
-        (g) => `<td>${pkLink(g)}</td><td>${clamp(g.name)}</td><td>${clamp(cat('hinh-thuc-lcnt', g.form))}</td><td class="r num">${money(g.price)}</td>`, t.c)
-      + partT('d) Phần công việc chưa đủ điều kiện lập KHLCNT', p.pending || [], [['Nội dung công việc', 420], ['Lý do', 320], ['Giá trị (tỷ đồng)', 160, 'r']],
-        (r) => `<td>${clamp(r.name)}</td><td>${clamp(r.why)}</td><td class="r num">${money(r.value)}</td>`, t.d)
-      + card('e) Tổng hợp giá trị', table([['Phần công việc', 520], ['Giá trị (tỷ đồng)', 180, 'r']],
-        [['a) Đã thực hiện', t.a], ['b) Không áp dụng hình thức LCNT', t.b], ['c) Thuộc KHLCNT', t.c], ['d) Chưa đủ điều kiện lập KHLCNT', t.d]],
-        (r) => `<td>${esc(r[0])}</td><td class="r num">${money(r[1])}</td>`,
-        `<tfoot><tr><td></td><td><b>Tổng cộng</b> · giá trị được duyệt ${t.approved != null ? ty(t.approved, 2) : '-'}</td><td class="r num"><b>${ty(t.all, 2)}</b></td></tr></tfoot>`));
     const goiWords = inWords(t.c);
     /* Review 30/11: bỏ khối Cơ sở phân chia gói thầu (ChauNNM1 #254 — "KHLCNT một gói thầu" chỉ suy từ số dòng gói, hienvd #271); cột theo ChauNNM1 #253
        + Nguồn vốn, Thời gian LCNT (hienvd #272); Thời gian bắt đầu LCNT dạng mm/yyyy (#273); giá theo VNĐ. Mã gói hiện khi rê chuột lên Tên gói thầu. */
@@ -730,7 +719,7 @@
     const pkEdit = !['KHL-08', 'KHL-09', 'KHL-10', 'KHL-X'].includes(k.prog.khl) && !['OK', 'SIGNED'].includes(k.st);
     const goi = () => card('Danh sách gói thầu', table((pkEdit ? [['Thao tác', 90, 'c']] : []).concat([['Số gói thầu', 190], ['Tên gói thầu', 320], ['Giá gói thầu (VNĐ)', 190, 'r'], ['Phương thức LCNT', 220], ['Hình thức LCNT', 190],
         ['Nguồn vốn', 200], ['Thời gian bắt đầu LCNT', 160], ['Thời gian LCNT', 140], ['Thời gian thực hiện HĐ', 170], ['Trạng thái', 160, 'c']]), gs,
-      (g) => `${pkEdit ? `<td class="c">${iconBtn('edit', 'Chỉnh sửa gói thầu', `data-pk-edit="${esc(g.code)}"`)}</td>` : ''}<td>${esc(pkExtra(g, k).no)}</td><td title="${esc(g.code)}"><a class="link" data-go="${pkHref(g)}">${clamp(g.name)}</a></td><td class="r num">${vnd(g.price)}</td>
+      (g) => `${pkEdit ? `<td class="c">${iconBtn('edit', 'Chỉnh sửa gói thầu', `data-pk-edit="${esc(g.code)}"`)}</td>` : ''}<td><a class="link" data-kh-hm="${esc(g.code)}" title="Xem danh mục mua sắm và phân bổ hạng mục">${esc(pkExtra(g, k).no)}</a></td><td title="${esc(g.code)}"><a class="link" data-go="${pkHref(g)}">${clamp(g.name)}</a></td><td class="r num">${vnd(g.price)}</td>
         <td>${clamp(cat('phuong-thuc-lcnt', g.method))}</td><td>${clamp(cat('hinh-thuc-lcnt', g.form))}</td><td>${clamp(cat('nguon-von', s.fund))}</td><td class="num">${esc(startMY(g.start))}</td><td>${esc(g.selTime)}</td><td>${esc(pkExtra(g, k).hdTime)}</td><td class="c">${lcBadge(pkRow(g).lc)}</td>`,
       gs.length ? `<tfoot><tr><td></td><td colspan="${pkEdit ? 3 : 2}"><b>Tổng</b></td><td class="r num"><b>${vnd(t.c)}</b></td><td colspan="7" data-kh-words>${esc(goiWords)}</td></tr></tfoot>` : ''));
     const phienBan = () => {
@@ -752,11 +741,6 @@
     const waitCard = (title, steps) => emptyCard(title, `Chưa có dữ liệu — được cập nhật ở bước ${steps.map((n) => `${n}. ${T18[n].name}`).join(' / ')}.`);
     const no = khNos(k.code);
     /* Tờ trình KHLCNT (bước 5–6): theo tab TTr của hệ thống cũ + BM01; KHLCNT chạy luồng đọc Tổ thẩm định (bước 6) và giải trình (bước 5) từ hồ sơ. */
-    const GT = td ? [['khCoSo', 'a. Cơ sở phân chia các gói thầu'], ['khGtGia', 'b. Giá gói thầu'], ['khGtVon', 'c. Nguồn vốn'], ['khGtHinhThuc', 'd. Hình thức và phương thức lựa chọn nhà thầu'],
-      ['khGtBatDau', 'e. Thời gian bắt đầu tổ chức lựa chọn nhà thầu'], ['khGtLoaiHd', 'f. Loại hợp đồng'], ['khGtThoiGianTh', 'g. Thời gian thực hiện hợp đồng']]
-      : [['khCoSo', 'a) Cơ sở phân chia các gói thầu'], ['khGtGia', 'b) Giá gói thầu'], ['khGtVon', 'c) Nguồn vốn'], ['khGtHinhThuc', 'd) Hình thức lựa chọn nhà thầu'],
-        ['khGtPhuongThuc', 'đ) Phương thức lựa chọn nhà thầu'], ['khGtThoiGianLcnt', 'e) Thời gian lựa chọn nhà thầu'], ['khGtBatDau', 'g) Thời gian bắt đầu tổ chức lựa chọn nhà thầu'],
-        ['khGtLoaiHd', 'h) Loại hợp đồng'], ['khGtThoiGianTh', 'i) Thời gian thực hiện gói thầu']];
     const liveTeam = () => (ui.khTtd || D.khTeam0.map(([nguoi, vaiTro, phanCong]) => ({ nguoi, vaiTro, phanCong })))
       .map((r) => [persona(r.nguoi).name, persona(r.nguoi).role, r.vaiTro, r.phanCong, r.nguoi]);
     /* Tổ thẩm định: KHLCNT chạy luồng đọc bước 6; mẫu tĩnh có gói thầu dùng tổ mẫu. Dùng chung cho TTr KHLCNT và Thành phần tham gia. */
@@ -772,25 +756,12 @@
       if (!gs.length) return emptyCard('Tờ trình KHLCNT', 'Tờ trình được lập sau khi có thông tin gói thầu.');
       if (live && !doneAt(5)) return waitCard('Tờ trình KHLCNT', [5]);
       const team = teamRows();
-      const perG = (fn) => gs.map((g) => `${pkExtra(g, k).no}: ${fn(g)}`).join('; ');
-      const why = live ? GT.map(([key, l]) => [l, ui[key] || '']) : [['a) Cơ sở phân chia các gói thầu', k.basis], ['b) Giá gói thầu', perG((g) => `${ty(g.price, 2)} tỷ đồng — ${g.priceBasis}`)], ['c) Nguồn vốn', cat('nguon-von', s.fund)],
-        ['d) Hình thức lựa chọn nhà thầu', perG((g) => `${cat('hinh-thuc-lcnt', g.form)} — ${COND[g.form] || ''}`)], ['đ) Phương thức lựa chọn nhà thầu', perG((g) => cat('phuong-thuc-lcnt', g.method))],
-        ['e) Thời gian bắt đầu tổ chức lựa chọn nhà thầu', perG((g) => g.start)], ['g) Thời gian lựa chọn nhà thầu', perG((g) => g.selTime)], ['h) Loại hợp đồng', perG((g) => cat('loai-hop-dong', g.contract))], ['i) Thời gian thực hiện gói thầu', perG((g) => g.execTime)]];
-      /* hienvd #276: tài liệu lấy từ ĐXMS / KĐT mở thẳng tài liệu nguồn (tab tài liệu của đối tượng nguồn). */
-      const srcLink = (txt) => srcsOf(k).map(([kd, c]) => `<a class="link" data-go="${srcHref(kd, c)}">${esc(txt)} — ${esc(c)}</a>`).join('<br>');
-      const attach = [[srcLink(s.doc ? s.doc.split(';')[0].replace(/^[^:]*: /, '') : 'Văn bản phê duyệt đối tượng nguồn'), 'Tài liệu nguồn'], [esc('Báo giá, cơ sở xác định giá gói thầu'), 'Bản chụp'], [srcLink('Tờ trình đề xuất / khoản đầu tư đã phê duyệt'), 'Tài liệu nguồn']];
-      const lines = gs.flatMap((g) => (g.items || []).map((i) => [pkExtra(g, k).no, i[0], i[1], i[2]]));
-      /* hienvd #274: Mô tả tóm tắt lên đầu tab, Thành viên Tổ thẩm định xuống dưới. */
-      return card('Mô tả tóm tắt', `<div class="ginfo c3">${kv('Đối tượng nguồn', esc(srcsOf(k).map(([kd, c]) => `${c} - ${(srcInfo(kd, c) || {}).title || ''}`).join('; ')), 'span2')}${kv('Giá trị được duyệt', t.approved != null ? ty(t.approved, 2) + ' tỷ đồng' : null)}
-          ${kv('Nhiệm vụ / Đề tài, dự án', s.nvText ? esc(s.nvText) : null, 'span2')}${kv('Đơn vị đề xuất', esc(s.unit))}${live ? kv('Số / ngày Tờ trình', esc(`${no.ttr} ngày ${doneAt(5)}`)) : ''}</div>`)
-        + (team.length ? card('Thành viên Tổ thẩm định', table([['Họ và tên', 200], ['Chức vụ', 280], ['Vai trò trong Tổ thẩm định', 180], ['Phân công công việc', 220], ['Chứng chỉ đào tạo về đấu thầu', 230]], team,
+      /* Kho comment 03/12 ChauNNM1 #442–#449, #451 (+ hienvd #435): tab chỉ còn Thành viên Tổ thẩm định — bỏ Mô tả tóm tắt, a)–e) phần công việc,
+         Giải trình nội dung KHLCNT, Văn bản kèm theo, Chi tiết danh mục mua sắm thuộc gói thầu (nội dung có ở Thông tin chung, Căn cứ & Hạng mục,
+         Tài liệu & Văn bản, Gói thầu). */
+      return (team.length ? card('Thành viên Tổ thẩm định', table([['Họ và tên', 200], ['Chức vụ', 280], ['Vai trò trong Tổ thẩm định', 180], ['Phân công công việc', 220], ['Chứng chỉ đào tạo về đấu thầu', 230]], team,
           (r) => { const c = certOf(r[0]); return `<td>${esc(r[0])}</td><td>${clamp(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td><td>${c.so ? `${esc(c.so)} <span class="faint">· ${esc(c.ngay)}</span>` : badge('Chưa có', 'error')}</td>`; }))
-          : waitCard('Thành viên Tổ thẩm định', [6]))
-        + phanBo()
-        + card('Giải trình nội dung KHLCNT', table([['Nội dung', 320], ['Giải trình', 760]], why, (r) => `<td>${esc(r[0])}</td><td>${clamp(r[1])}</td>`))
-        + card('Văn bản kèm theo', table([['Nội dung', 620], ['Ghi chú', 160]], attach, (r) => `<td>${r[0]}</td><td>${esc(r[1])}</td>`))
-        + card('Chi tiết danh mục mua sắm thuộc gói thầu', table([['Số gói thầu', 200], ['Hạng mục', 460], ['Đơn vị tính', 130], ['Khối lượng', 110, 'r']], lines,
-          (r) => `<td>${esc(r[0])}</td><td>${clamp(r[1])}</td><td>${esc(r[2])}</td><td class="r num">${ty(r[3], 0)}</td>`));
+          : waitCard('Thành viên Tổ thẩm định', [6]));
     };
     /* Checklist (IMG 7211, HT-THAU-XLS 1.3.2.2): số / ngày văn bản hệ thống tự ghi theo kết quả bước (không nhập tay như hệ thống cũ); dòng 5–6 chỉ cấp Tập đoàn. */
     const clRows = () => {
@@ -910,16 +881,19 @@
     const remain = t.approved != null ? Math.round((t.approved - sum(others.map((x) => totals(x).all))) * 100) / 100 : null;
     /* Phân bổ hạng mục vào gói (eForm MS18 bước 3–4, bảng lặp). Đơn giá / thuế / giá trị theo hạng mục chỉ suy được khi gói có một hạng mục; SL còn được phân bổ chờ nguồn (P-THAU-06). */
     const hmRows = gs.flatMap((g) => (g.items || []).map((it, i, all) => ({ g, i, it, one: all.length === 1 })));
-    const hmTable = () => table([['Số gói thầu', 170], ['Mã hạng mục', 150], ['Tên hàng hóa / dịch vụ', 320], ['Đơn vị tính', 110], ['SL phân bổ', 110, 'r'], ['SL được phép phân bổ còn lại', 200, 'r'],
-      ['Đơn giá dự kiến trước thuế (VNĐ)', 220, 'r'], ['Thuế GTGT', 110, 'c'], ['Giá trị phân bổ gồm thuế (VNĐ)', 220, 'r']], hmRows,
-    (r) => { const src = r.it[3] != null, unit = src ? r.it[3] : r.one && r.it[2] ? r.g.price / 1.1 / r.it[2] : null, val = src ? r.it[3] * r.it[2] * 1.1 : r.one ? r.g.price : null;
+    /* Kho comment 03/12 hienvd #428, #432: Giá trị phân bổ gồm thuế = Đơn giá dự kiến trước thuế + 10% thuế GTGT của đơn giá (hai cột bên cạnh).
+       #429, #433: dòng Tổng nằm dưới cột Giá trị phân bổ gồm thuế. Trước: giá trị = giá gói (gói một hạng mục), tổng lệch sang cột Mã hạng mục. */
+    const hmUnit = (r) => (r.it[3] != null ? r.it[3] : r.one && r.it[2] ? r.g.price / 1.1 / r.it[2] : null);
+    const hmTable = (only) => table([['Số gói thầu', 170], ['Mã hạng mục', 150], ['Tên hàng hóa / dịch vụ', 320], ['Đơn vị tính', 110], ['SL phân bổ', 110, 'r'], ['SL được phép phân bổ còn lại', 200, 'r'],
+      ['Đơn giá dự kiến trước thuế (VNĐ)', 220, 'r'], ['Thuế GTGT', 110, 'c'], ['Giá trị phân bổ gồm thuế (VNĐ)', 220, 'r']], hmRows.filter((r) => !only || r.g.code === only),
+    (r) => { const unit = hmUnit(r), val = unit != null ? unit * 1.1 : null;
       return `<td>${esc(pkExtra(r.g, k).no)}</td><td>${esc(`HM-${r.g.code.slice(-4)}-${String(r.i + 1).padStart(2, '0')}`)}</td><td>${clamp(r.it[0])}</td><td>${esc(r.it[1])}</td><td class="r num">${ty(r.it[2], 0)}</td>
         <td class="r num">${dash}</td><td class="r num">${unit != null ? vnd(unit) : dash}</td><td class="c">${val != null ? '10%' : dash}</td><td class="r num">${val != null ? vnd(val) : dash}</td>`; },
-    hmRows.length ? `<tfoot><tr><td></td><td colspan="7"><b>Tổng giá các gói thầu</b></td><td class="r num"><b>${vnd(t.c)}</b></td></tr></tfoot>` : '');
+    hmRows.length ? `<tfoot><tr><td></td><td colspan="8"><b>${only ? 'Giá gói thầu' : 'Tổng giá các gói thầu'}</b></td><td class="r num"><b>${vnd(only ? (gs.find((g) => g.code === only) || {}).price : t.c)}</b></td></tr></tfoot>` : '');
     const hmCard = () => card('Danh mục mua sắm và phân bổ hạng mục', hmTable(), 'Gói nhiều hạng mục: giá trị theo gói, đơn giá từng hạng mục theo cơ sở tính giá gói thầu');
-    const canCu = () => card('Căn cứ pháp lý', table([['STT', 60, 'c'], ['Tên tài liệu', 420], ['Loại tài liệu căn cứ', 260], ['Gắn vào', 200], ['Ngày tạo', 130, 'c']],
+    const canCu = () => card('Căn cứ pháp lý', table([['Tên tài liệu', 420], ['Loại tài liệu căn cứ', 260], ['Gắn vào', 200], ['Ngày tạo', 130, 'c']],
       srcRows.filter((r) => r.doc).map((r) => [docSplit(r.doc)[0], 'Văn bản phê duyệt đối tượng nguồn', r.c, docSplit(r.doc)[1]]),
-      (r, i) => `<td class="c">${i + 1}</td><td><button type="button" class="link-btn" data-dl="${esc(`${r[2]} - ${r[0]}.pdf`)}">${esc(r[0])}</button></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td class="c num">${r[3] ? esc(r[3]) : dash}</td>`))
+      (r) => `<td><button type="button" class="link-btn" data-dl="${esc(`${r[2]} - ${r[0]}.pdf`)}">${esc(r[0])}</button></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td class="c num">${r[3] ? esc(r[3]) : dash}</td>`))
       + card('Nội dung căn cứ pháp lý', `<ul class="plain">${CAN_CU.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`, td ? 'Theo mẫu BM01 Tờ trình KHLCNT cấp Tập đoàn' : 'Theo mẫu BM01 Tờ trình KHLCNT cấp Tổng Công ty')
       + card('Hồ sơ nguồn và điều kiện lập KHLCNT', `<div class="ginfo c3">
         ${kv('Loại hồ sơ nguồn', esc(SRC[k.src[0]]))}${kv('Hồ sơ nguồn', srcRows.map((r) => `<a class="link-red" href="#/${srcHref(r.kd, r.c)}">${esc(r.c)}</a> - ${esc(r.title || '')}`).join('<br>'), 'span2')}
@@ -931,8 +905,8 @@
     const taiLieu = () => {
       const rows = srcRows.map((r) => [`${SRC[r.kd]} — ${r.title || ''}`, r.c, docSplit(r.doc)[1]])
         .concat(clRows().filter((r) => Array.isArray(r[1]) && !['Mã KHLCNT trên SAP', 'Đăng tải KHLCNT'].includes(r[0])).map((r) => [r[0], r[1][0], r[1][1]]));
-      return vbPheDuyet() + card('Danh mục tài liệu pháp lý liên quan', table([['STT', 60, 'c'], ['Tên văn bản', 420], ['Số văn bản', 220], ['Ngày văn bản', 140, 'c'], ['Tệp', 90, 'c']], rows,
-        (r, i) => `<td class="c">${i + 1}</td><td>${clamp(r[0])}</td><td>${r[1] ? esc(r[1]) : '<span class="faint">Không đánh số</span>'}</td><td class="c num">${r[2] ? esc(r[2]) : dash}</td>
+      return vbPheDuyet() + card('Danh mục tài liệu pháp lý liên quan', table([['Tên văn bản', 420], ['Số văn bản', 220], ['Ngày văn bản', 140, 'c'], ['Tệp', 90, 'c']], rows,
+        (r) => `<td>${clamp(r[0])}</td><td>${r[1] ? esc(r[1]) : '<span class="faint">Không đánh số</span>'}</td><td class="c num">${r[2] ? esc(r[2]) : dash}</td>
           <td class="c"><button type="button" class="vbtn icon ghost" aria-label="Tải xuống" data-dl="${esc(String(r[1] || r[0]).replace(/\//g, '-'))}.pdf">${icon('download')}</button></td>`),
       'Tệp gốc ở Danh sách tài liệu của hồ sơ xử lý');
     };
@@ -943,44 +917,41 @@
         ['Tổ thẩm định KHLCNT', team.length ? team.map((r) => `${esc(r[0])} – ${esc(r[2])}`).join('; ') : `<span class="faint">Chọn ở bước 6. ${esc(T18[6].name)}</span>`]]
         .concat(td ? [['Ban Đầu tư – Xây dựng Tập đoàn', '<span class="faint">Không có tài khoản trên hệ thống — Phòng Đầu tư – TTMS ghi nhận Phiếu nhận xét ở bước 13</span>']] : [])
         .concat([['Người có thẩm quyền phê duyệt', esc(td ? 'Tổng Giám đốc Tập đoàn' : persona('tgd').name + ' — Tổng Giám đốc Tổng Công ty')]]);
-      return card('Thành phần tham gia', table([['STT', 60, 'c'], ['Vai trò thực hiện', 340], ['Nhân sự thực hiện', 700]], roles, (r, i) => `<td class="c">${i + 1}</td><td>${esc(r[0])}</td><td>${r[1]}</td>`))
-        + (team.length ? card('Phân công và trình ký', table([['STT', 60, 'c'], ['Thành viên', 220], ['Chức vụ', 280], ['Vai trò', 160], ['Phân công', 260]], team,
-          (r, i) => `<td class="c">${i + 1}</td><td>${esc(r[0])}</td><td>${clamp(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td>`))
+      return card('Thành phần tham gia', table([['Vai trò thực hiện', 340], ['Nhân sự thực hiện', 700]], roles, (r) => `<td>${esc(r[0])}</td><td>${r[1]}</td>`))
+        + (team.length ? card('Phân công và trình ký', table([['Thành viên', 220], ['Chức vụ', 280], ['Vai trò', 160], ['Phân công', 260]], team,
+          (r) => `<td>${esc(r[0])}</td><td>${clamp(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td>`))
           : live ? waitCard('Phân công và trình ký', [6]) : emptyCard('Phân công và trình ký', 'Tổ thẩm định được chọn khi lập Tờ trình KHLCNT.'));
     };
-    /* Tiến trình: bước gộp theo PROTO-THAU-LUONG sheet MS18 ↔ bước BPMN-MS18-TOBE; lịch sử xử lý; dữ liệu điều khiển chuyển bước (biến quy trình). */
-    const GRP = [['1', 'Khởi tạo / chỉnh sửa KHLCNT', [3, 4, 5, 6, 9, '9.1'], 'Phòng Đầu tư – TTMS'], ['2', 'Xác nhận cam kết', [8], 'Thành viên Tổ thẩm định']]
-      .concat(td ? [['3b', 'Thẩm định KHLCNT Tập đoàn', [12], 'TTMS / Tổ thẩm định'], ['4b', 'Ý kiến Ban ĐTXD', [13], 'Ban ĐTXD Tập đoàn'], ['5', 'Giải trình, Phiếu trình và QĐ', [14, 15], 'Phòng Đầu tư – TTMS']]
-        : [['3a', 'Kiểm tra KHLCNT VHT', [10], 'TTMS / Tổ thẩm định'], ['4a', 'Hoàn thiện QĐ VHT', [11], 'Phòng Đầu tư – TTMS']])
-      .concat([['6a/6b', 'Ký VOffice / ký cứng', [16, 17, 18, 19, 20], 'Phòng Đầu tư – TTMS'], ['7', 'Xác nhận công khai', [21, 22], 'Phòng Đầu tư – TTMS']]);
-    const grpSt = () => {
+    /* Tiến trình — cùng khuôn tab Tiến trình của Chi tiết ĐXMS (luong.js 'tien-trinh'): card Quy trình (vht-steps, bước người dùng của MS18 theo số
+       task BPMN, chip +N rút gọn) + cột phải Lịch sử xử lý (timeline). Người dùng 03/12: bỏ dải bước gộp PROTO-THAU-LUONG, bảng Lịch sử xử lý và card
+       Dữ liệu điều khiển chuyển bước. Bước chỉ chạy khi phát sinh (9, 9.1, 19, 20) chỉ hiện khi hồ sơ đã đi qua; nhánh VHT (10–11) / Tập đoàn (12–15)
+       theo cấp phê duyệt. */
+    const tienTrinh = () => {
+      const OPT = ['9', '9.1', '19', '20'], keys = [1, 2, 3, 4, 5, 6, 8, 9, '9.1'].concat(td ? [12, 13, 14, 15] : [10, 11], [19, 20, 21]).map(String);
+      const step = (n, state) => ({ no: n, title: T18[n].name, sub: String(T18[n].actor || '').replace(/\s*\[[^\]]*\]/g, ''), state });
+      const user = (n) => T18[n] && T18[n].type === 'user';
+      let steps, items;
       if (live) {
         const open = new Set(C.tokens.map((x) => String(x.task))), did = new Set(C.history.filter((h) => h.who || h.system).map((h) => String(h.task)));
-        return GRP.map((g) => (g[2].some((n) => open.has(String(n))) ? 'on' : g[2].some((n) => did.has(String(n))) ? 'done' : ''));
+        steps = keys.map((n) => step(n, open.has(n) ? 'active' : did.has(n) ? 'completed' : 'upcoming')).filter((x) => !OPT.includes(x.no) || x.state !== 'upcoming');
+        items = C.history.filter((h) => h.who && user(h.task)).map((h) => ({ title: T18[h.task].name, st: 'COMPLETED', who: h.who, when: Flow.dateOf(h.t), note: h.reason || '' }))
+          .concat(C.tokens.filter((x) => user(x.task)).map((x) => ({ title: T18[x.task].name, st: 'CREATED', who: x.who, note: '' })));
+      } else {
+        const m = (KH_MAP[k.st] || [])[1], n = String(td && m === 10 ? 12 : m), num = (x) => parseFloat(x);
+        steps = keys.filter((x) => !OPT.includes(x) || x === n)
+          .map((x) => step(x, k.st === 'OK' ? 'completed' : m == null ? 'upcoming' : x === n ? 'active' : num(x) < num(n) && !OPT.includes(x) ? 'completed' : 'upcoming'));
+        const d = k.docs || {};
+        items = [['bm01', 5], ['bm02', td ? 12 : 10], ['bm03', td ? 15 : 11]].filter(([x]) => d[x]).map(([x, t]) => ({ title: T18[t].name, st: 'COMPLETED', name: d[x][2], when: d[x][1], note: '' }))
+          .concat(k.post ? [{ title: T18[21].name, st: 'COMPLETED', name: 'Hệ thống', when: k.post[1], note: '' }] : []);
       }
-      if (k.st === 'OK') return GRP.map(() => 'done');
-      const n0 = (KH_MAP[k.st] || [])[1], n = td && n0 === 10 ? 12 : n0, at = n == null ? -1 : GRP.findIndex((g) => g[2].map(String).includes(String(n)));
-      return GRP.map((g, i) => (at < 0 ? '' : i < at ? 'done' : i === at ? 'on' : ''));
-    };
-    const tienTrinh = () => {
-      const st0 = grpSt(), d = k.docs || {}, v = (C && C.vars) || {}, KQK = { OK: 'Thành công', ERR: 'Lỗi kỹ thuật', REJ: 'Người ký từ chối' };
-      const lich = live ? C.history.filter((h) => (h.who || h.system) && T18[h.task]).map((h) => [Flow.dateOf(h.t), `${h.task}. ${T18[h.task].name}`, h.who ? persona(h.who).name : 'Hệ thống', h.action || '', h.reason || ''])
-        : [['bm01', 'Lập Tờ trình KHLCNT'], ['bm02', td ? 'Thẩm định KHLCNT' : 'Kiểm tra KHLCNT'], ['bm03', 'Ký Quyết định phê duyệt KHLCNT']].filter(([x]) => d[x])
-          .map(([x, l]) => [d[x][1], l, d[x][2], 'Hoàn thành', '']).concat(k.post ? [[k.post[1], 'Đăng tải KHLCNT', 'Hệ thống', `Đã đăng tải — ${k.post[0]}`, '']] : []);
-      const team = live ? liveTeam() : [], kq = live ? hist(td ? 12 : 10).filter((h) => h.who).pop() : null;
-      return card('Quy trình', `<div class="steps-h">${GRP.map((g, i) => `<div class="sh ${st0[i]}"><span style="width:auto;min-width:22px;padding:0 6px">${esc(g[0])}</span><b>${esc(g[1])}</b><div class="faint">${esc(g[3])}</div></div>`).join('')}</div>`,
-        `Bước hiện tại: ${esc(khStep(k) || '-')}`)
-        + (lich.length ? card('Lịch sử xử lý', table([['Thời điểm', 130], ['Bước', 320], ['Người thực hiện', 200], ['Kết quả', 220], ['Ghi chú', 360]], lich,
-          (r) => `<td class="num">${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td><td>${r[4] ? clamp(r[4]) : dash}</td>`)) : emptyCard('Lịch sử xử lý', 'Chưa có lịch sử xử lý — KHLCNT chưa khởi tạo quy trình.'))
-        + card('Dữ liệu điều khiển chuyển bước', `<div class="ginfo c3">
-          ${kv('Xác nhận cam kết từng thành viên', live && doneAt(6) ? `${team.filter((r) => hist(8).some((h) => h.who === r[4])).length}/${team.length} thành viên đã cam kết` : !live && d.bm02 ? 'Đã cam kết đủ' : null)}
-          ${kv(td ? 'Kết quả thẩm định Tập đoàn' : 'Kết quả kiểm tra VHT', kq ? esc(kq.action) : !live && d.bm02 ? (td ? 'Đạt' : 'Đáp ứng') : null)}${kv('Số lần không đạt', live ? String(v.khSoKd || 0) : null)}
-          ${kv('Phương thức ký', v.khKy ? (v.khKy === 'CUNG' ? 'Ký cứng' : 'VOffice') : null)}${kv('Kết quả ký', v.khKq ? esc(KQK[v.khKq] || v.khKq) : !live && d.bm03 ? 'Thành công' : null)}
-          ${kv('Có kết quả ký hợp lệ', live ? (doneAny([17, 20]) ? 'Có' : 'Chưa') : d.bm03 ? 'Có' : null)}
-          ${kv('Kết quả đăng tải KHLCNT', live ? (doneAt(22) ? esc(`Đã đăng tải — ${no.post}`) : null) : k.post ? esc(`Đã đăng tải — ${k.post[0]}`) : null)}</div>`);
+      return `<div class="dgrid"><div class="dmain"><section class="vcard pad24"><h3>Quy trình</h3>${window.UI.vSteps({ id: 'kh-' + k.code, steps })}</section></div>${window.Screens.historyCard(items, 'drail', 'Lịch sử xử lý')}</div>`;
     };
     /* Gói thầu: KHLCNT chạy luồng — sau bước 3 (tạo gói) mới có danh sách gói. PROTO-THAU-KHLCNT: tab gồm gói thầu, phân bổ hạng mục và các phần công việc. */
-    const goiTab = () => (live && !doneAt(3) ? waitCard('Danh sách gói thầu', [3]) : goi() + hmCard() + phanBo());
+    /* Kho comment 03/12 ChauNNM1 #436–#441: tab chỉ còn Danh sách gói thầu; bấm Số gói thầu → popup Danh mục mua sắm và phân bổ hạng mục của gói.
+       Trước: + bảng phân bổ hạng mục + a)–e) phần công việc (Kiểm soát giá trị ở Thông tin chung vẫn đọc tổng a)–d)). */
+    KH_HM.fn = (code) => { const g = gs.find((x) => x.code === code); if (g) window.UI.vModal({ title: `Danh mục mua sắm và phân bổ hạng mục — ${pkExtra(g, k).no}`, size: 'xl',
+      body: hmTable(code), actions: '<button type="button" class="vbtn secondary" data-close>Đóng</button>' }); };
+    const goiTab = () => (live && !doneAt(3) ? waitCard('Danh sách gói thầu', [3]) : goi());
     const TABS = [['info', 'Thông tin chung'], ['can-cu', 'Căn cứ & Hạng mục'], ['tai-lieu', 'Tài liệu & Văn bản'], ['thanh-phan', 'Thành phần tham gia'], ['checklist', 'Checklist'],
       ['goi', 'Gói thầu/ Công việc thuộc KHLCNT'], ['to-trinh', 'TTr KHLCNT'], ['tham-dinh', 'TĐ KHLCNT'], ['cam-ket', 'Cam kết TTĐ'], ['quyet-dinh', 'QĐ KHLCNT'], ['phieu-trinh', 'Phiếu trình GQCV'],
       ['tien-trinh', 'Tiến trình']].concat(vs.length || k.st === 'ADJ' ? [['phien-ban', 'Phiên bản & điều chỉnh']] : []);
@@ -1417,9 +1388,12 @@
       if (live) rows.push(['Thư chấp thuận HSDT và trao hợp đồng', null, doneAt(22) ? cu.lcNgayThu || atD(22) : null, s19(22)],
         ['Bàn giao thông tin để ký hợp đồng', null, doneAt(22) ? cu.lcNgayBanGiao || atD(22) : null, s19(22)]);
       if (huy) rows.push(['TTr đề xuất huỷ thầu', null, huy[1], 'Tình huống & kiến nghị'], ['Quyết định huỷ thầu', (huy[2].match(/\d+\/QĐ-[A-Z]+/) || [null])[0], huy[1], 'Tình huống & kiến nghị']);
-      return card(title || 'Mốc văn bản', table([['Mốc', 300], ['Số văn bản / mã', 220], ['Ngày', 150], ['Nguồn', 380]], rows,
-        (r) => (r[4] ? `<td>${esc(r[0])}</td><td colspan="2"><span class="faint">${esc(r[4])}</span></td><td>${esc(r[3])}</td>`
-          : `<td>${esc(r[0])}</td><td>${r[1] ? esc(r[1]) : r[2] ? '<span class="faint">Không đánh số</span>' : dash}</td><td class="num">${r[2] ? esc(r[2]) : dash}</td><td>${esc(r[3])}</td>`)),
+      /* Kho comment 03/12 ChauNNM1 #434: cột Ngày tách thành Ngày văn bản và Ngày soạn thảo. Ngày soạn thảo = ngày lưu dự thảo của bước (r[5]);
+         bước chưa ghi riêng ngày dự thảo thì lấy ngày hoàn thành bước — GIẢ LẬP (thật: thời điểm tạo bản dự thảo trong danh sách tài liệu của bước). */
+      return card(title || 'Mốc văn bản', table([['Mốc', 300], ['Số văn bản / mã', 220], ['Ngày văn bản', 140], ['Ngày soạn thảo', 140], ['Nguồn', 380]], rows,
+        (r) => (r[4] ? `<td>${esc(r[0])}</td><td colspan="3"><span class="faint">${esc(r[4])}</span></td><td>${esc(r[3])}</td>`
+          : `<td>${esc(r[0])}</td><td>${r[1] ? esc(r[1]) : r[2] ? '<span class="faint">Không đánh số</span>' : dash}</td><td class="num">${r[2] ? esc(r[2]) : dash}</td>
+            <td class="num">${r[5] || r[2] ? esc(r[5] || r[2]) : dash}</td><td>${esc(r[3])}</td>`)),
         'Đọc từ các bước đã thực hiện; mốc chưa tới để trống');
     };
     const tPa = () => card('Phương án lựa chọn nhà thầu', `<div class="ginfo c3">

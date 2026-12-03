@@ -65,7 +65,7 @@ test('Chi tiết KHLCNT: Cập nhật, tab Gói thầu theo cột mới, Checkli
   await page.locator('.dx-tabs [data-ttab="checklist"]').click();
   await expect(card(page, 'Checklist gói thầu')).toHaveCount(0); // #270
   await page.locator('.dx-tabs [data-ttab="to-trinh"]').click();
-  await expect(page.locator('main section.vcard h3').first()).toHaveText('Mô tả tóm tắt'); // #274
+  await expect(page.locator('main section.vcard h3')).toHaveText(['Thành viên Tổ thẩm định']); // Kho comment 03/12 ChauNNM1 #436–#451: tab TTr KHLCNT chỉ còn Thành viên Tổ thẩm định; tab Gói thầu bỏ a)–e).
   // KHLCNT đã phê duyệt: không sửa gói; QĐ có bản đã ký + xuất file; Cam kết có minh chứng.
   await goto(page, '#/khlcnt/KHLCNT-2026-0014');
   await page.locator('.dx-tabs [data-ttab="goi"]').click();
