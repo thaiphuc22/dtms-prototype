@@ -96,4 +96,10 @@
     'P-138': Object.assign({}, D.openPoints['P-138'], { src: 'DG-MS23 §D 4; INDEX C20 e (BA 03/12); QT-10.2.5 bước 3a, 4.a; BB-0110 §2.3',
       def: 'BA 03/12: hàng hóa → Phòng Quản lý tài sản (nhận hàng, bàn giao); dịch vụ → Đơn vị sử dụng (theo dõi nhà thầu, xác nhận dịch vụ). GIẢ LẬP — hợp đồng lĩnh vực Hỗn hợp gửi cả hai; Phòng Thầu nhận bản sao với hợp đồng dịch vụ (❓ C20 e); lĩnh vực lấy theo hợp đồng; gửi mỗi lần nhà thầu thông báo' }),
   });
+  /* T108 L6: P-81 đóng theo quyết định người dùng 03/12 — đơn hàng của khung là HĐ PO; đơn hàng ĐH-… cũ chỉ xem. */
+  D.openPoints['P-81'] = Object.assign({}, D.openPoints['P-81'], { src: D.openPoints['P-81'].src + '; người dùng 03/12 (Q-HD-01); HD-NOTE Q&A 2',
+    def: 'Người dùng 03/12: đơn hàng = HĐ PO — hợp đồng gắn HĐ khung (kế thừa hạng mục, giá trị khung còn lại), chạy thực hiện MS23 (giao hàng MS23.02, nghiệm thu MS23.03) và thanh toán MS24; không thương thảo, ký, thanh lý riêng. Đơn hàng ĐH-… nhập từ hệ thống cũ chỉ xem, giữ trạng thái cũ' });
+  /* T108 L6: sổ điểm treo MS24 — P-147 thêm căn cứ BA 03/12 (C20 c, L1): người kiểm tra bước 2, đợt cuối chờ biên bản thanh lý, nhắc đến đợt. */
+  D.openPoints['P-147'] = Object.assign({}, D.openPoints['P-147'], { src: 'DG-MS24 §D 5; BB-0110 §2.8; BB-2909 §2.4; INDEX C20 c',
+    def: 'Có nguồn: Phòng Hợp đồng kiểm tra ở bước 2 (BB-0110 §2.8); đến đợt hệ thống email / thông báo nhắc Đơn vị đề xuất mua sắm (C20 c); đợt cuối của hợp đồng có yêu cầu thanh lý mở sau khi biên bản thanh lý đã ký (BB-2909 §2.4, 28 mẫu trong nước BM-HD-2026). Kế hoạch, số tiền từng đợt sinh theo phương thức thanh toán của mẫu hợp đồng (T67 H4). GIẢ LẬP — nội dung checklist căn cứ; đợt có mốc chưa có ngày thực tế thì chưa tạo được hồ sơ; người xử lý chọn nút' });
 })();

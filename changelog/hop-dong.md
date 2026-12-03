@@ -3,6 +3,13 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-12-03 — T108 L6: sổ điểm treo, (i) theo bộ 03/12; HĐ PO theo lĩnh vực khung; đơn hàng cũ chỉ xem (nhánh `hop-dong/c20-l6-0312`)
+
+- **HĐ PO lấy lĩnh vực theo HĐ khung** (sửa lỗi L4): PO của khung dịch vụ (mẫu 4, 6) gửi thông báo giao hàng cho Đơn vị sử dụng, không phải Phòng Quản lý tài sản.
+- **P-81 đóng** theo quyết định 03/12: đơn hàng = HĐ PO (MS23, MS23.02, MS23.03, MS24). Đơn hàng ĐH-… của thỏa thuận khung TTK-… là dữ liệu hệ thống cũ, hộp thoại chỉ xem — bỏ nút Chuyển trạng thái; (i) SCR-87 cập nhật.
+- **(i) eForm:** MS23 bước 3 (P-136, P-138 có nguồn), MS23.02 bước 7, 8 (P-122: 7 ngày từ ngày lập biên bản không đạt, tạm ngày lịch), MS24 bước 1 (P-144: Đơn vị đề xuất lập, P-HD-13), bước 2 (P-147). **P-147** thêm căn cứ BB-0110 §2.8, BB-2909 §2.4, C20 c.
+- e2e mới `hop-dong-t108-l6`; sửa `b3-backlog` (đơn hàng cũ không chuyển trạng thái).
+
 ## 2026-12-03 — T108 L4, L5: MS23 / MS23.02 và MS22, mẫu hợp đồng theo bộ 03/12 (INDEX C20 e, f, g; C21) (nhánh `hop-dong/c20-l4-0312`)
 
 - **L4 — MS23 nhắc giao hàng** (BB-0110 §2.3): card **Lịch sử nhắc giao hàng** ở tab Tiến độ — email cho nhà thầu trước hạn 7 ngày, đồng gửi Đầu mối theo dõi, Đơn vị sử dụng (hàng hóa thêm Phòng Quản lý tài sản), trạng thái Đã gửi; P-136 có nguồn.

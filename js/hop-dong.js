@@ -399,7 +399,8 @@
   const MAU_FLD = { HANG_HOA: 'Hàng hóa', PHI_TU_VAN: 'Phi tư vấn', TU_VAN: 'Tư vấn' };
   /* #388: Hàng hóa của hợp đồng mẫu chưa chọn loại — suy từ Lĩnh vực (GIẢ LẬP P-HD-09). */
   const goodsOf = (h) => (GOODS_K.includes(h.goods) ? h.goods : { 'Phi tư vấn': 'Dịch vụ', 'Tư vấn': 'Dịch vụ tư vấn' }[fieldOf(h)] || 'Hàng hóa sẵn có');
-  const fieldOf = (h) => { const c = pkCtx(h); if (c && c.x.field) return c.x.field; const m = mauHd(h); return m ? MAU_FLD[m.field] || 'Hàng hóa' : /HĐDV/.test(h.no || '') ? 'Phi tư vấn' : /HĐTV/.test(h.no || '') ? 'Tư vấn' : 'Hàng hóa'; };
+  /* T108 L6: HĐ PO không có gói thầu / mẫu riêng — lĩnh vực theo HĐ khung của nó (khung dịch vụ → PO dịch vụ). */
+  const fieldOf = (h) => { if (h.kindK === 'PO' && h.fw) { const f = all().find((x) => x.code === h.fw); if (f && f !== h) return fieldOf(f); } const c = pkCtx(h); if (c && c.x.field) return c.x.field; const m = mauHd(h); return m ? MAU_FLD[m.field] || 'Hàng hóa' : /HĐDV/.test(h.no || '') ? 'Phi tư vấn' : /HĐTV/.test(h.no || '') ? 'Tư vấn' : 'Hàng hóa'; };
   const blockOf = (h) => D.unitBlock[h.unit] || 'Khối cơ quan';
   /* Thông số hàng hoá theo Phụ lục 1 (ảnh 6536–6537): [Part number, Hãng sản xuất, Xuất xứ / Nhà phân phối, Chủng loại, Năm sản xuất, Bảo hành (tháng)] theo chỉ số dòng items. */
   const SPEC = {
@@ -1825,7 +1826,7 @@
         notes: ['Khuôn task-management. Thỏa thuận khung hình thành từ KQLCNT (Quy chế cho phép); đơn hàng là các lần gọi hàng trong phạm vi khung. BE chặn đơn hàng làm tổng giá trị đã gọi vượt giá trị khung.',
           '<b>03/12 (người dùng):</b> HĐ Khung là hợp đồng (Danh sách hợp đồng, Loại hợp đồng HĐ Khung) — danh sách này lọc sẵn các HĐ khung, bấm mở <b>Chi tiết hợp đồng</b> (một bản ghi); tình trạng Chưa hiệu lực khi chưa ký. Đơn hàng của khung = các <b>HĐ PO</b> gắn khung. Thỏa thuận khung mã TTK-… là dữ liệu nhập từ hệ thống cũ, xem ở màn này.',
           `Cảnh báo sắp hết hạn trong ${warnDays('fw')} ngày (tham số hệ thống — giả lập P-80).`,
-          '<b>Giả lập P-81</b>: quy trình đơn hàng chưa có BPMN. Prototype đặt luồng 4 bước Chờ nhà thầu xác nhận → Đang giao → Đã giao đủ → Đã thanh toán, chuyển bước ở hộp thoại đơn hàng; đơn hàng là dòng của thỏa thuận khung, không phải hợp đồng con.'],
+          '<b>P-81 (người dùng 03/12, T108 L6):</b> đơn hàng = <b>HĐ PO</b> — hợp đồng gắn HĐ khung, chạy thực hiện (MS23, giao hàng MS23.02, nghiệm thu MS23.03) và thanh toán (MS24); không còn luồng đơn hàng 4 bước. Đơn hàng ĐH-… của thỏa thuận khung TTK-… là dữ liệu nhập từ hệ thống cũ: chỉ xem, giữ trạng thái cũ, không chuyển tay.'],
         q: ['P-81'], src: 'task-management/task-management.component · /task-management',
       },
     });
@@ -1851,7 +1852,8 @@
   }
   function orderDlg(fc, oc) {
     const f = fwAll().find((x) => x.code === fc), o = ordersOf(f).find((x) => x[0] === oc), k = K();
-    const i = ORD_ST.indexOf(o[4]), next = i >= 0 && i < ORD_ST.length - 1 ? ORD_ST[i + 1] : null;
+    /* T108 L6 (03/12): đơn hàng mới = HĐ PO (giao hàng MS23.02, thanh toán MS24); đơn hàng ĐH-… là dữ liệu nhập từ hệ thống cũ — chỉ xem, không chuyển trạng thái tay. */
+    const i = ORD_ST.indexOf(o[4]), next = null;
     const steps = `<ol class="ord-steps">${ORD_ST.map((st, j) => `<li class="${i < 0 || j <= i ? 'done' : ''}${j === i ? ' cur' : ''}">${esc(st)}</li>`).join('')}</ol>`;
     /* [Kho comment 01/12 hienvd #298] thêm bảng Hàng hoá của đơn hàng; hộp thoại rộng 980px cho bảng. */
     const items = ordItems(o);
@@ -1860,7 +1862,7 @@
       <div class="r mt8"><b>Tổng cộng: ${vndT(items.reduce((s, r) => s + r.value, 0))}</b></div>`;
     const m = vModal({ title: 'Chi tiết đơn hàng ' + o[0], size: 'docv', body: `${steps}<div class="ginfo c3">${k.kv('Thỏa thuận khung', esc(f.code))}${k.kv('Đối tác', esc(nccName(f.ncc)))}${k.kv('Ngày đặt', esc(o[1]))}${k.kv('Giá trị', vndT(o[3]))}
       ${k.kv('Trạng thái', ordBadge(o[4]))}${k.kv('Địa điểm giao', esc(f.unit))}${k.kv('Nội dung', esc(o[2]), 'span3')}</div>${goods}
-      <p class="tb-hint">Luồng đơn hàng giả lập (P-81 — chưa có BPMN): Chờ nhà thầu xác nhận → Đang giao → Đã giao đủ → Đã thanh toán.</p>`,
+      <p class="tb-hint">Đơn hàng nhập từ hệ thống cũ, chỉ xem. Đơn hàng mới lập dưới dạng HĐ PO của hợp đồng khung — giao hàng, nghiệm thu, thanh toán theo hợp đồng.</p>`,
       actions: `<button class="vbtn secondary" data-close>Đóng</button>${next ? `<button class="vbtn primary" id="ord-next">Chuyển: ${esc(next)}</button>` : ''}` });
     const b = m.el.querySelector('#ord-next');
     if (b) b.onclick = () => {
