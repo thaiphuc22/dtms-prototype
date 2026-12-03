@@ -107,8 +107,9 @@ test('Bố cục theo /my-tasks (dtms-fe): tiêu đề trang, tiêu đề khối
   await fresh(page, '#/viec-cua-toi');
   await expect(page.locator('.pg-title')).toHaveText('Việc của tôi');
   await expect(page.locator('.vcard .pg-head .blk-t')).toHaveText('Danh sách việc của tôi');
-  await expect(page.locator('#my-kw')).toHaveAttribute('placeholder', 'Tìm kiếm theo mã, tên ĐXMS / KĐT...');
-  await expect(page.locator('.vtable thead th')).toHaveText(['STT', 'Trạng thái', 'Mã ĐXMS / KĐT', 'Tên ĐXMS / KĐT', 'Mức ưu tiên', 'Quy trình', 'Bước cần xử lý', 'Hạn xử lý']);
+  await expect(page.locator('#my-kw')).toHaveAttribute('placeholder', 'Tìm kiếm theo mã, tên hồ sơ...');
+  await expect(page.locator('.vtable thead th')).toHaveText(['STT', 'Trạng thái', 'Mã hồ sơ', 'Tên hồ sơ', 'Mức ưu tiên', 'Quy trình', 'Bước cần xử lý', 'Người xử lý', 'Hạn xử lý']); // Kho comment 03/12 #462–#464
+  await expect(page.locator('.vtable tbody tr').first().locator('td').nth(7)).not.toHaveText('');
   await page.locator('[data-my-tab="done"]').click();
-  await expect(page.locator('.vtable thead th')).toHaveText(['STT', 'Trạng thái', 'Mã ĐXMS / KĐT', 'Tên ĐXMS / KĐT', 'Mức ưu tiên', 'Quy trình', 'Bước bạn đã xử lý', 'Ngày xử lý']);
+  await expect(page.locator('.vtable thead th')).toHaveText(['STT', 'Trạng thái', 'Mã hồ sơ', 'Tên hồ sơ', 'Mức ưu tiên', 'Quy trình', 'Bước bạn đã xử lý', 'Người xử lý', 'Ngày xử lý']);
 });

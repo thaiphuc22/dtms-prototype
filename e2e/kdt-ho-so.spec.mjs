@@ -160,7 +160,7 @@ test('Việc của tôi: cột Mã ĐXMS / KĐT, việc KĐT đang chờ và đ�
   await as(page, 'minh');
   await go(page, '#/viec-cua-toi');
   // T34 v0.2 (D-92) / T39 B1: không có cột Mã hồ sơ, Loại — hai tab Chưa xử lý / Đã hoàn thành; mã hồ sơ ở data-code của dòng.
-  await expect(page.locator('.vtable thead th').nth(2)).toHaveText('Mã ĐXMS / KĐT');
+  await expect(page.locator('.vtable thead th').nth(2)).toHaveText('Mã hồ sơ'); // Kho comment 03/12 #462
   const filterType = async (label) => {
     if (!(await page.locator('[data-madv]').count())) await page.locator('[data-m="adv"]').click();
     await page.locator('[data-m="reset"]').click();

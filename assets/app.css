@@ -477,6 +477,8 @@ table.vtable { width: 100%; border-spacing: 0; border-collapse: separate; color:
 .vtable .acts .sep { width: 1px; height: 20px; background: #E2E2E5; }
 .vtable-empty { height: 200px !important; color: #667085; text-align: center !important; }
 .vtable-empty img { display: block; width: 96px; margin: 0 auto 12px; }
+/* Kho comment 03/12 hienvd #467: bảng chỉ xem trong eForm chưa có dữ liệu → một dòng thấp, không giữ khung 200px của bảng danh sách. */
+.ef-table .vtable-empty { height: auto !important; padding: 12px !important; }
 
 /* vht-paginator */
 .vpager { box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 62.82px; padding: 12px 16px; color: #1A1A1A; font-size: 12.25px; line-height: 17.14px; }
@@ -590,7 +592,7 @@ body:not(.cap) .actionbar { padding-right: 84px; }
 .vsteps-l, .vsteps-s { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; word-break: break-word; text-align: center; font-size: 14px; color: #1A1C1E; }
 .vsteps-l.active { color: #EE0033; }
 .vsteps-s { color: #5D5E61; }
-.vsteps-line { flex-shrink: 0; width: 60px; height: 2px; margin-top: 18px; background: #DCDEE0; }
+.vsteps-line { flex: 1 0 16px; max-width: 60px; height: 2px; margin-top: 18px; background: #DCDEE0; } /* #465 (03/12): co giãn để vừa khung trước khi phải cuộn */
 .vsteps-line.done { background: #EE0033; }
 .vsteps-chip { border: 0; border-radius: 4px; padding: 6px 10px; font: inherit; font-weight: 700; line-height: 1.5; background: #EE0033; color: #fff; cursor: pointer; }
 .vsteps-chip.muted { background: #F2F4F7; color: #5D5E61; }

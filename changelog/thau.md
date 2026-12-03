@@ -3,6 +3,14 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-12-03 — Kho comment 03/12 chiều #452–#472 (nhánh `thau/comment-0312b`)
+
+- **Việc của tôi** (`screens.js`, dùng chung): #462, #463 cột **Mã hồ sơ**, **Tên hồ sơ**; #464 thêm cột **Người xử lý**; #457 màn xử lý hồ sơ Thầu hiện đủ Thông tin hồ sơ (Mã / Tên KHLCNT, hồ sơ nguồn, đơn vị lập, cấp phê duyệt, số gói, tổng giá…). #465 dải bước (`.vsteps`) tự căn giữa bước hiện tại, lăn chuột cuộn ngang (`ui.js`, `app.css`).
+- **MS18 eForm:** #454 bước 3 thành danh sách khối **gói thầu – hạng mục** (hạng mục chọn từ hồ sơ nguồn, SL, đơn giá VNĐ, thuế, thành tiền trước / sau thuế, hình thức, phương thức, loại hợp đồng, thời gian bắt đầu, thời gian thực hiện); xong bước 3 thì thông tin gói lấy theo khối. #461 nút bước 8 **Xác nhận cam kết**; #466 tiêu đề popup kết quả bước 10 / 12; #467 bảng trống không cao quá; #468 tên BM02 theo cấp; #469 bước đăng tải hiện Số và **Ngày ký** Quyết định.
+- **Chi tiết KHLCNT:** #455 Người soạn thảo chỉ xem (người đăng nhập); #456 bỏ Người lập; #458 Loại hồ sơ nguồn / Hồ sơ nguồn chuyển vào khối Hồ sơ nguồn, thêm Trạng thái phê duyệt và Kinh phí còn được phân bổ; #470 gộp một khối **Thông tin chung KHLCNT**; #471 tab **Kiểm tra KHLCNT** (cấp VHT). #452 tab **TTr KHLCNT** dựng lại đủ khối (thành viên tổ thẩm định, hội đồng đầu tư và căn cứ, công việc đã thực hiện / không áp dụng / chưa đủ điều kiện, cơ sở phân chia gói, giải trình, văn bản kèm, chi tiết danh mục) + nút **Ghi lại**, Xuất Word / Pdf — đảo #442–#451 (Q-THAU-08). #453 tab **Phiếu trình GQCV** theo khối Vấn đề trình, Nội dung trình, Phiếu nhận xét Ban ĐTXD Tập đoàn, Ý kiến và giải trình.
+- **MS19:** #459 bước 1 Khởi tạo tổ chức LCNT có bảng **Hạng mục của gói thầu**; #472 tách **3.2 Thẩm định HSMT** (Tổ thẩm định) và **3.7 Phê duyệt HSMT** (Người có thẩm quyền) — đề xuất **DX-THAU-01**, điểm treo **P-THAU-07**.
+- Câu hỏi mới Q-THAU-07 (Tên hội đồng đầu tư), Q-THAU-08 (#452 đảo #442–#451); Q-THAU-06 cập nhật theo #454.
+
 ## 2026-12-03 — Tab Tiến trình như ĐXMS + kho comment 03/12 KHLCNT (nhánh `thau/comment-0312`)
 
 - Chi tiết KHLCNT, tab **Tiến trình** cùng khuôn Chi tiết ĐXMS (người dùng 03/12): card **Quy trình** (vht-steps, bước người dùng MS18 theo số task, chip +N) + cột phải **Lịch sử xử lý** (timeline). Bỏ dải bước gộp PROTO-THAU-LUONG và card Dữ liệu điều khiển chuyển bước. `Screens.historyCard` xuất ra để dùng chung.

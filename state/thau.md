@@ -8,6 +8,8 @@
 
 ## Now
 
+**2026-12-03 — Kho comment 03/12 chiều #452–#472 (nhánh `thau/comment-0312b`, người tích hợp, VERIFY):** Việc của tôi (Mã / Tên hồ sơ, cột Người xử lý, thông tin hồ sơ đầy đủ ở màn xử lý), dải bước căn giữa bước hiện tại; MS18 bước 3 dạng khối gói thầu – hạng mục (#454), form KHLCNT (#455, #456, #458), tab TTr KHLCNT dựng lại đủ khối + Ghi lại (#452, đảo #442–#451), Phiếu trình GQCV (#453), Thông tin chung gộp (#470); MS19 bảng hạng mục ở bước 1 (#459), tách Phê duyệt HSMT (#472, DX-THAU-01, P-THAU-07). Chờ BA: Q-THAU-06 (cập nhật), Q-THAU-07, Q-THAU-08.
+
 **2026-12-03 — Tab Tiến trình như ĐXMS + kho comment 03/12 (nhánh `thau/comment-0312`, người tích hợp, VERIFY):** Tiến trình KHLCNT = Quy trình (vht-steps) + Lịch sử xử lý như Chi tiết ĐXMS; hienvd #427–#435, ChauNNM1 #434, #436–#451. `npm test` xanh (1 ca review-nhi-0611b chập chờn khi tải nặng, chạy lại xanh). Cần BA xác nhận: #428 giá trị gồm thuế = đơn giá + 10% (không nhân SL) — tổng cột khác giá gói khi SL > 1.
 
 **2026-12-03 — Hạng mục gói thầu từ ĐXMS / KĐT ở MS18 bước 3 (nhánh `thau/hang-muc-tu-nguon`, người tích hợp, VERIFY):** theo BA trả lời P-THAU-06 — eForm bước 3 điền sẵn hạng mục nguồn, bỏ bớt, chọn gói; xong bước 3 thì Phạm vi gói thầu và Danh mục mua sắm và phân bổ hạng mục đọc biến `khHangMuc`. Chờ BA: Q-THAU-06.
@@ -37,7 +39,9 @@ Lỗi trong tệp prototype Excel của BA (bản 03/12), hỏi lại BA, protot
 
 - **Q-THAU-03** — Tổng giá trị ĐXMS trong ví dụ của tệp chi tiết KHLCNT lệch 100 triệu đồng so với tổng các dòng. Prototype lấy giá trị được duyệt từ hồ sơ nguồn và tổng giá gói theo dữ liệu, không chép số trong tệp.
 - **Q-THAU-04** — Ví dụ KHLCNT một gói thầu vẫn ghi "gói 02". Prototype đánh số gói theo danh sách gói thực có.
-- **Q-THAU-06** — MS18 bước 3, bảng hạng mục từ hồ sơ nguồn: BA nêu người dùng chỉ xoá bớt hạng mục. Có cho sửa SL (phân bổ một phần, phần còn lại sang KHLCNT khác) hoặc tách một hạng mục vào nhiều gói không? Đơn giá ĐXMS / KĐT là trước hay sau thuế? Prototype tạm: không sửa SL, mỗi hạng mục một gói, đơn giá coi là trước thuế (thuế 10%).
+- **Q-THAU-06** — MS18 bước 3, hạng mục từ hồ sơ nguồn: có cho sửa SL (phân bổ một phần, phần còn lại sang KHLCNT khác) hoặc tách một hạng mục vào nhiều gói không? Đơn giá ĐXMS / KĐT là trước hay sau thuế? Prototype tạm (sau #454, 03/12): mỗi khối một gói – hạng mục, SL / đơn giá / thuế sửa được, một hạng mục có thể nằm ở nhiều khối; giá gói = tổng thành tiền sau thuế các khối cùng tên gói.
+- **Q-THAU-07** — Tab TTr KHLCNT, Tên hội đồng đầu tư: nhập tay hay lấy từ danh mục? Prototype tạm điền sẵn theo cấp phê duyệt (Hội đồng Đầu tư Tập đoàn / Tổng Công ty), người lập sửa được.
+- **Q-THAU-08** — #452 (03/12 chiều) yêu cầu tab TTr KHLCNT đủ các khối, ngược với #442–#451 (03/12 sáng: chỉ còn Thành viên Tổ thẩm định). Prototype theo comment mới nhất (#452); cần BA xác nhận.
 - **Q-THAU-05** — Tệp luồng thao tác: luồng VHT sau bước 6a / 6b dẫn sang bước 5, nhưng bước 5 (giải trình, Phiếu trình) chỉ có ở luồng Tập đoàn. Prototype theo BPMN-MS18-TOBE: luồng VHT ký xong đi bước 7 (xác nhận công khai).
 
 ## Đã xong

@@ -37,7 +37,7 @@ test('Tập đoàn: các tab điền dần theo bước — Checklist, TĐ, Cam 
   await expect(cl.locator('tbody tr').nth(1)).not.toContainText('/BC-TTĐ');
   await tab(page, 'to-trinh');
   await expect(card(page, 'Thành viên Tổ thẩm định').locator('tbody tr')).toHaveCount(3);
-  await expect(card(page, 'Giải trình nội dung KHLCNT')).toHaveCount(0); // Kho comment 03/12 ChauNNM1 #436–#451: tab TTr KHLCNT chỉ còn Thành viên Tổ thẩm định; tab Gói thầu bỏ a)–e).
+  await expect(card(page, 'Giải trình nội dung KHLCNT')).toHaveCount(1); // #452 đảo #442–#451 // Kho comment 03/12 ChauNNM1 #436–#451: tab TTr KHLCNT chỉ còn Thành viên Tổ thẩm định; tab Gói thầu bỏ a)–e).
   await tab(page, 'tham-dinh');
   await expect(page.locator('main')).toContainText('được cập nhật ở bước 12. Thẩm định KHLCNT');
   await tab(page, 'cam-ket');
@@ -75,7 +75,7 @@ test('Tập đoàn: các tab điền dần theo bước — Checklist, TĐ, Cam 
   await ok(page); await done(page);
   await detail(page, KH);
   await tab(page, 'phieu-trinh');
-  await expect(card(page, 'Phiếu nhận xét của Ban Đầu tư — Xây dựng Tập đoàn')).toContainText('512/PNX-ĐTXD');
+  await expect(card(page, 'Phiếu nhận xét của Ban Đầu tư')  /* #453 */).toContainText('512/PNX-ĐTXD');
   await expect(card(page, 'Ý kiến Ban ĐTXD và giải trình của VHT').locator('tbody tr')).toHaveCount(2);
   await tab(page, 'checklist');
   await expect(card(page, 'Checklist kế hoạch lựa chọn nhà thầu').locator('tbody tr').nth(4)).toContainText('512/PNX-ĐTXD');

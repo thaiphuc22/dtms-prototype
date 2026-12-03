@@ -48,11 +48,29 @@
   /* DX-31 (BA trả lời 02/12): MS18 kiểm tra / thẩm định Không đạt quá 2 lần → họp thống nhất. Bước 9.1 chưa có trong BPMN-MS18-TOBE (số GIẢ LẬP). */
   if (window.BPMN_FLOWS && window.BPMN_FLOWS.MS18) window.BPMN_FLOWS.MS18.tasks['9.1'] = { name: 'Họp thống nhất kết quả kiểm tra / thẩm định', actor: 'Phòng Đầu tư - TTMS',
     type: 'user', form: 'eForm', lane: 'Phòng Đầu tư - TTMS', note: 'Bước đề xuất DX-31 (yêu cầu nghiệp vụ VHT, BA trả lời 02/12) — BPMN-MS18-TOBE chưa có' };
+  /* DX-THAU-01 (kho comment 03/12 #472): MS19 tách 3.2 Thẩm định, phê duyệt HSMT thành 3.2 Thẩm định HSMT (Tổ thẩm định) và 3.7 Phê duyệt HSMT
+     (Người có thẩm quyền). BPMN-MS19 chỉ ghi gạch đầu dòng của quy trình con 3 — số 3.7 GIẢ LẬP. */
+  if (D.flows.MS19 && D.flows.MS19['3.2']) {
+    D.flows.MS19['3.2'] = Object.assign({}, D.flows.MS19['3.2'], { choices: [{ label: 'Đạt — trình phê duyệt HSMT', to: '3.7', main: true },
+      { label: 'Không đạt — trả sửa', to: '3.1', kind: 'secondary', reason: true }] });
+    D.flows.MS19['3.7'] = { who: 'binh', scr: 'SCR-102', nlv: 1, lc: 'LC-02', q: ['P-THAU-07'], choices: [{ label: 'Phê duyệt HSMT', to: '3.3', main: true },
+      { label: 'Không phê duyệt — trả sửa', to: '3.1', kind: 'secondary', reason: true }] };
+    const o = D.hdProcesses.MS19.order; if (!o.includes('3.7')) o.splice(o.indexOf('3.2') + 1, 0, '3.7');
+  }
+  if (window.BPMN_FLOWS && window.BPMN_FLOWS.MS19) {
+    const t = window.BPMN_FLOWS.MS19.tasks;
+    if (t['3.2']) t['3.2'] = Object.assign({}, t['3.2'], { name: 'Thẩm định HSMT' });
+    t['3.7'] = { name: 'Phê duyệt HSMT', actor: 'Người có thẩm quyền', type: 'user', form: 'eForm', lane: 'Người có thẩm quyền', sub: '3',
+      note: 'Bước đề xuất DX-THAU-01 (kho comment 03/12 #472) — BPMN-MS19 chưa có' };
+  }
+  D.openPoints['P-THAU-07'] = { scr: 'SCR-102', q: 'MS19 quy trình con 3: BPMN-MS19 gộp "Thẩm định, phê duyệt HSMT". Tách bước Phê duyệt HSMT riêng thì ai phê duyệt (Người có thẩm quyền theo cấp phê duyệt KHLCNT hay Chủ đầu tư), phê duyệt trên hệ thống hay ký VOffice Quyết định phê duyệt HSMT?',
+    src: 'Kho comment prototype 03/12 #472; BPMN-MS19 (gạch đầu dòng quy trình con 3); THAU-TT-1311 §4.2',
+    def: 'GIẢ LẬP DX-THAU-01: 3.2 Thẩm định HSMT (Tổ thẩm định) Đạt → 3.7 Phê duyệt HSMT (Người có thẩm quyền) phê duyệt trên hệ thống → 3.3 phát hành; Không đạt / Không phê duyệt → 3.1 sửa HSMT, bắt buộc ý kiến. Áp dụng cho HSMT của đấu thầu rộng rãi một giai đoạn; HSYC (7.1) giữ nguyên.' };
   D.openPoints['P-THAU-05'] = { scr: 'SCR-102', q: 'MS18 họp thống nhất khi kiểm tra / thẩm định Không đạt quá 2 lần (DX-31): ai chủ trì, thành phần; biên bản họp có mẫu riêng không; sau họp bộ đếm có đặt lại không?',
     src: 'BA trả lời 02/12 (yêu cầu nghiệp vụ VHT, tham khảo luồng ĐXMS bước 29–32); PROTO-THAU-LUONG bước 3a',
     def: 'GIẢ LẬP: Phòng Đầu tư – TTMS ghi nhận kết quả họp (ngày, chủ trì, thành phần, kết luận), biên bản tải ở Danh sách tài liệu; Thông qua → đi tiếp như Đạt, Chỉnh sửa → bước 9; bộ đếm không đặt lại (lần Không đạt sau lại vào họp).' };
   D.openPoints['P-THAU-06'] = { scr: 'SCR-80', q: 'Chi tiết KHLCNT tab Căn cứ & Hạng mục: Giá trị kinh phí được phép phân bổ còn lại, SL được phép phân bổ còn lại và đơn giá dự kiến trước thuế theo từng hạng mục lấy từ đâu — hạng mục ĐXMS / KĐT có đơn giá, hay chỉ có giá gói thầu?',
     src: 'PROTO-THAU-KHLCNT tab Căn cứ & Hạng mục (03/12); BA trả lời 03/12: danh sách hạng mục quyết định khi chạy quy trình, ở màn Việc của tôi — hệ thống mặc định lấy hạng mục của ĐXMS / KĐT, người dùng xoá bớt',
-    def: 'Đã làm theo BA (03/12): MS18 bước 3 Tạo gói & phân bổ hạng mục có bảng hạng mục điền sẵn từ ĐXMS / KĐT nguồn (tên, ĐVT, SL mua, đơn giá dự kiến), người lập bỏ bớt và chọn gói; xong bước 3 thì Phạm vi gói thầu và Danh mục mua sắm và phân bổ hạng mục đọc kết quả này. '
+    def: 'Đã làm theo BA (03/12) + kho comment 03/12 #454: MS18 bước 3 Tạo gói & phân bổ hạng mục là danh sách khối, mỗi khối một gói thầu – hạng mục (tên gói, hạng mục chọn từ ĐXMS / KĐT nguồn, SL, đơn giá, thuế GTGT, thành tiền trước / sau thuế, hình thức, phương thức, loại hợp đồng, thời gian bắt đầu, thời gian thực hiện); mặc định mỗi hạng mục nguồn một khối, người lập xoá / thêm khối. Xong bước 3 thì Phạm vi gói thầu, Danh mục mua sắm và phân bổ hạng mục, thông tin gói đọc kết quả này; giá gói = tổng thành tiền sau thuế các khối cùng tên gói (GIẢ LẬP). '
       + 'Còn treo — GIẢ LẬP: kinh phí còn được phân bổ = giá trị được duyệt của đối tượng nguồn − tổng giá các KHLCNT khác cùng nguồn (chưa huỷ); SL còn được phân bổ để trống; đơn giá hồ sơ nguồn coi là trước thuế, thuế 10%. Gói mẫu chưa chạy bước 3 (dữ liệu mẫu): đơn giá / thuế / giá trị chỉ tính khi gói có một hạng mục (giá gói ÷ 1,1 ÷ số lượng).' };
 })();

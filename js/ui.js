@@ -231,7 +231,22 @@
 
   /* ---------- Thanh tab cuộn ngang (kho comment 03/12 hienvd #431): lăn chuột dọc trên thanh tab dài → cuộn ngang (thanh cuộn ẩn);
      bấm tab → sau khi vẽ lại, tab đang chọn được kéo vào vùng nhìn thấy. ---------- */
+  /* Kho comment 03/12 hienvd #465: sơ đồ Quy trình (vht-steps) dài hơn khung bị khuất các bước bên phải → đường nối co giãn (app.css), lăn chuột cuộn ngang
+     như thanh tab, và sau mỗi lần vẽ lại bước đang xử lý được đưa vào giữa khung (chỉ cuộn chính .vsteps, không cuộn trang). */
+  const centerSteps = () => document.querySelectorAll('.vsteps').forEach((v) => {
+    if (v.scrollWidth <= v.clientWidth) return;
+    const on = v.querySelector('.vsteps-c.active') || [...v.querySelectorAll('.vsteps-c.completed, .vsteps-chip:not(.muted)')].pop();
+    const it = on && on.closest('.vsteps-item');
+    if (it) v.scrollLeft = Math.max(0, it.offsetLeft - v.offsetLeft - (v.clientWidth - it.offsetWidth) / 2);
+  });
+  const appEl = document.getElementById('app');
+  if (appEl && window.MutationObserver) new MutationObserver(() => centerSteps()).observe(appEl, { childList: true });
   document.addEventListener('wheel', (e) => {
+    const vs = e.target.closest && e.target.closest('.vsteps');
+    if (vs && vs.scrollWidth > vs.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+      const max = vs.scrollWidth - vs.clientWidth;
+      if (!((e.deltaY < 0 && vs.scrollLeft <= 0) || (e.deltaY > 0 && vs.scrollLeft >= max))) { e.preventDefault(); vs.scrollLeft += e.deltaY; return; }
+    }
     const nav = e.target.closest && e.target.closest('.tabs');
     if (!nav || nav.scrollWidth <= nav.clientWidth || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
     const max = nav.scrollWidth - nav.clientWidth;

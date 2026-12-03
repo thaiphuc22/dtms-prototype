@@ -151,15 +151,24 @@
     1: { id: 'dtms-ms19-t01-khoi-tao',
       schema: () => ({ components: [head(), tbl('Thông tin gói thầu đã duyệt trong KHLCNT', 'thongTin', [['muc', 'Nội dung'], ['giaTri', 'Giá trị']]),
         /* T80 L6: thành phần Tổ chuyên gia / Tổ thẩm định theo Quyết định thành lập; bộ xử lý hành động kiểm chứng chỉ đào tạo về đấu thầu (Điều 2 khoản 27, 28). */
+        /* Kho comment 03/12 #459: hạng mục của gói (kết quả MS18 bước 3 Tạo gói & phân bổ hạng mục). */
+        tbl('Hạng mục của gói thầu', 'hangMuc', [['tt', 'TT'], ['ten', 'Tên hàng hóa / dịch vụ'], ['dvt', 'Đơn vị tính'], ['sl', 'Số lượng'], ['donGia', 'Đơn giá dự kiến trước thuế (VNĐ)'], ['thue', 'Thuế GTGT (%)'], ['thanhTien', 'Thành tiền gồm thuế (VNĐ)']]),
         tbl('Tổ chuyên gia và Tổ thẩm định', 'toCg', [['ten', 'Họ và tên'], ['to', 'Tổ'], ['viTri', 'Vị trí trong Tổ'], ['phanCong', 'Phân công công việc'], ['chungChi', 'Chứng chỉ đào tạo về đấu thầu']]),
         chk('lcDaKiemTra', 'Xác nhận', req({ text: 'Đã kiểm tra thông tin gói thầu, Tổ chuyên gia và Tổ thẩm định' }))] }),
-      notes: () => ['Mỗi gói một tiến trình (BPMN-MS19 bước 1). Hoàn thành → bước 2 (hệ thống) đọc hình thức / phương thức đã duyệt trong KHLCNT và rẽ quy trình con theo hình thức.'],
+      notes: () => ['Hạng mục của gói lấy từ KHLCNT đã duyệt (MS18 bước 3), chỉ xem.', 'Mỗi gói một tiến trình (BPMN-MS19 bước 1). Hoàn thành → bước 2 (hệ thống) đọc hình thức / phương thức đã duyệt trong KHLCNT và rẽ quy trình con theo hình thức.'],
       write: (v) => pick(v, ['lcDaKiemTra']) },
     3.1: hsForm('dtms-ms19-t03-1-lap-hsmt', 'HSMT'),
     3.2: { id: 'dtms-ms19-t03-2-tham-dinh-hsmt', outputs: () => ['LC-HS'],
-      decide: { btn: 'Kết quả thẩm định HSMT', yes: 'Đạt — phê duyệt HSMT', no: 'Không đạt — trả sửa', reasonKey: 'lcYKienHs' },
+      decide: { btn: 'Kết quả thẩm định HSMT', yes: 'Đạt — trình phê duyệt HSMT', no: 'Không đạt — trả sửa', reasonKey: 'lcYKienHs' },
       schema: () => ({ components: [head(), tbl('Hồ sơ mời thầu', 'hs', [['muc', 'Nội dung'], ['giaTri', 'Giá trị']]), ta('lcYKienHs', 'Ý kiến thẩm định')] }),
-      notes: () => ['Không đạt → trả Tổ chuyên gia sửa (THAU-TT-1311 §4.2 bước 2), bắt buộc ý kiến.'], write: (v) => pick(v, ['lcYKienHs']) },
+      notes: () => ['Đạt → trình Người có thẩm quyền phê duyệt HSMT (bước Phê duyệt HSMT). Không đạt → trả Tổ chuyên gia sửa (THAU-TT-1311 §4.2 bước 2), bắt buộc ý kiến.'], write: (v) => pick(v, ['lcYKienHs']) },
+    /* Kho comment 03/12 #472 (DX-THAU-01): tách Thẩm định HSMT (Tổ thẩm định) và Phê duyệt HSMT (Người có thẩm quyền). BPMN-MS19 chỉ ghi gạch đầu dòng — số bước 3.7 GIẢ LẬP. */
+    3.7: { id: 'dtms-ms19-t03-7-phe-duyet-hsmt', outputs: () => ['LC-HS'],
+      decide: { btn: 'Kết quả phê duyệt HSMT', yes: 'Phê duyệt HSMT', no: 'Không phê duyệt — trả sửa', reasonKey: 'lcYKienPdHs' },
+      schema: () => ({ components: [head(), tbl('Hồ sơ mời thầu', 'hs', [['muc', 'Nội dung'], ['giaTri', 'Giá trị']]),
+        txt('**Kết luận thẩm định của Tổ thẩm định:** Đạt{{if lcYKienHs = null or lcYKienHs = "" then "" else " — " + lcYKienHs}}'), ta('lcYKienPdHs', 'Ý kiến phê duyệt')] }),
+      notes: () => ['<b>GIẢ LẬP DX-THAU-01</b> (kho comment 03/12 #472): BPMN-MS19 gộp thẩm định, phê duyệt HSMT trong gạch đầu dòng của quy trình con 3; prototype tách bước Phê duyệt HSMT cho Người có thẩm quyền (P-THAU-07). Phê duyệt → phát hành HSMT; Không phê duyệt → trả Tổ chuyên gia sửa, bắt buộc ý kiến.'],
+      write: (v) => pick(v, ['lcYKienPdHs']) },
     3.3: { id: 'dtms-ms19-t03-3-phat-hanh',
       schema: () => ({ components: [head(), tf('lcTbmt', 'Số thông báo mời thầu', req({ layout: { columns: 8 } })), dt('lcNgayPh', 'Ngày phát hành', req({ layout: { columns: 8 } })),
         chk('lcDaDang', 'Xác nhận', req({ text: 'Đã đăng tải HSMT trên Cổng đấu thầu' }))] }),
@@ -259,7 +268,7 @@
     const pp = T().lcPpOf(g, u), tKt = u.lcTyTrongKt != null ? u.lcTyTrongKt : (g.type === 'TV' ? 80 : 20);
     const dat = T().lcXepHang(dg, pp, g.price, tKt).filter((r) => r.xepHang).sort((a, b) => a.xepHang - b.xepHang);
     const win = u.lcNhaThau || (dat[0] || {}).ma, td = k.level === 'TD';
-    const lastBack = Flow.state.history.slice().reverse().find((h) => h.reason && ['3.2', '14', '21'].includes(String(h.task)) || (h.reason && String(h.task) === '19'));
+    const lastBack = Flow.state.history.slice().reverse().find((h) => h.reason && ['3.2', '3.7', '14', '21'].includes(String(h.task)) || (h.reason && String(h.task) === '19'));
     const kq = [{ muc: 'Nhà thầu đề nghị trúng thầu', giaTri: win ? ncc(win) : 'Chưa có' }, { muc: 'Giá đề nghị trúng thầu', giaTri: u.lcGiaTT != null ? ty(Number(u.lcGiaTT)) + ' tỷ đồng' : '-' },
       { muc: 'Loại hợp đồng', giaTri: cat('loai-hop-dong', g.contract) }, { muc: 'Thời gian thực hiện hợp đồng', giaTri: u.lcTgThHd || g.hdTime || g.execTime || '' },
       { muc: 'Mẫu hợp đồng', giaTri: mau ? `${mau.code} — ${mau.name}` : '-' }, { muc: 'Ngày biên bản thương thảo', giaTri: u.lcNgayTT || '-' }];
@@ -273,6 +282,8 @@
       12: ['Thực hiện đúng cách thức/trình tự đã duyệt trong KHLCNT', 'Theo dõi mốc theo cấu hình được duyệt'] }[tok && tok.task] || [];
     return Object.assign({}, u, {
       goi: { code: g.code, ten: g.name, gia: ty(g.price), hinhThuc: cat('hinh-thuc-lcnt', g.form), phuongThuc: cat('phuong-thuc-lcnt', g.method), kh: g.kh },
+      hangMuc: (g.items || []).map((it, i, all) => { const unit = it[3] != null ? Number(it[3]) : all.length === 1 && it[2] ? g.price / 1.1 / it[2] : null, vat = it[5] != null ? Number(it[5]) : 10, f = (x) => (x == null ? '-' : Math.round(x * 1e9).toLocaleString('vi-VN'));
+        return { tt: i + 1, ten: it[0], dvt: it[1], sl: it[2], donGia: f(unit), thue: vat, thanhTien: f(unit != null ? unit * it[2] * (1 + vat / 100) : null) }; }),
       thongTin: [{ muc: 'Loại gói thầu', giaTri: cat('loai-goi-thau', g.type) }, { muc: 'Hình thức / phương thức LCNT', giaTri: `${cat('hinh-thuc-lcnt', g.form)}, ${cat('phuong-thuc-lcnt', g.method)}` },
         { muc: 'Loại hợp đồng', giaTri: cat('loai-hop-dong', g.contract) }, { muc: 'Thời gian lựa chọn nhà thầu', giaTri: g.selTime || '' }, { muc: 'Thời gian thực hiện gói thầu', giaTri: g.execTime || '' }],
       nccRep: nccRows().map((r) => ({ ma: r.code, rep: r.rep || '-', position: r.rep ? r.position || '-' : '-' })),
