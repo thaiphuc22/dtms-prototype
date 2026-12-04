@@ -42,7 +42,7 @@ test('#482: một gói thầu chia hai hợp đồng — Giá trị thầu phân
   await page.locator('#hd-save').click();
   await expect(fieldIn(page, 'Điều kiện thanh toán')).toContainText('Bạn cần chọn Điều kiện thanh toán.');
   await common(page, 'Phần mềm/License phần mềm', '10 / 90');
-  await expect(page.locator('#hd-mau')).toHaveValue(/^Mẫu 1\.8 — /);
+  await expect(page.locator('#hd-mau')).toHaveCount(0); // #484: ẩn trường Mẫu hợp đồng áp dụng — mẫu vẫn lưu vào hợp đồng (h1.mau)
   expect(await page.locator('main').innerText()).not.toMatch(BA);
   await page.locator('#hd-save').click();
   await expect(page).toHaveURL(/#\/hop-dong\/(H%C4%90|HĐ)-2026-/);
@@ -69,7 +69,6 @@ test('#482: một gói thầu chia hai hợp đồng — Giá trị thầu phân
   await r2.locator('[data-hd-hmval="0"]').blur();
   await common(page, 'Hàng hóa sẵn có', '100');
   // T109 B0c (D-169): từ gói thầu, mẫu theo HSMT gói — đổi Hàng hóa / Điều kiện thanh toán không đổi mẫu.
-  await expect(page.locator('#hd-mau')).toHaveValue(/^Mẫu 1\.8 — .*\(theo HSMT gói GT-2026-0027\)$/);
   await page.locator('#hd-save').click();
   await expect(page.locator('[data-hd-hmerr]')).toContainText('Dòng 1: Giá trị HĐ phân bổ vượt Giá trị thầu phân bổ');
   await hmBlock(page).locator('[data-hd-hmval="0"]').fill(fmt(left));
@@ -84,37 +83,26 @@ test('#482: một gói thầu chia hai hợp đồng — Giá trị thầu phân
   expect(page.errors).toEqual([]);
 });
 
-test('HD-NOTE Q&A 1 + D-169: từ tờ trình mẫu tự chọn theo Loại HĐ × Hàng hóa × Điều kiện thanh toán; từ gói thầu theo HSMT', async ({ page }) => {
+test('HD-NOTE Q&A 1 + D-169 + #484: mẫu không hiển thị ở Thêm mới; từ tờ trình tự chọn theo Loại HĐ × Hàng hóa × Điều kiện thanh toán; từ gói thầu theo HSMT', async ({ page }) => {
   await fresh(page, '#/hop-dong');
   await goto(page, '#/hop-dong/create/' + PKG);
-  const mau = page.locator('#hd-mau');
-  await expect(mau).toHaveValue(/^Mẫu 1\.8 — .*\(theo HSMT gói GT-2026-0027\)$/);
-  await pick(page, 'hd-goods', 'HH Theo yêu cầu');
-  await pick(page, 'hd-tt', '100');
-  await expect(mau).toHaveValue(/^Mẫu 1\.8 — .*\(theo HSMT gói GT-2026-0027\)$/);
-  await pick(page, 'hd-srck', 'TTR');
-  await expect(mau).toHaveAttribute('placeholder', 'Theo Loại hợp đồng, Hàng hóa, Điều kiện thanh toán');
-  await pick(page, 'hd-goods', 'HH Theo yêu cầu');
-  await pick(page, 'hd-tt', '10 / 30 / 60');
-  await expect(mau).toHaveValue(/^Mẫu 1\.3 — .*\(10-30-60\)$/);
-  await pick(page, 'hd-tt', '100');
-  await expect(mau).toHaveValue(/^Mẫu 1\.5 — /);
-  await pick(page, 'hd-goods', 'Dịch vụ đào tạo');
-  await expect(mau).toHaveValue('Chưa có mẫu cho "Dịch vụ đào tạo" với điều kiện thanh toán 100 — soạn tay ở MS22');
-  await pick(page, 'hd-tt', '10 / 90');
-  await expect(mau).toHaveValue(/^Mẫu 3\.2 — /);
-  await pick(page, 'hd-goods', 'Xây dựng');
-  await expect(mau).toHaveValue('Chưa có mẫu hợp đồng cho "Xây dựng" — soạn tay ở MS22');
-  // HĐ Khung: thỏa thuận khung theo nhóm hàng hóa / dịch vụ.
-  await pick(page, 'hd-kind', 'TTK');
-  await pick(page, 'hd-goods', 'Dịch vụ tư vấn');
-  await expect(mau).toHaveValue(/^Mẫu 6 — /);
-  await pick(page, 'hd-goods', 'Hàng hóa sẵn có');
-  await pick(page, 'hd-tt', '10 / 30 / 60');
-  await expect(mau).toHaveValue(/^Mẫu 2 — /);
-  // HĐ PO: mẫu đơn hàng của thỏa thuận khung.
-  await pick(page, 'hd-kind', 'PO');
-  await expect(mau).toHaveValue('Mẫu đơn hàng — Phụ lục VI của thỏa thuận khung');
+  await expect(page.locator('#hd-mau')).toHaveCount(0);
+  await expect(page.locator('main')).not.toContainText('Mẫu hợp đồng áp dụng');
+  // Từ gói thầu: mẫu của HSMT gói, không đổi theo Hàng hóa / Điều kiện thanh toán.
+  const hsmt = (goods, tt) => page.evaluate(([c, g, t]) => HopDong.mauHsmt(Thau.pkOf(c), { kind: 'HD', goods: g, tt: t }).text, [PKG, goods, tt]);
+  expect(await hsmt('HH Theo yêu cầu', '100')).toMatch(/^Mẫu 1\.8 — .*\(theo HSMT gói GT-2026-0027\)$/);
+  expect(await hsmt('Dịch vụ đào tạo', '10 / 90')).toMatch(/^Mẫu 1\.8 — .*\(theo HSMT gói GT-2026-0027\)$/);
+  // Từ tờ trình: theo Loại HĐ × Hàng hóa × Điều kiện thanh toán (BM-HD-DS).
+  const pk = (kind, goods, tt) => page.evaluate(([k, g, t]) => HopDong.mauPick(k, g, t, null).text, [kind, goods, tt]);
+  expect(await pk('HD', 'HH Theo yêu cầu', '10 / 30 / 60')).toMatch(/^Mẫu 1\.3 — .*\(10-30-60\)$/);
+  expect(await pk('HD', 'HH Theo yêu cầu', '100')).toMatch(/^Mẫu 1\.5 — /);
+  expect(await pk('HD', 'Dịch vụ đào tạo', '100')).toBe('Chưa có mẫu cho "Dịch vụ đào tạo" với điều kiện thanh toán 100 — soạn tay ở MS22');
+  expect(await pk('HD', 'Dịch vụ đào tạo', '10 / 90')).toMatch(/^Mẫu 3\.2 — /);
+  expect(await pk('HD', 'Xây dựng', '10 / 90')).toBe('Chưa có mẫu hợp đồng cho "Xây dựng" — soạn tay ở MS22');
+  // HĐ Khung: thỏa thuận khung theo nhóm hàng hóa / dịch vụ; HĐ PO: mẫu đơn hàng của thỏa thuận khung.
+  expect(await pk('TTK', 'Dịch vụ tư vấn', '10 / 90')).toMatch(/^Mẫu 6 — /);
+  expect(await pk('TTK', 'Hàng hóa sẵn có', '10 / 30 / 60')).toMatch(/^Mẫu 2 — /);
+  expect(await pk('PO', 'Hàng hóa sẵn có', '100')).toBe('Mẫu đơn hàng — Phụ lục VI của thỏa thuận khung');
   expect(page.errors).toEqual([]);
 });
 
@@ -220,7 +208,6 @@ test('03/12: HĐ PO kế thừa HĐ khung đã ký (HĐ-2026-0060) — hạng m�
   await page.locator('#hd-save').click();
   await expect(page.locator('[data-hd-hmerr]')).toContainText('vượt Giá trị khung còn lại');
   await hmBlock(page).locator('[data-hd-hmval="0"]').fill(fmt(1.0)); await hmBlock(page).locator('[data-hd-hmval="0"]').blur();
-  await expect(page.locator('#hd-mau')).toHaveValue('Mẫu đơn hàng — Phụ lục VI của thỏa thuận khung');
   expect(await page.locator('main').innerText()).not.toMatch(BA);
   await page.locator('#hd-save').click();
   await expect(page).toHaveURL(/#\/hop-dong\/(H%C4%90|HĐ)-2026-/);

@@ -8,6 +8,7 @@
 
 ## Now
 
+2026-12-04 — `hop-dong/comment-0412` (người tích hợp): 12 comment Nhi còn mở trên kho chung (#421, #424, #473–#478, #480, #481 SCR-86; #483 đơn hàng cũ = HĐ PO; #484 ẩn Mẫu hợp đồng áp dụng — người dùng duyệt 04/12). P-HD-14, 15, 16 mới. VERIFY — chờ npm test, PR / merge / deploy, rồi trả lời + đóng 12 comment trên kho chung.
 2026-12-03 — `hop-dong/mau-theo-hsmt` (người tích hợp, T109 B0c): mẫu hợp đồng theo HSMT khi tạo từ gói thầu (D-169); tờ trình giữ bộ ba. VERIFY — npm test 751 xanh, chờ PR / merge.
 2026-12-03 — `hop-dong/c20-l6-0312` (người tích hợp, T108 L6): sổ điểm treo P-81, P-147 + (i) MS23 / MS23.02 / MS24; HĐ PO lấy lĩnh vực theo khung; đơn hàng ĐH-… chỉ xem. SCR-87 làm ở nhánh `hop-dong/scr87-hd-khung` (chồng trên L6): 5 TTK-… thành HĐ Khung, đơn hàng cũ chỉ xem ở tab Danh sách HĐ PO, đổi tên "HĐ khung & HĐ PO". VERIFY — chờ merge L6 rồi PR này.
 2026-12-03 — `hop-dong/c20-l4-0312` (người tích hợp, T108 L4 + L5; từ main sau PR #28): **L4** nhắc giao hàng email + cc + lịch sử (P-136), người nhận thông báo theo lĩnh vực (P-138), hạn bổ sung 7 ngày lịch (P-122). **L5** MS22 bước 3 Căn cứ hợp đồng, Phụ lục 1 Số lô + thuế theo dòng, Phụ lục 5; danh mục mẫu 33 dòng (11.x chưa có tệp). VERIFY — chờ người tích hợp merge / deploy. Còn L6 (sổ điểm treo P-144/147/155/160/161 trong data.js, ảnh SRS).

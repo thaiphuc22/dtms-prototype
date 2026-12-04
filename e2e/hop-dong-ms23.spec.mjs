@@ -21,8 +21,7 @@ test('MS23: chọn bộ demo → tab Tiến độ có hồ sơ theo dõi và m�
   await expect(main).toContainText('Nhật ký theo dõi');
   expect(await main.innerText()).not.toMatch(BA);
   await page.locator('.dx-tabs [data-ttab="bg"]').click();
-  await expect(main).toContainText('BG-01');
-  await expect(main).toContainText('Chưa giao');
+  await expect(page.locator('[data-hd-bg] tbody tr', { hasText: 'Đợt 1' })).toContainText('Chưa giao'); // #478: cột Đợt GH
   await page.locator('.dx-tabs [data-ttab="info"]').click();
   await expect(main).toContainText('Đôn đốc giao hàng');
   await expect(main).toContainText('Đúng tiến độ');
@@ -77,7 +76,7 @@ test('MS23: 5 nhánh sự kiện từ công cụ demo; bước 3 qua eForm, bắ
   await expect(main).toContainText('61%');
   await expect(main).toContainText('AI cập nhật ngày thực tế');
   await page.locator('.dx-tabs [data-ttab="bg"]').click();
-  await expect(page.locator('.vtable tbody tr', { hasText: 'BG-01' })).toContainText('Đạt');
+  await expect(page.locator('main section.vcard', { has: page.locator('h3', { hasText: 'Kết quả kiểm tra chất lượng (KCS)' }) }).locator('tbody tr', { hasText: 'Đợt 1' })).toContainText('Đạt'); // #473: KCS theo lần bàn giao
   expect(page.errors).toEqual([]);
 });
 
