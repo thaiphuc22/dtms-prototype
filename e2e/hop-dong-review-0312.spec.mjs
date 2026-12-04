@@ -14,9 +14,10 @@ test('#388–#392: Thêm mới hợp đồng — Hàng hóa dropdown, chọn t�
   const main = page.locator('main');
   // #388: Hàng hóa — dropdown một lựa chọn, 11 loại.
   await page.locator('[data-vsel="hd-goods"]').click();
-  await expect(page.locator('.vsel-panel [data-opt]')).toHaveText(['Hàng hóa sẵn có', 'HH Theo yêu cầu', 'Vật tư linh kiện', 'Phần mềm/License phần mềm', 'Hàng hóa sẵn có và Dịch vụ',
-    'HH Theo yêu cầu và Dịch vụ', 'Dịch vụ', 'Dịch vụ vận chuyển', 'Dịch vụ đào tạo', 'Dịch vụ tư vấn', 'Xây dựng']);
-  await page.locator('.vsel-panel [data-opt="Phần mềm/License phần mềm"]').click();
+  await expect(page.locator('.vsel-panel [data-opt]')).toHaveText(['Hàng hóa sẵn có', 'Hàng hóa theo yêu cầu', 'Hàng hóa sẵn có và dịch vụ', 'Hàng hóa theo yêu cầu và dịch vụ', 'Hàng hóa phần mềm/license phần mềm',
+    'Hàng hóa đơn giản, sẵn có', 'Hàng hóa đơn giản, sẵn có và dịch vụ', 'Hàng hóa đơn giản phần mềm/license phần mềm', 'Dịch vụ phi tư vấn', 'Dịch vụ phi tư vấn vận chuyển',
+    'Dịch vụ phi tư vấn đào tạo', 'Dịch vụ tư vấn', 'Dịch vụ đơn giản', 'Dịch vụ đơn giản vận chuyển', 'Dịch vụ đơn giản đào tạo']); // 04/12 #500: 15 loại
+  await page.locator('.vsel-panel [data-opt="Hàng hóa phần mềm/license phần mềm"]').click();
   // #389: Gói thầu một lựa chọn; Khoản mục chi phí theo gói đang chọn; nút Thêm mới cạnh Khoản mục chi phí.
   await expect(page.locator('[data-hd-kmadd]')).toBeDisabled();
   const items = await page.evaluate(() => Thau.pkOf('GT-2026-0027').items.map((r) => r[0]));
@@ -58,9 +59,9 @@ test('#388–#392: Thêm mới hợp đồng — Hàng hóa dropdown, chọn t�
   await page.locator('#hd-save').click();
   await expect(page).toHaveURL(/#\/hop-dong\/H%C4%90-2026-|#\/hop-dong\/HĐ-2026-/);
   const h = await page.evaluate(() => HopDong.byPkg('GT-2026-0027'));
-  expect(h.goods).toBe('Phần mềm/License phần mềm');
+  expect(h.goods).toBe('Hàng hóa phần mềm/license phần mềm');
   expect(h.hm.length).toBe(items.length);
-  await expect(page.locator('.ginfo').first()).toContainText('Phần mềm/License phần mềm');
+  await expect(page.locator('.ginfo').first()).toContainText('Hàng hóa phần mềm/license phần mềm');
   expect(page.errors).toEqual([]);
 });
 

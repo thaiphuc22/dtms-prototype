@@ -3,6 +3,15 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-12-04 — Kho comment Nhi 04/12: 16 comment Danh sách / Thêm mới / Chi tiết hợp đồng, HĐ khung (#496–#511, nhánh `hop-dong/comment-0412b`)
+
+- **Người dùng 04/12:** làm theo comment Nhi; bàn giao, nghiệm thu, thanh toán của một hợp đồng chạy **song song**, thanh toán (tạm ứng) lập được ngay sau ký; thanh lý chỉ khi mọi đợt bàn giao, nghiệm thu, thanh toán đã xong.
+- **Danh sách hợp đồng (SCR-84), HĐ khung (SCR-87):** 5 trạng thái Dự thảo · Chờ ký · Đang thực hiện · Đã hoàn thành · Huỷ hợp đồng thay 7 trạng thái hệ thống cũ (#501, #511); lọc **Loại hàng hóa** dropdown 15 loại (#497, #500); SCR-87 thêm cột Hiệu lực, lọc Trạng thái.
+- **Thêm mới hợp đồng (SCR-85):** trường **Phạm vi hợp đồng** (HĐ trong nước / quốc tế, mặc định theo đối tác — HĐ quốc tế dùng mẫu 9 / 10) sau Loại HĐ (#498); Điều kiện thanh toán trước Hình thức ký (#499); Hàng hóa 15 loại khớp nhóm mẫu BM-HD-DS 1.x / 7.x / 3.x / 5 / 11.x, giá trị cũ quy đổi (#500).
+- **Chi tiết hợp đồng (SCR-86):** Hàng hóa phân trang, bỏ chú thích (#496); **Tạo yêu cầu bàn giao** theo đợt dự kiến → hồ sơ MS23.02, Mã hồ sơ + Trạng thái Chưa bàn giao / Sắp đến hạn / Quá hạn / Đang bàn giao / Đã bàn giao (#502); tab **Hàng hóa đã nhận** riêng, phân trang (#503); KCS theo đợt + File kết quả KCS (#504); Xuất nhập khẩu **Cập nhật** (#505); **Tạo đợt nghiệm thu** theo đợt bàn giao → MS23.03 (#506); **Tạo hồ sơ thanh toán** theo đợt dự kiến, không chờ nghiệm thu → MS24 (#507); **Tạo văn bản phát sinh** → MS23.01, cột Mã hồ sơ / Trạng thái (#508); Thanh lý: bảng điều kiện + **Tạo hồ sơ thanh lý** khi đủ điều kiện → MS23.04 (#509); Tài liệu: cột Quy trình, lọc Quy trình / Loại / Từ khóa (#510). Hồ sơ khởi tạo ở hợp đồng không chạy luồng là GIẢ LẬP (D-48).
+- Chờ chốt **Q-HD-02**: điều kiện thanh lý đòi thanh toán đủ mọi đợt (người dùng 04/12) vênh P-160 / BM-HD-2026 (đợt cuối trả sau biên bản thanh lý).
+- Ngoài phân hệ: `js/bao-cao.js` `stOrder` bỏ nhãn trùng (nhiều mã trạng thái HĐ cùng nhãn Đang thực hiện). e2e mới `hop-dong-comment-0412b`; sửa `hop-dong-comment-0412` (bỏ ca #480, #481 đã thay), `b3-backlog`, `t65-bao-cao`, các spec `hop-dong-*` theo nhãn trạng thái / hàng hóa / thứ tự trường mới.
+
 ## 2026-12-04 — Kho comment Nhi 03–04/12: 12 comment Chi tiết / Thêm mới hợp đồng (nhánh `hop-dong/comment-0412`)
 
 - **Chi tiết hợp đồng (SCR-86):** tab Bảo đảm & bảo hành — một bảng **Bảo lãnh** (thực hiện HĐ / tạm ứng / bảo hành; Tỷ lệ, Số tiền, Số văn bản, Ngày phát hành, Ngày hết hiệu lực, Ngân hàng) (#421); Tiến độ bỏ "(theo khối lượng mốc)" (#424), KCS chuyển sang tab Bàn giao theo từng lần bàn giao (#473); Bàn giao: bảng **Đợt bàn giao** theo cột hệ thống cũ (#478), bỏ Phần còn phải bàn giao (#474), nút **Thêm mới đợt bàn giao** (#480 — có MS23 thì vào MS23 bước 3, chưa có thì ghi đợt theo thông báo); Văn bản phát sinh bỏ Kiểm soát điều chỉnh (#475); Tài liệu bỏ chú thích (#476); Hàng hóa **Xuất Excel** thay Tải mẫu Phụ lục 1 (#477); Thanh lý nút **Tạo BB thanh lý** (#481).

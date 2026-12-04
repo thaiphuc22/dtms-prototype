@@ -34,7 +34,7 @@ test('SCR-87 HĐ khung & HĐ PO: khung nhập từ hệ thống cũ là HĐ Khun
   await expect(page.locator('.pg-title')).toHaveText('Xem chi tiết hợp đồng');
   await page.locator('.dx-tabs [data-ttab="po"]').click();
   const po = page.locator('main section.vcard', { has: page.locator('h3', { hasText: 'Danh sách HĐ PO' }) });
-  await expect(po.locator('tbody tr', { hasText: 'ĐH-2026-0005-01' })).toContainText('Hoàn thành');
+  await expect(po.locator('tbody tr', { hasText: 'ĐH-2026-0005-01' })).toContainText('Đã hoàn thành') // 04/12 #501: 5 trạng thái;
   await expect(page.locator('main section.vcard', { has: page.locator('h3', { hasText: 'Đơn hàng nhập từ hệ thống cũ' }) })).toHaveCount(0);
   await expect(page.locator('main section.vcard', { has: page.locator('h3', { hasText: 'Đã gọi theo hạng mục khung' }) })).toContainText('350.000.000');
   await po.locator('a.link', { hasText: 'ĐH-2026-0005-01' }).click();

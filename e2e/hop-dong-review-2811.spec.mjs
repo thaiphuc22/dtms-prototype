@@ -42,7 +42,7 @@ test('#201, #202: Thêm mới hợp đồng — Danh sách file đính kèm; Lư
   await page.locator('#hd-draft').click();
   await expect(page).toHaveURL(/#\/hop-dong$/);
   const row = page.locator('main tbody tr', { hasText: 'Hợp đồng mua sắm máy đo phổ cầm tay' });
-  await expect(row.locator('.vbadge').first()).toHaveText('Soạn Hợp đồng'); // 03/12 #185: bản nháp ở trạng thái đầu của hệ thống cũ
+  await expect(row.locator('.vbadge').first()).toHaveText('Dự thảo'); // 04/12 #501: 5 trạng thái // 03/12 #185: bản nháp ở trạng thái đầu của hệ thống cũ
   // Mở lại bản nháp: giữ tên, tệp; Lưu đủ trường → hợp đồng mới, bản nháp mất.
   await row.locator('td').nth(4).click();
   await expect(page).toHaveURL(/#\/hop-dong\/nhap\//);
