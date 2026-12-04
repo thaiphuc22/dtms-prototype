@@ -77,7 +77,7 @@ test('Hợp đồng: Tạo hợp đồng từ KQLCNT (GT-2026-0027) — sao ché
   await page.locator('#hd-save').click();
   expect(await lastToast(page)).toContain('Thêm mới hợp đồng thành công');
   await expect(page.locator('.pg-title')).toHaveText('Xem chi tiết hợp đồng');
-  await expect(page.locator('main')).toContainText('Soạn Hợp đồng'); // 03/12 #185: 7 trạng thái hệ thống cũ
+  await expect(page.locator('main')).toContainText('Dự thảo'); // 04/12 #501: 5 trạng thái
   await go(page, '#/goi-thau/GT-2026-0027');
   await expect(page.locator('.pg-head')).toContainText('Xem hợp đồng');
   await go(page, '#/goi-thau/GT-2026-0021');
@@ -95,7 +95,7 @@ test('Hợp đồng: phụ lục vượt giới hạn bị chặn; tạo hồ s�
   await expect(page.locator('#ax-f2 .msg')).toContainText('vượt giới hạn 32.000.000.000 VNĐ');
   await page.locator('#ax-v').fill('1.200.000.000');
   await page.locator('#ax-ok').click();
-  expect(await lastToast(page)).toContain('Thêm phụ lục hợp đồng thành công');
+  expect(await lastToast(page)).toContain('Tạo văn bản phát sinh thành công'); // 04/12 #508
   await expect(card(page, 'Văn bản phát sinh').locator('tbody tr')).toHaveCount(3);
   await go(page, '#/hop-dong/' + encodeURIComponent('HĐ-2025-0187'));
   await page.locator('.dx-tabs [data-ttab="pay"]').click();
@@ -349,8 +349,8 @@ test('Báo cáo: 6 nhóm, mọi báo cáo dựng không lỗi; drill-down lọc 
   // Drill-down: bấm thanh "Soạn Hợp đồng" của Báo cáo tình hình hợp đồng (03/12 #185: nhãn trạng thái hợp đồng theo hệ thống cũ)
   await go(page, '#/bao-cao/hop-dong');
   await page.locator('[data-rptab="hop-dong:tinh-hinh"]').click();
-  await page.locator('.bc-hr', { hasText: 'Soạn Hợp đồng' }).first().click();
-  await expect(page.locator('.rp-det h3')).toContainText('Chi tiết — Theo trạng thái: Soạn Hợp đồng');
+  await page.locator('.bc-hr', { hasText: 'Dự thảo' }).first().click(); // 04/12 #501: 5 trạng thái
+  await expect(page.locator('.rp-det h3')).toContainText('Chi tiết — Theo trạng thái: Dự thảo');
   await expect(page.locator('.rp-det tbody tr')).toHaveCount(1);
   await page.locator('[data-drill-clear]').click();
   await expect(page.locator('.rp-det tbody tr')).toHaveCount(10); // 17/11: 21 hợp đồng — trang đầu 10 dòng
@@ -379,9 +379,9 @@ test('P-81 + #483: đơn hàng ĐH-… của hệ thống cũ là HĐ PO của H
   await page.locator('.dx-tabs [data-ttab="po"]').click();
   await expect(card(page, 'Đơn hàng nhập từ hệ thống cũ')).toHaveCount(0);
   const po = card(page, 'Danh sách HĐ PO');
-  await expect(po.locator('tbody tr').filter({ hasText: 'ĐH-2026-0003-01' })).toContainText('Nghiệm thu'); // Đã giao đủ
-  await expect(po.locator('tbody tr').filter({ hasText: 'ĐH-2026-0003-03' })).toContainText('Đôn đốc giao hàng'); // Đang giao
-  await expect(po.locator('tbody tr').filter({ hasText: 'ĐH-2026-0003-04' })).toContainText('Đôn đốc giao hàng'); // Chờ nhà thầu xác nhận
+  await expect(po.locator('tbody tr').filter({ hasText: 'ĐH-2026-0003-01' })).toContainText('Đang thực hiện'); // Đã giao đủ — // 04/12 #501: 5 trạng thái
+  await expect(po.locator('tbody tr').filter({ hasText: 'ĐH-2026-0003-03' })).toContainText('Đang thực hiện'); // Đang giao
+  await expect(po.locator('tbody tr').filter({ hasText: 'ĐH-2026-0003-04' })).toContainText('Đang thực hiện'); // Chờ nhà thầu xác nhận
   expect(await page.evaluate(() => ['ĐH-2026-0003-01', 'ĐH-2026-0003-04', 'ĐH-2026-0005-01'].map((c) => { const h = HopDong.find(c); return [h.kindK, h.fw, h.st, !!h.ms23Wait, h.value]; })))
     .toEqual([['PO', 'TTK-2026-0003', 'TH', false, 6.2], ['PO', 'TTK-2026-0003', 'TH', true, 5.0], ['PO', 'TTK-2026-0005', 'DONG', false, 0.35]]);
   await po.locator('a.link', { hasText: 'ĐH-2026-0003-01' }).click();

@@ -168,7 +168,7 @@
   const fst = (id) => (FL[id] = FL[id] || { f: emptyF(), d: emptyF(), at: '07/10/2026 08:00' });
   /* T70 (SRS 30 BR-BCC-01-03, 02-03): bộ trạng thái của đối tượng theo thứ tự vòng đời — dùng cho ô lọc Trạng thái và thẻ Theo trạng thái (nhóm cố định). */
   function stOrder(kind) {
-    const T = window.Thau, v = (m) => Object.values(m).map((x) => x[0]);
+    const T = window.Thau, v = (m) => [...new Set(Object.values(m).map((x) => x[0]))]; // HĐ 04/12 #501: nhiều mã cùng nhãn Đang thực hiện
     return { DXMS: v(S.DXMS_STATUS), KDT: v(window.Kdt.KDT_STAGE), KHLCNT: v(T.KHL), GOI: v(T.LC), HD: v(HD().HD_ST) }[kind] || null;
   }
   function statusOpts(kinds, fx) {

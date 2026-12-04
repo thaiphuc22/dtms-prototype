@@ -191,7 +191,7 @@ test('Ba hướng xử lý và dịch vụ: bảng đợt hiện đúng trạng 
   await expect(page.locator('.toast').last()).toContainText('hủy toàn bộ hợp đồng');
   await expect(bgRow(page, 'Đợt 1')).toContainText('Đã hủy');
   await goto(page, '#/hop-dong');
-  await expect(page.locator('.vtable tbody tr', { hasText: HD })).toContainText('Hủy hợp đồng');
+  await expect(page.locator('.vtable tbody tr', { hasText: HD })).toContainText('Huỷ hợp đồng'); // 04/12 #501: 5 trạng thái
   // Dịch vụ: dòng cần khởi tạo MS23.03, nhánh KCS dịch vụ
   await branch(page, 'Dịch vụ');
   await openTask(page, 'dvsd', 4);

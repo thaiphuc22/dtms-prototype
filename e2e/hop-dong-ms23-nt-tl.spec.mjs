@@ -64,7 +64,7 @@ test('Ký riêng: MS23.03 đi hết rồi mới được chuẩn bị thanh lý;
   // G1: có hồ sơ thanh lý; hợp đồng Đang thanh lý
   await step(page, 'phd', 1, TL, 'Hoàn thành kiểm tra', () => check(page, 'tlDaKiemTra'));
   await goto(page, '#/hop-dong');
-  await expect(page.locator('.vtable tbody tr', { hasText: HD })).toContainText('Thanh lý');
+  await expect(page.locator('.vtable tbody tr', { hasText: HD })).toContainText('Đang thực hiện'); // 04/12 #501: 5 trạng thái (thanh lý là một phần Đang thực hiện)
   // Bước 3 MS23.04 bị chặn khi nghiệm thu chưa xong
   await openTask(page, 'phd', 3, TL);
   expect(await main.innerText()).not.toMatch(BA);
@@ -114,7 +114,7 @@ test('Ký riêng: MS23.03 đi hết rồi mới được chuẩn bị thanh lý;
   await expect(page.locator('.hd-alert.info')).toContainText('15/06/2027');
   expect(await main.innerText()).not.toMatch(BA);
   await goto(page, '#/hop-dong');
-  await expect(page.locator('.vtable tbody tr', { hasText: HD })).toContainText('Hoàn thành');
+  await expect(page.locator('.vtable tbody tr', { hasText: HD })).toContainText('Đã hoàn thành'); // 04/12 #501: 5 trạng thái
   // Chi tiết hồ sơ, BPMN
   await goto(page, '#/ho-so-hd/' + TL);
   await expect(main).toContainText('TL-BB');
@@ -178,7 +178,7 @@ test('Ký chung: chờ G2, một tuyến ký ở MS23.03, G3 về MS23.04; trả
   await ok(page);
   await expect(page).toHaveURL(/#\/hop-dong\//);
   await goto(page, '#/hop-dong');
-  await expect(page.locator('.vtable tbody tr', { hasText: HD })).toContainText('Hoàn thành');
+  await expect(page.locator('.vtable tbody tr', { hasText: HD })).toContainText('Đã hoàn thành'); // 04/12 #501: 5 trạng thái
   expect(await page.evaluate((c) => Flow.caseOf(c).history.some((h) => String(h.task) === '9'), TL)).toBe(false);
   expect(page.errors).toEqual([]);
 });
@@ -189,7 +189,7 @@ test('Không yêu cầu thanh lý: hợp đồng giữ Đôn đốc giao hàng; 
   const main = page.locator('.main');
   await expect(page.locator('[data-hd-cases]')).toContainText('Không thực hiện thanh lý');
   await page.locator('.dx-tabs [data-ttab="info"]').click();
-  await expect(main).toContainText('Đôn đốc giao hàng');
+  await expect(main).toContainText('Đang thực hiện') // 04/12 #501: 5 trạng thái;
   await page.evaluate(() => Flow.setPersona('dvsd'));
   await page.locator('.dx-tabs [data-ttab="pay"]').click();
   await page.locator('[data-hd-pay]').click();

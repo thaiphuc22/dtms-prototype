@@ -21,9 +21,9 @@ test('MS23: chọn bộ demo → tab Tiến độ có hồ sơ theo dõi và m�
   await expect(main).toContainText('Nhật ký theo dõi');
   expect(await main.innerText()).not.toMatch(BA);
   await page.locator('.dx-tabs [data-ttab="bg"]').click();
-  await expect(page.locator('[data-hd-bg] tbody tr', { hasText: 'Đợt 1' })).toContainText('Chưa giao'); // #478: cột Đợt GH
+  await expect(page.locator('[data-hd-bg] tbody tr', { hasText: 'Đợt 1' })).toContainText(/Chưa bàn giao|Sắp đến hạn|Quá hạn/); // #478: cột Đợt GH; 04/12 #502: trạng thái đợt
   await page.locator('.dx-tabs [data-ttab="info"]').click();
-  await expect(main).toContainText('Đôn đốc giao hàng');
+  await expect(main).toContainText('Đang thực hiện') // 04/12 #501: 5 trạng thái;
   await expect(main).toContainText('Đúng tiến độ');
   expect(page.errors).toEqual([]);
 });

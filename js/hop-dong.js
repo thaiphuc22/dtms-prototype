@@ -24,8 +24,13 @@
   /* [Kho comment 28/11 Nhi #185, trả lời 03/12] Trạng thái hợp đồng = 7 trạng thái của hệ thống cũ (HT-HD-IMG2), hệ thống tự cập nhật theo sự kiện luồng (không chọn tay):
      Soạn Hợp đồng (Lưu nháp / MS22 soạn, thương thảo) → Trình ký (MS22) → Đôn đốc giao hàng (đã ký, còn đợt bàn giao) → Nghiệm thu (giao đủ, MS23.03) → Thanh lý (MS23.04) → Hoàn thành; Hủy hợp đồng.
      Mã giữ nguyên (TT, KY, TH, TL, DONG, CD — các màn khác dùng); NT chỉ là trạng thái hiển thị, suy từ TH khi mọi đợt bàn giao đã có ngày thực tế (stOf). */
-  const HD_ST = { TT: ['Soạn Hợp đồng', 'info'], KY: ['Trình ký', 'warning'], TH: ['Đôn đốc giao hàng', 'success'], NT: ['Nghiệm thu', 'success'], TL: ['Thanh lý', 'warning'], DONG: ['Hoàn thành', 'default'], CD: ['Hủy hợp đồng', 'error'] };
-  const stOf = (h) => h.stK || (h.st === 'TH' && (h.dl || []).length && h.dl.every((d) => d[3]) ? 'NT' : h.st);
+  /* [Kho comment 04/12 Nhi #501] thay 7 trạng thái hệ thống cũ bằng 5: Dự thảo (TT) · Chờ ký (KY) · Đang thực hiện (TH — gồm giao hàng, nghiệm thu, thanh toán, thanh lý chạy song song)
+     · Đã hoàn thành (DONG) · Huỷ hợp đồng (CD). Mã NT / TL giữ cho màn khác đọc HD_ST[h.st], nhãn = Đang thực hiện; bộ lọc chỉ liệt kê 5 trạng thái (HD_ST5). */
+  const HD_ST = { TT: ['Dự thảo', 'info'], KY: ['Chờ ký', 'warning'], TH: ['Đang thực hiện', 'success'], NT: ['Đang thực hiện', 'success'], TL: ['Đang thực hiện', 'success'], DONG: ['Đã hoàn thành', 'default'], CD: ['Huỷ hợp đồng', 'error'] };
+  const HD_ST5 = ['TT', 'KY', 'TH', 'DONG', 'CD'];
+  const stOf = (h) => { const s = h.stK || h.st; return ['NT', 'TL'].includes(s) ? 'TH' : s; };
+  /* Giai đoạn nội bộ (không hiển thị): đã giao đủ mọi đợt bàn giao. */
+  const allDelivered = (h) => (h.dl || []).length > 0 && h.dl.every((d) => d[3]);
   const HD_STEP = { TT: 'MS22 · Thương thảo, soạn thảo hợp đồng', KY: 'MS22 · Trình ký hợp đồng', TH: 'MS23 · Theo dõi thực hiện hợp đồng', TL: 'MS23.04 · Thanh lý hợp đồng', DONG: 'Kết thúc', CD: 'Kết thúc' };
   /* Review 30/11 Nhi #251, #252: Nguồn hình thành hai loại Gói thầu / Tờ trình ĐXMS (BA xác nhận nhánh Tờ trình — DX-17); Nhập từ dữ liệu cũ chỉ có ở bộ lọc. */
   const SRC_HD = { KQ: 'Gói thầu', TTR: 'Tờ trình', IMPORT: 'Nhập từ dữ liệu cũ' };
@@ -430,7 +435,7 @@
   const costKind = (a) => COST_KIND[a.loai] || 'Chi phí khác';
   const MAU_FLD = { HANG_HOA: 'Hàng hóa', PHI_TU_VAN: 'Phi tư vấn', TU_VAN: 'Tư vấn' };
   /* #388: Hàng hóa của hợp đồng mẫu chưa chọn loại — suy từ Lĩnh vực (GIẢ LẬP P-HD-09). */
-  const goodsOf = (h) => (GOODS_K.includes(h.goods) ? h.goods : { 'Phi tư vấn': 'Dịch vụ', 'Tư vấn': 'Dịch vụ tư vấn' }[fieldOf(h)] || 'Hàng hóa sẵn có');
+  const goodsOf = (h) => (GOODS_K.includes(h.goods) ? h.goods : GOODS_OLD[h.goods] || { 'Phi tư vấn': 'Dịch vụ phi tư vấn', 'Tư vấn': 'Dịch vụ tư vấn' }[fieldOf(h)] || 'Hàng hóa sẵn có');
   /* T108 L6: HĐ PO không có gói thầu / mẫu riêng — lĩnh vực theo HĐ khung của nó (khung dịch vụ → PO dịch vụ). */
   const fieldOf = (h) => { if (h.kindK === 'PO' && h.fw) { const f = all().find((x) => x.code === h.fw); if (f && f !== h) return fieldOf(f); } const c = pkCtx(h); if (c && c.x.field) return c.x.field; const m = mauHd(h); return m ? MAU_FLD[m.field] || 'Hàng hóa' : /HĐDV/.test(h.no || '') ? 'Phi tư vấn' : /HĐTV/.test(h.no || '') ? 'Tư vấn' : 'Hàng hóa'; };
   const blockOf = (h) => D.unitBlock[h.unit] || 'Khối cơ quan';
@@ -529,6 +534,8 @@
      Thông tin nhập ở bước giao nhận MS23.02 khi hàng thông quan. */
   const isImport = (h) => D.nccOf(h.ncc).kind === 'NN' || ['9', '10'].includes(h.mau);
   function xnkOf(h) {
+    const own = (U.add[h.code] || {}).xnk; // #505: bản đã cập nhật
+    if (own && isImport(h)) return own;
     const d = (h.dl || []).find((x) => x[3]);
     if (!isImport(h) || !d || fieldOf(h) !== 'Hàng hóa') return null;
     const pre = r2(h.value / (1 + (h.vat || 10) / 100)), tax = r2(pre * 0.05), n = hdNum(h), day = dateAdd(d[3], -6);
@@ -600,34 +607,49 @@
   /* [Kho comment 03/12 Nhi #398] bỏ khối Phân bổ nguồn vốn ở Chi tiết hợp đồng (allocTable / allocCard); allocOf vẫn dùng cho lọc Nguồn vốn, Loại / Tên đề tài dự án ở Danh sách. */
   /* T79 G7 / L4: Hàng hóa đã nhận — lọc Đợt + Từ khóa (như màn Hàng hóa nhận hệ thống cũ, ảnh 6530), thêm Hãng, Xuất xứ, Đơn giá chưa VAT, Thành tiền, Mã tài sản (SAP). */
   const RF = {};
+  const DF = {}; // #510: lọc tab Tài liệu (Quy trình, Loại tài liệu, Từ khóa) theo hợp đồng
+  /* #510: quy trình sinh ra tài liệu (văn bản đầu ra của hồ sơ) — theo loại tài liệu. */
+  const DOC_SRC = [[/^(Biên bản thương thảo|Hợp đồng|Bảo lãnh)/, 'MS22 · Thương thảo và ký hợp đồng'], [/^(Biên bản bàn giao|Chứng nhận)/, 'MS23.02 · Bàn giao'], [/^Biên bản nghiệm thu/, 'MS23.03 · Nghiệm thu'],
+    [/^(Hóa đơn|Đề nghị thanh toán)/, 'MS24 · Thanh toán'], [/^Hồ sơ thanh lý/, 'MS23.04 · Thanh lý'], [/^Tài liệu đính kèm/, 'Tạo hợp đồng']];
+  const docSrc = (t) => (DOC_SRC.find((x) => x[0].test(t)) || [, 'MS23.01 · Văn bản phát sinh'])[1];
   const HF = {}; // #416: lọc tab Hàng hóa (Lô hàng, Mã & tên hàng hoá) theo hợp đồng
+  /* [Kho comment 04/12 Nhi #496, #503] phân trang bảng dài trong Chi tiết hợp đồng (Hàng hóa, Hàng hóa đã nhận) — vpager như các danh sách (API phân trang). */
+  const PG = {};
+  const pgOf = (id) => PG[id] || (PG[id] = { page: 1, size: 10, psOpen: false });
+  const paged = (id, rows) => { const s = pgOf(id), pages = Math.max(1, Math.ceil(rows.length / s.size)); if (s.page > pages) s.page = pages;
+    return { rows: rows.slice((s.page - 1) * s.size, s.page * s.size), off: (s.page - 1) * s.size, nav: window.UI.pager({ id, total: rows.length, page: s.page, size: s.size, open: s.psOpen }) }; };
+  const stt = (html, off) => (off ? html.replace(/<td class="ord">(\d+)<\/td>/g, (m0, n) => `<td class="ord">${Number(n) + off}</td>`) : html);
+  /* [Kho comment 04/12 Nhi #503] Hàng hóa đã nhận tách thành tab riêng (danh sách dài, phân trang); cập nhật theo phụ lục danh sách hàng hóa của từng biên bản bàn giao (MS23.02). */
   function recvCard(h) {
     const k = K(), all0 = recvRows(h);
-    if (!all0.length) return '';
+    if (!all0.length) return k.emptyCard('Hàng hóa đã nhận', 'Chưa có biên bản bàn giao — danh sách cập nhật theo phụ lục hàng hóa của biên bản bàn giao.');
     const f = RF[h.code] || (RF[h.code] = { dot: null, kw: '' }), kw = f.kw.trim().toLowerCase();
     const rows = all0.filter((r) => (!f.dot || r[0] === f.dot) && (!kw || `${r[1]} ${r[2] || ''} ${r[3]} ${r[13]}`.toLowerCase().includes(kw)));
     const dots = [...new Set(all0.map((r) => r[0]))];
-    const bar = `<div class="grid3 mb8">${k.field('Đợt giao hàng', vSelect({ id: 'hd-rf-dot-' + hdNum(h), value: f.dot, placeholder: 'Tất cả', options: dots.map((x) => ({ value: x, label: x })), onChange: (x) => { f.dot = x; rerender(); } }))}
+    const bar = `<div class="grid3 mb8">${k.field('Đợt giao hàng', vSelect({ id: 'hd-rf-dot-' + hdNum(h), value: f.dot, placeholder: 'Tất cả', options: dots.map((x) => ({ value: x, label: x })), onChange: (x) => { f.dot = x; pgOf('hdp-nh-' + hdNum(h)).page = 1; rerender(); } }))}
       ${k.field('Từ khóa', `<input class="vctl" data-hd-rf-kw="${esc(h.code)}" placeholder="Tên hàng, Part number, serial, mã tài sản" value="${esc(f.kw)}">`)}</div>`;
-    return k.card('Hàng hóa đã nhận', bar + k.table([['Đợt', 100], ['ID hàng hóa', 110], ['Hàng hoá', 280], ['Ký mã hiệu / Part number', 170], ['Serial', 260], ['Hãng sản xuất', 140], ['Xuất xứ / Nhà phân phối', 170], ['Số lượng', 100, 'r'], ['Đơn vị tính', 110],
-      ['Đơn giá chưa VAT (VNĐ)', 180, 'r'], ['Thành tiền chưa VAT (VNĐ)', 190, 'r'], ['Ngày giao theo HĐ', 140], ['Ngày giao thực tế', 140], ['Số ngày giao chậm', 140, 'r'], ['Mã tài sản (SAP)', 150]], rows,
+    const pg = paged('hdp-nh-' + hdNum(h), rows);
+    return k.card('Hàng hóa đã nhận', bar + stt(k.table([['Đợt', 100], ['ID hàng hóa', 110], ['Hàng hoá', 280], ['Ký mã hiệu / Part number', 170], ['Serial', 260], ['Hãng sản xuất', 140], ['Xuất xứ / Nhà phân phối', 170], ['Số lượng', 100, 'r'], ['Đơn vị tính', 110],
+      ['Đơn giá chưa VAT (VNĐ)', 180, 'r'], ['Thành tiền chưa VAT (VNĐ)', 190, 'r'], ['Ngày giao theo HĐ', 140], ['Ngày giao thực tế', 140], ['Số ngày giao chậm', 140, 'r'], ['Mã tài sản (SAP)', 150]], pg.rows,
     (r) => `<td>${esc(r[0])}</td><td class="num">${esc(r[14])}</td><td>${k.clamp(r[1])}</td><td>${r[2] ? esc(r[2]) : k.dash}</td><td>${esc(r[3])}</td><td>${r[9] ? esc(r[9]) : k.dash}</td><td>${r[10] ? k.clamp(r[10]) : k.dash}</td><td class="r num">${r[4]}</td><td>${esc(r[5])}</td>
       <td class="r num">${vnd(r[11])}</td><td class="r num">${vnd(r[12])}</td><td class="num">${esc(r[6])}</td><td class="num">${esc(r[7])}</td><td class="r num">${r[8] ? `<span class="due-over">${r[8]}</span>` : '0'}</td>
-      <td>${/^\d/.test(r[13]) ? esc(r[13]) : `<span class="cap">${esc(r[13])}</span>`}</td>`),
-    'Bảng lặp của bước bàn giao MS23.02 — nhập Excel danh sách hàng hóa nhận (serial) theo Phụ lục 1; mã tài sản chỉ xem, đồng bộ từ SAP sau khi ghi tăng');
+      <td>${/^\d/.test(r[13]) ? esc(r[13]) : `<span class="cap">${esc(r[13])}</span>`}</td>`), pg.off) + pg.nav,
+    'Cập nhật theo phụ lục hàng hóa của các biên bản bàn giao; mã tài sản đồng bộ từ SAP sau khi ghi tăng');
   }
   /* T79 L3: card Xuất nhập khẩu (theo đề xuất DX-18) — chỉ hiện với hợp đồng có hàng nhập khẩu. */
   function xnkCard(h) {
     const k = K();
     if (!isImport(h) || fieldOf(h) !== 'Hàng hóa') return '';
-    const x = xnkOf(h), cap = 'Theo đề xuất, chờ BA — nhập ở bước giao nhận MS23.02 khi hàng thông quan';
-    if (!x) return k.emptyCard('Xuất nhập khẩu', 'Chưa có tờ khai hải quan — thông tin nhập khi hàng thông quan (bước giao nhận MS23.02).');
-    const t = (v) => vndT(v);
-    return k.card('Xuất nhập khẩu', `<div class="ginfo c3">
+    /* [Kho comment 04/12 Nhi #505] mở cho người dùng chỉnh sửa (Phòng Hợp đồng, hợp đồng chưa đóng) — nút Cập nhật, hộp thoại xnkDlg. */
+    const x = xnkOf(h), pid = Flow.state.persona, canEd = h.st !== 'DONG' && (pid === 'phd' || D.allAccess(pid));
+    const hd0 = `<div class="vcard-h"><h3>Xuất nhập khẩu</h3>${canEd ? `<button type="button" class="vbtn secondary" data-hd-xnk="${esc(h.code)}">${icon('edit')} Cập nhật</button>` : ''}</div>`;
+    if (!x) return `<section class="vcard pad24" data-hd-xnk-card>${hd0}<div class="empty-t">Chưa có tờ khai hải quan — thông tin nhập khi hàng thông quan.</div></section>`;
+    const t = (v) => (v == null ? k.dash : vndT(v));
+    return `<section class="vcard pad24" data-hd-xnk-card>${hd0}<div class="ginfo c3">
       ${k.kv('Số tờ khai hải quan', esc(x.tk))}${k.kv('Ngày tờ khai hải quan', esc(x.tkDate))}${k.kv('Mã hồ sơ hải quan', esc(x.hs))}
       ${k.kv('Thuế nhập khẩu', t(x.tax))}${k.kv('Thuế VAT hàng nhập khẩu', t(x.vat))}${k.kv('Tỉ giá của tờ khai hải quan', esc(x.fx))}
-      ${k.kv('Số / ngày QĐ phê duyệt hợp đồng', esc(x.qd + ' ngày ' + x.qdDate))}${k.kv('Giấy phép nhập khẩu', esc(x.gp))}${k.kv('Giấy xác nhận hàng ANQP', esc(x.anqp))}
-      ${k.kv('Giấy chứng nhận người sử dụng cuối cùng', esc(x.euc + ' ngày ' + x.eucDate))}${k.kv('File xuất nhập khẩu', `<a class="link-red" href="#" data-dl="${esc(x.file)}">${esc(x.file)}</a>`, 'span2')}</div>`, cap);
+      ${k.kv('Số / ngày QĐ phê duyệt hợp đồng', x.qd ? esc(x.qd + (x.qdDate ? ' ngày ' + x.qdDate : '')) : null)}${k.kv('Giấy phép nhập khẩu', esc(x.gp))}${k.kv('Giấy xác nhận hàng ANQP', esc(x.anqp))}
+      ${k.kv('Giấy chứng nhận người sử dụng cuối cùng', x.euc ? esc(x.euc + (x.eucDate ? ' ngày ' + x.eucDate : '')) : null)}${k.kv('File xuất nhập khẩu', `<a class="link-red" href="#" data-dl="${esc(x.file)}">${esc(x.file)}</a>`, 'span2')}</div></section>`;
   }
   /* Bản ghi tạo trên prototype (localStorage riêng). */
   const KEY = 'dtms-proto-hop-dong';
@@ -816,9 +838,18 @@
   /* [Kho comment 01/12 Nhi #184, #309] Hình thức ký đủ 4 loại theo hệ thống cũ: Ký cứng, Ký điện tử, Ký MSC, Đặc biệt (thay D-128 B1 chỉ giữ 2 loại).
      Hợp đồng mẫu: ký VContract → Ký điện tử, ký giấy → Ký cứng; h.signK đặt riêng cho Ký MSC / Đặc biệt (GIẢ LẬP P-HD-07: khi nào dùng Ký MSC / Đặc biệt chưa có trong quy trình mới). */
   const SIGN_K = ['Ký cứng', 'Ký điện tử', 'Ký MSC', 'Đặc biệt'];
-  /* [Kho comment 03/12 Nhi #388] Hàng hóa của hợp đồng: dropdown một lựa chọn, 11 loại theo hệ thống cũ. Hợp đồng mẫu chưa ghi loại thì suy từ Lĩnh vực (GIẢ LẬP P-HD-09). */
-  const GOODS_K = ['Hàng hóa sẵn có', 'HH Theo yêu cầu', 'Vật tư linh kiện', 'Phần mềm/License phần mềm', 'Hàng hóa sẵn có và Dịch vụ', 'HH Theo yêu cầu và Dịch vụ', 'Dịch vụ',
-    'Dịch vụ vận chuyển', 'Dịch vụ đào tạo', 'Dịch vụ tư vấn', 'Xây dựng'];
+  /* [Kho comment 03/12 Nhi #388] Hàng hóa của hợp đồng: dropdown một lựa chọn. Hợp đồng mẫu chưa ghi loại thì suy từ Lĩnh vực (GIẢ LẬP P-HD-09).
+     [Kho comment 04/12 Nhi #500] danh sách 15 loại (màn Thêm mới, Tìm kiếm nâng cao) — trùng các nhóm mẫu BM-HD-DS: phức tạp 1.x / 3.x / 5, đơn giản 7.x / 11.x;
+     giá trị cũ (11 loại hệ thống cũ) quy đổi bằng GOODS_OLD. */
+  const GOODS_K = ['Hàng hóa sẵn có', 'Hàng hóa theo yêu cầu', 'Hàng hóa sẵn có và dịch vụ', 'Hàng hóa theo yêu cầu và dịch vụ', 'Hàng hóa phần mềm/license phần mềm',
+    'Hàng hóa đơn giản, sẵn có', 'Hàng hóa đơn giản, sẵn có và dịch vụ', 'Hàng hóa đơn giản phần mềm/license phần mềm', 'Dịch vụ phi tư vấn', 'Dịch vụ phi tư vấn vận chuyển',
+    'Dịch vụ phi tư vấn đào tạo', 'Dịch vụ tư vấn', 'Dịch vụ đơn giản', 'Dịch vụ đơn giản vận chuyển', 'Dịch vụ đơn giản đào tạo'];
+  const GOODS_OLD = { 'HH Theo yêu cầu': GOODS_K[1], 'Vật tư linh kiện': GOODS_K[0], 'Phần mềm/License phần mềm': GOODS_K[4], 'Hàng hóa sẵn có và Dịch vụ': GOODS_K[2],
+    'HH Theo yêu cầu và Dịch vụ': GOODS_K[3], 'Dịch vụ': GOODS_K[8], 'Dịch vụ vận chuyển': GOODS_K[9], 'Dịch vụ đào tạo': GOODS_K[10] };
+  /* [Kho comment 04/12 Nhi #498] Phạm vi hợp đồng — mặc định theo đối tác (nước ngoài → HĐ quốc tế), sửa được; HĐ quốc tế dùng mẫu 9 / 10. */
+  const SCOPE_K = ['HĐ trong nước', 'HĐ quốc tế'];
+  const scopeDef = (ncc) => (ncc && (D.nccOf(ncc) || {}).kind === 'NN' ? SCOPE_K[1] : SCOPE_K[0]);
+  const scopeOf = (h) => h.scopeK || scopeDef(h.ncc);
   const signForm = (h) => (!h.sign ? '' : h.signK || (h.esign ? 'Ký điện tử' : 'Ký cứng'));
   const row = (h) => { const pre = Math.round((h.value / (1 + (h.vat || 10) / 100)) * 1000) / 1000;
     const al = allocOf(h), pl = planOf(h).rows;
@@ -831,7 +862,7 @@
       /* T79: PAC / FAC tách hai lọc (L1); Phân loại (L5), Nguồn hình thành (L6). */
       dPac: (h.acc || []).filter((a) => a[5] === 'Đạt' && accType(h, a) === 'PAC').map((a) => a[2]), dFac: (h.acc || []).filter((a) => a[5] === 'Đạt' && accType(h, a) !== 'PAC').map((a) => a[2]),
       /* #460: HĐ PO tạo ở Thêm mới là dòng hợp đồng Phân loại HĐ PO (mở Chi tiết hợp đồng); stD = trạng thái hiển thị (#185). */
-      kind: h.kindK === 'PO' || h.kindK === 'TTK' ? h.kindK : 'HD', stD: stOf(h), srcK: h.src }); };
+      kind: h.kindK === 'PO' || h.kindK === 'TTK' ? h.kindK : 'HD', stD: stOf(h), srcK: h.src, goodsK: goodsOf(h) }); };
   /* T79 L5 (D-131 Q4): lưới SCR-84 gộp dòng thỏa thuận khung / đơn hàng (PO) khi chọn Phân loại — mã dòng mở SCR-87. */
   /* SCR-87: HĐ khung đã là dòng hợp đồng (all()); chỉ thêm dòng đơn hàng ĐH-… cũ (chỉ xem) và thỏa thuận khung U.fw tạo trên prototype cũ. */
   const fwRows = () => fwAll().flatMap((f) => (f.hd ? [] : [Object.assign({ kind: 'TTK', code: f.code, title: f.title, ncc: f.ncc, nccN: nccName(f.ncc), value: f.value, sign: f.from, unit: f.unit, cur: 'VND', fwCode: f.code, fwSt: fwSt(f) })])
@@ -866,18 +897,18 @@
       right: `<button class="vbtn secondary" data-hd-import>${icon('upload')} Nhập hợp đồng</button><button class="vbtn primary" data-go="hop-dong/create">${icon('add')} Thêm mới</button>`,
       rows: () => draftRows().concat(all().map(row), fwRows()), kwText: (h) => `${h.code} ${h.no || ''} ${h.title} ${h.nccN}`,
       empty: () => Object.assign({ kind: [], srcK: null, code: '', title: '', ncc: null, type: null, st: [], eff: null, prog: null, unit: null, block: null, owner: [persona(Flow.state.persona).name], signF: null, from: '', to: '', payLate: null, dlLate: null,
-        cur: null, field: null, fund: null, loai: null, nv: null, hh: '' }, ...DR.map(([x]) => ({ [x + 'F']: '', [x + 'T']: '' }))),
+        cur: null, field: null, fund: null, loai: null, nv: null, hh: null }, ...DR.map(([x]) => ({ [x + 'F']: '', [x + 'T']: '' }))),
       match: (h, f) => ((f.kind || []).length ? f.kind.includes(h.kind) : h.kind === 'HD') && (!f.srcK || h.srcK === f.srcK) && k.has(f.code, h.code) && k.has(f.title, h.title) && (!f.ncc || h.ncc === f.ncc) && (!f.type || h.type === f.type)
         && k.inSet(f.st, h.stD || h.st) && (!f.eff || h.eff === f.eff) && (!f.prog || h.prog === f.prog) && (!f.unit || h.unit === f.unit) && (!f.block || h.block === f.block) && (h.kind !== 'HD' || k.inSet(f.owner, h.owner))
         && (!f.signF || h.signF === f.signF) && (!f.from || (h.sign && k.dkey(h.sign) >= k.dkey(f.from))) && (!f.to || (h.sign && k.dkey(h.sign) <= k.dkey(f.to)))
         && (!f.payLate || (f.payLate === 'CO') === h.payLate) && (!f.dlLate || (f.dlLate === 'CO') === h.dlLate)
-        && (!f.cur || h.cur === f.cur) && (!f.field || h.field === f.field) && anyIn(f.fund, h.funds) && anyIn(f.loai, h.loais) && anyIn(f.nv, h.nvs) && k.has(f.hh, h.itemsText)
+        && (!f.cur || h.cur === f.cur) && (!f.field || h.field === f.field) && anyIn(f.fund, h.funds) && anyIn(f.loai, h.loais) && anyIn(f.nv, h.nvs) && (!f.hh || h.goodsK === f.hh)
         && DR.every(([x, , key]) => inAny(h[key], f[x + 'F'], f[x + 'T'])),
       adv: (txt, sel, range) => `${sel('kind', 'Loại hợp đồng', { multi: true, searchable: false, placeholder: 'HĐ thường', options: Object.entries(KIND_LB).map(([value, label]) => ({ value, label })) })}
         ${txt('code', 'Mã hợp đồng')}${txt('title', 'Tên hợp đồng')}
         ${sel('ncc', 'Đối tác', { options: [...new Set(A.map((h) => h.ncc))].map((c) => ({ value: c, label: nccName(c) })) })}
         ${sel('type', 'Hình thức hợp đồng', { options: k.catOpts('loai-hop-dong') })}
-        ${sel('st', 'Trạng thái', { multi: true, searchable: false, options: Object.entries(HD_ST).map(([value, [label]]) => ({ value, label })) })}
+        ${sel('st', 'Trạng thái', { multi: true, searchable: false, options: HD_ST5.map((value) => ({ value, label: HD_ST[value][0] })) })}
         ${sel('eff', 'Hiệu lực', { searchable: false, options: ['Chưa hiệu lực', 'Đang hiệu lực', 'Hết hiệu lực', 'Chấm dứt'].map((x) => ({ value: x, label: x })) })}
         ${sel('prog', 'Tiến độ', { searchable: false, options: ['Chưa thực hiện', 'Đúng tiến độ', 'Chậm tiến độ', 'Hoàn thành'].map((x) => ({ value: x, label: x })) })}
         ${sel('block', 'Khối', { searchable: false, options: opt(D.blocks) })}
@@ -891,7 +922,7 @@
         ${sel('fund', 'Nguồn vốn', { options: opt(uniq((h) => allocOf(h).map((a) => a.fund)), (v) => k.cat('nguon-von', v)) })}
         ${sel('loai', 'Loại đề tài / dự án', { searchable: false, options: opt(uniq((h) => allocOf(h).map((a) => a.loai))) })}
         ${sel('nv', 'Tên đề tài / dự án', { options: opt(uniq((h) => allocOf(h).map((a) => a.nv)), (v) => `${v} — ${(D.nvOf(v) || {}).name || ''}`) })}
-        ${txt('hh', 'Hàng hóa')}
+        ${sel('hh', 'Loại hàng hóa', { searchable: false, options: GOODS_K.map((x) => ({ value: x, label: x })) })}
         ${range('from', 'to', 'Ngày ký hợp đồng')}${DR.map(([x, l]) => range(x + 'F', x + 'T', l)).join('')}`,
       /* [Review 28/11 Nhi #192–#196, #200] Nhà thầu → Đối tác; Giá trị HĐ trước thuế rồi sau thuế (VNĐ); bỏ cột Hiệu lực (giữ bộ lọc).
          [Kho comment 01/12 Nhi #308, #310–#314] Ngày ký hợp đồng sau Số hợp đồng; bỏ cột Gói thầu / ĐXMS, Tiến độ, Đã thanh toán, Còn phải thanh toán, Tỷ lệ thanh toán
@@ -904,6 +935,7 @@
       info: {
         scr: 'SCR-84', name: 'Danh sách hợp đồng', uc: 'Backlog W1_T10 › Quản lý hợp đồng › Thông tin hợp đồng (dòng 422–429)', bpmn: 'MS22 → MS23 → MS24 (BPMN-DTMS 07/10)',
         notes: [
+          '<b>Kho comment 04/12 (Nhi #497, #500, #501):</b> lọc <b>Loại hàng hóa</b> dạng dropdown (15 loại, cùng danh mục với màn Thêm mới) thay ô nhập tên hàng hóa; <b>Trạng thái</b> còn 5: Dự thảo · Chờ ký · Đang thực hiện · Đã hoàn thành · Huỷ hợp đồng — hệ thống tự cập nhật theo sự kiện luồng (Dự thảo = Lưu nháp / MS22 soạn; Chờ ký = MS22 trình ký; Đang thực hiện = đã ký, bàn giao, nghiệm thu, thanh toán, thanh lý chạy song song; Đã hoàn thành = thanh lý xong hoặc hoàn tất mọi đợt khi không thanh lý). Thay quyết định 7 trạng thái hệ thống cũ (#185, 03/12).',
           '<b>Kho comment 28/11 (Nhi #183–#200):</b> Phân loại đổi tên <b>HĐ thường · HĐ PO · HĐ Khung</b> (HT-HD-IMG2); Nhà thầu → <b>Đối tác</b> (lọc, cột; cả form Thêm mới, Chi tiết hợp đồng và Thỏa thuận khung cho đồng nhất); lọc / cột <b>Gói thầu / ĐXMS</b> — tìm theo mã gói thầu hoặc mã ĐXMS đã phê duyệt (ĐXMS nguồn của KHLCNT, hoặc ĐXMS của hợp đồng lập theo tờ trình); cột <b>Giá trị HĐ trước thuế</b> rồi <b>Giá trị HĐ sau thuế</b>, mọi tiền theo <b>VNĐ</b>; bỏ cột Hiệu lực; lọc Ngày ký → <b>Ngày ký hợp đồng</b>, Ngày ký FAC / nghiệm thu → <b>Ngày ký FAC</b>. Giữ vì có nguồn: Nguồn hình thành (hệ thống cũ tạo HĐ từ gói thầu hoặc từ tờ trình — HT-HD-IMG2; nhánh Tờ trình / ĐXMS theo đề xuất DX-17), Ngày ký PAC (QT-10.2.5, DG-MS23.03 mục 5), Đã thanh toán / Còn phải thanh toán / Tỷ lệ thanh toán (cột của hệ thống cũ HT-HD-IMG; số liệu từ các đợt MS24 đã thanh toán). Hình thức ký giữ Ký điện tử / Ký giấy (D-128 B1); Trạng thái giữ theo quy trình mới, trạng thái cũ chuyển đổi theo bảng Nhập hợp đồng (D-131). Thêm <b>Bản nháp</b> (#202).',
           '<b>Kho comment 01/12 (Nhi #304–#315):</b> bỏ lọc <b>Nguồn hình thành</b> và <b>Ngày ký PAC</b>; lọc Gói thầu / ĐXMS đổi tên <b>Gói thầu/Tờ trình</b> (tìm theo mã gói thầu hoặc mã ĐXMS của tờ trình); <b>Hình thức ký</b> đủ 4 loại Ký cứng · Ký điện tử · Ký MSC · Đặc biệt (GIẢ LẬP P-HD-07); <b>Người thực hiện</b> mặc định là người đăng nhập (áp khi Tìm kiếm nâng cao); cột Ngày ký hợp đồng đứng sau Số hợp đồng; bỏ cột Gói thầu / ĐXMS, Tiến độ, Đã thanh toán, Còn phải thanh toán, Tỷ lệ thanh toán (số liệu xem ở Chi tiết hợp đồng). Dòng đơn hàng PO ghi mã thỏa thuận khung sau tên.',
           'Hợp đồng là <b>đối tượng cha</b> (như KHLCNT): hình thành từ KQLCNT của gói thầu (Thêm mới / nút Tạo hợp đồng ở Chi tiết gói thầu = MS22 bước 1 tiếp nhận) hoặc <b>Nhập hợp đồng</b> cho hợp đồng đã ký trước khi có hệ thống (migration, Backlog 427 — không phải luồng chính; gói thầu của hợp đồng nhập là mã văn bản, không liên kết).',
@@ -961,7 +993,7 @@
     F.err = {}; F.draft = null; F.files = []; F.fseq = 0; F.mseq = 0;
     /* [Kho comment 03/12 Nhi #389] pkg / dx = gói thầu / tờ trình đang chọn (một); km = khoản mục đang chọn của nó; hm = các dòng đã Thêm mới vào Hạng mục hợp đồng. */
     F.v = { srcK: 'KQ', pkg: pkg || null, title: '', unit: null, cur: 'VND', dx: null, km: [], hm: [], ncc: null, val: '', type: null, payer: PAYERS[0], focal: null, mem: [],
-      kind: 'HD', goods: null, signF: null, no: '', signD: '', field: null, vat: 10, tt: null, fw: null };
+      kind: 'HD', scope: null, goods: null, signF: null, no: '', signD: '', field: null, vat: 10, tt: null, fw: null };
     F.v.mem.push(memRow('R-DVMS', persona(Flow.state.persona).name));
     if (pkg) fill(pkg);
   }
@@ -1092,14 +1124,17 @@
   })();
   const TT_K = [['10 / 30 / 60', '10-30-60'], ['10 / 90', '10-90'], ['100', '100']];
   const ttLb = (tt) => (TT_K.find((x) => x[0] === tt) || [, tt])[1];
-  const MAU_GOODS = { 'Hàng hóa sẵn có': ['1.0', '1.1', '1.2'], 'Vật tư linh kiện': ['1.0', '1.1', '1.2'], 'HH Theo yêu cầu': ['1.3', '1.4', '1.5'], 'Phần mềm/License phần mềm': ['1.8'],
-    'Hàng hóa sẵn có và Dịch vụ': ['1.6'], 'HH Theo yêu cầu và Dịch vụ': ['1.7'], 'Dịch vụ': ['3.0'], 'Dịch vụ vận chuyển': ['3.1'], 'Dịch vụ đào tạo': ['3.2'], 'Dịch vụ tư vấn': ['5'], 'Xây dựng': [] };
-  const SVC_K = ['Dịch vụ', 'Dịch vụ vận chuyển', 'Dịch vụ đào tạo', 'Dịch vụ tư vấn'];
-  function mauPick(kind, goods, tt, ncc) {
+  /* #500: mỗi loại hàng hóa một nhóm mẫu — hàng hóa / dịch vụ "đơn giản" chọn thẳng nhóm 7.x / 11.x (8.x khi 11.x chưa có tệp), bỏ phần GIẢ LẬP chọn nhóm của P-HD-10. */
+  const MAU_GOODS = { [GOODS_K[0]]: ['1.0', '1.1', '1.2'], [GOODS_K[1]]: ['1.3', '1.4', '1.5'], [GOODS_K[2]]: ['1.6'], [GOODS_K[3]]: ['1.7'], [GOODS_K[4]]: ['1.8'],
+    [GOODS_K[5]]: ['7.0', '7.1', '7.2'], [GOODS_K[6]]: ['7.6'], [GOODS_K[7]]: ['7.8'], [GOODS_K[8]]: ['3.0'], [GOODS_K[9]]: ['3.1'], [GOODS_K[10]]: ['3.2'], [GOODS_K[11]]: ['5'],
+    [GOODS_K[12]]: ['11.0', '8.0'], [GOODS_K[13]]: ['11.1', '8.1'], [GOODS_K[14]]: ['11.2', '8.2'] };
+  const SVC_K = GOODS_K.slice(8);
+  function mauPick(kind, goods, tt, ncc, scope) {
     if (kind === 'PO') return { text: 'Mẫu đơn hàng — Phụ lục VI của thỏa thuận khung' };
     if (!goods || !tt) return { text: '' };
-    const nn = ncc && (D.nccOf(ncc) || {}).kind === 'NN';
-    const cands = goods === 'Xây dựng' ? [] : kind === 'TTK' ? (goods === 'Dịch vụ tư vấn' ? ['6'] : SVC_K.includes(goods) ? ['4'] : ['2'])
+    goods = GOODS_OLD[goods] || goods;
+    const nn = scope ? scope === SCOPE_K[1] : ncc && (D.nccOf(ncc) || {}).kind === 'NN';
+    const cands = kind === 'TTK' ? (goods === 'Dịch vụ tư vấn' ? ['6'] : SVC_K.includes(goods) ? ['4'] : ['2'])
       : nn ? (SVC_K.includes(goods) ? ['9'] : ['10']) : MAU_GOODS[goods] || [];
     const code = cands.find((c) => { const m = D.mauOf(c); return m && m.active && m.tt === tt; });
     if (code) return { code, text: `Mẫu ${code} — ${D.mauOf(code).name} (${ttLb(tt)})` };
@@ -1110,7 +1145,7 @@
   function mauHsmt(g, v) {
     const code = g.mau || T().mauGoiY(g), m = D.mauOf(code);
     /* HĐ Khung: HSMT gói không dùng mẫu thỏa thuận khung (2 / 4 / 6) thì chọn mẫu khung theo Hàng hóa — GIẢ LẬP, ❓ E2 (khung 1 hay 3 mẫu). */
-    if (v.kind === 'TTK' && !['2', '4', '6'].includes(code)) return mauPick(v.kind, v.goods, v.tt, g.winner);
+    if (v.kind === 'TTK' && !['2', '4', '6'].includes(code)) return mauPick(v.kind, v.goods, v.tt, g.winner, v.scope);
     if (!m) return { text: `Gói ${g.code} chưa có mẫu hợp đồng trong HSMT — soạn tay ở MS22` };
     return { code, text: `Mẫu ${code} — ${m.name} (theo HSMT gói ${g.code})` };
   }
@@ -1131,6 +1166,7 @@
     const info = {
       scr: 'SCR-85', name: 'Thêm mới hợp đồng', uc: 'Backlog W1_T10 › Hợp đồng › Khởi tạo hợp đồng từ KQLCNT; Sao chép thông tin từ gói thầu / KQLCNT; Liên kết gói thầu, đối tượng nguồn (dòng 425–429)', bpmn: 'MS22 bước 1 — Tiếp nhận kết quả LCNT',
       notes: [
+        '<b>Kho comment 04/12 (Nhi #498–#500):</b> thêm <b>Phạm vi hợp đồng</b> (HĐ trong nước / HĐ quốc tế) sau Loại hợp đồng — mặc định theo đối tác (nhà thầu nước ngoài → HĐ quốc tế), sửa được; HĐ quốc tế chọn mẫu 9 / 10. <b>Điều kiện thanh toán</b> đứng trước Hình thức ký. <b>Hàng hóa</b> 15 loại (danh mục, dùng chung Tìm kiếm nâng cao) — mỗi loại ứng với một nhóm mẫu BM-HD-DS: phức tạp 1.x / 3.x / 5, đơn giản 7.x / 11.x (8.x khi 11.x chưa có tệp); người dùng chọn hàng hóa / dịch vụ đơn giản nên không còn phải đoán nhóm đơn giản (P-HD-10). Giá trị cũ quy đổi: HH Theo yêu cầu → Hàng hóa theo yêu cầu, Vật tư linh kiện → Hàng hóa sẵn có, Dịch vụ → Dịch vụ phi tư vấn…; bỏ Xây dựng (chưa có mẫu).',
         'Theo task-create (mode create). Chỉ chọn được gói thầu <b>Đã có KQLCNT</b>, chưa có hợp đồng, không bị tạm dừng ký (kiến nghị). Nhà thầu, giá trúng thầu, phạm vi (hạng mục), hình thức LCNT, loại hợp đồng <b>sao chép từ KQLCNT, chỉ xem</b> — tránh nhập lại (Backlog 426).',
         'Lưu = tạo hợp đồng ở trạng thái <b>Soạn Hợp đồng</b> (#185). Thật: khởi tạo MS22 ngay (HD-NOTE Note 1); prototype chỉ HĐ-2026-0052 chạy luồng (D-48) — hợp đồng tạo mới ghi <b>MS22 chờ khởi tạo</b> ở tab Thương thảo & ký kết (GIẢ LẬP). Số hợp đồng cấp khi ký.',
         '<b>Bộ Hợp đồng 03/12 (HD-NOTE, BM-HD-DS, BM-HD-2026-2; comment Nhi #460, #482):</b> '
@@ -1198,7 +1234,7 @@
           ${k.field('HĐ khung', vSelect({ id: 'hd-fw', value: v.fw, searchable: true, placeholder: 'Chọn HĐ khung (thỏa thuận khung)', invalid: !!err.fw, options: fwOpen().map((f) => ({ value: f.code, label: `${f.code} - ${f.title}` })),
             onChange: (x) => { grab(); v.fw = x || null; v.hm = []; v.km = []; ['fw', 'km', 'hmv', 'val'].forEach((e) => delete err[e]); const f = x && fwAll().find((y) => y.code === x);
               if (f) { v.unit = f.unit; v.title = 'Đơn hàng ' + f.title.replace(/^(Thỏa thuận khung|Hợp đồng khung) /i, '');
-                if (f.hd) Object.assign(v, { goods: f.hd.goods || v.goods, tt: f.hd.ttK || v.tt, vat: f.hd.vat, cur: f.hd.cur }); } rerender(); } }), { req: true, err: err.fw, cls: 'span2' })}
+                if (f.hd) Object.assign(v, { goods: (f.hd.goods && goodsOf(f.hd)) || v.goods, tt: f.hd.ttK || v.tt, vat: f.hd.vat, cur: f.hd.cur }); } rerender(); } }), { req: true, err: err.fw, cls: 'span2' })}
           ${k.field('Giá trị còn lại của HĐ khung (VNĐ)', `<input class="vctl" id="hd-fw-left" value="${fwSel ? vnd(fwLeft) : ''}" placeholder="Lấy từ HĐ khung" disabled>`)}
           ${poH ? kmField + kmBlock : ''}
           ${titleF}
@@ -1220,9 +1256,10 @@
     const head3 = `
           ${k.field('Loại hợp đồng', vSelect({ id: 'hd-kind', value: v.kind, searchable: false, options: Object.entries(KIND_LB).map(([value, label]) => ({ value, label })),
             onChange: (x) => { grab(); if ((x === 'PO') !== po) { Object.assign(v, { hm: [], km: [], pkg: null, dx: null, fw: null, val: '' }); Object.keys(err).forEach((e) => delete err[e]); } v.kind = x; rerender(); } }), { req: true })}
-          ${k.field('Hàng hóa', vSelect({ id: 'hd-goods', value: v.goods, searchable: false, disabled: !!poH, placeholder: 'Chọn hàng hóa', options: GOODS_K.map((x) => ({ value: x, label: x })), onChange: ch('goods') }))}
-          ${k.field('Hình thức ký', vSelect({ id: 'hd-signf', value: v.signF, searchable: false, placeholder: 'Chọn hình thức ký', options: SIGN_K.map((x) => ({ value: x, label: x })), onChange: ch('signF') }))}
-          ${k.field('Điều kiện thanh toán', vSelect({ id: 'hd-tt', value: v.tt, searchable: false, disabled: !!poH, placeholder: 'Chọn điều kiện thanh toán', invalid: !!err.tt, options: TT_K.map(([value, label]) => ({ value, label })), onChange: ch('tt') }), { req: true, err: err.tt })}`;
+          ${k.field('Phạm vi hợp đồng', vSelect({ id: 'hd-scope', value: v.scope || scopeDef(v.ncc || (g && g.winner) || (fwSel && fwSel.ncc)), searchable: false, options: SCOPE_K.map((x) => ({ value: x, label: x })), onChange: ch('scope') }), { req: true })}
+          ${k.field('Hàng hóa', vSelect({ id: 'hd-goods', value: GOODS_OLD[v.goods] || v.goods, searchable: false, disabled: !!poH, placeholder: 'Chọn hàng hóa', options: GOODS_K.map((x) => ({ value: x, label: x })), onChange: ch('goods') }))}
+          ${k.field('Điều kiện thanh toán', vSelect({ id: 'hd-tt', value: v.tt, searchable: false, disabled: !!poH, placeholder: 'Chọn điều kiện thanh toán', invalid: !!err.tt, options: TT_K.map(([value, label]) => ({ value, label })), onChange: ch('tt') }), { req: true, err: err.tt })}
+          ${k.field('Hình thức ký', vSelect({ id: 'hd-signf', value: v.signF, searchable: false, placeholder: 'Chọn hình thức ký', options: SIGN_K.map((x) => ({ value: x, label: x })), onChange: ch('signF') }))}`;
     const tail = `
           ${k.field('Số hợp đồng', `<input class="vctl" id="hd-no" maxlength="100" placeholder="Nhập số hợp đồng (khi đã ký)" value="${esc(v.no)}">`)}
           ${k.field('Ngày ký', window.UI.vDate('id="hd-signd"', v.signD, { invalid: !!err.signD }), { err: err.signD })}
@@ -1234,7 +1271,7 @@
       <section class="vcard"><h3>Thông tin chung hợp đồng</h3>
         <div class="grid3">
           ${po ? '' : k.field('Nguồn hình thành', vSelect({ id: 'hd-srck', value: v.srcK, searchable: false, options: [{ value: 'KQ', label: 'Gói thầu' }, { value: 'TTR', label: 'Tờ trình' }],
-            onChange: (x) => { grab(); const keep = { payer: v.payer, kind: v.kind, signF: v.signF, goods: v.goods, tt: v.tt }; resetForm(); Object.assign(F.v, keep, { srcK: x }); rerender(); } }))}
+            onChange: (x) => { grab(); const keep = { payer: v.payer, kind: v.kind, scope: v.scope, signF: v.signF, goods: v.goods, tt: v.tt }; resetForm(); Object.assign(F.v, keep, { srcK: x }); rerender(); } }))}
           ${head3}
           ${po ? poB : ttr ? tr : kq}
           ${tail}
@@ -1325,10 +1362,10 @@
     const sel = po && !fwH ? [] : kmSel(v), gs0 = po ? [] : pkgsOfV(v);
     /* #354, #366, #367: Loại hợp đồng, Hàng hóa, Hình thức ký, Số hợp đồng, Ngày ký, Lĩnh vực, VAT; #344: dòng hạng mục giữ ngữ cảnh gói thầu / tờ trình;
        #482: dòng giữ khoản mục (key), Giá trị thầu phân bổ, Giá trị HĐ phân bổ; HD-NOTE: Điều kiện thanh toán, mẫu hợp đồng tự chọn; MS22 chờ khởi tạo (D-48). */
-    const mp = po || ttr || !gs0[0] ? mauPick(v.kind, v.goods, v.tt, po ? fw.ncc : v.ncc) : mauHsmt(gs0[0], v);
+    const mp = po || ttr || !gs0[0] ? mauPick(v.kind, v.goods, v.tt, po ? fw.ncc : v.ncc, v.scope) : mauHsmt(gs0[0], v);
     /* 03/12 (người dùng): HĐ Khung chạy MS22 (thương thảo, ký) — MS22 chờ khởi tạo (D-48); hiệu lực khung 24 tháng từ ngày ký (chưa ký: ngày tạo — GIẢ LẬP P-HD-11).
        HĐ PO không chạy MS22: Lưu là vào thực hiện (Đôn đốc giao hàng), MS23 chờ khởi tạo (D-48). */
-    Object.assign(staff, { kindK: v.kind, goods: (v.goods || '').trim() || null, signF: v.signF || null, noIn: (v.no || '').trim() || null, signD: v.signD || null, fieldK: v.field || null,
+    Object.assign(staff, { kindK: v.kind, scopeK: v.scope || scopeDef(po ? fw.ncc : ttr ? v.ncc : (gs0[0] || {}).winner), goods: (v.goods || '').trim() || null, signF: v.signF || null, noIn: (v.no || '').trim() || null, signD: v.signD || null, fieldK: v.field || null,
       ttK: v.tt, mau: mp.code || null, mauNone: !mp.code, ms22Wait: !po, ms23Wait: po || undefined,
       hm: sel.map((r) => ({ key: r.key || null, name: r.name, pkg: r.pkg || null, value: r.value, thau: r.thau })) });
     if (v.kind === 'TTK') Object.assign(staff, { fwTo: addYears(v.signD || now, 2), basis: ttr ? `Tờ trình ${v.dx}` : `KQLCNT ${gs0.map((x) => x.code).join(', ')}` });
@@ -1367,6 +1404,7 @@
     const info = {
       scr: 'SCR-86', name: 'Chi tiết hợp đồng', uc: 'Backlog W1_T10 › Quản lý hợp đồng (dòng 424–504)', bpmn: 'MS22 Thương thảo & ký; MS23 Theo dõi thực hiện (.01–.04); MS24 Thanh toán theo đợt',
       notes: [
+        '<b>Kho comment 04/12 (Nhi #496, #502–#510) — người dùng 04/12: bàn giao, nghiệm thu, thanh toán của một hợp đồng chạy song song; thanh toán (tạm ứng) lập được ngay sau ký; thanh lý chỉ khi mọi đợt bàn giao, nghiệm thu, thanh toán đã xong.</b> Hàng hóa: bỏ dòng chú thích, phân trang. Bàn giao & nghiệm thu: nút <b>Tạo yêu cầu bàn giao</b> (Phòng Hợp đồng) chọn một đợt dự kiến → khởi tạo hồ sơ MS23.02, việc vào Việc của tôi; bảng thêm <b>Mã hồ sơ</b>, cột <b>Trạng thái</b> Chưa bàn giao → Sắp đến hạn (còn dưới 7 ngày, tham số hệ thống) → Quá hạn; Đang bàn giao (đã khởi tạo MS23.02); Đã bàn giao (MS23.02 hoàn thành). KCS theo đợt: bỏ cột Hàng hoá kiểm tra, thêm File kết quả KCS. Xuất nhập khẩu: nút Cập nhật. <b>Tạo đợt nghiệm thu</b> theo đợt bàn giao (tạm: đợt từ Đang bàn giao trở đi) → hồ sơ MS23.03. Tab <b>Hàng hóa đã nhận</b> tách riêng, phân trang, cập nhật theo phụ lục hàng hóa của biên bản bàn giao. Thanh toán: <b>Tạo hồ sơ thanh toán</b> theo đợt dự kiến chưa có hồ sơ → MS24 (Căn cứ nghiệm thu chọn khi có). Văn bản phát sinh: <b>Tạo văn bản phát sinh</b> = thông tin đầu vào bước 1 MS23.01 (Loại văn bản, Nội dung) → hồ sơ MS23.01; bảng thêm Mã hồ sơ, Trạng thái. Thanh lý: bảng Điều kiện thanh lý + <b>Tạo hồ sơ thanh lý</b> (bấm được khi đủ điều kiện) → MS23.04. Tài liệu: văn bản đầu ra của các hồ sơ, cột Quy trình, lọc Quy trình / Loại tài liệu / Từ khóa. Thật: API tạo hồ sơ gửi message start quy trình theo mã hợp đồng; trạng thái dòng đọc từ hồ sơ. <b>GIẢ LẬP (D-48):</b> chỉ HĐ-2026-0052 chạy luồng — hợp đồng khác ghi hồ sơ dừng ở bước đầu, mã hồ sơ chưa mở được. ❓ Q-HD-02: điều kiện thanh lý đòi thanh toán đủ mọi đợt — vênh P-160 / BM-HD-2026 (đợt cuối trả sau biên bản thanh lý).',
         'Khuôn task-create (mode detail) + app-tabs; các tab chỉ xem, dữ liệu do bước BPMN ghi: <b>Thương thảo & ký kết</b> = MS22 (vòng thương thảo email, AI kiểm tra dự thảo — Not OK thì làm lại với NCC / sửa nội bộ, ký nháy TTMS + ĐVSD, Thủ trưởng VHT ký, gửi NCC ký VContract / giấy); <b>Tiến độ</b> = MS23 tổng quan (AI đọc HĐ trích mốc, đôn đốc giao hàng, cập nhật ngày thực tế); <b>Bàn giao & nghiệm thu</b> = MS23.02 / 23.03; <b>Văn bản phát sinh</b> = MS23.01; <b>Thanh lý</b> = MS23.04; <b>Thanh toán</b> = MS24 (hồ sơ thanh toán → đề nghị chuyển tiền ký 4 cấp → thanh toán → đồng bộ SAP).',
         'Bản đã ký là <b>bất biến</b>; thay đổi sau ký chỉ bằng phụ lục (MS23.01). Kiểm soát điều chỉnh: giá trị sau điều chỉnh không vượt giá gói thầu / giá trị nguồn; thời gian phù hợp dự án — validate khi lập phụ lục.',
         'So sánh phiên bản dự thảo / phụ lục = DEV-1 (như ĐXMS). Đồng bộ SAP = tích hợp tài chính (chưa giao PIC).',
@@ -1417,7 +1455,7 @@
     const tInfo = () => `<section class="vcard pad24"><div class="vcard-h"><h3>Thông tin chung hợp đồng</h3>${canEdit(h) ? `<button type="button" class="vbtn secondary" data-hd-edit="${esc(h.code)}">${icon('edit')} Sửa thông tin</button>` : ''}</div><div class="ginfo c3">
         ${k.kv('Mã hợp đồng', esc(h.code))}${k.kv('Tên hợp đồng', esc(h.title), 'span2')}
         ${k.kv('Số hợp đồng', h.no || h.noIn ? esc(h.no || h.noIn) : null)}${k.kv('Ngày ký', h.sign || h.signD || null)}${k.kv('Trạng thái', badge(...HD_ST[stOf(h)]))}
-        ${k.kv('Loại hợp đồng', esc(KIND_LB[h.kindK || 'HD']))}${k.kv('Hàng hóa', esc(goodsOf(h)), 'span2')}
+        ${k.kv('Loại hợp đồng', esc(KIND_LB[h.kindK || 'HD']))}${k.kv('Phạm vi hợp đồng', esc(scopeOf(h)))}${k.kv('Hàng hóa', esc(goodsOf(h)))}
         ${h.kindK === 'TTK' ? k.kv('Hiệu lực HĐ khung', `${esc(fwOfH(h).from)} – ${esc(fwOfH(h).to)}`) + k.kv('Tình trạng khung', badge(...fwSt(fwOfH(h)))) : ''}
         ${h.kindK === 'PO' && h.fw ? k.kv('HĐ khung', `<a class="link" data-go="${hdOf(h.fw) ? 'hop-dong' : 'thoa-thuan-khung'}/${encodeURIComponent(h.fw)}">${esc(h.fw)}</a>`) : ''}${h.ttK ? k.kv('Điều kiện thanh toán', esc(ttLb(h.ttK))) : ''}
         ${k.kv('Hình thức ký', h.sign ? (h.signK || (h.esign ? 'Ký điện tử (VContract)' : 'Ký cứng')) : h.signF ? esc(h.signF) : null)}${k.kv('Hình thức hợp đồng', esc(k.cat('loai-hop-dong', h.type)))}${k.kv('Tiến độ', badge(...prog(h)))}
@@ -1448,19 +1486,20 @@
       const lots = (h.dl || []).map((d) => d[0]);
       const rows = all0.filter((x) => (!f.lot || (x.d ? x.d[0] : '') === f.lot) && (!kw || `${itemId(h, x.i)} ${x.r[0]} ${(sp[x.i] || [])[0] || ''}`.toLowerCase().includes(kw)));
       const unit = (x) => x.r[3] / (1 + vat / 100), tot = rows.reduce((s0, x) => s0 + unit(x) * x.q, 0); // tỷ đồng, vnd() làm tròn tới đồng
+      const pg = paged('hdp-hh-' + hdNum(h), rows); // #496: phân trang; dòng Cộng tính trên toàn bộ kết quả lọc
       const asset = (x) => (fieldOf(h) !== 'Hàng hóa' ? 'Không áp dụng' : x.d && x.d[3] ? assetOf(h, x.d, x.i) : 'Chưa ghi tăng');
-      const bar = `<div class="grid3 mb8">${k.field('Lô hàng', vSelect({ id: 'hd-hf-lot-' + hdNum(h), value: f.lot, placeholder: 'Tất cả', options: lots.map((x) => ({ value: x, label: x })), onChange: (x) => { f.lot = x; rerender(); } }))}
+      const bar = `<div class="grid3 mb8">${k.field('Lô hàng', vSelect({ id: 'hd-hf-lot-' + hdNum(h), value: f.lot, placeholder: 'Tất cả', options: lots.map((x) => ({ value: x, label: x })), onChange: (x) => { f.lot = x; pgOf('hdp-hh-' + hdNum(h)).page = 1; rerender(); } }))}
         ${k.field('Mã & tên hàng hoá', `<input class="vctl" data-hd-hf-kw="${esc(h.code)}" placeholder="Nhập ID, tên hàng hoá hoặc Part number" value="${esc(f.kw)}">`)}</div>`;
       return `<section class="vcard pad24"><div class="vcard-h"><h3>Danh sách hàng hoá</h3><div class="r"><button type="button" class="vbtn secondary" data-hd-hhxls="${esc(h.code)}">${icon('download')} Xuất Excel</button>
           ${canImp ? `<button type="button" class="vbtn secondary" data-hd-pl1="${esc(h.code)}">${icon('upload')} Nhập từ Excel Phụ lục 1</button>` : ''}</div></div>${bar}
-        ${k.table([['ID hàng hoá', 110], ['Mã tài sản', 130], ['Số lô', 90], ['Tên hàng hoá', 300], ['Ký mã hiệu / PART NUMBER', 180], ['Hãng sản xuất', 140], ['Xuất xứ / NPP', 170], ['Chủng loại', 150], ['Mô tả', 280],
-          ['Năm sản xuất', 110, 'r'], ['Bảo hành (tháng)', 120, 'r'], ['Đóng gói / Đơn vị tính', 150], ['Số lượng', 100, 'r'], ['Đơn giá (chưa VAT) (VNĐ)', 180, 'r'], ['Thành tiền (VNĐ)', 160, 'r']], rows,
+        ${stt(k.table([['ID hàng hoá', 110], ['Mã tài sản', 130], ['Số lô', 90], ['Tên hàng hoá', 300], ['Ký mã hiệu / PART NUMBER', 180], ['Hãng sản xuất', 140], ['Xuất xứ / NPP', 170], ['Chủng loại', 150], ['Mô tả', 280],
+          ['Năm sản xuất', 110, 'r'], ['Bảo hành (tháng)', 120, 'r'], ['Đóng gói / Đơn vị tính', 150], ['Số lượng', 100, 'r'], ['Đơn giá (chưa VAT) (VNĐ)', 180, 'r'], ['Thành tiền (VNĐ)', 160, 'r']], pg.rows,
         (x, j) => { const s = sp[x.i] || [], ds = (DESC[h.code] || [])[x.i], a = asset(x);
           return `<td class="num">${esc(itemId(h, x.i))}</td><td>${/^\d/.test(a) ? esc(a) : `<span class="cap">${esc(a)}</span>`}</td><td>${x.d ? esc(x.d[0]) : k.dash}</td><td>${k.clamp(x.r[0])}</td>
           <td>${s[0] ? esc(s[0]) : k.dash}</td><td>${s[1] ? esc(s[1]) : k.dash}</td><td>${s[2] ? k.clamp(s[2]) : k.dash}</td><td>${s[3] ? esc(s[3]) : k.dash}</td><td>${ds ? k.clamp(ds) : k.dash}</td><td class="r num">${s[4] || k.dash}</td><td class="r num">${s[5] || k.dash}</td>
           <td>${esc(x.r[1])}</td><td class="r num">${ty(x.q, 0)}</td><td class="r num">${vnd(unit(x))}</td><td class="r num">${vnd(unit(x) * x.q)}</td>`; },
-        rows.length ? `<tfoot><tr><td></td><td colspan="14"><b>Cộng (chưa VAT)</b>${f.lot || kw ? '' : ' ' + (Math.abs(tot - preTax(h.value, vat)) < 0.01 ? badge('Khớp giá trị hợp đồng', 'success') : badge('Lệch giá trị hợp đồng', 'error'))}</td><td class="r num"><b>${vnd(tot)}</b></td></tr></tfoot>` : '')}
-        <p class="cap">Theo Phụ lục 1 của hợp đồng — nhập khi thương thảo; hàng hoá xếp vào lô theo kế hoạch giao hàng. Hợp đồng nhập từ dữ liệu cũ có thể trống thông số.</p></section>`;
+        rows.length ? `<tfoot><tr><td></td><td colspan="14"><b>Cộng (chưa VAT)</b>${f.lot || kw ? '' : ' ' + (Math.abs(tot - preTax(h.value, vat)) < 0.01 ? badge('Khớp giá trị hợp đồng', 'success') : badge('Lệch giá trị hợp đồng', 'error'))}</td><td class="r num"><b>${vnd(tot)}</b></td></tr></tfoot>` : ''), pg.off)}
+        ${pg.nav}</section>`;
     };
     const tTt = () => {
       const n = h.neg, fNo = (x) => String(x).replace(/\//g, '-');
@@ -1561,29 +1600,43 @@
        hợp đồng có hồ sơ theo dõi MS23 → sự kiện "Nhà thầu thông báo giao hàng" (MS23 bước 3 Phòng Hợp đồng ghi nhận → bước 4 sinh hồ sơ MS23.02 của đợt);
        hợp đồng nhập từ hệ thống cũ chưa có MS23 → hộp thoại ghi đợt giao hàng theo thông báo (cùng trường eForm bước 3). */
     const tBg = () => {
-      const cases = caseCard(h, 'MS23.02', 'Hồ sơ bàn giao') + caseCard(h, 'MS23.03', 'Hồ sơ nghiệm thu'), pid = Flow.state.persona;
-      const canBg = h.st === 'TH' && h.kindK !== 'TTK' && (pid === 'phd' || D.allAccess(pid)) && (h.code !== RUN || !!Flow.caseOf(D.hdCaseCode(RUN, 'MS23')));
-      const dlRows = h.dl || [], dlSt = (d) => (d[7] ? badge(...d[7]) : !d[3] ? (dk(d[2]) < dk(TODAY) ? badge('Quá hạn giao', 'error') : badge('Chưa giao', 'default')) : badge('Đã giao', 'success'));
-      return cases + `<section class="vcard pad24" data-hd-bg><div class="vcard-h"><h3>Đợt bàn giao</h3>${canBg ? `<button type="button" class="vbtn primary" data-hd-bgnew="${esc(h.code)}">${icon('add')} Thêm mới đợt bàn giao</button>` : ''}</div>
-          ${k.table([['Đợt GH', 100], ['Ngày GH theo TB', 140], ['Người GH', 220], ['Địa điểm GH', 240], ['Ghi chú', 240], ['BB phạt / PL điều chỉnh', 190], ['Ngày GH thực tế', 140], ['Số BBBG', 170], ['File BBBG', 210], ['Ngày upload BBBG', 150], ['Tình trạng', 150, 'c']], dlRows,
-          (d) => { const no = bbbgNo(h, d), x = d[8] || {}, pd = dlDoc(h, d);
-            return `<td>${esc(d[1])}</td><td class="num">${esc(d[2])}</td><td>${k.clamp(x.by || 'Đại diện ' + nccName(h.ncc))}</td><td>${k.clamp(d[4])}</td><td>${x.note ? k.clamp(x.note) : d[1] === 'Bổ sung' ? k.clamp('Bổ sung, thay thế hàng không đạt') : k.dash}</td>
+      /* [Kho comment 04/12 Nhi #502] nút Tạo yêu cầu bàn giao (Phòng Hợp đồng): mở hộp thoại chọn một đợt bàn giao dự kiến → khởi tạo hồ sơ bàn giao (MS23.02), việc vào Việc của tôi;
+         bảng thêm Mã hồ sơ, cột Trạng thái thay Tình trạng: Chưa bàn giao → Sắp đến hạn (còn dưới 7 ngày tới ngày dự kiến) → Quá hạn (qua ngày dự kiến); Đang bàn giao (đã khởi tạo MS23.02);
+         Đã bàn giao (hoàn thành MS23.02). Bàn giao, nghiệm thu, thanh toán chạy song song — không chờ nhau (người dùng 04/12). HĐ-2026-0052: đợt đi theo MS23 bước 3 → bước 4 (như cũ). */
+      const cases = caseCard(h, 'MS23.02', 'Hồ sơ bàn giao') + caseCard(h, 'MS23.03', 'Hồ sơ nghiệm thu'), pid = Flow.state.persona, isPhd = pid === 'phd' || D.allAccess(pid);
+      const live0 = h.code === RUN, open = ['TH', 'TL'].includes(h.st) && h.kindK !== 'TTK';
+      const canBg = open && isPhd && (live0 ? !!Flow.caseOf(D.hdCaseCode(RUN, 'MS23')) : bgPlanned(h).length > 0);
+      const dlRows = h.dl || [], dlSt = (d) => badge(...(d[7] && live0 ? d[7] : dlState(h, d)));
+      const ntList = ntPlanned(h), canNt = open && isPhd && !live0 && ntList.length > 0;
+      const ntRows = (h.acc || []).map((a) => ({ a })).concat(live0 ? [] : csAll(h, 'MS23.03').map((c) => ({ c })));
+      return cases + `<section class="vcard pad24" data-hd-bg><div class="vcard-h"><h3>Đợt bàn giao</h3>${canBg ? `<button type="button" class="vbtn primary" data-hd-bgnew="${esc(h.code)}">${icon('add')} Tạo yêu cầu bàn giao</button>` : ''}</div>
+          ${k.table([['Đợt GH', 100], ['Mã hồ sơ', 170], ['Ngày GH dự kiến', 140], ['Người GH', 220], ['Địa điểm GH', 240], ['Ghi chú', 240], ['BB phạt / PL điều chỉnh', 190], ['Ngày GH thực tế', 140], ['Số BBBG', 170], ['File BBBG', 210], ['Ngày upload BBBG', 150], ['Trạng thái', 150, 'c']], dlRows,
+          (d) => { const no = bbbgNo(h, d), x = d[8] || {}, pd = dlDoc(h, d), c = dlCase(h, d);
+            return `<td>${esc(d[1])}</td><td>${c ? esc(c.code) : k.dash}</td><td class="num">${esc(d[2])}</td><td>${k.clamp(x.by || 'Đại diện ' + nccName(h.ncc))}</td><td>${k.clamp(d[4])}</td><td>${x.note ? k.clamp(x.note) : d[1] === 'Bổ sung' ? k.clamp('Bổ sung, thay thế hàng không đạt') : k.dash}</td>
             <td>${pd ? esc(pd[1]) : k.dash}</td><td class="num">${d[3] ? esc(d[3]) : k.dash}</td><td>${no ? esc(no) : k.dash}</td><td>${no ? `<a class="link-red" href="#" data-dl="${esc(no)}.pdf">${esc(no)}.pdf</a>` : k.dash}</td>
             <td class="num">${d[3] ? esc(x.up || d[3]) : k.dash}</td><td class="c">${dlSt(d)}</td>`; })}
-          <p class="cap">Hàng không đạt xử lý bổ sung, thay thế trong 07 ngày (MS23.02).</p></section>`
-        + recvCard(h)
-        + k.card('Kết quả kiểm tra chất lượng (KCS)', k.table([['Đợt GH', 100], ['Số BBBG', 170], ['Ngày kiểm tra', 130], ['Hàng hoá kiểm tra', 420], ['Kết quả', 170, 'c']], dlRows.filter((d) => d[3]),
-          (d) => `<td>${esc(d[1])}</td><td>${esc(bbbgNo(h, d))}</td><td class="num">${esc(d[3])}</td><td>${k.clamp(d[5])}</td><td class="c">${d[6] === 'Đạt' ? badge('Đạt', 'success') : badge(d[6] || 'Chưa kiểm tra', d[6] ? 'error' : 'default')}</td>`), 'Theo từng lần bàn giao — Đơn vị sử dụng kiểm tra (MS23.02)')
+          <p class="cap">Hàng không đạt xử lý bổ sung, thay thế trong 07 ngày.</p></section>`
+        /* #504: kết quả KCS ghi theo đợt bàn giao (không theo từng hàng hoá) — bỏ cột Hàng hoá kiểm tra, thêm File kết quả KCS. */
+        + k.card('Kết quả kiểm tra chất lượng (KCS)', k.table([['Đợt GH', 100], ['Số BBBG', 170], ['Ngày kiểm tra', 130], ['Kết quả', 170, 'c'], ['File kết quả KCS', 260]], dlRows.filter((d) => d[3]),
+          (d) => { const fk = `KCS-${hdNum(h)}-${d[0].slice(3)}.pdf`;
+            return `<td>${esc(d[1])}</td><td>${esc(bbbgNo(h, d))}</td><td class="num">${esc(d[3])}</td><td class="c">${d[6] === 'Đạt' ? badge('Đạt', 'success') : badge(d[6] || 'Chưa kiểm tra', d[6] ? 'error' : 'default')}</td>
+            <td>${d[6] ? `<a class="link-red" href="#" data-dl="${esc(fk)}">${esc(fk)}</a>` : k.dash}</td>`; }), 'Theo từng đợt bàn giao — Đơn vị sử dụng kiểm tra')
         + xnkCard(h)
-        + k.card('Đợt nghiệm thu', k.table([['Mã', 90], ['Đợt', 120], ['Loại nghiệm thu', 160], ['Ngày', 110], ['Khối lượng nghiệm thu', 320], ['Giá trị (VNĐ)', 140, 'r'], ['Kết quả', 120, 'c'], ['Nội dung chưa đạt / cần khắc phục', 300]], h.acc || [],
-          (a) => `<td>${esc(a[0])}</td><td>${esc(a[1])}</td><td>${esc(NT_LB[accType(h, a)])}</td><td class="num">${esc(a[2])}</td><td>${k.clamp(a[3])}</td><td class="r num">${m3(a[4])}</td><td class="c">${a[5] === 'Đạt' ? badge('Đạt', 'success') : badge('Chưa đạt', 'error')}</td><td>${k.clamp(a[6])}</td>`),
-          `Lũy kế đã nghiệm thu: ${vnd(accSum(h))} / ${vndT(h.value)} (${h.value ? Math.round(accSum(h) / h.value * 100) : 0}%)`);
+        /* #506: Tạo đợt nghiệm thu theo đợt bàn giao — chỉ chọn đợt đủ điều kiện (tạm: đợt từ Đang bàn giao trở đi, chưa có đợt nghiệm thu); khởi tạo hồ sơ nghiệm thu (MS23.03). */
+        + `<section class="vcard pad24" data-hd-nt><div class="vcard-h"><h3>Đợt nghiệm thu</h3><div class="r"><span class="cap">Lũy kế đã nghiệm thu: ${vnd(accSum(h))} / ${vndT(h.value)} (${h.value ? Math.round(accSum(h) / h.value * 100) : 0}%)</span>
+          ${canNt ? `<button type="button" class="vbtn primary" data-hd-ntnew="${esc(h.code)}">${icon('add')} Tạo đợt nghiệm thu</button>` : ''}</div></div>
+          ${k.table([['Mã hồ sơ', 170], ['Mã', 90], ['Đợt', 140], ['Đợt bàn giao', 120], ['Loại nghiệm thu', 160], ['Ngày', 110], ['Khối lượng nghiệm thu', 320], ['Giá trị (VNĐ)', 140, 'r'], ['Kết quả', 120, 'c'], ['Trạng thái', 150, 'c'], ['Nội dung chưa đạt / cần khắc phục', 300]], ntRows,
+          ({ a, c }) => (a ? `<td>${k.dash}</td><td>${esc(a[0])}</td><td>${esc(a[1])}</td><td>${esc(((h.dl || []).find((d) => d[1] === a[1]) || [k.dash])[0])}</td><td>${esc(NT_LB[accType(h, a)])}</td><td class="num">${esc(a[2])}</td><td>${k.clamp(a[3])}</td><td class="r num">${m3(a[4])}</td>
+              <td class="c">${a[5] === 'Đạt' ? badge('Đạt', 'success') : badge('Chưa đạt', 'error')}</td><td class="c">${badge('Hoàn thành', 'success')}</td><td>${k.clamp(a[6])}</td>`
+            : `<td>${esc(c.code)}</td><td>${k.dash}</td><td>${esc(c.name)}</td><td>${esc(c.ref)}</td><td>${esc(NT_LB[c.loai] || k.dash)}</td><td class="num">${k.dash}</td><td>${k.clamp(c.note || 'Theo đợt bàn giao ' + c.ref)}</td><td class="r num">${k.dash}</td>
+              <td class="c">${k.dash}</td><td class="c">${badge('Đang nghiệm thu', 'info')}</td><td>${k.dash}</td>`))}</section>`;
     };
     const tPay = () => {
       /* T108 L1: hồ sơ thanh toán (yêu cầu chuyển tiền) do Đơn vị đề xuất mua sắm lập — GIẢ LẬP P-HD-13 = Đơn vị sử dụng; Phòng Hợp đồng bổ sung đợt (#479).
          Đã thanh lý vẫn lập được đợt còn lại: đợt cuối trả sau biên bản thanh lý (BM-HD-2026). */
       const pid = Flow.state.persona, isDx = pid === 'dvsd' || D.allAccess(pid), due = h.code === RUN && h.track ? payDue(h) : null;
-      const can = h.code === RUN ? ['TH', 'TL', 'DONG'].includes(h.st) && isDx && nextPays(h).length : ['TH', 'TL'].includes(h.st) && isDx && payable(h).length;
+      /* #507 (người dùng 04/12): thanh toán lập bất cứ lúc nào sau ký, theo đợt dự kiến chưa có hồ sơ (payNext) — không chờ bàn giao / nghiệm thu. */
+      const can = h.code === RUN ? ['TH', 'TL', 'DONG'].includes(h.st) && isDx && nextPays(h).length : ['TH', 'TL'].includes(h.st) && h.kindK !== 'TTK' && isDx && payNext(h).length > 0;
       const canAdd = ['TH', 'TL'].includes(h.st) && (pid === 'phd' || D.allAccess(pid)), waitTl = due && due.find((p) => !p.used && p.waitTl);
       const remind = (i) => { const p = due && due[i]; return !p ? k.dash : p.used ? badge('Đã lập hồ sơ', 'success') : p.at ? badge('Đã nhắc ' + p.at, 'warning') : p.waitTl ? badge('Chờ biên bản thanh lý', 'default') : badge('Chưa đến đợt', 'default'); };
       return k.card('Tổng hợp thanh toán', `<div class="ginfo c3">${k.kv('Giá trị hợp đồng', vndT(h.value))}${k.kv('Đã tạm ứng', vndT(advOf(h)))}${k.kv('Đã thu hồi tạm ứng', vndT(advBack(h)))}
@@ -1609,11 +1662,13 @@
     };
     const tVb = () => {
       /* T108 L3 (BA 03/12, INDEX C20 d): văn bản phát sinh / phụ lục chỉ lập khi hợp đồng đã ký (MS22 hoàn tất) — luật hiện nút theo trạng thái hợp đồng, không chặn trong BPMN MS23.01. */
-      const can = h.st === 'TH' && h.code !== RUN, unsigned = ['TT', 'KY'].includes(h.st);
-      return caseCard(h, 'MS23.01') + `<section class="vcard pad24"><div class="vcard-h"><h3>Văn bản phát sinh</h3>${can ? `<button type="button" class="vbtn primary" data-hd-annex="${esc(h.code)}">${icon('add')} Thêm phụ lục</button>` : ''}</div>
+      /* #508: Tạo văn bản phát sinh → hồ sơ MS23.01; cột Mã hồ sơ, Trạng thái (Đang xử lý / Hoàn thành) theo dõi công việc. */
+      const can = ['TH', 'TL'].includes(h.st) && h.code !== RUN, unsigned = ['TT', 'KY'].includes(h.st);
+      return caseCard(h, 'MS23.01') + `<section class="vcard pad24"><div class="vcard-h"><h3>Văn bản phát sinh</h3>${can ? `<button type="button" class="vbtn primary" data-hd-annex="${esc(h.code)}">${icon('add')} Tạo văn bản phát sinh</button>` : ''}</div>
           ${unsigned ? '<p class="cap" data-hd-vb-wait>Văn bản phát sinh và phụ lục sửa đổi hợp đồng lập được sau khi hợp đồng đã ký.</p>' : ''}
-          ${k.table([['Loại văn bản', 170], ['Số văn bản', 170], ['Ngày', 110], ['Nội dung', 400], ['Ảnh hưởng giá trị (VNĐ)', 180, 'r'], ['Trạng thái', 130, 'c']], h.docs || [],
-            (d) => `<td>${esc(d[0])}</td><td>${esc(d[1])}</td><td class="num">${esc(d[2])}</td><td>${k.clamp(d[3])}</td><td class="r num">${d[4] == null ? k.dash : (d[4] > 0 ? '+' : '') + vnd(d[4])}</td><td class="c">${badge(d[5], d[5] === 'Đã ký' ? 'success' : 'default')}</td>`)}</section>`
+          ${k.table([['Mã hồ sơ', 170], ['Loại văn bản', 170], ['Số văn bản', 170], ['Ngày', 110], ['Nội dung', 400], ['Ảnh hưởng giá trị (VNĐ)', 180, 'r'], ['Trạng thái', 140, 'c']], h.docs || [],
+            (d) => `<td>${d[6] ? esc(d[6]) : k.dash}</td><td>${esc(d[0])}</td><td>${d[1] && d[1] !== '-' ? esc(d[1]) : k.dash}</td><td class="num">${esc(d[2])}</td><td>${k.clamp(d[3])}</td><td class="r num">${d[4] == null ? k.dash : (d[4] > 0 ? '+' : '') + vnd(d[4])}</td>
+              <td class="c">${d[5] === 'Đã ký' ? badge('Hoàn thành', 'success') : badge('Đang xử lý', 'info')}</td>`)}</section>`
         /* [Kho comment 03/12 Nhi #475] bỏ card Kiểm soát điều chỉnh — kiểm giá trị / thời gian sau điều chỉnh nằm ở hộp thoại Thêm phụ lục (MS23.01). */
         + (h.annex ? k.card(`So sánh trước / sau điều chỉnh (${h.annexName || 'Phụ lục 01'})`, k.table([['Nội dung', 300], ['Trước điều chỉnh', 300], ['Sau điều chỉnh', 300]], h.annex,
           (d) => `<td>${k.clamp(d[0])}</td><td><span class="diff-old">${esc(d[1])}</span></td><td><span class="diff-new">${esc(d[2])}</span></td>`)) : '');
@@ -1629,40 +1684,81 @@
             `Giá trị thực hiện (HĐ PO hoàn thành): ${vndT(done)} / giá trị khung ${vndT(h.value)}`)
           + (l ? k.card('Hồ sơ thanh lý', `<div class="ginfo c3">${k.kv('Mã hồ sơ thanh lý', esc(l.file[0]))}${k.kv('Ngày lập', esc(l.file[1]))}${k.kv('Tình trạng', esc(l.file[2]))}</div>`)
             : k.emptyCard('Thanh lý HĐ khung', open.length ? `Thanh lý HĐ khung mở khi mọi HĐ PO đã Hoàn thành hoặc Hủy — còn ${open.length} HĐ PO đang thực hiện.` : 'Mọi HĐ PO đã hoàn thành — Phòng Hợp đồng lập hồ sơ thanh lý HĐ khung (MS23.04).')
-            + (!open.length && h.st === 'TH' && (Flow.state.persona === 'phd' || D.allAccess(Flow.state.persona)) ? `<div class="r mt8"><button type="button" class="vbtn primary" data-hd-tlnew="${esc(h.code)}">${icon('add')} Tạo BB thanh lý</button></div>` : ''));
+            + (!open.length && h.st === 'TH' && (Flow.state.persona === 'phd' || D.allAccess(Flow.state.persona)) ? `<div class="r mt8"><button type="button" class="vbtn primary" data-hd-tlnew="${esc(h.code)}">${icon('add')} Tạo hồ sơ thanh lý</button></div>` : ''));
       }
       /* [Kho comment 03/12 Nhi #481] nút Tạo BB thanh lý (Phòng Hợp đồng): hợp đồng yêu cầu biên bản thanh lý, đã giao đủ, chưa có hồ sơ thanh lý và không có hồ sơ nghiệm thu MS23.03
          trên hệ thống (nhập từ hệ thống cũ — MS23.04 không được khởi tạo tự động ở G1). Thật: gửi message khởi tạo MS23.04 theo mã hợp đồng, cùng message G1 dùng (P-HD-14). */
-      const pid = Flow.state.persona, canTl = !l && tlYcOf(h) && h.code !== RUN && h.kindK !== 'PO' && h.st === 'TH' && stOf(h) === 'NT' && (pid === 'phd' || D.allAccess(pid));
+      /* [Kho comment 04/12 Nhi #509] khởi tạo luồng thanh lý ở đây: bảng điều kiện thanh lý (tlCond — mọi đợt bàn giao, nghiệm thu, thanh toán đã xong, người dùng 04/12)
+         + nút Tạo hồ sơ thanh lý (Phòng Hợp đồng) — chỉ bấm được khi đủ điều kiện; khởi tạo hồ sơ MS23.04. HĐ-2026-0052 giữ luồng MS23.03 G1 → MS23.04. */
+      const pid = Flow.state.persona, manual = !l && h.code !== RUN && h.kindK !== 'PO' && ['TH', 'TL'].includes(h.st);
+      const cond = manual ? tlCond(h) : [], ok = cond.every((c) => c[1]), isPhd = pid === 'phd' || D.allAccess(pid);
       const docs = [].concat(h.neg ? h.neg.rounds.filter((r) => r[5]).map((r) => ['Biên bản thương thảo vòng ' + r[0], r[1]]) : [], h.no ? [['Hợp đồng ' + h.no + ' (bản chính thức)', h.sign]] : [],
         (h.dl || []).filter((d) => d[3]).map((d) => ['Biên bản bàn giao ' + d[0], d[3]]), (h.acc || []).map((a) => ['Biên bản nghiệm thu ' + a[0], a[2]]),
         (h.pays || []).map((p) => ['Hồ sơ thanh toán ' + p[0], p[8] || '-']), (h.docs || []).map((d) => [d[0] + ' ' + d[1], d[2]]), l && l.file ? [['Hồ sơ thanh lý ' + l.file[0], l.file[1]]] : []);
       return caseCard(h, 'MS23.04') + (l ? k.card('Điều kiện thanh lý', k.table([['Nghĩa vụ', 520], ['Kết quả', 160, 'c']], l.cond, (c) => `<td>${esc(c[0])}</td><td class="c">${c[1] ? badge('Đã hoàn thành', 'success') : badge('Chưa hoàn thành', 'warning')}</td>`))
           + k.card('Hồ sơ thanh lý', `<div class="ginfo c3">${k.kv('Mã hồ sơ thanh lý', esc(l.file[0]))}${k.kv('Ngày lập', esc(l.file[1]))}${k.kv('Tình trạng', esc(l.file[2]))}
             ${k.kv('Giá trị quyết toán cuối cùng', vndT(l.final))}${k.kv('Biên bản thanh lý', l.closed ? `<a class="link-red" href="#" data-dl="BB-thanh-ly-${esc(h.code)}.pdf">BB-thanh-ly-${esc(h.code)}.pdf</a>` : null)}${k.kv('Trạng thái dữ liệu', l.closed ? badge('Đã khoá chỉnh sửa', 'default') : badge('Đang mở', 'info'))}</div>`)
-        : canTl ? `<section class="vcard pad24"><div class="vcard-h"><h3>Thanh lý hợp đồng</h3><button type="button" class="vbtn primary" data-hd-tlnew="${esc(h.code)}">${icon('add')} Tạo BB thanh lý</button></div>
-          <p class="cap">Hợp đồng đã giao đủ hàng — Phòng Hợp đồng lập biên bản thanh lý.</p></section>`
+        : manual ? `<section class="vcard pad24" data-hd-tl-cond><div class="vcard-h"><h3>Điều kiện thanh lý</h3>${isPhd ? `<button type="button" class="vbtn primary" data-hd-tlnew="${esc(h.code)}"${ok ? '' : ' disabled'}>${icon('add')} Tạo hồ sơ thanh lý</button>` : ''}</div>
+          ${k.table([['Nghĩa vụ', 520], ['Kết quả', 160, 'c']], cond, (c) => `<td>${esc(c[0])}</td><td class="c">${c[1] ? badge('Đã hoàn thành', 'success') : badge('Chưa hoàn thành', 'warning')}</td>`)}
+          <p class="cap">${ok ? 'Hợp đồng đủ điều kiện thanh lý.' : 'Tạo hồ sơ thanh lý khi mọi đợt bàn giao, nghiệm thu, thanh toán đã hoàn thành.'}</p></section>`
         : k.emptyCard('Thanh lý hợp đồng', tlYcOf(h) ? 'Hồ sơ thanh lý (MS23.04) tự lập khi biên bản nghiệm thu đã hoàn thiện nội dung, chưa cần ký xong.' : 'Hợp đồng không yêu cầu biên bản thanh lý — kết thúc sau khi nghiệm thu, thanh toán đủ các đợt.'))
         + `<p class="cap">Hồ sơ vòng đời hợp đồng (${docs.length} văn bản) xem ở tab <b>Tài liệu</b>.</p>`;
     };
     /* T75 B6: checklist hồ sơ của hệ thống cũ → card Danh sách tài liệu (S3 loại 4), thêm Số bản / Loại chứng từ. */
+    /* [Kho comment 04/12 Nhi #510] tab Tài liệu = văn bản đầu ra của các hồ sơ của hợp đồng (MS22, MS23.01–.04, MS24) + tài liệu tải lên; cột Quy trình, bộ lọc Quy trình / Loại tài liệu / Từ khóa. */
     const tDoc = () => {
-      const R0 = docRows(h);
-      return `<section class="vcard pad24"><div class="vcard-h"><h3>Danh sách tài liệu</h3><div class="r"><button type="button" class="vbtn secondary" data-hd-docxls="${esc(h.code)}">${icon('download')} Xuất Excel</button>${!locked ? `<button type="button" class="vbtn secondary" data-hd-upload="${esc(h.code)}">${icon('upload')} Tải lên</button>` : ''}</div></div>
-        ${k.table([['Loại tài liệu', 220], ['Số hiệu văn bản', 190], ['Ngày', 110], ['Cơ quan ban hành / người ký', 280], ['Số tiền (VNĐ)', 150, 'r'], ['Số bản', 90, 'r'], ['Loại chứng từ', 190], ['Ngày sao CC/CT', 130], ['Tệp', 260], ['Ghi chú', 260]], R0,
-          (d) => `<td>${esc(d[0])}</td><td>${esc(d[1] || '-')}</td><td class="num">${d[2] ? esc(d[2]) : k.dash}</td><td>${k.clamp(d[3])}</td><td class="r num">${d[4] == null ? k.dash : vnd(d[4])}</td><td class="r num">${d[5]}</td><td>${esc(d[6])}</td>
+      const A0 = docRows(h).map((d) => d.concat([docSrc(d[0])])), f = DF[h.code] || (DF[h.code] = { src: null, type: null, kw: '' }), kw = f.kw.trim().toLowerCase();
+      const R0 = A0.filter((d) => (!f.src || d[10] === f.src) && (!f.type || d[0] === f.type) && (!kw || `${d[0]} ${d[1] || ''} ${d[3] || ''} ${d[7] || ''}`.toLowerCase().includes(kw)));
+      const uq = (i) => [...new Set(A0.map((d) => d[i]))].map((x) => ({ value: x, label: x }));
+      const bar = `<div class="grid3 mb8">${k.field('Quy trình', vSelect({ id: 'hd-df-src-' + hdNum(h), value: f.src, placeholder: 'Tất cả', searchable: false, options: uq(10), onChange: (x) => { f.src = x; rerender(); } }))}
+        ${k.field('Loại tài liệu', vSelect({ id: 'hd-df-type-' + hdNum(h), value: f.type, placeholder: 'Tất cả', options: uq(0), onChange: (x) => { f.type = x; rerender(); } }))}
+        ${k.field('Từ khóa', `<input class="vctl" data-hd-df-kw="${esc(h.code)}" placeholder="Loại, số hiệu, nội dung, tên tệp" value="${esc(f.kw)}">`)}</div>`;
+      return `<section class="vcard pad24" data-hd-docs><div class="vcard-h"><h3>Danh sách tài liệu</h3><div class="r"><button type="button" class="vbtn secondary" data-hd-docxls="${esc(h.code)}">${icon('download')} Xuất Excel</button>${!locked ? `<button type="button" class="vbtn secondary" data-hd-upload="${esc(h.code)}">${icon('upload')} Tải lên</button>` : ''}</div></div>${bar}
+        ${k.table([['Quy trình', 220], ['Loại tài liệu', 220], ['Số hiệu văn bản', 190], ['Ngày', 110], ['Cơ quan ban hành / người ký', 280], ['Số tiền (VNĐ)', 150, 'r'], ['Số bản', 90, 'r'], ['Loại chứng từ', 190], ['Ngày sao CC/CT', 130], ['Tệp', 260], ['Ghi chú', 260]], R0,
+          (d) => `<td>${k.clamp(d[10])}</td><td>${esc(d[0])}</td><td>${esc(d[1] || '-')}</td><td class="num">${d[2] ? esc(d[2]) : k.dash}</td><td>${k.clamp(d[3])}</td><td class="r num">${d[4] == null ? k.dash : vnd(d[4])}</td><td class="r num">${d[5]}</td><td>${esc(d[6])}</td>
             <td class="num">${d[8] ? esc(d[8]) : k.dash}</td><td>${d[7] ? `<a class="link-red" href="#" data-dl="${esc(d[7])}">${esc(d[7])}</a>` : badge('Chưa có tệp', 'warning')}</td><td>${d[9] ? k.clamp(d[9]) : k.dash}</td>`)}</section>`;
     };
     return `<div class="pg">
       ${head({ title: 'Xem chi tiết hợp đồng', back: 'hop-dong', lg: true, info })}${alerts}
-      ${k.tabs('hd:' + h.code, TABS_OF(h.kindK), { info: () => tInfo() + sapCard(), hm: tHm, lo: tLo, tt: tTt, fw: tFw, bd: tBd, td: tTd, bg: tBg, pay: tPay, po: tPo, vb: tVb, tl: tTl, doc: tDoc })}</div>`;
+      ${k.tabs('hd:' + h.code, TABS_OF(h.kindK), { info: () => tInfo() + sapCard(), hm: tHm, lo: tLo, tt: tTt, fw: tFw, bd: tBd, td: tTd, bg: tBg, nh: () => recvCard(h), pay: tPay, po: tPo, vb: tVb, tl: tTl, doc: tDoc })}</div>`;
   }
   /* 03/12 (người dùng): tab theo loại hợp đồng. HĐ Khung: Thương thảo & ký kết (MS22), Thanh lý (MS23.04), Danh sách HĐ PO; không có tab thực hiện (Lô hàng, Tiến độ,
      Bàn giao & nghiệm thu, Thanh toán). HĐ PO: các tab thực hiện (MS23, MS23.01–.03, MS24); Thương thảo & ký kết thay bằng Theo HĐ khung; không có Thanh lý. */
   const TABS_OF = (kind) => (kind === 'TTK' ? [['info', 'Thông tin chung'], ['hm', 'Hàng hóa'], ['tt', 'Thương thảo & ký kết'], ['bd', 'Bảo đảm & bảo hành'], ['po', 'Danh sách HĐ PO'], ['vb', 'Văn bản phát sinh'], ['tl', 'Thanh lý'], ['doc', 'Tài liệu']]
-    : kind === 'PO' ? [['info', 'Thông tin chung'], ['hm', 'Hàng hóa'], ['lo', 'Lô hàng theo HĐ'], ['fw', 'Theo HĐ khung'], ['td', 'Tiến độ thực hiện'], ['bg', 'Bàn giao & nghiệm thu'], ['pay', 'Thanh toán'], ['vb', 'Văn bản phát sinh'], ['doc', 'Tài liệu']]
+    : kind === 'PO' ? [['info', 'Thông tin chung'], ['hm', 'Hàng hóa'], ['lo', 'Lô hàng theo HĐ'], ['fw', 'Theo HĐ khung'], ['td', 'Tiến độ thực hiện'], ['bg', 'Bàn giao & nghiệm thu'], ['nh', 'Hàng hóa đã nhận'], ['pay', 'Thanh toán'], ['vb', 'Văn bản phát sinh'], ['doc', 'Tài liệu']]
     : [['info', 'Thông tin chung'], ['hm', 'Hàng hóa'], ['lo', 'Lô hàng theo HĐ'], ['tt', 'Thương thảo & ký kết'], ['bd', 'Bảo đảm & bảo hành'], ['td', 'Tiến độ thực hiện'],
-      ['bg', 'Bàn giao & nghiệm thu'], ['pay', 'Thanh toán'], ['vb', 'Văn bản phát sinh'], ['tl', 'Thanh lý'], ['doc', 'Tài liệu']]);
+      ['bg', 'Bàn giao & nghiệm thu'], ['nh', 'Hàng hóa đã nhận'], ['pay', 'Thanh toán'], ['vb', 'Văn bản phát sinh'], ['tl', 'Thanh lý'], ['doc', 'Tài liệu']]);
+  /* [Kho comment 04/12 Nhi #502, #506–#509] Khởi tạo hồ sơ từ Chi tiết hợp đồng: bàn giao (MS23.02), nghiệm thu (MS23.03), thanh toán (MS24), văn bản phát sinh (MS23.01), thanh lý (MS23.04).
+     Người dùng 04/12: bàn giao, nghiệm thu, thanh toán chạy song song (thanh toán / tạm ứng được ngay sau ký); thanh lý chỉ khi mọi đợt bàn giao, nghiệm thu, thanh toán đã xong.
+     Thật: API tạo hồ sơ gửi message start quy trình theo mã hợp đồng (biến đợt / căn cứ), user task đầu vào Việc của tôi; trạng thái dòng đọc từ hồ sơ.
+     GIẢ LẬP (D-48 — chỉ HĐ-2026-0052 chạy luồng): hợp đồng khác ghi hồ sơ U.add[mã].cs = { code, proc, ref, name, at, step } dừng ở bước đầu của quy trình. */
+  const csStep = (proc) => { const t = ((window.BPMN_FLOWS || {})[proc] || {}).tasks || {}, k0 = Object.keys(t).sort((a, b) => a - b)[0]; return k0 ? t[k0].name : ''; };
+  const csAll = (h, proc) => ((U.add[h.code] || {}).cs || []).filter((c) => !proc || c.proc === proc);
+  const csRef = (h, proc, ref) => csAll(h, proc).find((c) => c.ref === ref) || null;
+  function csNew(h, proc, ref, name, more) {
+    const a = U.add[h.code] = U.add[h.code] || {}, P = D.hdProcesses[proc] || {}, n = csAll(h, proc).length + 1;
+    const c = Object.assign({ code: `${P.prefix || 'HS-'}${hdNum(h)}-${String(n).padStart(2, '0')}`, proc, ref, name, at: Flow.dateOf(Flow.state.clock), step: csStep(proc) }, more || {});
+    a.cs = (a.cs || []).concat([c]);
+    persist();
+    return c;
+  }
+  /* #502: trạng thái đợt bàn giao. Ngưỡng Sắp đến hạn 7 ngày = tham số hệ thống (như cảnh báo P-80). */
+  const dlCase = (h, d) => csRef(h, 'MS23.02', d[0]);
+  const dlState = (h, d) => (d[3] ? ['Đã bàn giao', 'success'] : dlCase(h, d) ? ['Đang bàn giao', 'info'] : dk(d[2]) < dk(TODAY) ? ['Quá hạn', 'error']
+    : days(TODAY, d[2]) < 7 ? ['Sắp đến hạn', 'warning'] : ['Chưa bàn giao', 'default']);
+  const bgPlanned = (h) => (h.dl || []).filter((d) => !d[3] && !dlCase(h, d));
+  /* #506: đợt bàn giao đủ điều kiện nghiệm thu — tạm: từ Đang bàn giao trở đi, chưa có đợt nghiệm thu của đợt đó. */
+  const ntPlanned = (h) => (h.dl || []).filter((d) => (d[3] || dlCase(h, d)) && !(h.acc || []).some((a) => a[1] === d[1]) && !csRef(h, 'MS23.03', d[0]));
+  /* #507: đợt thanh toán dự kiến chưa có hồ sơ — không cần chờ nghiệm thu (tạm ứng lập ngay sau ký). */
+  const payNext = (h) => planOf(h).rows.filter((p) => !(h.pays || []).some((x) => x[1] === p[0]));
+  /* #509: điều kiện thanh lý — mọi đợt bàn giao, nghiệm thu, thanh toán đã xong (người dùng 04/12). */
+  const tlCond = (h) => {
+    const openCs = (proc) => csAll(h, proc).length > 0, dl = h.dl || [];
+    return [['Mọi đợt bàn giao đã bàn giao xong', dl.every((d) => d[3]) && !dl.some((d) => dlCase(h, d) && !d[3])],
+      ['Mọi đợt nghiệm thu đạt, đủ giá trị hợp đồng', accSum(h) >= h.value - 1e-9 && !openCs('MS23.03')],
+      ['Đã thanh toán đủ các đợt, không còn hồ sơ thanh toán đang xử lý', remain(h) <= 1e-9 && (h.pays || []).every((p) => p[7] === 'PAID')],
+      ['Không còn vi phạm, phạt chưa xử lý', !(h.penalty || []).some((p) => p[3] !== 'Đã khấu trừ')]];
+  };
   /* Danh sách hồ sơ của hợp đồng (như card Danh sách hồ sơ của ĐXMS / KĐT): Tạo hồ sơ = start MS22, giao Phòng Hợp đồng (D-48: chỉ HĐ-2026-0052). */
   function caseCard(h, proc, title) {
     if (h.code !== RUN) return '';
@@ -1674,27 +1770,29 @@
     (x) => `<td><a class="link" data-go="ho-so-hd/${esc(x.code)}">${esc(x.code)}</a></td><td>${esc(x.vars.process)} — ${esc(D.hdProcesses[x.vars.process].name)}</td><td class="c">${x.status === 'approved' ? badge('Hoàn thành', 'success') : badge('Đang xử lý', 'info')}</td>
           <td>${k.clamp(x.tokens.length ? [...new Set(x.tokens.map((t) => window.BPMN_FLOWS[x.vars.process].tasks[t.task].name))].join(', ') : x.vars.hold || x.vars.endText || D.hdProcesses[x.vars.process].end)}</td>`)}</section>`;
   }
-  /* Nghiệm thu Đạt chưa có hồ sơ thanh toán → khởi tạo hồ sơ thanh toán (Backlog 491: lấy trực tiếp khối lượng đã nghiệm thu). */
+  /* [Kho comment 04/12 Nhi #507] Tạo hồ sơ thanh toán theo đợt thanh toán dự kiến (kế hoạch thanh toán) → hồ sơ thanh toán (MS24). Thanh toán lập được bất cứ lúc nào sau ký
+     (tạm ứng ngay khi hợp đồng ký xong — người dùng 04/12), không chờ nghiệm thu; Căn cứ nghiệm thu chọn khi đợt gắn với nghiệm thu (Backlog 491: lấy khối lượng đã nghiệm thu). */
   const payable = (h) => (h.acc || []).filter((a) => a[5] === 'Đạt' && !(h.pays || []).some((p) => p[2] === a[0]));
   function payDlg(code) {
-    const h = hdOf(code), list = payable(h);
-    let pick = list[0][0];
-    const calc = () => { const a = list.find((x) => x[0] === pick), advLeft = r2(advOf(h) - advBack(h)), ded = r2(Math.min(advLeft, a[4] * (advOf(h) / h.value || 0))), pen = r2((h.penalty || []).filter((p) => p[3] !== 'Đã khấu trừ').reduce((s0, p) => s0 + p[1], 0));
-      return { a, ded, pen, hold: r2(a[4] * 0.05) }; };
+    const h = hdOf(code), list = payNext(h), accs = payable(h), NONE = '-';
+    let pick = list[0][0], acc = NONE;
+    const calc = () => { const p = list.find((x) => x[0] === pick), adv = p[0] === 'Tạm ứng', advLeft = r2(advOf(h) - advBack(h)), ded = adv ? 0 : r2(Math.min(advLeft, p[3] * (advOf(h) / h.value || 0)));
+      const pen = adv ? 0 : r2((h.penalty || []).filter((x) => x[3] !== 'Đã khấu trừ').reduce((s0, x) => s0 + x[1], 0));
+      return { p, ded, pen }; };
     const body = () => { const c = calc(); return `<div class="tb-grid2">
-        <div class="vfield"><div class="lr"><label>Căn cứ nghiệm thu</label><span class="req">*</span></div>${vSelect({ id: 'pay-acc', value: pick, options: list.map((a) => ({ value: a[0], label: `${a[0]} — ${a[1]} (${vndT(a[4])})` })), onChange: (x) => { pick = x; m.el.querySelector('.vmodal-b').firstElementChild.outerHTML = body(); } })}</div>
-        <div class="vfield"><div class="lr"><label>Giá trị đề nghị (VNĐ)</label></div><input class="vctl" value="${vnd(c.a[4])}" disabled></div>
+        <div class="vfield"><div class="lr"><label>Đợt thanh toán</label><span class="req">*</span></div>${vSelect({ id: 'pay-dot', value: pick, searchable: false, options: list.map((p) => ({ value: p[0], label: p[0] })), onChange: (x) => { pick = x; m.el.querySelector('.vmodal-b').firstElementChild.outerHTML = body(); } })}</div>
+        <div class="vfield"><div class="lr"><label>Căn cứ nghiệm thu</label></div>${vSelect({ id: 'pay-acc', value: acc, searchable: false, options: [{ value: NONE, label: 'Không áp dụng' }].concat(accs.map((a) => ({ value: a[0], label: `${a[0]} — ${a[1]} (${vndT(a[4])})` }))), onChange: (x) => { acc = x; } })}</div>
+        <div class="vfield span2"><div class="lr"><label>Điều kiện thanh toán</label></div><input class="vctl" value="${esc(c.p[1])}" disabled></div>
+        <div class="vfield"><div class="lr"><label>Giá trị đề nghị (VNĐ)</label></div><input class="vctl" value="${vnd(c.p[3])}" disabled></div>
         <div class="vfield"><div class="lr"><label>Khấu trừ tạm ứng</label></div><input class="vctl" value="${vnd(c.ded)}" disabled></div>
         <div class="vfield"><div class="lr"><label>Khấu trừ phạt</label></div><input class="vctl" value="${vnd(c.pen)}" disabled></div>
-        <div class="vfield"><div class="lr"><label>Giữ lại bảo hành (5%)</label></div><input class="vctl" value="${vnd(c.hold)}" disabled></div>
-        <div class="vfield"><div class="lr"><label>Thanh toán ròng</label></div><input class="vctl" value="${vnd(r2(c.a[4] - c.ded - c.pen - c.hold))}" disabled></div></div>`; };
+        <div class="vfield"><div class="lr"><label>Thanh toán ròng</label></div><input class="vctl" value="${vnd(r2(c.p[3] - c.ded - c.pen))}" disabled></div></div>`; };
     const m = vModal({ title: 'Tạo hồ sơ thanh toán', size: 'w780', body: body(), actions: '<button class="vbtn secondary" data-close>Hủy</button><button class="vbtn primary" id="pay-ok">Lưu</button>' });
     m.el.querySelector('#pay-ok').onclick = () => {
-      const c = calc(), a = U.add[code] = U.add[code] || {};
-      const n = 300 + Object.values(U.add).reduce((s0, x) => s0 + (x.pays || []).length, 0);
-      a.pays = (a.pays || []).concat([[`TT-2026-0${n}`, 'Thanh toán ' + c.a[1].toLowerCase(), c.a[0], c.a[4], c.ded, c.pen, c.hold, 'DRAFT', null]]);
+      const c = calc(), cs = csNew(h, 'MS24', c.p[0], c.p[0]), a = U.add[code] = U.add[code] || {};
+      a.pays = (a.pays || []).concat([[cs.code, c.p[0], acc === NONE ? null : acc, c.p[3], c.ded, c.pen, 0, 'DRAFT', null]]);
       persist(); m.close();
-      toast('<b>Thành công</b><br>Tạo hồ sơ thanh toán thành công');
+      toast(`<b>Thành công</b><br>Tạo hồ sơ thanh toán thành công — hồ sơ ${esc(cs.code)}`);
       rerender();
     };
   }
@@ -1722,52 +1820,75 @@
   /* [Kho comment 03/12 Nhi #479] Bổ sung đợt thanh toán (Phòng Hợp đồng): kế hoạch thanh toán là nội dung hợp đồng đã ký nên phải có căn cứ — phụ lục đã ký (MS23.01, BA 03/12)
      hoặc đợt có trong hợp đồng đã ký mà kế hoạch chưa nhập (sửa dữ liệu nhập thiếu). Tổng tỷ lệ vượt 100% chỉ khi căn cứ là phụ lục đã ký (phụ lục đổi giá trị / kế hoạch). Ghi Lịch sử tác động. */
   const PAY_BASE = ['Hợp đồng đã ký (đợt chưa nhập vào kế hoạch)', 'Phụ lục hợp đồng đã ký'];
-  /* #480: Thêm mới đợt bàn giao. Hợp đồng có hồ sơ theo dõi (MS23): phát sự kiện nhà thầu thông báo giao hàng → việc "Ghi nhận thông báo giao hàng" (bước 3) của Phòng Hợp đồng,
-     bước 4 sinh hồ sơ MS23.02 của đợt. Hợp đồng chưa có MS23 (nhập từ hệ thống cũ): ghi đợt theo thông báo (trường của eForm bước 3), lưu U.add[mã].dl. */
+  /* #502: Tạo yêu cầu bàn giao. HĐ-2026-0052 (chạy luồng): phát sự kiện nhà thầu thông báo giao hàng → MS23 bước 3 → bước 4 sinh hồ sơ MS23.02 (như cũ).
+     Hợp đồng khác: chọn một đợt bàn giao dự kiến (Chưa bàn giao / Sắp đến hạn / Quá hạn), nhập thông tin đầu vào của bước 1 MS23.02 → khởi tạo hồ sơ bàn giao. */
   function bgNewDlg(code) {
     if (code === RUN) {
       if (!Flow.hdEvent(RUN, 3)) return;
-      toast('<b>Thành công</b><br>Thêm mới đợt bàn giao thành công');
+      toast('<b>Thành công</b><br>Tạo yêu cầu bàn giao thành công');
       location.hash = '#/ho-so-hd/' + D.hdCaseCode(RUN, 'MS23');
       return;
     }
-    const h = hdOf(code), n = (h.dl || []).length + 1, dot = 'Đợt ' + n;
+    const h = hdOf(code), list = bgPlanned(h);
+    let pick = list[0][0];
     const fld = (id, label, ctl, req) => `<div class="vfield" id="bg-f-${id}"><div class="lr"><label>${label}</label>${req ? '<span class="req">*</span>' : ''}</div>${ctl}<p class="msg" hidden></p></div>`;
-    const m = vModal({ title: 'Thêm mới đợt bàn giao', size: 'w780', body: `
-        <div class="tb-grid2">${fld('d', 'Đợt GH', `<input class="vctl" value="${esc(dot)}" disabled>`)}${fld('n', 'Ngày GH theo TB', window.UI.vDate('id="bg-n"', ''), true)}
-        ${fld('b', 'Người GH', `<input class="vctl" id="bg-b" maxlength="200" placeholder="Nhập người giao hàng" value="${esc('Đại diện ' + nccName(h.ncc))}">`, true)}
-        ${fld('s', 'Địa điểm GH', `<input class="vctl" id="bg-s" maxlength="500" placeholder="Nhập địa điểm giao hàng" value="${esc(((h.dl || [])[0] || [])[4] || '')}">`, true)}</div>
+    const dOf = () => list.find((d) => d[0] === pick);
+    const m = vModal({ title: 'Tạo yêu cầu bàn giao', size: 'w780', body: `
+        <div class="tb-grid2">${fld('d', 'Đợt bàn giao dự kiến', vSelect({ id: 'bg-dot', value: pick, searchable: false, options: list.map((d) => ({ value: d[0], label: `${d[1]} — dự kiến ${d[2]} (${dlState(h, d)[0]})` })),
+          onChange: (x) => { pick = x; const d = dOf(); m.el.querySelector('#bg-n').value = d[2]; m.el.querySelector('#bg-s').value = d[4] || ''; m.el.querySelector('#bg-h').value = d[5] || ''; } }), true)}
+        ${fld('n', 'Ngày bàn giao dự kiến', window.UI.vDate('id="bg-n"', dOf()[2]), true)}
+        ${fld('b', 'Người giao hàng', `<input class="vctl" id="bg-b" maxlength="200" placeholder="Nhập người giao hàng" value="${esc('Đại diện ' + nccName(h.ncc))}">`, true)}
+        ${fld('s', 'Địa điểm giao hàng', `<input class="vctl" id="bg-s" maxlength="500" placeholder="Nhập địa điểm giao hàng" value="${esc(dOf()[4] || '')}">`, true)}</div>
+        ${fld('h', 'Hàng hóa bàn giao', `<textarea class="vctl ta" id="bg-h" rows="2" maxlength="1000" placeholder="Nhập hàng hóa bàn giao">${esc(dOf()[5] || '')}</textarea>`)}
         ${fld('g', 'Ghi chú', '<textarea class="vctl ta" id="bg-g" rows="2" maxlength="1000" placeholder="Nhập ghi chú"></textarea>')}`,
       actions: '<button class="vbtn secondary" data-close>Hủy</button><button class="vbtn primary" id="bg-ok">Lưu</button>' });
     const $ = (id) => m.el.querySelector(id);
     const bad = (id, msg) => { const f = $('#bg-f-' + id); f.classList.toggle('invalid', !!msg); f.querySelector('.msg').hidden = !msg; f.querySelector('.msg').textContent = msg || ''; return !!msg; };
     $('#bg-ok').onclick = () => {
-      const nd = $('#bg-n').value.trim(), by = $('#bg-b').value.trim(), site = $('#bg-s').value.trim(), note = $('#bg-g').value.trim();
-      const e1 = bad('n', !nd ? 'Bạn cần nhập Ngày GH theo TB.' : !/^\d{2}\/\d{2}\/\d{4}$/.test(nd) ? 'Ngày không đúng định dạng DD/MM/YYYY.' : '');
-      const e2 = bad('b', by ? '' : 'Bạn cần nhập Người GH.'), e3 = bad('s', site ? '' : 'Bạn cần nhập Địa điểm GH.');
+      const nd = $('#bg-n').value.trim(), by = $('#bg-b').value.trim(), site = $('#bg-s').value.trim();
+      const e1 = bad('n', !nd ? 'Bạn cần nhập Ngày bàn giao dự kiến.' : !/^\d{2}\/\d{2}\/\d{4}$/.test(nd) ? 'Ngày không đúng định dạng DD/MM/YYYY.' : '');
+      const e2 = bad('b', by ? '' : 'Bạn cần nhập Người giao hàng.'), e3 = bad('s', site ? '' : 'Bạn cần nhập Địa điểm giao hàng.');
       if (e1 || e2 || e3) return;
-      const ad = U.add[code] = U.add[code] || {};
-      ad.dl = (ad.dl || []).concat([['BG-' + String(n).padStart(2, '0'), dot, nd, null, site, '', null, null, { by, note }]]);
-      persist(); m.close();
-      toast('<b>Thành công</b><br>Thêm mới đợt bàn giao thành công');
+      const d = dOf(), c = csNew(h, 'MS23.02', d[0], 'Bàn giao ' + d[1].toLowerCase(), { plan: nd, by, site, goods: $('#bg-h').value.trim(), note: $('#bg-g').value.trim() });
+      m.close();
+      toast(`<b>Thành công</b><br>Tạo yêu cầu bàn giao thành công — hồ sơ ${esc(c.code)}`);
       rerender();
     };
   }
-  /* #481: Tạo BB thanh lý — lập hồ sơ thanh lý (MS23.04), hợp đồng sang trạng thái Thanh lý; điều kiện thanh lý tính từ dữ liệu hợp đồng (P-160: không chặn khi còn đợt thanh toán cuối). */
+  /* #506: Tạo đợt nghiệm thu theo đợt bàn giao → hồ sơ nghiệm thu (MS23.03). Loại nghiệm thu theo mức nghiệm thu của hợp đồng (ntLoai). */
+  function ntNewDlg(code) {
+    const h = hdOf(code), list = ntPlanned(h), types = ntLoai(h);
+    let pick = list[0][0], loai = types[0];
+    const m = vModal({ title: 'Tạo đợt nghiệm thu', size: 'w780', body: `
+        <div class="tb-grid2"><div class="vfield"><div class="lr"><label>Đợt bàn giao</label><span class="req">*</span></div>${vSelect({ id: 'nt-dot', value: pick, searchable: false,
+          options: list.map((d) => ({ value: d[0], label: `${d[1]} — ${dlState(h, d)[0]}` })), onChange: (x) => { pick = x; } })}</div>
+        <div class="vfield"><div class="lr"><label>Loại nghiệm thu</label><span class="req">*</span></div>${vSelect({ id: 'nt-loai', value: loai, searchable: false, options: types.map((x) => ({ value: x, label: NT_LB[x] })), onChange: (x) => { loai = x; } })}</div></div>
+        <div class="vfield"><div class="lr"><label>Ghi chú</label></div><textarea class="vctl ta" id="nt-g" rows="2" maxlength="1000" placeholder="Nhập ghi chú"></textarea></div>`,
+      actions: '<button class="vbtn secondary" data-close>Hủy</button><button class="vbtn primary" id="nt-ok">Lưu</button>' });
+    m.el.querySelector('#nt-ok').onclick = () => {
+      const d = list.find((x) => x[0] === pick), n = (h.acc || []).length + csAll(h, 'MS23.03').length + 1;
+      const c = csNew(h, 'MS23.03', d[0], 'Nghiệm thu đợt ' + n, { loai, note: m.el.querySelector('#nt-g').value.trim() || null });
+      m.close();
+      toast(`<b>Thành công</b><br>Tạo đợt nghiệm thu thành công — hồ sơ ${esc(c.code)}`);
+      rerender();
+    };
+  }
+  /* #481 / #509: Tạo hồ sơ thanh lý — khởi tạo hồ sơ thanh lý (MS23.04); điều kiện = tlCond (người dùng 04/12: mọi đợt bàn giao, nghiệm thu, thanh toán đã xong).
+     Hợp đồng vẫn Đang thực hiện tới khi biên bản thanh lý ký xong. */
   function tlNewDlg(code) {
     const h = hdOf(code), P = h.kindK === 'TTK' ? posOf(code) : null;
     const cond = P ? [['Mọi HĐ PO đã Hoàn thành / Hủy', true], ['Giá trị thực hiện các HĐ PO đã đối chiếu', true]]
-      : [['Hoàn thành giao hàng, nghiệm thu toàn bộ hạng mục', (h.dl || []).every((d) => d[3]) && accSum(h) >= h.value - 1e-9], ['Thanh toán các đợt trước thanh lý (đợt cuối trả sau biên bản thanh lý)', remain(h) <= 1e-9],
-        ['Không còn vi phạm, phạt chưa xử lý', !(h.penalty || []).some((p) => p[3] !== 'Đã khấu trừ')], ['Nghĩa vụ bảo hành chuyển sang theo dõi riêng', true]];
-    const m = vModal({ title: 'Tạo BB thanh lý', size: 'w780', body: `<p>Lập hồ sơ thanh lý cho hợp đồng <b>${esc(h.code)}</b> — ${esc(h.title)}?</p>
+      : tlCond(h).concat([['Nghĩa vụ bảo hành chuyển sang theo dõi riêng', true]]);
+    const m = vModal({ title: 'Tạo hồ sơ thanh lý', size: 'w780', body: `<p>Lập hồ sơ thanh lý cho hợp đồng <b>${esc(h.code)}</b> — ${esc(h.title)}?</p>
         ${K().table([['Điều kiện thanh lý', 520], ['Kết quả', 160, 'c']], cond, (c) => `<td>${esc(c[0])}</td><td class="c">${c[1] ? badge('Đã hoàn thành', 'success') : badge('Chưa hoàn thành', 'warning')}</td>`)}`,
       actions: '<button class="vbtn secondary" data-close>Hủy</button><button class="vbtn primary" id="tl-ok">Xác nhận</button>' });
     m.el.querySelector('#tl-ok').onclick = () => {
       const ad = U.add[code] = U.add[code] || {}, at = Flow.dateOf(Flow.state.clock);
-      ad.liq = { cond, file: ['HSTL-' + hdNum(h), at, 'Đang lập'], final: P ? r2(P.filter((x) => x.st === 'DONG').reduce((s0, x) => s0 + x.value, 0)) : h.value };
+      const cs = csNew(h, 'MS23.04', null, 'Thanh lý hợp đồng');
+      ad.liq = { cond, file: [cs.code, at, 'Đang lập'], final: P ? r2(P.filter((x) => x.st === 'DONG').reduce((s0, x) => s0 + x.value, 0)) : h.value };
       ad.st = 'TL';
       persist(); m.close();
-      toast('<b>Thành công</b><br>Tạo biên bản thanh lý thành công');
+      toast(`<b>Thành công</b><br>Tạo hồ sơ thanh lý thành công — hồ sơ ${esc(cs.code)}`);
       rerender();
     };
   }
@@ -1801,28 +1922,51 @@
       rerender();
     };
   }
-  /* Phụ lục điều chỉnh (MS23.01): kiểm tra giá trị sau điều chỉnh không vượt giới hạn (Backlog 473). */
+  /* [Kho comment 04/12 Nhi #508] Tạo văn bản phát sinh = màn soạn thông tin đầu vào (trường bước 1 eForm MS23.01: vbLoai, vbNoiDung) → khởi tạo hồ sơ MS23.01, việc vào Việc của tôi.
+     Phụ lục: kiểm tra giá trị sau điều chỉnh không vượt giới hạn (Backlog 473). Bảng Văn bản phát sinh có Mã hồ sơ, Trạng thái để theo dõi. */
   function annexDlg(code) {
-    const h = hdOf(code);
-    const m = vModal({ title: 'Thêm phụ lục hợp đồng', size: 'w580', body: `
-        <div class="vfield" id="ax-f1"><div class="lr"><label>Nội dung điều chỉnh</label><span class="req">*</span></div><textarea class="vctl ta" id="ax-c" rows="3" maxlength="1000" placeholder="Nhập nội dung điều chỉnh"></textarea><p class="msg" hidden>Bạn cần nhập Nội dung điều chỉnh.</p></div>
-        <div class="tb-grid2"><div class="vfield" id="ax-f2"><div class="lr"><label>Giá trị điều chỉnh (VNĐ)</label></div><input class="vctl" id="ax-v" inputmode="decimal" value="0"><p class="msg" hidden></p></div>
+    const h = hdOf(code), T0 = D.hdVbTypes;
+    let loai = T0[0];
+    const m = vModal({ title: 'Tạo văn bản phát sinh', size: 'w780', body: `
+        <div class="vfield"><div class="lr"><label>Loại văn bản</label><span class="req">*</span></div>${vSelect({ id: 'ax-loai', value: loai, searchable: false, options: T0.map((x) => ({ value: x, label: x })),
+          onChange: (x) => { loai = x; m.el.querySelector('#ax-pl').hidden = x !== T0[0]; } })}</div>
+        <div class="vfield" id="ax-f1"><div class="lr"><label>Nội dung / sự việc phát sinh</label><span class="req">*</span></div><textarea class="vctl ta" id="ax-c" rows="3" maxlength="1000" placeholder="Nhập nội dung / sự việc phát sinh"></textarea><p class="msg" hidden>Bạn cần nhập Nội dung / sự việc phát sinh.</p></div>
+        <div id="ax-pl"><div class="tb-grid2"><div class="vfield" id="ax-f2"><div class="lr"><label>Giá trị điều chỉnh (VNĐ)</label></div><input class="vctl" id="ax-v" inputmode="decimal" value="0"><p class="msg" hidden></p></div>
         <div class="vfield"><div class="lr"><label>Gia hạn (ngày)</label></div><input class="vctl" id="ax-d" type="number" min="0" value="0"></div></div>
-        <p class="tb-hint">Giá trị hiện tại ${vndT(h.value)} · giới hạn ${vndT(h.cap)} (giá gói thầu / nguồn).</p>`,
+        <p class="tb-hint">Giá trị hiện tại ${vndT(h.value)} · giới hạn ${vndT(h.cap)} (giá gói thầu / nguồn).</p></div>`,
       actions: '<button class="vbtn secondary" data-close>Hủy</button><button class="vbtn primary" id="ax-ok">Lưu</button>' });
     m.el.querySelector('#ax-ok').onclick = () => {
-      const c = m.el.querySelector('#ax-c').value.trim(), v = vndIn(m.el.querySelector('#ax-v').value) || 0, d = Number(m.el.querySelector('#ax-d').value || 0);
+      const pl = loai === T0[0], c = m.el.querySelector('#ax-c').value.trim(), v = pl ? vndIn(m.el.querySelector('#ax-v').value) || 0 : 0, d = pl ? Number(m.el.querySelector('#ax-d').value || 0) : 0;
       const f1 = m.el.querySelector('#ax-f1'), f2 = m.el.querySelector('#ax-f2');
       f1.classList.toggle('invalid', !c); f1.querySelector('.msg').hidden = !!c;
-      const over = h.value + v > h.cap + 1e-9;
+      const over = pl && h.value + v > h.cap + 1e-9;
       f2.classList.toggle('invalid', over); f2.querySelector('.msg').hidden = !over;
       f2.querySelector('.msg').textContent = `Giá trị hợp đồng sau điều chỉnh ${vndT(r2(h.value + v))} vượt giới hạn ${vndT(h.cap)}.`;
       if (!c || over) return;
-      const a = U.add[code] = U.add[code] || {};
-      const no = `PL${String((h.docs || []).filter((x) => x[0] === 'Phụ lục hợp đồng').length + 1).padStart(2, '0')}/${(h.no || h.code).split('/')[0]}`;
-      a.docs = (a.docs || []).concat([['Phụ lục hợp đồng', no, Flow.dateOf(Flow.state.clock), c + (d ? `; gia hạn ${d} ngày` : ''), v || null, 'Dự thảo']]);
+      const cs = csNew(h, 'MS23.01', null, loai), a = U.add[code] = U.add[code] || {};
+      a.docs = (a.docs || []).concat([[loai, '-', cs.at, c + (d ? `; gia hạn ${d} ngày` : ''), v || null, 'Đang xử lý', cs.code]]);
       persist(); m.close();
-      toast('<b>Thành công</b><br>Thêm phụ lục hợp đồng thành công');
+      toast(`<b>Thành công</b><br>Tạo văn bản phát sinh thành công — hồ sơ ${esc(cs.code)}`);
+      rerender();
+    };
+  }
+  /* #505: Xuất nhập khẩu sửa được (Phòng Hợp đồng) — trường của nhóm XNK (DX-18); lưu U.add[mã].xnk. */
+  const XNK_F = [['tk', 'Số tờ khai hải quan'], ['tkDate', 'Ngày tờ khai hải quan', 'date'], ['hs', 'Mã hồ sơ hải quan'], ['tax', 'Thuế nhập khẩu (VNĐ)', 'money'], ['vat', 'Thuế VAT hàng nhập khẩu (VNĐ)', 'money'],
+    ['fx', 'Tỉ giá của tờ khai hải quan'], ['qd', 'Số QĐ phê duyệt hợp đồng'], ['qdDate', 'Ngày QĐ phê duyệt hợp đồng', 'date'], ['gp', 'Giấy phép nhập khẩu'], ['anqp', 'Giấy xác nhận hàng ANQP'],
+    ['euc', 'Giấy chứng nhận người sử dụng cuối cùng'], ['eucDate', 'Ngày giấy chứng nhận', 'date']];
+  function xnkDlg(code) {
+    const h = hdOf(code), x = xnkOf(h) || {};
+    const val = (f) => (f[2] === 'money' ? (x[f[0]] == null ? '' : vnd(x[f[0]])) : x[f[0]] || '');
+    const m = vModal({ title: 'Cập nhật xuất nhập khẩu', size: 'w780', body: `<div class="tb-grid2">${XNK_F.map((f) => `<div class="vfield"><div class="lr"><label>${f[1]}</label></div>${f[2] === 'date' ? window.UI.vDate(`id="xk-${f[0]}"`, val(f))
+        : `<input class="vctl" id="xk-${f[0]}" maxlength="200" ${f[2] === 'money' ? 'inputmode="decimal"' : ''} placeholder="Nhập ${f[1].replace(/ \(VNĐ\)$/, '').toLowerCase()}" value="${esc(val(f))}">`}</div>`).join('')}</div>`,
+      actions: '<button class="vbtn secondary" data-close>Hủy</button><button class="vbtn primary" id="xk-ok">Lưu</button>' });
+    m.el.querySelector('#xk-ok').onclick = () => {
+      const o = Object.assign({}, x);
+      XNK_F.forEach((f) => { const v = m.el.querySelector('#xk-' + f[0]).value.trim(); o[f[0]] = f[2] === 'money' ? (v === '' ? null : vndIn(v)) : v; });
+      if (!o.file) o.file = `XNK-${hdNum(h)}.pdf`;
+      const a = U.add[code] = U.add[code] || {};
+      a.xnk = o; persist(); m.close();
+      toast('<b>Thành công</b><br>Cập nhật thành công');
       rerender();
     };
   }
@@ -1918,13 +2062,15 @@
     const k = K();
     return k.listPage({
       id: 'ttk', title: 'Danh sách HĐ khung', ph: 'Tìm kiếm theo mã, tên HĐ khung, nhà thầu',
-      rows: () => fwAll().map((f) => Object.assign({}, f, { nccN: nccName(f.ncc) })), kwText: (f) => `${f.code} ${f.title} ${f.nccN}`,
-      empty: () => ({ code: '', title: '', ncc: null }),
-      match: (f, x) => k.has(x.code, f.code) && k.has(x.title, f.title) && (!x.ncc || f.ncc === x.ncc),
-      adv: (txt, sel) => `${txt('code', 'Mã HĐ khung')}${txt('title', 'Tên HĐ khung')}${sel('ncc', 'Đối tác', { options: fwAll().map((f) => ({ value: f.ncc, label: nccName(f.ncc) })) })}`,
-      cols: [['Trạng thái', 200, 'c'], ['Mã HĐ khung', 160], ['Tên HĐ khung', 320], ['Đối tác', 240], ['Giá trị khung (VNĐ)', 160, 'r'], ['Đã gọi — HĐ PO (VNĐ)', 170, 'r'], ['Còn lại (VNĐ)', 140, 'r'], ['Thời hạn', 200]],
+      /* [Kho comment 04/12 Nhi #511] như Danh sách hợp đồng: Trạng thái theo 5 trạng thái hợp đồng (#501), tình trạng khung chuyển sang cột Hiệu lực; lọc Trạng thái, Loại hàng hóa (#497, #500). */
+      rows: () => fwAll().map((f) => Object.assign({}, f, { nccN: nccName(f.ncc), stD: f.hd ? stOf(f.hd) : 'TH', goodsK: f.hd ? goodsOf(f.hd) : null })), kwText: (f) => `${f.code} ${f.title} ${f.nccN}`,
+      empty: () => ({ code: '', title: '', ncc: null, st: [], hh: null }),
+      match: (f, x) => k.has(x.code, f.code) && k.has(x.title, f.title) && (!x.ncc || f.ncc === x.ncc) && k.inSet(x.st, f.stD) && (!x.hh || f.goodsK === x.hh),
+      adv: (txt, sel) => `${txt('code', 'Mã HĐ khung')}${txt('title', 'Tên HĐ khung')}${sel('ncc', 'Đối tác', { options: fwAll().map((f) => ({ value: f.ncc, label: nccName(f.ncc) })) })}
+        ${sel('st', 'Trạng thái', { multi: true, searchable: false, options: HD_ST5.map((value) => ({ value, label: HD_ST[value][0] })) })}${sel('hh', 'Loại hàng hóa', { searchable: false, options: GOODS_K.map((x) => ({ value: x, label: x })) })}`,
+      cols: [['Trạng thái', 170, 'c'], ['Hiệu lực', 150, 'c'], ['Mã HĐ khung', 160], ['Tên HĐ khung', 320], ['Đối tác', 240], ['Giá trị khung (VNĐ)', 160, 'r'], ['Đã gọi — HĐ PO (VNĐ)', 170, 'r'], ['Còn lại (VNĐ)', 140, 'r'], ['Thời hạn', 200]],
       href: (f) => (f.hd ? 'hop-dong/' : 'thoa-thuan-khung/') + encodeURIComponent(f.code),
-      cell: (f) => `<td class="c">${badge(...fwSt(f))}</td><td><a class="link" data-go="${f.hd ? 'hop-dong' : 'thoa-thuan-khung'}/${encodeURIComponent(f.code)}">${esc(f.code)}</a></td><td>${k.clamp(f.title)}</td><td>${k.clamp(f.nccN)}</td>
+      cell: (f) => `<td class="c">${badge(...HD_ST[f.stD])}</td><td class="c">${badge(...fwSt(f))}</td><td><a class="link" data-go="${f.hd ? 'hop-dong' : 'thoa-thuan-khung'}/${encodeURIComponent(f.code)}">${esc(f.code)}</a></td><td>${k.clamp(f.title)}</td><td>${k.clamp(f.nccN)}</td>
         <td class="r num">${m3(f.value)}</td><td class="r num">${m3(called(f))}</td><td class="r num">${m3(r2(f.value - called(f)))}</td><td class="num">${esc(f.from)} – ${esc(f.to)}</td>`,
       info: {
         scr: 'SCR-87', name: 'HĐ khung & HĐ PO', uc: 'Backlog W1_T10 › Thỏa thuận khung & Đơn hàng (dòng 465–469)',
@@ -2039,8 +2185,9 @@
     rerender();
   });
   /* T79 G7: từ khóa lọc Hàng hóa đã nhận (đổi khi rời ô / Enter). */
-  document.addEventListener('change', (e) => { const x = e.target.closest && e.target.closest('[data-hd-rf-kw]'); if (x) { (RF[x.dataset.hdRfKw] = RF[x.dataset.hdRfKw] || { dot: null, kw: '' }).kw = x.value; rerender(); } });
-  document.addEventListener('change', (e) => { const x = e.target.closest && e.target.closest('[data-hd-hf-kw]'); if (x) { (HF[x.dataset.hdHfKw] = HF[x.dataset.hdHfKw] || { lot: null, kw: '' }).kw = x.value; rerender(); } });
+  document.addEventListener('change', (e) => { const x = e.target.closest && e.target.closest('[data-hd-rf-kw]'); if (x) { (RF[x.dataset.hdRfKw] = RF[x.dataset.hdRfKw] || { dot: null, kw: '' }).kw = x.value; pgOf('hdp-nh-' + hdNum({ code: x.dataset.hdRfKw })).page = 1; rerender(); } });
+  document.addEventListener('change', (e) => { const x = e.target.closest && e.target.closest('[data-hd-df-kw]'); if (x) { (DF[x.dataset.hdDfKw] = DF[x.dataset.hdDfKw] || { src: null, type: null, kw: '' }).kw = x.value; rerender(); } });
+  document.addEventListener('change', (e) => { const x = e.target.closest && e.target.closest('[data-hd-hf-kw]'); if (x) { (HF[x.dataset.hdHfKw] = HF[x.dataset.hdHfKw] || { lot: null, kw: '' }).kw = x.value; pgOf('hdp-hh-' + hdNum({ code: x.dataset.hdHfKw })).page = 1; rerender(); } });
   document.addEventListener('click', async (e) => {
     const t = e.target;
     if (t.closest('[data-hd-import]')) { importDlg(); return; }
@@ -2073,6 +2220,19 @@
     if (tn) { tlNewDlg(tn.dataset.hdTlnew); return; }
     const bn = t.closest('[data-hd-bgnew]');
     if (bn) { bgNewDlg(bn.dataset.hdBgnew); return; }
+    const nt = t.closest('[data-hd-ntnew]');
+    if (nt) { ntNewDlg(nt.dataset.hdNtnew); return; }
+    const xk = t.closest('[data-hd-xnk]');
+    if (xk) { xnkDlg(xk.dataset.hdXnk); return; }
+    /* #496, #503: phân trang bảng trong Chi tiết hợp đồng. */
+    const pgr = t.closest('[data-pager^="hdp-"]');
+    if (pgr) {
+      const s = pgOf(pgr.dataset.pager), b = t.closest('[data-pg]'), z = t.closest('[data-ps]');
+      if (b) s.page = Number(b.dataset.pg);
+      else if (z) { s.size = Number(z.dataset.ps); s.page = 1; s.psOpen = false; } else if (t.closest('[data-ps-open]')) s.psOpen = !s.psOpen;
+      else return;
+      rerender(); return;
+    }
     const pa = t.closest('[data-hd-payadd]');
     if (pa) { payAddDlg(pa.dataset.hdPayadd); return; }
     const ed = t.closest('[data-hd-edit]');

@@ -43,8 +43,10 @@ test('SCR-86: PAC / FAC, người phụ trách, Loại chi phí, ID / Mô tả, 
   await tab(page, code, 'td');
   for (const t of ['HOC — Biên bản bàn giao', 'PAC — Biên bản kiểm tra kỹ thuật sơ bộ', 'FAC — Biên bản nghiệm thu kỹ thuật cuối cùng', 'Thời hạn theo hợp đồng', '15 ngày kể từ HOC']) await expect(m).toContainText(t);
   await tab(page, code, 'bg');
-  for (const t of ['Loại nghiệm thu', 'PAC / TAM', 'Mã tài sản (SAP)', 'Chưa ghi tăng', 'Xuất nhập khẩu', 'Số tờ khai hải quan', 'Tỉ giá của tờ khai hải quan']) await expect(m).toContainText(t);
-  // Lọc Hàng hóa đã nhận theo từ khóa
+  for (const t of ['Loại nghiệm thu', 'PAC / TAM', 'Xuất nhập khẩu', 'Số tờ khai hải quan', 'Tỉ giá của tờ khai hải quan']) await expect(m).toContainText(t);
+  // Lọc Hàng hóa đã nhận theo từ khóa (04/12 #503: tab riêng)
+  await tab(page, code, 'nh');
+  for (const t of ['Mã tài sản (SAP)', 'Chưa ghi tăng']) await expect(m).toContainText(t);
   await m.locator('[data-hd-rf-kw]').fill('Spirent-khong-co');
   await m.locator('[data-hd-rf-kw]').press('Enter');
   await m.locator('[data-hd-rf-kw]').blur();
@@ -97,6 +99,6 @@ test('SCR-85: tạo hợp đồng từ tờ trình (theo đề xuất DX-17) —
   await expect(page.locator('main')).toContainText(dx);
   await expect(page.locator('main')).toContainText('Không qua LCNT');
   await goto(page, '#/hop-dong'); // 03/12 #306: bỏ lọc Gói thầu/Tờ trình; Người thực hiện mặc định = người tạo (#315)
-  await expect(page.locator('main tbody tr', { hasText: code })).toContainText('Soạn Hợp đồng');
+  await expect(page.locator('main tbody tr', { hasText: code })).toContainText('Dự thảo') // 04/12 #501: 5 trạng thái;
   expect(page.errors).toEqual([]);
 });

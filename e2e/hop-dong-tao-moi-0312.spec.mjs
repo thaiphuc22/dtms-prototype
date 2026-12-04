@@ -41,7 +41,7 @@ test('#482: một gói thầu chia hai hợp đồng — Giá trị thầu phân
   // Điều kiện thanh toán bắt buộc.
   await page.locator('#hd-save').click();
   await expect(fieldIn(page, 'Điều kiện thanh toán')).toContainText('Bạn cần chọn Điều kiện thanh toán.');
-  await common(page, 'Phần mềm/License phần mềm', '10 / 90');
+  await common(page, 'Hàng hóa phần mềm/license phần mềm', '10 / 90');
   await expect(page.locator('#hd-mau')).toHaveCount(0); // #484: ẩn trường Mẫu hợp đồng áp dụng — mẫu vẫn lưu vào hợp đồng (h1.mau)
   expect(await page.locator('main').innerText()).not.toMatch(BA);
   await page.locator('#hd-save').click();
@@ -96,7 +96,7 @@ test('HD-NOTE Q&A 1 + D-169 + #484: mẫu không hiển thị ở Thêm mới; t
   const pk = (kind, goods, tt) => page.evaluate(([k, g, t]) => HopDong.mauPick(k, g, t, null).text, [kind, goods, tt]);
   expect(await pk('HD', 'HH Theo yêu cầu', '10 / 30 / 60')).toMatch(/^Mẫu 1\.3 — .*\(10-30-60\)$/);
   expect(await pk('HD', 'HH Theo yêu cầu', '100')).toMatch(/^Mẫu 1\.5 — /);
-  expect(await pk('HD', 'Dịch vụ đào tạo', '100')).toBe('Chưa có mẫu cho "Dịch vụ đào tạo" với điều kiện thanh toán 100 — soạn tay ở MS22');
+  expect(await pk('HD', 'Dịch vụ đào tạo', '100')).toBe('Chưa có mẫu cho "Dịch vụ phi tư vấn đào tạo" với điều kiện thanh toán 100 — soạn tay ở MS22');
   expect(await pk('HD', 'Dịch vụ đào tạo', '10 / 90')).toMatch(/^Mẫu 3\.2 — /);
   expect(await pk('HD', 'Xây dựng', '10 / 90')).toBe('Chưa có mẫu hợp đồng cho "Xây dựng" — soạn tay ở MS22');
   // HĐ Khung: thỏa thuận khung theo nhóm hàng hóa / dịch vụ; HĐ PO: mẫu đơn hàng của thỏa thuận khung.
@@ -136,7 +136,7 @@ test('#460: HĐ PO gắn khung nhập từ hệ thống cũ (HĐ Khung TTK-…) 
   expect(h.fw).toBe('TTK-2026-0003');
   expect(h.value).toBeCloseTo(1.25, 9);
   expect(h.st).toBe('TH'); // không chạy MS22: Lưu là vào thực hiện
-  await expect(page.locator('.ginfo').first()).toContainText('Đôn đốc giao hàng');
+  await expect(page.locator('.ginfo').first()).toContainText('Đang thực hiện') // 04/12 #501: 5 trạng thái;
   // Thỏa thuận khung: đơn hàng mới là hợp đồng HĐ PO (mở Chi tiết hợp đồng), Đã gọi tăng.
   await goto(page, '#/thoa-thuan-khung/TTK-2026-0003');
   await page.locator('.dx-tabs [data-ttab="po"]').click();
@@ -194,7 +194,7 @@ test('03/12: HĐ PO kế thừa HĐ khung đã ký (HĐ-2026-0060) — hạng m�
   await pick(page, 'hd-fw', FWC);
   // Kế thừa: hàng hóa, điều kiện thanh toán, đồng tiền, VAT theo khung — chỉ xem; đối tác, căn cứ, hình thức hợp đồng.
   for (const id of ['hd-goods', 'hd-tt', 'hd-cur', 'hd-vat']) await expect(page.locator(`[data-vsel="${id}"]`)).toHaveClass(/\bdis\b/);
-  await expect(page.locator('[data-vsel="hd-goods"]')).toContainText('Vật tư linh kiện');
+  await expect(page.locator('[data-vsel="hd-goods"]')).toContainText('Hàng hóa sẵn có'); // 04/12 #500: Vật tư linh kiện quy đổi
   await expect(page.locator('[data-vsel="hd-tt"]')).toContainText('10-90');
   await expect(fieldIn(page, 'Căn cứ').locator('input')).toHaveValue('KQLCNT GT-2026-0033 (0512/QĐ-VHT ngày 05/06/2026)');
   await expect(fieldIn(page, 'Hình thức hợp đồng').locator('input')).not.toHaveValue('');
@@ -212,10 +212,10 @@ test('03/12: HĐ PO kế thừa HĐ khung đã ký (HĐ-2026-0060) — hạng m�
   await page.locator('#hd-save').click();
   await expect(page).toHaveURL(/#\/hop-dong\/(H%C4%90|HĐ)-2026-/);
   const h = await page.evaluate(() => HopDong.all().find((x) => x.kindK === 'PO'));
-  expect([h.fw, h.st, h.ttK, h.goods, h.ncc]).toEqual([FWC, 'TH', '10 / 90', 'Vật tư linh kiện', 'NCC-000009']);
+  expect([h.fw, h.st, h.ttK, h.goods, h.ncc]).toEqual([FWC, 'TH', '10 / 90', 'Hàng hóa sẵn có', 'NCC-000009']);
   expect(h.value).toBeCloseTo(1.0, 9);
   // PO: tab thực hiện, Theo HĐ khung thay Thương thảo & ký kết, không có Thanh lý.
-  expect(await tabs(page)).toEqual(['Thông tin chung', 'Hàng hóa', 'Lô hàng theo HĐ', 'Theo HĐ khung', 'Tiến độ thực hiện', 'Bàn giao & nghiệm thu', 'Thanh toán', 'Văn bản phát sinh', 'Tài liệu']);
+  expect(await tabs(page)).toEqual(['Thông tin chung', 'Hàng hóa', 'Lô hàng theo HĐ', 'Theo HĐ khung', 'Tiến độ thực hiện', 'Bàn giao & nghiệm thu', 'Hàng hóa đã nhận', 'Thanh toán', 'Văn bản phát sinh', 'Tài liệu']); // 04/12 #503
   await page.locator('.dx-tabs [data-ttab="fw"]').click();
   await expect(page.locator('main')).toContainText('060/2026/HĐK-VHT');
   await expect(page.locator('main')).toContainText('Bảo đảm thực hiện (theo HĐ khung)');
@@ -235,17 +235,14 @@ test('03/12: HĐ PO kế thừa HĐ khung đã ký (HĐ-2026-0060) — hạng m�
   expect(page.errors).toEqual([]);
 });
 
-test('#185, #306: Danh sách hợp đồng — 7 trạng thái hệ thống cũ, bản nháp Soạn Hợp đồng, bỏ lọc Gói thầu/Tờ trình', async ({ page }) => {
+test('#185 → #501, #306: Danh sách hợp đồng — 5 trạng thái (04/12), bỏ lọc Gói thầu/Tờ trình', async ({ page }) => {
   await fresh(page, '#/hop-dong');
-  const labels = await page.evaluate(() => Object.values(HopDong.HD_ST).map((x) => x[0]));
-  expect(labels).toEqual(['Soạn Hợp đồng', 'Trình ký', 'Đôn đốc giao hàng', 'Nghiệm thu', 'Thanh lý', 'Hoàn thành', 'Hủy hợp đồng']);
-  // Nghiệm thu: hợp đồng đang thực hiện đã có ngày thực tế mọi đợt bàn giao.
-  const nt = await page.evaluate(() => HopDong.all().filter((h) => HopDong.stOf(h) === 'NT').map((h) => h.code));
-  expect(nt.length).toBeGreaterThan(0);
-  const body = page.locator('main');
-  await expect(body.locator('tbody .badge, tbody [class*="badge"]').first()).toBeVisible();
-  const txt = await body.innerText();
-  expect(txt).not.toMatch(/Đang thương thảo|Đang thực hiện|Đã thanh lý|Chấm dứt/);
+  const labels = await page.evaluate(() => [...new Set(Object.values(HopDong.HD_ST).map((x) => x[0]))]);
+  expect(labels).toEqual(['Dự thảo', 'Chờ ký', 'Đang thực hiện', 'Đã hoàn thành', 'Huỷ hợp đồng']);
+  // Giao đủ / đang thanh lý vẫn là Đang thực hiện (bàn giao, nghiệm thu, thanh toán, thanh lý song song).
+  expect(await page.evaluate(() => HopDong.all().filter((h) => ['NT', 'TL'].includes(HopDong.stOf(h))).length)).toBe(0);
+  const txt = await page.locator('main').innerText();
+  expect(txt).not.toMatch(/Soạn Hợp đồng|Đôn đốc giao hàng|Đã thanh lý|Chấm dứt/);
   await page.locator('main button', { hasText: /Tìm kiếm nâng cao/ }).first().click();
   await expect(page.locator('main label', { hasText: 'Gói thầu/Tờ trình' })).toHaveCount(0);
   expect(page.errors).toEqual([]);

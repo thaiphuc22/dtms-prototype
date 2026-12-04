@@ -60,8 +60,8 @@ test('#69 #70 #71: drill-down — tiêu đề có icon ← quay lại, không c�
   await expect(det.locator('[data-rp-export]')).toHaveText('Xuất bảng chi tiết');
   await expect(det.locator('[data-rp-export]')).toHaveAttribute('title', /các dòng đang hiện ở bảng/);
   await expect(det.locator('[data-rp-export-all]')).toHaveAttribute('title', /toàn bộ báo cáo/);
-  await page.locator('.bc-hr', { hasText: 'Soạn Hợp đồng' }).first().click();
-  await expect(det.locator('h3')).toContainText('Chi tiết — Theo trạng thái: Soạn Hợp đồng');
+  await page.locator('.bc-hr', { hasText: 'Dự thảo' }).first().click(); // 04/12 #501: 5 trạng thái
+  await expect(det.locator('h3')).toContainText('Chi tiết — Theo trạng thái: Dự thảo');
   await expect(det.locator('h3 .rp-back')).toHaveAttribute('aria-label', 'Quay lại danh sách chi tiết đầy đủ');
   await expect(det.locator('[data-drill-cap]')).toBeVisible();
   await expect(det).not.toContainText('Bỏ lọc chi tiết');
