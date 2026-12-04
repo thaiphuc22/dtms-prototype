@@ -23,7 +23,7 @@ test('#343–#354, #363, #365–#367: Thêm mới hợp đồng — nhiều gói
   // #366, #367: Loại hợp đồng (HĐ thường / HĐ Khung / HĐ PO), Hàng hóa, Hình thức ký ngay sau Nguồn hình thành.
   const labels = await main.locator('form section.vcard').first().locator('.vfield label').allInnerTexts();
   const L = labels.map((x) => x.replace(/\s*\*$/, '').trim());
-  expect(L.slice(0, 7)).toEqual(['Nguồn hình thành', 'Loại hợp đồng', 'Hàng hóa', 'Hình thức ký', 'Điều kiện thanh toán', 'Mẫu hợp đồng áp dụng', 'Gói thầu']); // 03/12: Điều kiện thanh toán, mẫu tự chọn
+  expect(L.slice(0, 6)).toEqual(['Nguồn hình thành', 'Loại hợp đồng', 'Hàng hóa', 'Hình thức ký', 'Điều kiện thanh toán', 'Gói thầu']); // 04/12 #484: ẩn Mẫu hợp đồng áp dụng; // 03/12: Điều kiện thanh toán, mẫu tự chọn
   await page.locator('[data-vsel="hd-kind"]').click();
   await expect(page.locator('.vsel-panel [data-opt]')).toHaveText(['HĐ thường', 'HĐ PO', 'HĐ Khung']);
   await page.keyboard.press('Escape');

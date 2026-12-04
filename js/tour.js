@@ -308,8 +308,7 @@
       { enter: () => scene('MS23.03', 'L8'), sel: ['.vcard h3', 'Hồ sơ thanh lý'], title: 'Tổng kết — Đã thanh lý', text: 'Tab Thanh lý: điều kiện thanh lý, hồ sơ thanh lý; hợp đồng <b>Đã thanh lý</b>.' }] },
     { n: 5, name: 'Văn bản phát sinh (MS23.01)', who: 'Phòng Hợp đồng, Tổng Giám đốc', doc: HD0, steps: [
       { enter: () => scene('MS23.01', 'V1'), sel: ['.vcard h3', 'Văn bản phát sinh'], title: 'Tab Văn bản phát sinh',
-        text: 'Phụ lục, văn bản sửa đổi sau khi ký; tạo hồ sơ từ tab Tiến độ hoặc tab này.' },
-      { sel: ['.vcard h3', 'Kiểm soát điều chỉnh'], title: 'Kiểm soát điều chỉnh', text: 'Giá trị sau điều chỉnh không vượt giá gói thầu / giá trị nguồn; thời gian phù hợp dự án.' },
+        text: 'Phụ lục, văn bản sửa đổi sau khi ký; tạo hồ sơ từ tab Tiến độ hoặc tab này. Giá trị sau điều chỉnh không vượt giá gói thầu / giá trị nguồn — kiểm khi lập phụ lục.' },
       { enter: () => scene('MS23.01', 'V2'), sel: act('Hoàn thành lập thông tin'), title: 'Lập thông tin, chọn loại văn bản', text: 'Chọn loại văn bản phát sinh; có sửa đổi thì lập đề xuất trình Tổng Giám đốc duyệt.' },
       { enter: () => scene('MS23.01', 'V8'), sel: actPrimary, title: 'Tổng Giám đốc ký', text: `Vai <b>${pname('tgd')}</b>. Ký văn bản; Phòng Hợp đồng cập nhật bản ký đầy đủ, gửi lại nhà thầu.` }] },
     { n: 6, name: 'Thanh toán theo đợt (MS24)', who: 'Đơn vị đề xuất mua sắm, Phòng Hợp đồng, Phòng Tài chính, lãnh đạo', doc: HD0, steps: [

@@ -62,9 +62,9 @@ test('Báo cáo (T49 R8–R13): 2 kiểu xuất; KPI đến ký HĐ + đối tư
   await as(page, 'minh', '#/bao-cao/hop-dong');
   await page.locator('[data-rptab="hop-dong:tinh-hinh"]').click();
   await page.locator('[data-rp-export-all]').click();
-  expect(await lastToast(page)).toMatch(/Xuất báo cáo theo bộ lọc thành công \(4 chỉ tiêu, 4 chiều nhóm, 28 dòng chi tiết\)/); // 03/12 sau T108 L6: + 5 HĐ khung TTK-…; 03/12: + HĐ khung, HĐ PO mẫu // T67: + 2 hợp đồng mẫu; 17/11: + 14
+  expect(await lastToast(page)).toMatch(/Xuất báo cáo theo bộ lọc thành công \(4 chỉ tiêu, 4 chiều nhóm, 42 dòng chi tiết\)/); // 04/12 #483: + 14 HĐ PO (đơn hàng ĐH-… cũ); 03/12 sau T108 L6: + 5 HĐ khung TTK-…; 03/12: + HĐ khung, HĐ PO mẫu // T67: + 2 hợp đồng mẫu; 17/11: + 14
   await page.locator('[data-rp-export]').click();
-  expect(await lastToast(page)).toContain('Xuất báo cáo thành công (28 dòng)'); // 03/12: + HĐ khung, HĐ PO mẫu
+  expect(await lastToast(page)).toContain('Xuất báo cáo thành công (42 dòng)'); // 04/12 #483: + 14 HĐ PO; 03/12: + HĐ khung, HĐ PO mẫu
   // Thanh toán theo đợt
   await page.locator('[data-rptab="hop-dong:thanh-toan"]').click();
   // 17/11: 21 hợp đồng mẫu — xem 50 dòng / trang để đếm đủ hợp đồng và đợt.
@@ -75,7 +75,10 @@ test('Báo cáo (T49 R8–R13): 2 kiểu xuất; KPI đến ký HĐ + đối tư
   await ps50();
   await expect(page.locator('.rp-det h3')).toHaveText('Danh sách đợt thanh toán');
   await expect(page.locator('.rp-det thead')).toContainText('Thực thanh toán');
-  expect(await page.locator('.rp-det tbody tr').count()).toBeGreaterThan(nHd);
+  // 04/12 #483: 14 HĐ PO từ đơn hàng cũ phần lớn chưa có hồ sơ thanh toán — số dòng đợt = tổng hồ sơ thanh toán (tối đa 50 / trang), không còn luôn lớn hơn số hợp đồng.
+  const nPay = await page.evaluate(() => HopDong.all().filter((h) => h.kindK !== 'TTK').reduce((s, h) => s + (h.pays || []).length, 0));
+  expect(nHd).toBeGreaterThan(0);
+  expect(await page.locator('.rp-det tbody tr').count()).toBe(Math.min(50, nPay));
   // KPI LCNT
   await go(page, '#/bao-cao/lcnt');
   await page.locator('[data-rptab="lcnt:kpi"]').click();

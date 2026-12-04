@@ -35,6 +35,9 @@ const reason = async (page, who, n, label) => {
   await done(page);
 };
 const row = (page, name) => page.locator('.vtable tbody tr', { hasText: name }).first();
+/* Kho comment 04/12 (#478, #473): bảng Đợt bàn giao theo cột hệ thống cũ (Đợt GH, …, Tình trạng); KCS là card riêng theo lần bàn giao. */
+const bgRow = (page, n) => page.locator('[data-hd-bg] tbody tr', { hasText: n }).first();
+const kcsRow = (page, n) => page.locator('main section.vcard', { has: page.locator('h3', { hasText: 'Kết quả kiểm tra chất lượng (KCS)' }) }).locator('tbody tr', { hasText: n }).first();
 const branch = (page, re) => page.evaluate((src) => { const b = D.demoSets.find((d) => d.key === 'MS23.02').branches.find((x) => new RegExp(src).test(x.name)); Flow.jumpTo(b.task, b.who, b.vars, b.process, b.dxms, b.ui, b.settle, b.pre); }, re);
 
 /* Ghi nhận thông báo của nhà thầu ở MS23 bước 3: sinh hồ sơ bàn giao của đợt. */
@@ -59,7 +62,7 @@ test('Hàng hoá đủ 22 bước qua eForm: hồ sơ tự sinh; đợt đang b�
   await goto(page, HREF);
   await page.locator('.dx-tabs [data-ttab="bg"]').click();
   await expect(page.locator('[data-hd-cases]')).toContainText(BG);
-  await expect(row(page, 'BG-01')).toContainText('Đang bàn giao');
+  await expect(bgRow(page, 'Đợt 1')).toContainText('Đang bàn giao');
   expect(await main.innerText()).not.toMatch(BA);
   // Việc thứ hai trong Việc của tôi của Phòng Hợp đồng
   await step(page, 'phd', 1, 'Hoàn thành tiếp nhận', () => pick(page, 'bgLoai', 'Hàng hoá'));
@@ -95,8 +98,8 @@ test('Hàng hoá đủ 22 bước qua eForm: hồ sơ tự sinh; đợt đang b�
   await ok(page);
   await expect(page).toHaveURL(/#\/hop-dong\//);
   // Về tab Bàn giao: ngày thực tế, KCS đạt
-  await expect(row(page, 'BG-01')).toContainText('05/02/2027');
-  await expect(row(page, 'BG-01')).toContainText('Đạt');
+  await expect(bgRow(page, 'Đợt 1')).toContainText('05/02/2027');
+  await expect(kcsRow(page, 'Đợt 1')).toContainText('Đạt');
   await expect(page.locator('[data-hd-cases]')).toContainText('Hoàn thành');
   expect(await main.innerText()).not.toMatch(BA);
   await page.locator('.dx-tabs [data-ttab="td"]').click();
@@ -167,12 +170,12 @@ test('Ba hướng xử lý và dịch vụ: bảng đợt hiện đúng trạng 
   await step(page, 'phd', 13, 'Trình xin ý kiến', () => text(page, 'bgVuongMac', 'Nhà sản xuất ngừng dòng máy'));
   await goto(page, HREF);
   await page.locator('.dx-tabs [data-ttab="bg"]').click();
-  await expect(row(page, 'BG-01')).toContainText('Chờ ý kiến chỉ đạo');
+  await expect(bgRow(page, 'Đợt 1')).toContainText('Chờ ý kiến chỉ đạo');
   // Phạt: mở MS23.01, chờ
   await branch(page, 'Xử lý vi phạm');
   await step(page, 'phd', 11, 'Chuyển xử lý vi phạm', () => text(page, 'bgViPham', 'Chậm giao, chất lượng không đạt'));
   await goto(page, HREF);
-  await expect(row(page, 'BG-01')).toContainText('Chuyển MS23.01');
+  await expect(bgRow(page, 'Đợt 1')).toContainText('Chuyển MS23.01');
   await openTask(page, 'phd', 1, 'HSVB-2026-0052-01');
   await act(page, 'Hoàn thành lập thông tin');
   await expect(page.locator('.vmodal .vsel, .vmodal [data-vsel="ef-vbLoai"]').first()).toContainText('Biên bản phạt');
@@ -186,7 +189,7 @@ test('Ba hướng xử lý và dịch vụ: bảng đợt hiện đúng trạng 
   await ok(page);
   await expect(page).toHaveURL(/#\/hop-dong\//);
   await expect(page.locator('.toast').last()).toContainText('hủy toàn bộ hợp đồng');
-  await expect(row(page, 'BG-01')).toContainText('Đã hủy');
+  await expect(bgRow(page, 'Đợt 1')).toContainText('Đã hủy');
   await goto(page, '#/hop-dong');
   await expect(page.locator('.vtable tbody tr', { hasText: HD })).toContainText('Hủy hợp đồng');
   // Dịch vụ: dòng cần khởi tạo MS23.03, nhánh KCS dịch vụ
@@ -197,7 +200,7 @@ test('Ba hướng xử lý và dịch vụ: bảng đợt hiện đúng trạng 
   await text(page, 'bgDichVu', 'Hoàn thành lắp đặt');
   await ok(page);
   await expect(page).toHaveURL(/#\/hop-dong\//);
-  await expect(row(page, 'BG-01')).toContainText('Đã chuyển nghiệm thu');
+  await expect(bgRow(page, 'Đợt 1')).toContainText('Đã chuyển nghiệm thu');
   await as(page, 'phd');
   await page.locator('.dx-tabs [data-ttab="td"]').click();
   await expect(row(page, 'Có hồ sơ dịch vụ cần nghiệm thu')).toContainText('Chờ khởi tạo');

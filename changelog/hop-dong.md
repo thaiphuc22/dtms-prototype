@@ -3,6 +3,15 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-12-04 — Kho comment Nhi 03–04/12: 12 comment Chi tiết / Thêm mới hợp đồng (nhánh `hop-dong/comment-0412`)
+
+- **Chi tiết hợp đồng (SCR-86):** tab Bảo đảm & bảo hành — một bảng **Bảo lãnh** (thực hiện HĐ / tạm ứng / bảo hành; Tỷ lệ, Số tiền, Số văn bản, Ngày phát hành, Ngày hết hiệu lực, Ngân hàng) (#421); Tiến độ bỏ "(theo khối lượng mốc)" (#424), KCS chuyển sang tab Bàn giao theo từng lần bàn giao (#473); Bàn giao: bảng **Đợt bàn giao** theo cột hệ thống cũ (#478), bỏ Phần còn phải bàn giao (#474), nút **Thêm mới đợt bàn giao** (#480 — có MS23 thì vào MS23 bước 3, chưa có thì ghi đợt theo thông báo); Văn bản phát sinh bỏ Kiểm soát điều chỉnh (#475); Tài liệu bỏ chú thích (#476); Hàng hóa **Xuất Excel** thay Tải mẫu Phụ lục 1 (#477); Thanh lý nút **Tạo BB thanh lý** (#481).
+- **Thêm mới hợp đồng (SCR-85):** ẩn Mẫu hợp đồng áp dụng — hệ thống tự xác định và lưu khi Lưu (#484, người dùng duyệt 04/12).
+- **Đơn hàng ĐH-… của hệ thống cũ = HĐ PO** của HĐ khung (#483, người dùng duyệt 04/12): 14 đơn hàng mở Chi tiết hợp đồng, trạng thái theo bảng chuyển đổi; bỏ card "Đơn hàng nhập từ hệ thống cũ"; đơn Đã thanh toán / Đã hoàn thành có một dòng thanh toán đủ giá trị. Tổng số hợp đồng 28 → 42 (Tổng quan, Báo cáo); đã thanh toán 124,99 → 126,12 tỷ, còn phải thanh toán 326,881 → 362,561 tỷ. Hợp đồng Hoàn thành không có biên bản thanh lý (HĐ PO) báo "đã hoàn thành" thay vì "đã thanh lý".
+- Điểm treo mới **P-HD-14** (Tạo BB thanh lý / đợt bàn giao cho hợp đồng nhập từ hệ thống cũ), **P-HD-15** (đổi mẫu khi tự xác định sai), **P-HD-16** (chuyển đổi đơn hàng cũ).
+- Ngoài phân hệ (người tích hợp xem): `js/tour.js` tour hd-5 bỏ bước Kiểm soát điều chỉnh (gộp câu vào bước tab Văn bản phát sinh).
+- e2e mới `hop-dong-comment-0412`; sửa `b3-backlog`, `hop-dong-ms23`, `hop-dong-ms23-02`, `hop-dong-review-0212`, `hop-dong-t108-l6`, `hop-dong-tao-moi-0312`, `t49-bao-cao`, `t69-tong-quan-srs34` theo số hợp đồng / cột / trường mới.
+
 ## 2026-12-03 — T109 B0c: mẫu hợp đồng theo HSMT khi tạo từ gói thầu (nhánh `hop-dong/mau-theo-hsmt`)
 
 - **Thêm mới hợp đồng:** Nguồn hình thành = Gói thầu thì Mẫu hợp đồng áp dụng = mẫu của HSMT gói (mẫu chốt ở MS19 / gợi ý theo loại gói), ghi "(theo HSMT gói …)", không đổi theo Hàng hóa / Điều kiện thanh toán (quyết định D-169 của người tích hợp). Tờ trình vẫn tự chọn theo Loại HĐ × Hàng hóa × Điều kiện thanh toán; HĐ PO giữ mẫu đơn hàng.
