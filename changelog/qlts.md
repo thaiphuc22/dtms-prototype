@@ -2,6 +2,14 @@
 
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 
+## 2026-12-04 — Kho comment review 04/12: mượn trả, biên bản, Danh mục dùng chung (nhánh `qlts/comment-0412`, T111, D-172)
+
+- **Danh sách / chi tiết mượn trả** (SCR-QLTS-01, 03): bỏ cột Kho, Đề tài dự án (#487, #488) và ô Kho ở Thông tin chung (#489) vì đã quản lý theo dòng hàng; Tìm kiếm nâng cao vẫn lọc theo kho, đề tài. **Bỏ nút Đóng phiếu** của phiếu mượn trả (#490); phiếu tự đóng khi mọi dòng trả vật lý / lập phiếu xuất; Lấy hàng trước, PO giữ đóng thủ công (Q1). Báo cáo công nợ mượn trả bỏ cột Kết thúc. Dữ liệu mẫu: phiếu đóng thủ công đổi thành lập phiếu xuất.
+- **Chặn vượt tồn** (#485, Q4): Số lượng yêu cầu ≤ Tồn tại kho của mã hàng tại Mã Sloc (nhiều dòng cùng mã + Sloc so tổng) khi Lưu, Nhập Excel và khi Thủ kho **Cập nhật giao hàng** (cột Tồn tại kho trong hộp thoại; nút giao toàn bộ lấy theo tồn).
+- **Biên bản** (#491–#494): tick ở hộp thoại giao / trả → Xác nhận → lưu rồi mở ngay **Biên bản bàn giao tài sản / Biên bản trả hàng** sửa được (số, ngày lập, địa điểm, đại diện hai bên, chất lượng / tình trạng, ghi chú từng dòng, ý kiến, số bản) → **Xuất biên bản** (tệp vào tab Hồ sơ, nội dung đã sửa lưu cho lần xuất sau). Thao tác khác › Xuất biên bản theo ngày dùng cùng hộp thoại (chọn ngày). Bố cục giả lập P-QLTS-02.
+- **Nhóm menu Danh mục dùng chung** (#495, Q2, Q3): Quản lý hàng hóa (SCR-QLTS-23, mới), Quản lý đơn vị tính (SCR-QLTS-24, mới), Quản lý kho, Quản lý tồn kho — thêm / sửa bằng hộp thoại, xoá khi chưa dùng (đã dùng thì ngừng hoạt động). Ô Mã hàng hoá / Đơn vị tính / đơn giá của phiếu đọc danh mục. Tồn kho **Thêm mới / Sửa / Xoá số dư** kho × mã hàng (phát sinh vẫn tự tính; xoá khi chưa phát sinh). Điểm treo mới **P-QLTS-15** (khoá danh mục khi tích hợp SAP, gộp với SCR-68), viết lại P-QLTS-03, 12. Khoá lưu máy `qlts-proto-v4`.
+- e2e `qlts.spec.mjs` 18 ca (sửa ca mượn trả / quá hạn / giao trả theo biên bản; thêm ca #485, #487–#489, #495); `qlts-tour.spec.mjs` khoá v4. File dùng chung: `js/tour.js` (khoá v4, bước Đóng phiếu → Biên bản, tour 4 thêm hàng hóa / đơn vị tính).
+
 ## 2026-12-03 — Kho comment review 03/12: mượn trả, tồn kho (nhánh `qlts/comment-0312`)
 
 - **Danh sách mượn trả** (SCR-QLTS-01): 3 tab trạng thái Mở / Đang giao / Đóng, mặc định Mở (#393); bỏ Số dòng hàng hoá, Tiến độ giao, Tiến độ trả, thêm **Tổng số lượng**, **Tổng tiền** (#399–#401); phiếu quá hạn tô đỏ cả dòng (#403).

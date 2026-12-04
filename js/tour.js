@@ -327,7 +327,7 @@
   const qcard = (title) => ['.vcard h3', title];
   const QLTS_DATA = {
     doc: 'dữ liệu mẫu Quản lý tài sản',
-    dirty: () => { try { return !!localStorage.getItem('qlts-proto-v3'); } catch (e) { return false; } },
+    dirty: () => { try { return !!localStorage.getItem('qlts-proto-v4'); } catch (e) { return false; } },
     fresh: () => { if (window.Qlts) window.Qlts.reset(); },
     busyText: 'Tour nạp lại dữ liệu mẫu của phân hệ Quản lý tài sản để các phiếu trong tour đúng trạng thái. Phiếu, đơn hàng, kho đã thêm / sửa trên máy này sẽ mất.',
   };
@@ -341,14 +341,14 @@
       { sel: '[data-qlts-add]', title: 'Danh mục hàng hoá', text: 'Mỗi dòng: gõ <b>mã hàng</b> để tìm trong danh mục (tự điền tên, đơn vị tính, đơn giá), chọn <b>Mã Sloc</b> (kho) — cột Tồn tại kho hiện số còn ở kho đó, nhập số lượng, chọn <b>Đề tài dự án</b> (nhiều). <b>Thêm dòng</b> để mượn nhiều mặt hàng.' },
       { sel: 'form[data-qlts-form] button[type="submit"]', title: 'Lưu', text: '<b>Lưu</b> tạo phiếu trạng thái <b>Mở</b>. Sau đó <b>Xuất tờ trình</b> để trình ký, ký xong tải tờ trình đã ký lên phiếu.' },
       { enter: QL('thukho', '#/qlts/muon-tra/MT-000014'), sel: '[data-qlts-giao]', title: 'Thủ kho giao hàng',
-        text: `Vai <b>${pname('thukho')}</b>. Phiếu MT-000014 chưa giao: <b>Cập nhật giao hàng</b> — người giao, vị trí giao, số lượng và chất lượng tài sản từng dòng (giao một phần được), đính kèm biên bản; tick để xuất biên bản bàn giao của ngày giao. Phiếu chuyển <b>Đang giao</b>.` },
+        text: `Vai <b>${pname('thukho')}</b>. Phiếu MT-000014 chưa giao: <b>Cập nhật giao hàng</b> — người giao, vị trí giao, số lượng và chất lượng tài sản từng dòng (giao một phần được, không vượt tồn tại kho), đính kèm biên bản. Tick xuất biên bản thì bấm Xác nhận mở ngay biên bản bàn giao để sửa rồi xuất. Phiếu chuyển <b>Đang giao</b>.` },
       { enter: QL('thukho', '#/qlts/muon-tra/MT-000007'), sel: '.hd-alert.error', title: 'Phiếu quá hạn trả',
         text: 'MT-000007 đã quá hạn: cảnh báo đỏ ghi số ngày quá hạn và số lượng còn nợ; danh sách, Việc của tôi và báo cáo công nợ cùng đánh dấu quá hạn.' },
       { sel: '[data-qlts-tra]', title: 'Cập nhật trả hàng',
         text: 'Chọn người trả; từng dòng chọn Loại trả: <b>Trả hàng vật lý</b> (hàng về kho) hoặc <b>Lập phiếu xuất</b> (đơn vị giữ lại, nhập mã phiếu xuất), ghi tình trạng lúc trả. Số lượng không vượt số còn nợ. Tick dòng ở bảng Danh mục hàng hoá để cập nhật hàng loạt.' },
       { sel: qtab('Lịch sử giao trả'), title: 'Lịch sử giao trả', text: 'Từng lần giao, trả hàng vật lý, lập phiếu xuất: ngày, số lượng, người giao / trả, chất lượng, tệp đính kèm. Biên bản bàn giao / trả hàng theo ngày xuất ở Thao tác khác.' },
-      { sel: '[data-qlts-close]', title: 'Đóng phiếu',
-        text: 'Mọi dòng đã trả / xuất kho thì phiếu <b>tự động đóng</b>. Đơn vị không trả được phần còn lại thì Thủ kho <b>Đóng phiếu</b>, bắt buộc chọn lý do; báo cáo tách riêng phiếu đóng thủ công.' }] },
+      { sel: '[data-qlts-more]', title: 'Biên bản, tự đóng phiếu',
+        text: '<b>Thao tác khác</b>: xuất biên bản bàn giao / trả hàng theo ngày — sửa nội dung (đại diện hai bên, chất lượng, ý kiến) trước khi xuất, tệp lưu ở tab Hồ sơ. Mọi dòng đã trả vật lý hoặc lập phiếu xuất thì phiếu <b>tự động đóng</b> (không đóng thủ công).' }] },
     { n: 2, name: 'Lấy hàng trước', who: 'Đơn vị yêu cầu, Thủ kho', steps: [
       { enter: QL('minh', '#/qlts/lay-truoc/create'), sel: '[data-vsel="qf-project"]', title: 'Lập phiếu lấy hàng trước',
         text: `Vai <b>${pname('minh')}</b>. Đơn vị lấy hàng khi việc mua chưa xong. Chọn lần lượt <b>Đề tài / dự án → ĐXMS → Hợp đồng</b> trên ĐTMS (không bắt buộc).` },
@@ -373,11 +373,14 @@
       { enter: QL('thukho', '#/qlts/po/PO-000005'), sel: '.hd-alert.error', title: 'Đơn hàng quá hạn',
         text: 'PO 4500017733 quá hạn giao, nhà cung cấp còn nợ: có 1 bộ phụ kiện không đạt phải giao bù. Việc của tôi của Thủ kho có việc <b>Đôn đốc nhà cung cấp giao bù</b>.' },
       { sel: '[data-qlts-close]', title: 'Đóng PO', text: 'Nhà cung cấp không giao phần còn lại (thanh lý, phụ lục giảm số lượng) thì <b>Đóng PO</b> kèm lý do; mọi dòng nhập đủ thì tự chuyển <b>Đã nhập đủ</b>.' }] },
-    { n: 4, name: 'Quản lý kho, tồn kho', who: 'Thủ kho, Chỉ huy Kho', steps: [
+    { n: 4, name: 'Danh mục dùng chung: hàng hóa, đơn vị tính, kho, tồn kho', who: 'Thủ kho, Chỉ huy Kho', steps: [
+      { enter: QL('thukho', '#/qlts/hang-hoa'), sel: '[data-qlts-hadd]', title: 'Quản lý hàng hóa',
+        text: 'Nhóm menu <b>Danh mục dùng chung</b>: hàng hóa, đơn vị tính, kho, tồn kho — chưa tích hợp SAP nên thêm / sửa / xoá được. Mã hàng ở đây là danh sách tìm của ô Mã hàng hoá trên phiếu mượn (tự điền tên, đơn vị tính, đơn giá).' },
+      { enter: QL('thukho', '#/qlts/don-vi-tinh'), sel: '[data-qlts-uadd]', title: 'Quản lý đơn vị tính', text: 'Đơn vị tính dùng cho hàng hóa và các phiếu. Đã dùng thì không xoá, chuyển Ngừng hoạt động.' },
       { enter: QL('thukho', '#/qlts/kho'), sel: '[data-go="qlts/kho/create"]', title: 'Danh mục kho',
         text: 'Thêm kho: mã kho không trùng, tên, loại kho, đơn vị quản lý, thủ kho, mã kho SAP, địa chỉ. Kho còn phiếu chưa đóng không ngừng hoạt động được; kho đã dùng không xoá được.' },
       { enter: QL('thukho', '#/qlts/ton-kho'), sel: ['main .vtable th', 'Tồn thực tế tại kho'], title: 'Quản lý tồn kho',
-        text: '<b>Tồn sổ sách</b> = đầu kỳ + nhập đạt − xuất kho; <b>Đang cho mượn</b> = đã giao chưa trả; <b>Tồn thực tế tại kho</b> = sổ sách − đang cho mượn; <b>Đang về theo PO</b> = đặt chưa nhập.' },
+        text: '<b>Thêm mới / Sửa / Xoá số dư</b> theo kho × mã hàng. <b>Tồn sổ sách</b> = số dư + nhập đạt − xuất kho; <b>Đang cho mượn</b> = đã giao chưa trả; <b>Tồn thực tế tại kho</b> = sổ sách − đang cho mượn; <b>Đang về theo PO</b> = đặt chưa nhập.' },
       { enter: QL('thukho', '#/qlts/ton-kho/' + encodeURIComponent('Kho thiết bị đo kiểm — Hòa Lạc|TB-DO-0207')), sel: qcard('Phát sinh'), title: 'Thẻ kho',
         text: 'Bấm mã hàng ở danh sách tồn để mở thẻ kho: từng phát sinh nhập, xuất, giao cho mượn, nhận trả, kèm tồn sổ sách sau mỗi phát sinh; bấm chứng từ mở phiếu gốc.' }] },
     { n: 5, name: 'Việc của tôi, báo cáo công nợ', who: 'Thủ kho', steps: [
