@@ -9,13 +9,13 @@
 
 ## Now
 
-2026-12-03 — `qlts/comment-0312`: kho comment 03/12 (20 comment #393–#426, mượn trả + tồn kho): 3 tab trạng thái, Tổng số lượng / Tổng tiền, tô đỏ dòng quá hạn; form Người nhận quản lý tài sản, Loại mượn, Trích yếu; Mã Sloc / tồn tại kho / đơn giá / Đề tài dự án theo dòng, tìm mã hàng; giao / trả có người, vị trí, chất lượng / tình trạng, loại trả từng dòng; biên bản theo ngày; tồn kho có đơn giá, giá trị. P-QLTS-13, 14 mới. `npm test` 723 xanh. VERIFY — chờ duyệt PR, merge, deploy, trả lời comment #387 + #393–#426.
+2026-12-04 — `qlts/comment-0412` (T111, D-172): kho comment 04/12 (10 comment #485, #487–#495): bỏ Kho / Đề tài ở danh sách, ô Kho ở chi tiết, nút Đóng phiếu phiếu mượn; chặn SL vượt tồn tại kho lúc lập phiếu + lúc giao; tick → Xác nhận → biên bản sửa được → Xuất; nhóm menu Danh mục dùng chung (hàng hóa, đơn vị tính mới; kho; tồn kho CRUD số dư). P-QLTS-15 mới. `npm test` 756 xanh (1 ca chập chờn phân hệ khác, chạy lại xanh). VERIFY — chờ duyệt PR, merge, deploy, trả lời comment.
 
 ## Việc đang làm
 
 | Nhánh | Việc | Pha | PR |
 |---|---|---|---|
-| `qlts/comment-0312` | Kho comment 03/12 (#393–#426) | VERIFY | #20 |
+| `qlts/comment-0412` | Kho comment 04/12 (#485, #487–#495) | VERIFY | #35 |
 
 ## Màn
 
@@ -28,13 +28,15 @@
 | SCR-QLTS-17…19 | Quản lý kho: danh sách, thêm / sửa, chi tiết | `#/qlts/kho`… |
 | SCR-QLTS-20…21 | Quản lý tồn kho, thẻ kho | `#/qlts/ton-kho`, `/<kho + mã hàng>` |
 | SCR-QLTS-22 | Việc của tôi | `#/qlts/viec-cua-toi` |
+| SCR-QLTS-23, 24 | Danh mục dùng chung: Quản lý hàng hóa, Quản lý đơn vị tính (hộp thoại thêm / sửa) | `#/qlts/hang-hoa`, `#/qlts/don-vi-tinh` |
 
 ## Điểm treo
 
-P-QLTS-01 vai trò / phạm vi · 02 mẫu export · 03 đóng thủ công · 04 nhập / xuất từng phần · 05 PO / ASN / phiếu nhập kho khi chưa có SAP (viết lại 02/12) · 06 nối ĐTMS · 07 tên phân hệ · 08 mã phiếu / mã hàng · 09 còn theo dõi nợ hàng xuất kho? · 10 nguồn tồn kho · 11 việc của tôi · 12 danh mục kho · 13 nguồn đơn giá · 14 đơn vị theo người nhận, mã phiếu xuất bắt buộc (chi tiết ở `js/data-qlts.js`, (i) từng màn).
+P-QLTS-01 vai trò / phạm vi · 02 mẫu export · 03 đóng thủ công · 04 nhập / xuất từng phần · 05 PO / ASN / phiếu nhập kho khi chưa có SAP (viết lại 02/12) · 06 nối ĐTMS · 07 tên phân hệ · 08 mã phiếu / mã hàng · 09 còn theo dõi nợ hàng xuất kho? · 10 nguồn tồn kho · 11 việc của tôi · 12 danh mục kho · 13 nguồn đơn giá · 14 đơn vị theo người nhận, mã phiếu xuất bắt buộc · 15 danh mục dùng chung khi tích hợp SAP (chi tiết ở `js/data-qlts.js`, (i) từng màn).
 
 ## Đã xong
 
+- 2026-12-03 `qlts/comment-0312` (PR #20, đã merge): kho comment 03/12 #393–#426.
 - 2026-12-02 `qlts/seed-huong-dan` (PR #16, đã merge): dữ liệu mẫu thêm, tour QLTS, menu "Nợ hàng theo phiếu NXK", comment #387 — còn trả lời comment #387 sau deploy.
 - 2026-12-02 `qlts/comment-0212` (PR #15, đã merge): kho comment 02/12 + PO – ASN – Nhập kho, kho, tồn kho, việc của tôi.
 - 2026-12-02 `qlts/cong-no-hang` (PR #14, đã merge): dựng phân hệ cho demo 03/12.

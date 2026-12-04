@@ -68,10 +68,12 @@
       tx: [T(1, 'GIAO', 1, 1, '2026-09-16'), T(2, 'GIAO', 2, 20, '2026-09-16'), T(3, 'TRA', 1, 1, '2026-10-29'), T(4, 'XK', 2, 20, '2026-10-30', 'Dây nhảy lắp cố định tại phòng lab, xuất kho cho đơn vị.', 'PXK-2026-1018')] },
     { unit: 'Nhà máy sản xuất thử nghiệm', purpose: 'MUON', start: '2026-10-05', due: '2026-10-30', project: null, kho: 'Kho tổng VHT — Hòa Lạc',
       note: 'Mượn bàn đo ESD tạm thời trong thời gian chờ mua sắm.', creator: 'dvsd', created: '2026-10-03 14:20', files: [{ name: 'De-xuat-muon-{code}-da-ky.pdf', kind: 'DX', by: 'dvsd', at: '2026-10-04 10:02' }],
-      closed: { by: 'thukho', at: '2026-11-18 16:40', reason: 'Đơn vị đã hoàn tất thủ tục xuất kho ngoài hệ thống', manual: true },
+      closed: { by: 'system', at: '2026-11-18 16:40', reason: '', manual: false }, // review 04/12 #490: phiếu mượn không đóng thủ công — phần đơn vị giữ lại lập phiếu xuất
       lines: [L(1, 'CCDC-ESD-021', 'Bàn đo chống tĩnh điện 1,8 m', 'Cái', 2, DEM), L(2, 'CCDC-ESD-034', 'Vòng đeo tay chống tĩnh điện', 'Cái', 10, DEM)],
       tx: [{ id: 1, type: 'GIAO', line: 1, qty: 2, date: '2026-10-05', by: 'thukho', at: '2026-10-05 08:30', note: '' }, { id: 2, type: 'GIAO', line: 2, qty: 10, date: '2026-10-05', by: 'thukho', at: '2026-10-05 08:30', note: '' },
-        { id: 3, type: 'TRA', line: 2, qty: 6, date: '2026-10-31', by: 'thukho', at: '2026-10-31 15:10', note: '4 vòng hỏng, đơn vị làm thủ tục xuất kho.' }] },
+        { id: 3, type: 'TRA', line: 2, qty: 6, date: '2026-10-31', by: 'thukho', at: '2026-10-31 15:10', note: '4 vòng hỏng, đơn vị làm thủ tục xuất kho.' },
+        { id: 4, type: 'XK', line: 1, qty: 2, date: '2026-11-18', by: 'thukho', at: '2026-11-18 16:40', note: 'Đơn vị giữ lại bàn đo, đã hoàn tất thủ tục xuất kho.', pxk: 'PXK-2026-1102' },
+        { id: 5, type: 'XK', line: 2, qty: 4, date: '2026-11-18', by: 'thukho', at: '2026-11-18 16:40', note: '4 vòng hỏng, xuất kho cho đơn vị.', pxk: 'PXK-2026-1102' }] },
     { unit: 'Phòng Chất lượng', purpose: 'KCS', start: '2026-10-15', due: '2026-11-14', project: 'DA-2026-002', kho: 'Kho sản phẩm mẫu — Nhà máy SXTN',
       note: 'Mượn mẫu RRU 4G để thử nghiệm độ bền nhiệt lô sản xuất tháng 10.', creator: 'quang', created: '2026-10-14 08:45',
       files: [{ name: 'De-xuat-muon-KCS-{code}-da-ky.pdf', kind: 'DX', by: 'quang', at: '2026-10-14 15:00' }], closed: null,
@@ -251,7 +253,29 @@
     delete x.kho; delete x.project;
     return x;
   }
+  /* Review 04/12 #495: danh mục dùng chung của phân hệ — Hàng hoá, Đơn vị tính (thêm / sửa / xoá khi chưa tích hợp SAP, P-QLTS-15).
+     Dữ liệu mẫu gom từ số dư tồn kho, PO, phiếu mượn / lấy hàng trước; đơn giá theo bảng giá mẫu (P-QLTS-13). */
+  const GROUP_OF = [['TB-', 'Thiết bị'], ['PK-', 'Phụ kiện'], ['VT-', 'Vật tư linh kiện'], ['CCDC-', 'Công cụ dụng cụ'], ['SP-', 'Sản phẩm mẫu']];
+  D.QLTS.itemGroups = GROUP_OF.map((g) => g[1]);
+  const uomCode = (name) => name.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toUpperCase().replace(/[^A-Z0-9]+/g, '_');
+  function hangSeed(o) {
+    const M = new Map(), add = (mcode, name, uom) => { if (mcode && !M.has(mcode)) M.set(mcode, { mcode, name, uom }); };
+    o.ton0.forEach((t) => add(t.mcode, t.name, t.uom));
+    o.po.forEach((x) => x.lines.forEach((l) => add(l.mcode, l.name, l.uom)));
+    o.mt.concat(o.lt).forEach((x) => x.lines.forEach((l) => add(l.mcode, l.name, l.uom)));
+    return [...M.values()].sort((a, b) => (a.mcode < b.mcode ? -1 : 1)).map((h) => ({ code: h.mcode, name: h.name, uom: h.uom,
+      group: (GROUP_OF.find(([p]) => h.mcode.startsWith(p)) || [, 'Thiết bị'])[1], price: D.QLTS.prices[h.mcode] || 0, sap: '', desc: '', active: true, created: '2026-09-01 08:00' }));
+  }
+  function dvtSeed(hang) {
+    const names = [...new Set(D.QLTS.uoms.concat(hang.map((h) => h.uom)))];
+    const DESC = { 'Hệ thống': 'Thiết bị gồm nhiều thành phần lắp đặt đồng bộ', Card: 'Card mở rộng lắp vào thiết bị', Hộp: 'Linh kiện đóng hộp, khay, cuộn' };
+    return names.map((name) => ({ code: uomCode(name), name, desc: DESC[name] || '', active: true, created: '2026-09-01 08:00' }));
+  }
   D.QLTS.seed = () => {
+    const o = seedAll(); o.hang = hangSeed(o); o.dvt = dvtSeed(o.hang);
+    return o;
+  };
+  function seedAll() {
     const po = numberAll(poSeed(), 'PO');
     po.flatMap((x) => x.asn).sort((a, b) => (a.at < b.at ? -1 : 1)).forEach((a, i) => { a.code = pad('ASN', i + 1); });
     po.forEach((x) => x.gr.forEach((g) => { g.asn = x.asn[g.asn - 1].code; }));
@@ -286,21 +310,22 @@
         ['Kho vật tư linh kiện — Láng Hòa Lạc', 'CCDC-HAN-021', 'Kính hiển vi soi mạch 3D', 'Bộ', 3], ['Kho vật tư linh kiện — Láng Hòa Lạc', 'CCDC-DO-008', 'Đồng hồ vạn năng Fluke 87V', 'Cái', 10],
         ['Kho sản phẩm mẫu — Nhà máy SXTN', 'SP-RRU-4G-03', 'Module RRU 4G băng 1800 (mẫu)', 'Bộ', 6], ['Kho sản phẩm mẫu — Nhà máy SXTN', 'SP-ANT-M01', 'Anten Massive MIMO 64T64R (mẫu)', 'Bộ', 2],
         ['Kho dự án vô tuyến — Tòa nhà R&D', 'TB-DO-0805', 'Bộ mô phỏng kênh vô tuyến Keysight PROPSIM', 'Bộ', 1], ['Kho dự án vô tuyến — Tòa nhà R&D', 'PK-RF-0330', 'Bộ ghép định hướng 20 dB', 'Cái', 10],
-      ].map(([kho, mcode, name, uom, qty]) => ({ kho, mcode, name, uom, qty })),
+      ].map(([kho, mcode, name, uom, qty]) => ({ kho, mcode, name, uom, qty, date: '2026-09-01', note: '' })), // #495: số dư sửa được ở Quản lý tồn kho
     };
-  };
+  }
 
   /* ---------- Điểm chưa chốt (hiện trong nút (i) của màn) ---------- */
   Object.assign(D.openPoints, {
     'P-QLTS-01': { scr: 'QLTS', q: 'Vai trò và phân quyền của 3 luồng (Đơn vị yêu cầu, Thủ kho, Cán bộ quản lý tài sản) và phạm vi dữ liệu mỗi vai thấy.', def: 'GIẢ LẬP: mọi người dùng lập đề xuất của đơn vị mình; Thủ kho, chuyên viên / Trưởng phòng Quản lý tài sản cập nhật giao / trả, tiến độ, nợ hàng, đóng phiếu và xem toàn bộ. Thật: quyền theo chức danh (IAM), phạm vi theo đơn vị.' },
     'P-QLTS-02': { scr: 'QLTS', q: 'Biểu mẫu export (đề xuất mượn, biên bản giao hàng, biên bản nhận hàng, đề xuất lấy hàng trước, biên bản kiểm tra hàng nhập kho) — chờ anh Trí gửi (BBLV 01/12 mục 3.1).', def: 'GIẢ LẬP: nút Export tải tệp .docx đặt tên theo mã phiếu; thật: sinh từ mẫu Word (engine văn bản đầu ra như ĐTMS) khi có mẫu.' },
-    'P-QLTS-03': { scr: 'QLTS', q: 'Đóng phiếu thủ công: có ghi nhận số lượng trả / xuất kho cho phần còn nợ không, hay chỉ đổi trạng thái?', def: 'GIẢ LẬP: giữ nguyên lịch sử thực tế, đánh dấu dòng "Đã trả đủ" / "Đã xuất kho" kèm cờ đóng thủ công, lý do, người đóng; báo cáo tách riêng dòng đóng thủ công (RP-BR11).' },
+    'P-QLTS-03': { scr: 'QLTS', q: 'Đóng phiếu thủ công: có ghi nhận số lượng trả / xuất kho cho phần còn nợ không, hay chỉ đổi trạng thái? (Phiếu mượn trả: đã chốt bỏ đóng thủ công — review 04/12 #490, D-172; còn áp dụng cho Lấy hàng trước, PO.)', def: 'GIẢ LẬP (Lấy hàng trước, PO): giữ nguyên lịch sử thực tế, đánh dấu dòng "Đã trả đủ" / "Đã xuất kho" kèm cờ đóng thủ công, lý do, người đóng; báo cáo tách riêng dòng đóng thủ công (RP-BR11).' },
     'P-QLTS-04': { scr: 'QLTS', q: 'Lấy hàng trước có theo dõi nhập / xuất kho từng phần theo số lượng không?', def: 'GIẢ LẬP: chỉ theo mốc hoàn thành từng dòng (đã nhập kho, đã KCS, đã xuất kho) như BBLV; chưa tính số lượng từng phần.' },
     'P-QLTS-05': { scr: 'QLTS', q: 'Nợ hàng theo phiếu NXK (BBLV 01/12 §2.4) hiểu là theo dõi chuỗi đơn hàng mua PO → thông báo giao hàng của NCC (ASN) → phiếu nhập kho (chỉ đạo 02/12). PO, ASN, phiếu nhập kho lấy từ đâu khi chưa tích hợp SAP?', def: 'GIẢ LẬP: Thủ kho lập PO trên hệ thống từ hợp đồng ĐTMS (dòng hàng lấy từ danh mục hàng của hợp đồng), ghi ASN theo phiếu giao hàng của NCC, ghi phiếu nhập kho kèm số chứng từ SAP. Thật: đồng bộ PO và phiếu nhập kho (GR) từ SAP MM; ASN nhập trên hệ thống hoặc cổng nhà cung cấp.' },
     'P-QLTS-09': { scr: 'QLTS', q: 'Bản đầu có "Nợ hàng xuất kho" (kho xuất thiếu cho đơn vị nhận). Sau khi đổi sang chuỗi PO → ASN → nhập kho, khách còn cần theo dõi nợ xuất kho không?', def: 'GIẢ LẬP: tạm bỏ. Hàng đơn vị lấy dùng trước theo dõi ở Lấy hàng trước, hàng mượn theo dõi ở Mượn trả. Cần thì thêm loại chứng từ xuất kho thiếu vào cùng khuôn.' },
     'P-QLTS-10': { scr: 'QLTS', q: 'Tồn kho lấy từ SAP hay hệ thống tự tính? Đã cho mượn có trừ vào tồn sổ sách không?', def: 'GIẢ LẬP: tồn sổ sách = số dư đầu kỳ + nhập kho đạt theo PO − xuất kho; đang cho mượn tách riêng (vẫn thuộc sổ sách kho); tồn thực tế tại kho = sổ sách − đang cho mượn. Thật: số dư và nhập / xuất đồng bộ SAP MM, hệ thống chỉ cộng phần cho mượn.' },
     'P-QLTS-11': { scr: 'QLTS', q: 'Việc của tôi khi phân hệ không có luồng duyệt: việc nào hiện cho ai?', def: 'GIẢ LẬP: việc sinh từ trạng thái phiếu. Thủ kho: giao hàng phiếu mượn, theo dõi trả quá hạn, cập nhật tiến độ lấy hàng trước, nhập kho theo ASN, đôn đốc NCC giao bù PO quá hạn. Đơn vị: trả hàng mượn quá hạn, tải tờ trình đã ký.' },
-    'P-QLTS-12': { scr: 'QLTS', q: 'Danh mục kho do phân hệ quản lý hay đồng bộ từ SAP (plant / storage location)? Ai được thêm, sửa, ngừng kho?', def: 'GIẢ LẬP: Chỉ huy Kho, Thủ kho thêm / sửa / ngừng hoạt động; xoá chỉ khi kho chưa có tồn và chưa có phiếu. Mã kho SAP nhập tay để đối chiếu.' },
+    'P-QLTS-12': { scr: 'QLTS', q: 'Danh mục kho do phân hệ quản lý hay đồng bộ từ SAP (plant / storage location)? Ai được thêm, sửa, ngừng kho?', def: 'GIẢ LẬP: menu Danh mục dùng chung › Quản lý kho của phân hệ (review 04/12 #495); Chỉ huy Kho, Thủ kho thêm / sửa / ngừng hoạt động; xoá chỉ khi kho chưa có tồn và chưa có phiếu. Mã kho SAP nhập tay để đối chiếu.' },
+    'P-QLTS-15': { scr: 'QLTS', q: 'Review 04/12 #495: Danh mục dùng chung của phân hệ (hàng hoá, đơn vị tính, kho, số dư tồn kho) đang thêm / sửa / xoá tay vì chưa tích hợp SAP. Khi tích hợp, danh mục nào khoá sửa tay và đồng bộ một chiều từ SAP MM? Hàng hoá, đơn vị tính có gộp với Danh mục dùng chung toàn hệ thống (SCR-68 Đơn vị tính) không?', def: 'GIẢ LẬP: nhóm menu "Danh mục dùng chung" ngay trong phân hệ (D-172), Chỉ huy Kho / Thủ kho / chuyên viên Phòng Quản lý tài sản thêm / sửa / xoá; xoá khi chưa dùng, đã dùng thì ngừng hoạt động. Số dư tồn nhập tay, phát sinh tự tính. Thật: đồng bộ vật tư, kho, tồn từ SAP MM, khoá sửa tay.' },
     'P-QLTS-13': { scr: 'QLTS', q: 'Đơn giá hàng hoá (Tổng tiền phiếu mượn, giá trị tồn kho — review 03/12 #399, #415) lấy từ đâu: giá bình quân SAP, giá hợp đồng mua hay nhập tay?', def: 'GIẢ LẬP: đơn giá theo mã hàng (danh mục giá mẫu), tự điền khi chọn mã hàng ở phiếu mượn, sửa được; giá trị tồn = tồn sổ sách × đơn giá. Thật: giá bình quân vật tư đồng bộ SAP MM.' },
     'P-QLTS-14': { scr: 'QLTS', q: 'Review 03/12 #409: "Người nhận quản lý tài sản" thay "Đơn vị yêu cầu" — đơn vị của phiếu (phạm vi xem, báo cáo công nợ theo đơn vị) có lấy theo đơn vị của người nhận không? Loại trả "Lập phiếu xuất" có bắt buộc nhập Mã phiếu không?', def: 'GIẢ LẬP: chọn người nhận (bắt buộc), đơn vị tự lấy theo người nhận, chỉ xem; báo cáo vẫn lọc theo đơn vị. Lập phiếu xuất bắt buộc nhập Mã phiếu xuất để đối chiếu SAP.' },
     'P-QLTS-06': { scr: 'QLTS', q: 'Liên kết với ĐTMS: lấy hàng trước chọn ĐXMS / hợp đồng liên quan để theo dõi tiến độ mua; đơn hàng mua (PO) lập từ hợp đồng ĐTMS. Khách đã đồng ý cách liên kết này chưa?', def: 'GIẢ LẬP: chọn ĐXMS / hợp đồng từ ĐTMS (không bắt buộc); lý do lấy hàng trước và tình trạng mua gợi ý theo hồ sơ đã chọn, thủ kho vẫn sửa được. Thật: API đọc ĐXMS / hợp đồng của ĐTMS.' },
