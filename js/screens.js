@@ -1315,7 +1315,7 @@
     const list = o.list.filter(([k]) => !keep || keep.includes(k));
     list.splice(1, 0, ['tien-trinh', 'Tiến trình']);
     const prog = `<div class="dgrid"><div class="dmain">${kdtStepsCard(vm, vm.steps)}</div>${historyCard(vm.history, 'drail')}</div>`;
-    return window.Ycbg.tabs(vm.kdt, generalInfo(vm, 3) + compareCard(vm), Object.assign({}, o, { list, bodies: Object.assign({}, o.bodies, { 'tien-trinh': () => prog }) }));
+    return window.Ycbg.tabs(vm.kdt, generalInfo(vm, 3) + compareCard(vm) + window.Kdt.adjCard(vm.code) /* T113 */, Object.assign({}, o, { list, bodies: Object.assign({}, o.bodies, { 'tien-trinh': () => prog }) }));
   }
 
   /* Chi tiết BPMN (profile-bpmn): Thông tin chung 3 cột + card "Bước hiện tại" với sơ đồ 520px; "Xem quy trình" quay về chi tiết. */

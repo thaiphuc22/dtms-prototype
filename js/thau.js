@@ -45,7 +45,7 @@
       const m = window.Kdt.meta(x), done = !m.approved ? null
         : m.hs.find((c) => c.kind === 'KDT' && c.st === 'done') || (m.ct && m.ct.st === 'done' && m.ct.scope === 'CT_KDT' ? m.ct : null);
       const d = done && (done.docs || []).filter(([k]) => k === 'BM-18' || k === 'BM-00').pop();
-      return { kind, code, nv: x.nv, nvText: nvText(x.nvs || [x.nv]), title: x.title, unit: x.unit, approved: m.approved, value: m.approved ? m.value : null,
+      return { kind, code, nv: x.nv, nvText: nvText(x.nvs || [x.nv]), title: x.title, unit: x.unit, approved: m.approved, adjusting: !!m.adjusting, value: m.approved ? m.value : null,
         doc: d ? `${d[0] === 'BM-18' ? 'BM-18 Quyết định phê duyệt KĐT' : 'BM-00 Hồ sơ chủ trương và KĐT'} ngày ${d[1]}` : '',
         fund: x.type === 'KHCN' ? 'KHCN' : x.type === 'TBNB' ? 'DTPT' : 'SXKD' };
     }
@@ -594,8 +594,9 @@
       ],
       q: ['P-115'], src: 'task-management/components/task-create · /task-management/create',
     };
-    const opts = approvedSources(v.kind).map((x) => { const sb = supersededBy(v.kind, x.code);
-      return { value: x.code, label: `${x.code} - ${x.title}${sb ? ` (đã điều chỉnh bởi ${sb.code})` : ''}`, disabled: !!sb && !(v.srcs || []).includes(x.code) }; });
+    /* T113 §4.2 T4: KĐT đang điều chỉnh hiện mờ (như ĐXMS đã điều chỉnh), KHLCNT đã chọn nó vẫn giữ. */
+    const opts = approvedSources(v.kind).map((x) => { const sb = supersededBy(v.kind, x.code), adj = !!x.adjusting;
+      return { value: x.code, label: `${x.code} - ${x.title}${sb ? ` (đã điều chỉnh bởi ${sb.code})` : adj ? ' (đang điều chỉnh)' : ''}`, disabled: (!!sb || adj) && !(v.srcs || []).includes(x.code) }; });
     if (F.mode === 'edit' && !v.kind) return `<div class="pg">${head({ title: 'Chỉnh sửa kế hoạch lựa chọn nhà thầu', back: 'khlcnt', lg: true })}${emptyCard('Thông tin chung', 'Không tìm thấy kế hoạch lựa chọn nhà thầu.')}</div>`;
     const edit = F.mode === 'edit', lock = !!v.lock, back = edit ? 'khlcnt/' + encodeURIComponent(F.code) : 'khlcnt';
     if (edit) info.name = 'Chỉnh sửa kế hoạch lựa chọn nhà thầu';

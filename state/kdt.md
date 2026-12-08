@@ -8,13 +8,13 @@
 
 ## Now
 
-2026-11-30 — `kdt/review-30-11`: sửa 14 comment 30/11 (huylx4 #205–#206, #237–#248; phuctd7 #250) + bộ lọc thống nhất với bảng; VERIFY — chờ người tích hợp merge / deploy. (`kdt/review-28-11`, `kdt/tien-trinh-ho-so` đã merge df12039.)
+2026-12-08 — `kdt/dieu-chinh` (T113 B1, D-174): Điều chỉnh hồ sơ chủ trương / phê duyệt KĐT — danh sách, màn Thêm mới điều chỉnh, trạng thái gốc, Thông tin / Lịch sử điều chỉnh ở Chi tiết hồ sơ. B1 VERIFY xong (npm test xanh: unit 0 lỗi, e2e 770 đạt); còn B2: eForm bước đầu / thẩm định hiện khối trước / sau (P6). (`kdt/review-30-11` đã merge 0c1d788.)
 
 ## Việc đang làm
 
 | Nhánh | Việc | Pha | PR |
 |---|---|---|---|
-| `kdt/review-30-11` | Kho comment 30/11: trạng thái dòng 2 cột hồ sơ, Loại khoản đầu tư khoá, Tổng mức vốn KĐT theo chủ trương, bỏ tab Kết quả & triển khai, bỏ tài liệu ở Thông tin chung hồ sơ, lọc = bảng | VERIFY | (chưa mở) |
+| `kdt/dieu-chinh` | T113 Điều chỉnh chủ trương / phê duyệt KĐT (YC-DC-KDT, D-174) | B1 xong, B2 BUILD | (chưa mở) |
 
 ## Quyết định chờ người tích hợp chốt
 

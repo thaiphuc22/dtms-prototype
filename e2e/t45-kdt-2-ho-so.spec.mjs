@@ -186,7 +186,7 @@ test('Gộp BM-00 (0031 chạy tới kết thúc, 0015 mẫu) → KĐT Đã phê
     await expect(page.locator('[data-kdt-profiles] tbody')).not.toContainText(/HS-2026-\d{4}-2/);
     await go(page, '#/kdt/' + enc(k) + '/tao-ho-so');
     await pick(page, 'kc-kind', 'KDT');
-    await expect(errOf(page, 'kc-kind')).toHaveText('Khoản đầu tư đã được phê duyệt. Hồ sơ Điều chỉnh KĐT làm ở đợt sau.');
+    await expect(errOf(page, 'kc-kind')).toHaveText('Khoản đầu tư đã có hồ sơ được phê duyệt — dùng Điều chỉnh ở danh sách hồ sơ.'); // T113: có Điều chỉnh KĐT
     await expect(page.locator('[data-vsel="kc-parent"]')).toContainText('Chưa có hồ sơ chủ trương được phê duyệt');
     const n = await page.evaluate(() => Flow.kdtCases().length);
     await page.locator('#kc-save').click();
@@ -434,10 +434,11 @@ test('Thêm mới hồ sơ phê duyệt KĐT (khuôn SCR-96): KĐT-2026-0023 ch�
   await fresh(page, '#/ho-so-pd-kdt/create');
   await expect(page.locator('.pg-title')).toHaveText('Thêm mới hồ sơ phê duyệt KĐT');
   await expect(page.locator('[data-vsel="kc-parent"]')).toContainText('KĐT-2026-0023');
-  await expect(page.locator('[data-vsel="kc-parent"]')).toContainText('HS-2026-0023');
-  await expect(page.locator('#kc-ctdoc')).toHaveValue(/05\/10\/2026/);
-  await expect(page.locator('#kc-est')).toHaveValue('52.600.000.000');
-  await expect(page.locator('[data-kc-inherit]')).toHaveText('Kế thừa từ hồ sơ chủ trương HS-2026-0023');
+  // T113: HS-2026-0023 đã được điều chỉnh bởi HS-2026-0150 → căn cứ là chủ trương hiệu lực HS-2026-0150 (Tổng mức vốn 58,9 tỷ).
+  await expect(page.locator('[data-vsel="kc-parent"]')).toContainText('HS-2026-0150');
+  await expect(page.locator('#kc-ctdoc')).toHaveValue(/27\/11\/2026/);
+  await expect(page.locator('#kc-est')).toHaveValue('58.900.000.000');
+  await expect(page.locator('[data-kc-inherit]')).toHaveText('Kế thừa từ hồ sơ chủ trương HS-2026-0150');
   // #160: bảng bóc tách kế thừa (đề tài lấy theo KĐT), không sửa.
   await expect(page.locator('[data-kc-cost] tbody')).toContainText('NV-KHCN-2026-006');
   await expect(page.locator('[data-kc-cost] tbody')).toContainText('NV-KHCN-2026-014');

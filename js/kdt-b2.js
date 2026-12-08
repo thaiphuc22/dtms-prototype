@@ -84,7 +84,9 @@
       : ['Tổng mức vốn (VNĐ)', 200, 'r num', (c) => (c.total != null ? vnd(c.total) : dash), (c) => (c.total != null ? vnd(c.total) : '')]; /* Q-KDT-03: mọi màn KĐT theo VNĐ */
     return [['Trạng thái', 180, 'c', (c) => K.caseBadge(c), (c) => K.CASE_ST[K.caseStKey(c)][0]],
       [pd ? 'Mã phê duyệt KĐT' : 'Mã hồ sơ', 160, '', (c) => `<a class="link" data-go="${caseHref(c)}">${esc(c.code)}</a>`, (c) => c.code],
-      ['Mã KĐT', 160, '', (c) => `<a class="link" data-go="kdt/${encodeURIComponent(c.kdt)}">${esc(c.kdt)}</a>`, (c) => c.kdt]]
+      ['Mã KĐT', 160, '', (c) => `<a class="link" data-go="kdt/${encodeURIComponent(c.kdt)}">${esc(c.kdt)}</a>`, (c) => c.kdt],
+      /* T113: hồ sơ điều chỉnh — mã hồ sơ gốc và lần điều chỉnh. */
+      ['Hồ sơ gốc', 190, '', (c) => (c.adj ? `<a class="link" data-go="${caseHref({ code: c.adj.of })}">${esc(c.adj.of)}</a> <span class="cap">(lần ${esc(c.adj.no)})</span>` : dash), (c) => (c.adj ? `${c.adj.of} (lần ${c.adj.no})` : '')]]
       .concat(own, [
         ['Tên hồ sơ', 320, '', (c) => clamp(c.title), (c) => c.title],
         ['Đề tài / dự án', 260, '', nvsCell, (c) => c.nvs.map((v) => K.nvText(v)).join('; ')],
@@ -132,7 +134,7 @@
     const body = all.slice(from, from + L.size).map((c, i) => `<tr class="click" data-go="${caseHref(c)}" data-code="${esc(c.code)}"><td class="ord">${from + i + 1}</td>
         ${cols.map(([, , a, cell]) => `<td class="${a || ''}">${cell(c)}</td>`).join('')}</tr>`).join('');
     return `<div class="pg" data-hk-list="${K0}">
-      ${S.head({ title: LIST[K0].title, info: infoOf(K0), right: `<button type="button" class="vbtn secondary" data-hk="export">${icon('excel')} Xuất Excel</button><button type="button" class="vbtn primary" data-hk-new data-go="${K0 === 'KDT' ? 'ho-so-pd-kdt' : 'ho-so-ct-kdt'}/create">${icon('add')} Thêm mới</button>` })}
+      ${S.head({ title: LIST[K0].title, info: infoOf(K0), right: `<button type="button" class="vbtn secondary" data-hk="export">${icon('excel')} Xuất Excel</button><button type="button" class="vbtn red" data-hk-adj data-go="${K0 === 'KDT' ? 'ho-so-pd-kdt' : 'ho-so-ct-kdt'}/dieu-chinh">Điều chỉnh</button><button type="button" class="vbtn primary" data-hk-new data-go="${K0 === 'KDT' ? 'ho-so-pd-kdt' : 'ho-so-ct-kdt'}/create">${icon('add')} Thêm mới</button>` })}
       <div class="vcard">
         <div class="pg-head"><span></span><div class="r">
           ${L.adv ? '' : `<label class="vsearch" style="width:264px">${icon('search')}<input id="hk-kw" maxlength="255" placeholder="${K0 === 'KDT' ? 'Tìm kiếm theo mã phê duyệt KĐT, mã KĐT, tên hồ sơ' : 'Tìm kiếm theo mã hồ sơ, mã KĐT, tên hồ sơ'}" value="${esc(L.kw)}"></label>`}

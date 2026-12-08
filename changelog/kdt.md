@@ -3,6 +3,16 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-12-08 — Điều chỉnh hồ sơ chủ trương / phê duyệt KĐT (nhánh `kdt/dieu-chinh`, T113 B1)
+
+- **Tài liệu:** YC-DC-KDT (BA Nhi, 08/12) + QT-8.6.5 "Điều chỉnh KĐT"; quyết định D-174 (cds-vht), plan T113 §4.1 trạng thái, §4.2 Thầu / Hợp đồng.
+- **Danh sách hồ sơ chủ trương / phê duyệt KĐT:** nút **Điều chỉnh** (cạnh Thêm mới), cột **Hồ sơ gốc** (mã + lần); trạng thái hồ sơ thêm **Đang được điều chỉnh** / **Đã được điều chỉnh** (cả bộ lọc).
+- **Màn mới Thêm mới điều chỉnh** `#/ho-so-ct-kdt/dieu-chinh`, `#/ho-so-pd-kdt/dieu-chinh` (SCR-KDT-01, 02): chọn hồ sơ gốc (không đủ điều kiện hiện mờ kèm lý do), form như Tạo mới điền sẵn, card Thông tin điều chỉnh (Lần, Lý do *), Nội dung điều chỉnh (trước / sau, tự so), Kết quả đã thực hiện (KHLCNT, gói thầu, hợp đồng của KĐT; chặn Gửi khi tổng mức vốn < giá trị đã cam kết). Gửi = khởi tạo cùng quy trình, hồ sơ mang `adj`.
+- **Trạng thái suy từ hồ sơ hiệu lực:** hồ sơ đã được điều chỉnh không còn hiệu lực; chủ trương điều chỉnh sau phê duyệt → KĐT về Hoàn thành chủ trương, phải điều chỉnh phê duyệt; KĐT đang điều chỉnh không làm nguồn KHLCNT mới. Chi tiết hồ sơ KĐT: card Thông tin điều chỉnh / Lịch sử điều chỉnh. Chi tiết KĐT: Loại hồ sơ "Điều chỉnh …".
+- File dùng chung: `js/flow.js` (adj trên hồ sơ đang chạy, căn cứ chủ trương hiệu lực khi điều chỉnh phê duyệt; hậu tố `-n` của hồ sơ phê duyệt không đếm hồ sơ điều chỉnh chủ trương), `js/screens.js` (một dòng ở `kdtCaseTabs`), `js/thau.js` (T4: `srcInfo.adjusting`; Lập KHLCNT hiện mờ KĐT đang điều chỉnh, kèm lý do — như ĐXMS đã điều chỉnh). `Kdt.meta`: `approved` giữ nghĩa "đã có phê duyệt" (KHLCNT đã lập vẫn hợp lệ), thêm cờ `adjusting`.
+- Dữ liệu mẫu: HS-2026-0150 (điều chỉnh chủ trương HS-2026-0023, Hoàn thành; lấy số trống như hồ sơ điều chỉnh khi chạy). Điều chỉnh phê duyệt không để mẫu — KĐT-2026-0012 là KĐT đã duyệt duy nhất, căn cứ của nhiều test Thầu; e2e tự tạo qua màn.
+- Test cũ cập nhật theo hành vi mới: `b2-backlog` (21 hồ sơ chủ trương), `t45` (câu báo Điều chỉnh; phê duyệt KĐT-2026-0023 kế thừa chủ trương hiệu lực HS-2026-0150), `kdt-ho-so` (card điều chỉnh; giới hạn 60 giây); điểm treo mới **P-KDT-01** (GIẢ LẬP: KĐT nhận giá trị ngay khi Gửi). E2E mới `kdt-dieu-chinh`.
+
 ## 2026-11-30 — Sửa theo kho comment review 30/11 huylx4, phuctd7 (nhánh `kdt/review-30-11`)
 
 - **Danh sách KĐT** (#247, #248): ô Hồ sơ chủ trương / Hồ sơ phê duyệt có dòng 2 là trạng thái hồ sơ (Bản nháp / Đang xử lý / Hoàn thành / Đã chuyển quy trình / Dừng xử lý); "+n" và di chuột xem đủ giữ nguyên. #205 (placeholder): không sửa (người dùng 30/11).

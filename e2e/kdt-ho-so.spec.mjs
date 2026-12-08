@@ -25,6 +25,7 @@ const card = (page) => page.locator('main .pg > section.vcard > h3, main .pg > s
 const OUT = (page) => page.locator('main section.vcard', { has: page.locator('h3', { hasText: 'Văn bản đầu ra' }) });
 
 test('SCR-20 KĐT: mọi mã hồ sơ ở Danh sách hồ sơ của 13 KĐT mở Chi tiết hồ sơ, Xem BPMN mở sơ đồ MS13 / MS14, quay lại đúng màn', async ({ page }) => {
+  test.setTimeout(60000); // mở mọi hồ sơ của mọi KĐT — chạy song song cả bộ thì quá 30 giây
   await fresh(page, '#/kdt');
   const kdts = await page.evaluate(() => Flow.kdtAll().map((x) => x.code));
   expect(kdts.length).toBeGreaterThanOrEqual(12);
@@ -38,11 +39,14 @@ test('SCR-20 KĐT: mọi mã hồ sơ ở Danh sách hồ sơ của 13 KĐT mở
       await page.locator(`[data-kdt-profiles] tbody a.link[data-go="ho-so-kdt/${code}"]`).first().click();
       await expect(page).toHaveURL(new RegExp(`#/ho-so-kdt/${code}$`));
       await expect(page.locator('.pg-title')).toHaveText('Chi tiết hồ sơ');
-      expect(await card(page)).toEqual(['Thông tin chung']); // Quy trình ở tab Tiến trình; [30/11 #243–#246] tài liệu, văn bản ở tab Tài liệu & văn bản
+      // Quy trình ở tab Tiến trình; [30/11 #243–#246] tài liệu, văn bản ở tab Tài liệu & văn bản. T113: hồ sơ điều chỉnh / hồ sơ gốc thêm card điều chỉnh.
+      const cs = await card(page);
+      expect(cs[0]).toBe('Thông tin chung');
+      expect(cs.slice(1).every((t) => ['Thông tin điều chỉnh', 'Lịch sử điều chỉnh'].includes(t))).toBe(true);
       await expect(page.locator('main .dx-tabs .tab').nth(1)).toHaveText('Tiến trình');
-      await expect(page.locator('.ginfo')).not.toContainText('Mã KĐT'); // Review 28/11 #219–#224
+      await expect(page.locator('.ginfo').first()).not.toContainText('Mã KĐT'); // Review 28/11 #219–#224
       // T45 (D-103): hồ sơ <mã>-2 là hồ sơ phê duyệt KĐT, còn lại là hồ sơ phê duyệt chủ trương KĐT.
-      await expect(page.locator('.ginfo')).toContainText(`Loại hồ sơ${/-2$/.test(code) ? 'Phê duyệt KĐT' : 'Chủ trương KĐT'}`);
+      await expect(page.locator('.ginfo').first()).toContainText(`Loại hồ sơ${/-2$/.test(code) ? 'Phê duyệt KĐT' : 'Chủ trương KĐT'}`);
       expect(await mainText(page)).not.toMatch(BA);
       await page.locator('.pg-head .r .vbtn', { hasText: 'Xem BPMN' }).click();
       await expect(page.locator('.pg-title')).toHaveText('Chi tiết BPMN');

@@ -40,7 +40,7 @@ test('Danh sách hồ sơ KĐT: mọi hồ sơ mở được; tìm kiếm nâng 
   await as(page, 'minh', '#/ho-so-kdt');
   const n = await page.locator('main .vtable tbody tr').count();
   expect(n).toBe(10);
-  await expect(page.locator('main .pager, main [data-pager="hkdt"]').first()).toContainText('20'); // T58: thêm 6 hồ sơ chủ trương mẫu
+  await expect(page.locator('main .pager, main [data-pager="hkdt"]').first()).toContainText('21'); // T58: thêm 6 hồ sơ chủ trương mẫu; T113: + HS-2026-0150 điều chỉnh chủ trương
   await page.locator('#hk-kw').fill('HS-2026-0012');
   await page.locator('#hk-kw').press('Enter');
   await expect(page.locator('main .vtable tbody tr')).toHaveCount(1);
