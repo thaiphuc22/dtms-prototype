@@ -15,7 +15,7 @@
 
 | Nhánh | Việc | Pha | PR |
 |---|---|---|---|
-| `qlts/comment-0712` | Kho comment 07/12 (#523–#553) | VERIFY | (mở) |
+| `qlts/comment-0712` | Kho comment 07/12 (#523–#553) | VERIFY | #37 |
 
 ## Màn
 

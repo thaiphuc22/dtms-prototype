@@ -2,7 +2,7 @@
 
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 
-## 2026-12-08 — Kho comment review 07/12: duyệt TTMS, lấy hàng trước, Nợ hàng NXK theo Blueprint, ký gửi kho, công nợ (nhánh `qlts/comment-0712`)
+## 2026-12-08 — Kho comment review 07/12: duyệt TTMS, lấy hàng trước, Nợ hàng NXK theo Blueprint, ký gửi kho, công nợ (nhánh `qlts/comment-0712`, PR #37)
 
 - **Duyệt trên hệ thống** (#538, #551, #552): phiếu mượn, lấy hàng trước, ký gửi — Lưu là gửi Trung tâm Mua sắm duyệt (**Chờ duyệt**); TTMS **Duyệt / Từ chối** (bắt buộc lý do) ngay ở chi tiết; bị từ chối thì người lập sửa và gửi lại; chỉ phiếu **Đã duyệt** mới giao hàng / cập nhật tiến độ. Tab Lịch sử phê duyệt; mượn trả 5 tab (Chờ duyệt · Đã duyệt · Đang giao · Đóng · Từ chối, TTMS mặc định Chờ duyệt); Việc của tôi có việc duyệt (TTMS) và sửa gửi lại (người lập). Phạm vi dữ liệu hai cấp TTMS + đơn vị. Điểm treo mới **P-QLTS-16** (vênh MT-BR07 / LT-BR07 "trình ký ngoài hệ thống"; thật: BPMN một bước TTMS duyệt).
 - **Lấy hàng trước** (#533–#545): Đề tài / dự án thêm **Khác** + ô mã đề tài (#533); bỏ Lý do (#534) — tình trạng mua tự suy; dòng hàng thêm Ký mã hiệu nhà sản xuất, Đối tác giao, Ngày giao hàng dự kiến (#535–#537, cả Nhập Excel); tiến độ chỉ ghi **Ngày nhập kho / Ngày KCS / Ngày xuất kho** + **Mã ĐXMS** (#539–#543); nút **Cập nhật giao hàng** (ngày, đơn vị nhận, SL từng dòng, không vượt SL yêu cầu + phụ lục, #544) và **Bổ sung phụ lục** (#545); Đóng phiếu vào Thao tác khác.
