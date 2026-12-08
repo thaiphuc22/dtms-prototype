@@ -1375,7 +1375,7 @@
     return `<aside class="bp-info" data-bp-info><div class="bp-info-h"><b>Thông tin bước</b><button type="button" class="vbtn icon ghost" aria-label="Đóng" data-bp-close>${icon('close')}</button></div><div class="bp-info-b">${body}</div></aside>`;
   }
   /* Chi tiết hồ sơ mẫu: quay lại màn đã mở nó (Giám sát tiến trình, Chi tiết / Chỉnh sửa ĐXMS), còn lại về Danh sách hồ sơ. */
-  const backOf = (from) => (from && (from === 'giam-sat-tien-trinh' || /^dxms\/[^/]+(\/edit)?$/.test(from) || from === 'viec-cua-toi') ? from : 'ho-so-dxms');
+  const backOf = (from) => (from && (from === 'giam-sat-tien-trinh' || from === 'qt/giam-sat-tien-trinh' || /^dxms\/[^/]+(\/edit)?$/.test(from) || from === 'viec-cua-toi') ? from : 'ho-so-dxms');
   const bpmnNotes = () => [`Sơ đồ vẽ lại từ BPMN chuẩn ${esc(window.BPMN_SOURCE.file)} · trang "${esc(window.BPMN_DIAGRAM.page)}" (61 task; sinh bằng tools/bpmn-diagram-extract.mjs). Bản thật dùng app-bpmn-viewer (bpmn-js) đọc XML của quy trình đã deploy.`,
     'Bước đang xử lý tô theo ACTIVE_STEP_PAINT của source (nền #e9fbf0, viền #5fe495 3px); nhiều việc song song thì tô cả. Không có thanh công cụ (showToolbar=false); kéo để di chuyển, cuộn chuột để phóng to/thu nhỏ.',
     'Khác source: source mở ở chế độ vừa khung (fit-viewport); sơ đồ ĐTMS rộng 28.000px nên prototype mở canh giữa bước hiện tại để đọc được chữ. Hồ sơ đã kết thúc thì mở vừa khung.'];
@@ -1393,7 +1393,7 @@
     .concat(['<b>T45 (D-103)</b>: KĐT có hai loại hồ sơ — <b>Phê duyệt chủ trương KĐT</b> (MS13 bước 1–48 hai giai đoạn BM-01, hoặc 1–38 + 61–62 gộp BM-00; Phạm vi Chủ trương / Chủ trương và KĐT) và <b>Phê duyệt KĐT</b> (chọn 1 hồ sơ chủ trương đã duyệt, chạy từ bước 49; MS14 từ bước 46). Quy trình của hồ sơ chỉ gồm bước của chính hồ sơ: hồ sơ KĐT ghi "Kế thừa từ hồ sơ chủ trương" cho các bước trước điểm nối, Lịch sử hồ sơ không lặp lịch sử của hồ sơ chủ trương; hồ sơ chủ trương không có các bước của vòng KĐT.',
       'Hồ sơ KĐT: Thông tin chung có <b>Hồ sơ chủ trương</b> (mở Chi tiết hồ sơ chủ trương), Luồng chủ trương, Tổng mức vốn KĐT (nhập lúc tạo); khi luồng theo Tổng mức vốn KĐT khác luồng chủ trương thì có tag <b>Luồng khác chủ trương</b> cạnh tiêu đề, Luồng KĐT và Giải trình (D-103 — chỗ thứ 3 của cảnh báo; hiện cho mọi vai ở Chi tiết hồ sơ và màn xử lý việc).']);
   /* Chi tiết hồ sơ KĐT: quay lại màn đã mở nó (KĐT, Giám sát tiến trình, Việc của tôi), còn lại về Chi tiết KĐT. */
-  const kdtBackOf = (from, kdt) => (from && (from === 'giam-sat-tien-trinh' || from === 'viec-cua-toi' || from === 'ho-so-ct-kdt' || from === 'ho-so-pd-kdt' || /^(ycbg|ycbg-kdt|khlcnt)(\/[^/]+)?$/.test(from) || /^kdt\/[^/]+(\/(edit|chuyen-luong))?$/.test(from)) ? from : 'kdt/' + encodeURIComponent(kdt));
+  const kdtBackOf = (from, kdt) => (from && (from === 'giam-sat-tien-trinh' || from === 'qt/giam-sat-tien-trinh' || from === 'viec-cua-toi' || from === 'ho-so-ct-kdt' || from === 'ho-so-pd-kdt' || /^(ycbg|ycbg-kdt|khlcnt)(\/[^/]+)?$/.test(from) || /^kdt\/[^/]+(\/(edit|chuyen-luong))?$/.test(from)) ? from : 'kdt/' + encodeURIComponent(kdt));
 
   /* ---------- T34 v0.2 (D-92, D-93): ĐXMS không còn màn Chi tiết hồ sơ riêng ----------
      Hồ sơ là bản ghi kỹ thuật của ĐXMS (1 – 1 wf_profile). Phần của SCR-20 (Quy trình, Lịch sử xử lý, Danh sách tài liệu, Văn bản đầu ra,

@@ -24,7 +24,7 @@
     "bao-cao": { "label": "Báo cáo", "prefix": "BC", "owners": [],
       "files": ["changelog/bao-cao.md", "state/bao-cao.md", "js/data-bao-cao.js", "js/bao-cao.js", "e2e/t49-*.spec.mjs", "e2e/t65-*.spec.mjs", "e2e/t61-*.spec.mjs", "e2e/t69-*.spec.mjs", "e2e/t70-*.spec.mjs"] },
     "quan-tri": { "label": "Quản trị (quy trình, ma trận, eForm, DMDC, thông báo, trình ký)", "prefix": "QT", "owners": [],
-      "files": ["changelog/quan-tri.md", "state/quan-tri.md", "js/data-quan-tri.js", "js/quy-trinh.js", "js/ma-tran.js", "js/catalog.js", "js/trinh-ky.js", "js/thong-bao.js", "e2e/quy-trinh*.spec.mjs", "e2e/ma-tran*.spec.mjs",
+      "files": ["changelog/quan-tri.md", "state/quan-tri.md", "js/data-quan-tri.js", "js/quy-trinh.js", "js/ma-tran.js", "js/catalog.js", "js/trinh-ky.js", "js/thong-bao.js", "js/qt-chung.js", "e2e/quy-trinh*.spec.mjs", "e2e/ma-tran*.spec.mjs",
         "e2e/dmdc*.spec.mjs", "e2e/eform*.spec.mjs", "e2e/t54-*.spec.mjs"] },
     "phan-quyen": { "label": "Người dùng tập trung — Phân quyền", "prefix": "PQ", "owners": [],
       "files": ["changelog/phan-quyen.md", "state/phan-quyen.md", "js/data-phan-quyen.js", "js/phan-quyen.js", "e2e/phan-quyen*.spec.mjs"] },

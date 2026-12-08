@@ -374,14 +374,14 @@ const asQt = async (page, hash) => {
 };
 const V2 = '2251799813690112', V1 = '2251799813685377';
 // {rule} = id luật mẫu đầu tiên (sinh khi nạp trang).
-const WF_ROUTES = ['#/giam-sat-tien-trinh', '#/quy-trinh', `#/quy-trinh/${V2}`, `#/quy-trinh/${V1}`, '#/quy-trinh/2251799813690540',
-  '#/quy-trinh/2251799813691208', '#/ma-tran/display-rule', '#/ma-tran/display-rule/create', '#/ma-tran/display-rule/{rule}/edit',
-  '#/ma-tran/display-rule/{rule}/view', '#/ma-tran/bpmn-reconcile', '#/ma-tran/action-catalog', '#/ma-tran/action-catalog/GUI_DUYET'];
+const WF_ROUTES = ['#/qt/giam-sat-tien-trinh', '#/qt/quy-trinh', `#/qt/quy-trinh/${V2}`, `#/qt/quy-trinh/${V1}`, '#/qt/quy-trinh/2251799813690540',
+  '#/qt/quy-trinh/2251799813691208', '#/qt/ma-tran/display-rule', '#/qt/ma-tran/display-rule/create', '#/qt/ma-tran/display-rule/{rule}/edit',
+  '#/qt/ma-tran/display-rule/{rule}/view', '#/qt/ma-tran/bpmn-reconcile', '#/qt/ma-tran/action-catalog', '#/qt/ma-tran/action-catalog/GUI_DUYET'];
 const go = (page, h) => page.evaluate((x) => { location.hash = x; }, h);
 
 for (const r of WF_ROUTES) {
   test(`C3: không có chữ BA ngoài nút (i) — ${r}`, async ({ page }) => {
-    await asQt(page, '#/quy-trinh');
+    await asQt(page, '#/qt/quy-trinh');
     const id = await page.evaluate(() => MaTran.rules()[0].id);
     await go(page, r.replace('{rule}', id));
     await expect(page.locator('main .pg-title .info-i').first()).toBeVisible();
@@ -392,11 +392,11 @@ for (const r of WF_ROUTES) {
 }
 
 test('C3: SCR-42 — panel của mọi phần tử trên 5 sơ đồ không có chữ BA', async ({ page }) => {
-  await asQt(page, '#/quy-trinh');
-  const keys = await page.evaluate(() => QuyTrinh.WORKFLOWS.flatMap((w) => w.versions.map((v) => [v.key, v.page])));
+  await asQt(page, '#/qt/quy-trinh');
+  const keys = await page.evaluate(() => QuyTrinh.WORKFLOWS.flatMap((w) => w.versions.filter((v) => v.page).map((v) => [v.key, v.page]))); // 08/12: quy trình KHCN mẫu không có sơ đồ
   expect(keys.length).toBe(7); // T29 B1: MS01 (2 phiên bản), MS02, MS13, MS14; T67 T1: MS18, MS19
   for (const [key, pg] of keys) {
-    await go(page, '#/quy-trinh/' + key);
+    await go(page, '#/qt/quy-trinh/' + key);
     await expect(page.locator('.bp-vp')).toBeVisible();
     const res = await page.evaluate(([k, p]) => {
       const ids = BPMN_DIAGRAMS[p].nodes.filter((n) => n.el).map((n) => n.el.id);
@@ -417,7 +417,7 @@ test('C3: SCR-42 — panel của mọi phần tử trên 5 sơ đồ không có 
 });
 
 test('C3: SCR-41 — mọi dòng phiên bản mở được Chi tiết quy trình', async ({ page }) => {
-  await asQt(page, '#/quy-trinh');
+  await asQt(page, '#/qt/quy-trinh');
   for (const k of ['DTMS_MS01', 'DTMS_MS02', 'DTMS_MS13', 'DTMS_MS14']) {
     const tg = page.locator(`[data-vtt-key="${k}"]`);
     if (await tg.count()) await tg.click();
@@ -447,10 +447,10 @@ async function allLinks(page, sel, pager) {
 }
 
 test('C3: SCR-43 — mọi Mã luật mở Xem chi tiết, mọi Mã hành động mở Chi tiết hành động', async ({ page }) => {
-  await asQt(page, '#/ma-tran/display-rule');
+  await asQt(page, '#/qt/ma-tran/display-rule');
   const rules = await allLinks(page, '.mt-table tbody td:nth-child(4) a.link', '[data-pager="mt"]');
   expect(rules.length).toBe(await page.evaluate(() => MaTran.rules().length));
-  const acts = [...new Set(await page.evaluate(() => MaTran.rules().map((r) => '#/ma-tran/action-catalog/' + r.action)))];
+  const acts = [...new Set(await page.evaluate(() => MaTran.rules().map((r) => '#/qt/ma-tran/action-catalog/' + r.action)))];
   for (const h of rules) {
     await go(page, h);
     await expect(page.locator('.pg-title')).toContainText('Xem chi tiết luật');
@@ -465,7 +465,7 @@ test('C3: SCR-43 — mọi Mã luật mở Xem chi tiết, mọi Mã hành độ
 });
 
 test('C3: SCR-46/47 — mọi hành động mở được; mọi quy trình áp dụng mở Chi tiết quy trình', async ({ page }) => {
-  await asQt(page, '#/ma-tran/action-catalog');
+  await asQt(page, '#/qt/ma-tran/action-catalog');
   const hrefs = () => page.locator('main table tbody a.link').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
   // Danh mục > 10 hành động (T17 thêm UPDATE_MEMBERS) → gom cả trang 2.
   const acts = await hrefs();
@@ -485,7 +485,7 @@ test('C3: SCR-46/47 — mọi hành động mở được; mọi quy trình áp 
 });
 
 test('C3: SCR-48 — mọi Mã hồ sơ mở Chi tiết hồ sơ', async ({ page }) => {
-  await asQt(page, '#/giam-sat-tien-trinh');
+  await asQt(page, '#/qt/giam-sat-tien-trinh');
   await page.locator('.vpager .ps-t').click();
   await page.locator('.vpager [data-ps="50"]').click();
   const hrefs = await page.locator('.vtable tbody td:nth-child(4) a.link').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
@@ -503,12 +503,12 @@ test('C3: SCR-48 — mọi Mã hồ sơ mở Chi tiết hồ sơ', async ({ page
 test('C4: ?capture=1 — màn Quản trị quy trình ẩn nút (i); sơ đồ SCR-42 vẽ gọn', async ({ page }) => {
   await page.goto(INDEX + '?capture=1#/viec-cua-toi');
   await page.evaluate(() => { localStorage.clear(); Flow.setPersona('qt'); });
-  for (const h of ['#/giam-sat-tien-trinh', '#/quy-trinh', '#/ma-tran/display-rule', '#/ma-tran/bpmn-reconcile', '#/ma-tran/action-catalog']) {
+  for (const h of ['#/qt/giam-sat-tien-trinh', '#/qt/quy-trinh', '#/qt/ma-tran/display-rule', '#/qt/ma-tran/bpmn-reconcile', '#/qt/ma-tran/action-catalog']) {
     await go(page, h);
     await expect(page.locator('main .pg-title').first()).toBeVisible();
     await expect(page.locator('main .info-i').first()).toBeHidden();
   }
-  await go(page, '#/quy-trinh/' + V2);
+  await go(page, '#/qt/quy-trinh/' + V2);
   await expect(page.locator('.bp-svg')).toBeVisible();
   await expect(page.locator('.bp-svg foreignObject')).toHaveCount(0);
 });

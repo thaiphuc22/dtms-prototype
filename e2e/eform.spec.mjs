@@ -573,13 +573,13 @@ const pickEl = (page, key, pg, id) => page.evaluate(([k, p, i]) => {
 const formCell = (page) => page.locator('.wf-el .wf-f').filter({ has: page.locator('.k', { hasText: /^Biểu mẫu$/ }) }).locator('.v');
 const goHash = (page, h) => page.evaluate((x) => { location.hash = x; }, h);
 const openWf = async (page, k) => {
-  await goHash(page, '#/quy-trinh/' + k);
-  await expect(page).toHaveURL(new RegExp(`#/quy-trinh/${k}$`));
+  await goHash(page, '#/qt/quy-trinh/' + k);
+  await expect(page).toHaveURL(new RegExp(`#/qt/quy-trinh/${k}$`));
   await expect(page.locator('.bp-vp')).toBeVisible();
 };
 
 test('B4: SCR-42 — mã biểu mẫu trong panel là link mở Thiết kế biểu mẫu; quay lại / Huỷ về Chi tiết quy trình (MS01, MS02)', async ({ page }) => {
-  await asAdmin(page, '#/quy-trinh');
+  await asAdmin(page, '#/qt/quy-trinh');
   await openWf(page, WF.MS01);
   await pickEl(page, WF.MS01, 'MS01 v1.1', 'Activity_13');
   await expect(formCell(page)).toHaveText('BM-01; Checklist 01 (đối với luồng >160 tỷ) - BM-09; Checklist 02 (đối với luồng <160 tỷ)');
@@ -592,12 +592,12 @@ test('B4: SCR-42 — mã biểu mẫu trong panel là link mở Thiết kế bi�
   await expect(page.locator('[data-efd-save]')).toBeVisible();
   await expect(page.locator('[data-efd-ro]')).toHaveCount(0);
   await page.locator('.efd-back').click();
-  await expect(page).toHaveURL(new RegExp(`#/quy-trinh/${WF.MS01}$`));
+  await expect(page).toHaveURL(new RegExp(`#/qt/quy-trinh/${WF.MS01}$`));
   await expect(page.locator('.wf-el')).toBeVisible();
   await formCell(page).locator('a.link', { hasText: 'BM-09' }).click();
   await expect(page).toHaveURL(/#\/eform\/9\/thiet-ke$/);
   await page.locator('.efd-bar [data-efd-leave]', { hasText: 'Huỷ' }).click();
-  await expect(page).toHaveURL(new RegExp(`#/quy-trinh/${WF.MS01}$`));
+  await expect(page).toHaveURL(new RegExp(`#/qt/quy-trinh/${WF.MS01}$`));
   for (const p of ['MS01']) {
     await openWf(page, WF[p]);
     await pickEl(page, WF[p], 'MS01 v1.1', 'Activity_20');
@@ -605,7 +605,7 @@ test('B4: SCR-42 — mã biểu mẫu trong panel là link mở Thiết kế bi�
     await formCell(page).locator('a.link').click();
     await expect(page).toHaveURL(/#\/eform\/4\/thiet-ke$/);
     await page.locator('.efd-back').click();
-    await expect(page).toHaveURL(new RegExp(`#/quy-trinh/${WF[p]}$`));
+    await expect(page).toHaveURL(new RegExp(`#/qt/quy-trinh/${WF[p]}$`));
   }
   // MS02: chưa có biểu mẫu E-Form Điều chỉnh ĐXMS (P-43, P-44) → chỉ chữ.
   await openWf(page, WF.MS02);
@@ -640,7 +640,7 @@ test('B4: SCR-42 → biểu mẫu Dừng hoạt động mở chỉ xem; mở t�
   await page.keyboard.press('Escape');
   const before = await page.evaluate(() => EForm.rows().find((r) => r.code === 'BM-04').history.length);
   await page.locator('.efd-back').click();
-  await expect(page).toHaveURL(new RegExp(`#/quy-trinh/${WF.MS01}$`));
+  await expect(page).toHaveURL(new RegExp(`#/qt/quy-trinh/${WF.MS01}$`));
   expect(await page.evaluate(() => EForm.rows().find((r) => r.code === 'BM-04').history.length)).toBe(before);
   // Từ danh sách (icon Thiết kế) → sửa được như B3.
   await goHash(page, '#/eform');
@@ -651,7 +651,7 @@ test('B4: SCR-42 → biểu mẫu Dừng hoạt động mở chỉ xem; mở t�
 });
 
 test('B4: SCR-44 — Biểu mẫu sử dụng lấy biểu mẫu Hoạt động (Mã - Tên); luật gắn biểu mẫu đã dừng vẫn hiện kèm (Dừng hoạt động)', async ({ page }) => {
-  await asAdmin(page, '#/ma-tran/display-rule/create');
+  await asAdmin(page, '#/qt/ma-tran/display-rule/create');
   await page.locator('[data-vsel="mtf-form"]').click();
   const active = await page.evaluate(() => EForm.rows().filter((r) => r.active).map((r) => r.code));
   expect(active).not.toContain('BM-01-V0');
@@ -667,9 +667,9 @@ test('B4: SCR-44 — Biểu mẫu sử dụng lấy biểu mẫu Hoạt động 
   // Dừng hoạt động BM-04 → không còn trong danh sách chọn; luật đang gắn BM-04 vẫn hiện.
   await page.evaluate(() => { EForm.rows().find((r) => r.code === 'BM-04').active = false; });
   const id = await page.evaluate(() => MaTran.rules().find((r) => r.form === 'BM-04').id);
-  await goHash(page, `#/ma-tran/display-rule/${id}/view`);
+  await goHash(page, `#/qt/ma-tran/display-rule/${id}/view`);
   await expect(page.locator('.mt-ro').filter({ hasText: 'Biểu mẫu sử dụng' }).locator('.mt-v')).toHaveText('BM-04 - Phiếu nhận xét (Dừng hoạt động)');
-  await goHash(page, `#/ma-tran/display-rule/${id}/edit`);
+  await goHash(page, `#/qt/ma-tran/display-rule/${id}/edit`);
   await page.locator('[data-vsel="mtf-form"]').click();
   await expect(page.locator('.vsel-panel [data-opt]')).toHaveCount(active.length);
   await expect(page.locator('.vsel-panel [data-opt="BM-04"]')).toHaveText('BM-04 - Phiếu nhận xét (Dừng hoạt động)');
@@ -677,7 +677,7 @@ test('B4: SCR-44 — Biểu mẫu sử dụng lấy biểu mẫu Hoạt động 
 });
 
 test('C3: SCR-42 — mọi link biểu mẫu của MS01 mở được Thiết kế, không chữ BA (cả chế độ chỉ xem)', async ({ page }) => {
-  await asAdmin(page, '#/quy-trinh');
+  await asAdmin(page, '#/qt/quy-trinh');
   const ids = await page.evaluate(() => [...new Set(BPMN_DIAGRAMS['MS01 v1.1'].nodes.filter((n) => n.el && /BM-|Checklist/.test(n.el.form || '')).map((n) => n.el.id))]);
   const seen = new Set();
   for (const p of ['MS01']) {
@@ -691,7 +691,7 @@ test('C3: SCR-42 — mọi link biểu mẫu của MS01 mở được Thiết k�
   expect([...seen].sort((a, b) => a - b)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11']);
   await page.evaluate(() => { EForm.rows().forEach((r) => { r.active = false; }); });
   for (const id of seen) {
-    await page.evaluate(([k, i]) => { location.hash = '#/quy-trinh/' + k; setTimeout(() => EForm.openFrom(i, 'quy-trinh/' + k), 0); }, [WF.MS01, id]);
+    await page.evaluate(([k, i]) => { location.hash = '#/qt/quy-trinh/' + k; setTimeout(() => EForm.openFrom(i, 'qt/quy-trinh/' + k), 0); }, [WF.MS01, id]);
     await expect(page).toHaveURL(new RegExp(`#/eform/${id}/thiet-ke$`));
     await expect(page.locator('[data-efd-ro]')).toBeVisible();
     await expect(page.locator('.efd-f').first()).toBeVisible();

@@ -29,9 +29,9 @@ async function pick(page, id) {
 }
 
 test('SCR-41: MS18, MS19 có trong danh sách, một phiên bản Hoạt động', async ({ page }) => {
-  await as(page, 'qt', '#/quy-trinh');
+  await as(page, 'qt', '#/qt/quy-trinh');
   const rows = page.locator('.vtt tbody tr');
-  await expect(rows.locator('td:nth-child(4)')).toContainText(['Lập và phê duyệt kế hoạch lựa chọn nhà thầu', 'Tổ chức lựa chọn nhà thầu']);
+  await expect(rows.locator('td:nth-child(5)')).toContainText(['Lập và phê duyệt kế hoạch lựa chọn nhà thầu', 'Tổ chức lựa chọn nhà thầu']);
   await page.locator('[data-vtt-key="DTMS_MS18"]').click();
   const kid = page.locator('.vtt tbody tr.child');
   await expect(kid).toHaveCount(1);
@@ -41,9 +41,9 @@ test('SCR-41: MS18, MS19 có trong danh sách, một phiên bản Hoạt động
 });
 
 test('SCR-42: sơ đồ MS18 — 23 bước, service task tích hợp, user task có vai', async ({ page }) => {
-  await as(page, 'qt', `#/quy-trinh/${K18}`);
+  await as(page, 'qt', `#/qt/quy-trinh/${K18}`);
   await expect(page.locator('.bp-vp[data-page="MS18"]')).toHaveCount(1);
-  await expect(page.locator('.ginfo .v').nth(2)).toHaveText('Lập và phê duyệt kế hoạch lựa chọn nhà thầu');
+  await expect(page.locator('.ginfo .v').nth(3)).toHaveText('Lập và phê duyệt kế hoạch lựa chọn nhà thầu');
   await expect(page.locator('.bp-vp [data-el^="Activity_"]')).toHaveCount(23);
   await pick(page, 'Activity_10');
   const panel = page.locator('.wf-el');
@@ -62,7 +62,7 @@ test('SCR-42: sơ đồ MS18 — 23 bước, service task tích hợp, user task
 });
 
 test('SCR-42: sơ đồ MS19 — 24 bước, 10 quy trình con theo hình thức LCNT', async ({ page }) => {
-  await as(page, 'qt', `#/quy-trinh/${K19}`);
+  await as(page, 'qt', `#/qt/quy-trinh/${K19}`);
   await expect(page.locator('.bp-vp[data-page="MS19"]')).toHaveCount(1);
   await expect(page.locator('.bp-vp [data-el^="Activity_"]')).toHaveCount(24);
   const types = await page.evaluate(() => window.BPMN_DIAGRAMS.MS19.nodes.filter((n) => n.el && n.el.type === 'callActivity').map((n) => n.t));

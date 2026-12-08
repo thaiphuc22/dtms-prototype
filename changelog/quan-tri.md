@@ -3,6 +3,14 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-12-08 — Quản trị quy trình thành phân hệ dùng chung (khung `qt`)
+
+- Người dùng chọn "chuyển hẳn" như Quản lý thông báo: thẻ **Quản trị quy trình** ở SCR-101 (`js/phan-he.js`), khung `qt` (`js/qt-chung.js`). Menu: Quản lý quy trình, Danh mục nghiệp vụ, Thử chọn quy trình, Ma trận hành động, Giám sát tiến trình, Phân hệ đăng ký. Bỏ nhóm Quản lý quy trình khỏi menu ĐTMS; route cũ `#/quy-trinh…`, `#/ma-tran…`, `#/giam-sat-tien-trinh` chuyển sang `#/qt/…`.
+- Màn mới SCR-QT-01 / 02 Danh mục nghiệp vụ (khoá phân hệ + mã, biến ngữ cảnh, quy tắc chọn quy trình bằng điều kiện FEEL, ưu tiên, hiệu lực từ, ghim phiên bản, lịch sử thay đổi), SCR-QT-03 Thử chọn quy trình (yêu cầu / phản hồi `POST /resolve`, xét từng quy tắc, nhật ký), SCR-QT-04 Phân hệ đăng ký (tenant Camunda, client gọi API).
+- SCR-41 / 48 thêm cột + lọc Phân hệ; dữ liệu mẫu thêm 23 quy trình KHCN (RD01–RD09, RD02.01 thí điểm Khối 1, RD02.02 có v2) và 5 hồ sơ KHCN ở Giám sát. Ma trận chỉ liệt kê quy trình có sơ đồ trong bản xem.
+- Nguồn: thiết kế `docs/quy-trinh-chung/thiet-ke-service-quy-trinh.md` (cds-vht, 08/12). Điểm treo mới P-QT-03…09 (kiến trúc, mã quyền, phạm vi, mã KHCN, RD08, quy trình dùng chung, phê duyệt quy tắc).
+- Tệp dùng chung: `index.html` (nạp `qt-chung.js`), `js/phan-he.js` (thẻ), `js/screens.js` (`backOf` nhận `qt/giam-sat-tien-trinh`), `modules.json` + CODEOWNERS. e2e mới `quy-trinh-dung-chung`; sửa spec cũ theo route mới.
+
 ## 2026-12-01 — Mẫu thông báo: Phân hệ → Kênh → Sự kiện; một mẫu Đang hoạt động mỗi Kênh + Sự kiện
 
 - Tạo mới chọn Phân hệ → Kênh → Sự kiện (người dùng 01/12): Kênh là ba kênh Email, In-app, SMS; Sự kiện không cho chọn đến khi chọn Kênh, liệt kê sự kiện Đang hoạt động của phân hệ có bật kênh (enabled_channels), dòng đã có mẫu đang hoạt động ghi "(đang dùng mẫu …)". Mã vẫn tự điền <SỰ KIỆN>_<KÊNH>.

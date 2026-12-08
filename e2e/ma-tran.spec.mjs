@@ -23,9 +23,9 @@ const pick = async (page, id, value) => {
 const confirmDlg = (page) => page.locator('.vconfirm');
 
 test('Khung + SCR-43: tiêu đề, tab pill, nút Thêm mới trên hàng tab, bảng theo display-rule-columns', async ({ page }) => {
-  await as(page, 'qt', '#/ma-tran');
-  await expect(page).toHaveURL(/#\/ma-tran\/display-rule$/);
-  await expect(page.locator('.sb-nav [data-go="ma-tran"]')).toHaveClass(/active/);
+  await as(page, 'qt', '#/qt/ma-tran');
+  await expect(page).toHaveURL(/#\/qt\/ma-tran\/display-rule$/);
+  await expect(page.locator('.sb-nav [data-go="qt/ma-tran"]')).toHaveClass(/active/);
   await expect(page.locator('main .pg > .pg-title')).toHaveText('Ma trận hành động');
   await expect(page.locator('.mt-tab')).toHaveText(['Luật hiển thị hành động', 'Đối soát BPMN', 'Danh mục hành động']);
   await expect(page.locator('.mt-tab.on')).toHaveText('Luật hiển thị hành động');
@@ -53,11 +53,11 @@ test('Khung + SCR-43: tiêu đề, tab pill, nút Thêm mới trên hàng tab, b
   expect(await mainText(page)).not.toMatch(BA);
   // Route cũ chuyển hướng.
   await page.goto(page.url().replace(/#.*$/, '') + '#/ph/ma-tran');
-  await expect(page).toHaveURL(/#\/ma-tran\/display-rule$/);
+  await expect(page).toHaveURL(/#\/qt\/ma-tran\/display-rule$/);
 });
 
 test('SCR-43: tìm nhanh, tìm nâng cao 6 trường, làm mới, phân trang', async ({ page }) => {
-  await as(page, 'qt', '#/ma-tran/display-rule');
+  await as(page, 'qt', '#/qt/ma-tran/display-rule');
   await page.locator('#mt-kw').fill('trả lại');
   await page.locator('#mt-kw').press('Enter');
   const kwCount = await rows(page).count();
@@ -83,7 +83,7 @@ test('SCR-43: tìm nhanh, tìm nâng cao 6 trường, làm mới, phân trang', 
 });
 
 test('SCR-43: công tắc Trạng thái hỏi xác nhận (Không → trả lại), xoá luật', async ({ page }) => {
-  await as(page, 'qt', '#/ma-tran/display-rule');
+  await as(page, 'qt', '#/qt/ma-tran/display-rule');
   const sw = rows(page).first().locator('.vswitch');
   await sw.click();
   await expect(confirmDlg(page).locator('h2')).toHaveText('Dừng hoạt động');
@@ -113,9 +113,9 @@ test('SCR-43: công tắc Trạng thái hỏi xác nhận (Không → trả lạ
 });
 
 test('SCR-44 Thêm mới: bắt buộc, Loại theo Hành động, bước lọc theo quy trình, mã viết hoa, trùng mã bị chặn', async ({ page }) => {
-  await as(page, 'qt', '#/ma-tran/display-rule');
+  await as(page, 'qt', '#/qt/ma-tran/display-rule');
   await page.locator('main .pg > .pg-head .r .vbtn.primary').click();
-  await expect(page).toHaveURL(/#\/ma-tran\/display-rule\/create$/);
+  await expect(page).toHaveURL(/#\/qt\/ma-tran\/display-rule\/create$/);
   await expect(page.locator('.mt-tabs')).toHaveCount(0);
   await expect(page.locator('.pg-title')).toHaveText('Thêm mới luật hiển thị hành động');
   await expect(page.locator('main .pg-head .r .vbtn')).toHaveText(['Huỷ', 'Lưu']);
@@ -155,11 +155,11 @@ test('SCR-44 Thêm mới: bắt buộc, Loại theo Hành động, bước lọc
   await expect(page.locator('.vfield.invalid')).toHaveCount(0);
   await page.locator('[data-mt-save]').click();
   expect(await lastToast(page)).toContain('Thêm mới thành công');
-  await expect(page).toHaveURL(/#\/ma-tran\/display-rule$/);
+  await expect(page).toHaveURL(/#\/qt\/ma-tran\/display-rule$/);
   await expect(rows(page).first().locator('td:nth-child(4)')).toHaveText('MS01_T13_SUALAI');
   await expect(rows(page).first().locator('td:nth-child(8)')).toHaveText('28/09/2026');
   // Trùng mã: báo lỗi, giữ nguyên form.
-  await page.goto(page.url().replace(/#.*$/, '') + '#/ma-tran/display-rule/create');
+  await page.goto(page.url().replace(/#.*$/, '') + '#/qt/ma-tran/display-rule/create');
   await pick(page, 'mtf-action', 'GUI_DUYET');
   await page.locator('[data-mt-in="name"]').fill('Gửi chỉ huy duyệt');
   await page.locator('[data-mt-in="code"]').fill('MS01_T11_GUI_DUYET');
@@ -177,11 +177,11 @@ test('SCR-44 Thêm mới: bắt buộc, Loại theo Hành động, bước lọc
   await expect(page).toHaveURL(/\/create$/);
   await page.locator('.vbtn.back').click();
   await confirmDlg(page).locator('#cf-ok').click();
-  await expect(page).toHaveURL(/#\/ma-tran\/display-rule$/);
+  await expect(page).toHaveURL(/#\/qt\/ma-tran\/display-rule$/);
 });
 
 test('SCR-44 Xem / Chỉnh sửa: nhãn-giá trị, chip vai trò, Xem trước theo Tên hiển thị, mã khoá khi sửa', async ({ page }) => {
-  await as(page, 'qt', '#/ma-tran/display-rule');
+  await as(page, 'qt', '#/qt/ma-tran/display-rule');
   await page.locator('#mt-kw').fill('MS01_T13');
   await page.locator('#mt-kw').press('Enter');
   await rows(page).first().locator('td:nth-child(4) a.link').click();
@@ -214,9 +214,9 @@ test('SCR-44 Xem / Chỉnh sửa: nhãn-giá trị, chip vai trò, Xem trước 
 });
 
 test('Ma trận hành động: vai khác Quản trị hệ thống không được cấp quyền', async ({ page }) => {
-  await as(page, 'lan', '#/ma-tran/display-rule');
+  await as(page, 'lan', '#/qt/ma-tran/display-rule');
   await expect(page.locator('.ov-empty')).toHaveText('Bạn chưa được cấp quyền truy cập chức năng này');
-  await page.goto(page.url().replace(/#.*$/, '') + '#/ma-tran/display-rule/create');
+  await page.goto(page.url().replace(/#.*$/, '') + '#/qt/ma-tran/display-rule/create');
   await expect(page.locator('.ov-empty')).toHaveText('Bạn chưa được cấp quyền truy cập chức năng này');
 });
 
@@ -225,9 +225,9 @@ const rtotal = (page) => page.locator('[data-pager="mtr"] .tot');
 const actRow = (page, code) => rows(page).filter({ has: page.locator('a.link', { hasText: new RegExp(`^${code}$`) }) });
 
 test('SCR-45: bố cục, mọi nhánh Đã khớp, lọc, đổi quy trình', async ({ page }) => {
-  await as(page, 'qt', '#/ma-tran/display-rule');
+  await as(page, 'qt', '#/qt/ma-tran/display-rule');
   await page.locator('.mt-tab', { hasText: 'Đối soát BPMN' }).click();
-  await expect(page).toHaveURL(/#\/ma-tran\/bpmn-reconcile$/);
+  await expect(page).toHaveURL(/#\/qt\/ma-tran\/bpmn-reconcile$/);
   await expect(page.locator('.mt-tab.on')).toHaveText('Đối soát BPMN');
   await expect(page.locator('main .pg > .pg-head .r .vbtn.primary')).toHaveText('Đồng bộ/Đối soát luật từ BPMN');
   await expect(page.locator('.mt-card-t')).toHaveText('Đối soát luật hành động với BPMN');
@@ -262,7 +262,7 @@ test('SCR-45: bố cục, mọi nhánh Đã khớp, lọc, đổi quy trình', a
 
 test('SCR-45: xoá luật → Thiếu luật; đồng bộ hỏi xác nhận, sinh lại luật, nhánh thành Đã khớp', async ({ page }) => {
   // T29 B1 (D-54): dữ liệu mẫu đủ luật — xoá luật đầu tiên để có nhánh Thiếu luật.
-  await as(page, 'qt', '#/ma-tran/display-rule');
+  await as(page, 'qt', '#/qt/ma-tran/display-rule');
   const before = await page.evaluate(() => MaTran.rules().length);
   await expect(rows(page).first().locator('td:nth-child(4)')).toHaveText('MS01_T01_HOAN_THANH');
   await rows(page).first().locator('[data-mt-del]').click();
@@ -289,7 +289,7 @@ test('SCR-45: xoá luật → Thiếu luật; đồng bộ hỏi xác nhận, si
 });
 
 test('SCR-46: bảng, chip Mã luật áp dụng +N, tìm nhanh / nâng cao', async ({ page }) => {
-  await as(page, 'qt', '#/ma-tran/action-catalog');
+  await as(page, 'qt', '#/qt/ma-tran/action-catalog');
   await expect(page.locator('.mt-tab.on')).toHaveText('Danh mục hành động');
   await expect(page.locator('main .pg > .pg-head .r')).toHaveCount(0);
   await expect(page.locator('.mt-card-t')).toHaveText('Danh mục hành động');
@@ -321,9 +321,9 @@ test('SCR-46: bảng, chip Mã luật áp dụng +N, tìm nhanh / nâng cao', as
 });
 
 test('SCR-47: xem chi tiết hành động, quy trình áp dụng → Chi tiết quy trình, quay lại', async ({ page }) => {
-  await as(page, 'qt', '#/ma-tran/action-catalog');
+  await as(page, 'qt', '#/qt/ma-tran/action-catalog');
   await rows(page).locator('a.link', { hasText: /^PHE_DUYET$/ }).click();
-  await expect(page).toHaveURL(/#\/ma-tran\/action-catalog\/PHE_DUYET$/);
+  await expect(page).toHaveURL(/#\/qt\/ma-tran\/action-catalog\/PHE_DUYET$/);
   await expect(page.locator('.mt-tabs')).toHaveCount(0);
   await expect(page.locator('.pg-title')).toHaveText('Xem chi tiết hành động');
   await expect(page.locator('.mt-dk')).toHaveText(['Tên hành động', 'Mã hành động', 'Loại hành động', 'Outcome BPMN', 'Mã luật áp dụng']);
@@ -335,23 +335,23 @@ test('SCR-47: xem chi tiết hành động, quy trình áp dụng → Chi tiết
   await expect(rows(page).first().locator('td:nth-child(3)')).toHaveText('Phê duyệt đề xuất mua sắm');
   expect(await mainText(page)).not.toMatch(BA);
   await page.locator('.vbtn.back').click();
-  await expect(page).toHaveURL(/#\/ma-tran\/action-catalog$/);
+  await expect(page).toHaveURL(/#\/qt\/ma-tran\/action-catalog$/);
   // Hành động không có luật; mã không tồn tại.
-  await page.goto(page.url().replace(/#.*$/, '') + '#/ma-tran/action-catalog/LUU');
+  await page.goto(page.url().replace(/#.*$/, '') + '#/qt/ma-tran/action-catalog/LUU');
   await expect(page.locator('.mt-ro').filter({ hasText: 'Mã luật áp dụng' }).locator('.mt-dv')).toHaveText('-');
   await expect(page.locator('.mt-table .vtable-empty')).toHaveCount(1);
-  await page.goto(page.url().replace(/#.*$/, '') + '#/ma-tran/action-catalog/KHONG_CO');
+  await page.goto(page.url().replace(/#.*$/, '') + '#/qt/ma-tran/action-catalog/KHONG_CO');
   await expect(page.locator('.empty-t')).toHaveText('Không tìm thấy dữ liệu.');
   // Từ Mã hành động của tab Luật hiển thị; link Mã quy trình → Chi tiết quy trình.
-  await page.goto(page.url().replace(/#.*$/, '') + '#/ma-tran/display-rule');
+  await page.goto(page.url().replace(/#.*$/, '') + '#/qt/ma-tran/display-rule');
   await rows(page).first().locator('td:nth-child(5) a.link').click();
   await expect(page).toHaveURL(/action-catalog\/HOAN_THANH$/);
   await rows(page).first().locator('a.link').click();
-  await expect(page).toHaveURL(/#\/quy-trinh\/2251799813690112$/);
+  await expect(page).toHaveURL(/#\/qt\/quy-trinh\/2251799813690112$/);
 });
 
 test('B4: vai khác Quản trị hệ thống không vào được Đối soát BPMN / Danh mục hành động', async ({ page }) => {
-  for (const h of ['#/ma-tran/bpmn-reconcile', '#/ma-tran/action-catalog', '#/ma-tran/action-catalog/PHE_DUYET']) {
+  for (const h of ['#/qt/ma-tran/bpmn-reconcile', '#/qt/ma-tran/action-catalog', '#/qt/ma-tran/action-catalog/PHE_DUYET']) {
     await as(page, 'lan', h);
     await expect(page.locator('.ov-empty')).toHaveText('Bạn chưa được cấp quyền truy cập chức năng này');
   }

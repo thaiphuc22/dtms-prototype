@@ -8,6 +8,8 @@
 
 ## Now
 
+**2026-12-08 — Quản trị quy trình dùng chung (nhánh `quan-tri/quy-trinh-dung-chung`, worktree `prototype/_wt-qt-chung`):** khung `qt`, SCR-QT-01…04, bộ chọn quy trình hai tầng (tầng 1 ở service chung, tầng 2 cổng / DMN trong BPMN); P-QT-03…09. Chờ người tích hợp duyệt push + PR.
+
 **2026-12-01 — Mẫu thông báo một mẫu Đang hoạt động (nhánh `quan-tri/mau-mot-active`, worktree `prototype/_wt-thong-bao`):** Phân hệ → Kênh → Sự kiện; mỗi Kênh + Sự kiện một mẫu Đang hoạt động (tạo thêm → Dừng hoạt động, kích hoạt lại bị chặn); chuông chọn mẫu theo bộ, không theo mã. npm test 690 xanh. SRS 49 V0.5.
 
 **2026-12-01 — Thông báo dùng chung toàn VHT (nhánh `quan-tri/thong-bao-dung-chung`, worktree `prototype/_wt-thong-bao`):** SCR-88 / 89 mẫu theo (phân hệ, sự kiện, kênh), chuông hộp thư theo `vht-notification-bell`; P-QT-01, P-QT-02. Chờ `npm test` toàn bộ, rồi commit + PR. Cần BA cập nhật SRS Mẫu thông báo (DTMS_CN_0098, 0099) theo ô Phân hệ / Sự kiện.
