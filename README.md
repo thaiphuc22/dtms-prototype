@@ -79,7 +79,8 @@ Mở `index.html` bằng Chrome hoặc Edge. Không cần mạng, không cần b
   Bước B5 nối vào luồng MS01: luồng con dự kiến ở Thêm mới luồng / hồ sơ, cảnh báo task 04, cổng "Giá trị?" sau task 10 đọc bảng ngưỡng
   (hồ sơ giữ ngưỡng lúc tạo — P-34); Nguồn vốn ở task 04 chọn từ SCR-32; task 08 chọn nhà cung cấp nhận YCBG từ SCR-31, lọc theo ngành hàng
   của hạng mục; bảng báo giá lấy tên, loại tiền từ danh mục. Dữ liệu danh mục lưu riêng (localStorage `dtms-proto-dmdc`), "Reset luồng" không xoá.
-- **Quản lý quy trình** (T9; tên theo Backlog, D-15): gồm Quản lý quy trình (`#/quy-trinh`), Ma trận hành động (`#/ma-tran`),
+- **Quản lý quy trình** (T9; tên theo Backlog, D-15) — từ 08/12/2026 là phân hệ **Quản trị quy trình** dùng chung (thẻ ở Danh sách Phân hệ, khung `qt`, `js/qt-chung.js`;
+  route `#/qt/…`, route cũ bên dưới tự chuyển sang): gồm Quản lý quy trình (`#/quy-trinh`), Ma trận hành động (`#/ma-tran`),
   Giám sát tiến trình (`#/giam-sat-tien-trinh`); route cũ `#/ph/quy-trinh`, `#/ph/ma-tran` tự chuyển sang. Bước B1 dựng Giám sát tiến trình (SCR-48)
   theo `process-monitoring`: chỉ xem, liên kết duy nhất ở cột Mã hồ sơ (mở Chi tiết hồ sơ, quay lại đúng trang). Vai xem được (❓ P-41): Quản trị hệ thống,
   Chuyên viên TTMS.
@@ -204,6 +205,7 @@ Công cụ góp ý kiểu Figma, `js/review.js` (không thuộc giao diện app;
 | `js/bpmn-view.js` | Vẽ BPMN bằng SVG cho màn Xem BPMN (kéo/cuộn để di chuyển, phóng to; tô bước đang xử lý); `?capture=1` vẽ bản gọn cho Figma |
 | `js/phan-he.js` | T24 SCR-101 Danh sách Phân hệ (`#/phan-he`), khuôn core-fe `subsystem-list` |
 | `js/quy-trinh.js`, `js/ma-tran.js` | Quản lý quy trình SCR-41/42/48 (đồng bộ Camunda T24 Q2) và Ma trận hành động SCR-43…47 (`MaTran.allowed` quyết định nút màn xử lý việc, T24 Q1) |
+| `js/qt-chung.js` | Phân hệ Quản trị quy trình dùng chung (08/12/2026): khung `qt`, route `#/qt/…` (chuyển hướng route cũ), SCR-QT-01/02 Danh mục nghiệp vụ, SCR-QT-03 Thử chọn quy trình, SCR-QT-04 Phân hệ đăng ký; `QtChung.resolve` = bộ chọn quy trình (điều kiện FEEL tập con) |
 | `js/data.js` | Persona, mã quyền `D.perms`, menu 12 module Backlog (D-15; mục cũ ở `D.oldMenu`), điều hướng luồng, hồ sơ mẫu, điểm ❓ |
 | `js/flow.js` | Bộ máy luồng: token song song, join, cổng, bộ đếm vòng, đồng hồ NLV cho KPI. Định nghĩa luồng theo quy trình của hồ sơ (`D.flows[D.familyOf(process)]`, `Flow.def()` / `Flow.tasks()`): MS01.0x dùng `D.flow`, MS13 dùng `D.flows.MS13` (T18: khối chung theo vòng `td`, bước 13 / cổng cấp duyệt `auth` / `capGate`, tuyến Tập đoàn 63–74 `tdKind` / `tdSend` / `tdResult` (văn bản Tập đoàn ở `vars.tdDocs`), khối ký chung 75–78 `kySign` / `vo` / `kyReturn` — đích của nút ký giữ ở `vars.ky`, lượt đã ký ở `vars.kyLog`); bộ đếm theo vòng (`bump`), cổng đọc lựa chọn trên màn (`when(vars, ui)`, `run`) |
 | `js/ui.js`, `js/screens.js`, `js/app.js` | Helper giao diện, các màn hình, khung và router |

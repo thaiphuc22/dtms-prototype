@@ -213,8 +213,8 @@ test('Giám sát tiến trình: có hồ sơ KĐT (MS13 / MS14), mã hồ sơ m�
   await fresh(page, '#/viec-cua-toi');
   await page.evaluate(() => Flow.jumpToScene('K7', 'MS13'));
   await as(page, 'qt');
-  await go(page, '#/giam-sat-tien-trinh');
-  const rows = await page.evaluate(() => QuyTrinh.monitorRows().filter((r) => r.href.startsWith('ho-so-kdt/')));
+  await go(page, '#/qt/giam-sat-tien-trinh');
+  const rows = await page.evaluate(() => QuyTrinh.monitorRows().filter((r) => (r.href || '').startsWith('ho-so-kdt/')));
   expect(rows.length).toBe(await page.evaluate(() => Flow.kdtCases().length));
   expect(new Set(rows.map((r) => r.proc))).toEqual(new Set(['MS13', 'MS14']));
   const running = rows.filter((r) => r.proc === 'MS13' && (r.status === 'Đang chạy' || r.status === 'Quá hạn')).length;
@@ -228,11 +228,11 @@ test('Giám sát tiến trình: có hồ sơ KĐT (MS13 / MS14), mã hồ sơ m�
   await expect(page).toHaveURL(/#\/ho-so-kdt\/HS-2026-0027-2$/);
   await expect(page.locator('.pg-title')).toHaveText('Chi tiết hồ sơ');
   await page.locator('.pg-head .back').click();
-  await expect(page).toHaveURL(/#\/giam-sat-tien-trinh$/);
+  await expect(page).toHaveURL(/#\/qt\/giam-sat-tien-trinh$/);
   // Quy trình BPMN: SL hồ sơ đang xử lý của MS13 = số dòng MS13 đang chạy / quá hạn của Giám sát tiến trình.
   // T45: 0026 / 0027 / 0028 chủ trương đã duyệt; 0027-2, 0028-2 chạy MS13, 0026-2 MS14.
   expect(running).toBeGreaterThanOrEqual(8);
-  await go(page, '#/quy-trinh');
+  await go(page, '#/qt/quy-trinh');
   const row = page.locator('main table tbody tr', { hasText: 'DTMS_MS13' }).first();
   await expect(row.locator('td').last()).toHaveText(String(running));
   expect(page.errors).toEqual([]);

@@ -52,16 +52,16 @@ test('D-15: menu theo 12 module Backlog; Quản lý quy trình có 3 mục (D-2)
 
 test('D-2: route cũ #/ph/quy-trinh, #/ph/ma-tran chuyển sang route mới', async ({ page }) => {
   await fresh(page, '#/ph/quy-trinh');
-  await expect(page).toHaveURL(/#\/quy-trinh$/);
-  await expect(page.locator('.sb-nav [data-go="quy-trinh"]')).toHaveClass(/active/);
+  await expect(page).toHaveURL(/#\/qt\/quy-trinh$/);
+  await expect(page.locator('.sb-nav [data-go="qt/quy-trinh"]')).toHaveClass(/active/);
   await page.goto(page.url().replace(/#.*$/, '#/ph/ma-tran'));
-  await expect(page).toHaveURL(/#\/ma-tran\/display-rule$/);
-  await expect(page.locator('.sb-nav [data-go="ma-tran"]')).toHaveClass(/active/);
+  await expect(page).toHaveURL(/#\/qt\/ma-tran\/display-rule$/);
+  await expect(page.locator('.sb-nav [data-go="qt/ma-tran"]')).toHaveClass(/active/);
 });
 
 test('SCR-48: bố cục theo process-monitoring — không nút tiêu đề, cột, badge, phân trang 10', async ({ page }) => {
-  await as(page, 'qt', '#/giam-sat-tien-trinh');
-  await expect(page.locator('.sb-nav [data-go="giam-sat-tien-trinh"]')).toHaveClass(/active/);
+  await as(page, 'qt', '#/qt/giam-sat-tien-trinh');
+  await expect(page.locator('.sb-nav [data-go="qt/giam-sat-tien-trinh"]')).toHaveClass(/active/);
   await expect(page.locator('.pg-title')).toHaveText('Giám sát tiến trình');
   await expect(page.locator('main > .pg > .pg-head .r')).toHaveCount(0);
   await expect(page.locator('#gs-kw')).toHaveAttribute('placeholder', 'Tìm kiếm theo mã Camunda, mã hồ sơ');
@@ -81,9 +81,12 @@ test('SCR-48: bố cục theo process-monitoring — không nút tiêu đề, c�
 });
 
 test('D-3: chỉ Mã hồ sơ là liên kết, bấm dòng không mở gì; liên kết mở Chi tiết hồ sơ, quay lại giữ trang', async ({ page }) => {
-  await as(page, 'qt', '#/giam-sat-tien-trinh');
+  await as(page, 'qt', '#/qt/giam-sat-tien-trinh');
+  // 08/12: Giám sát gồm hồ sơ mọi phân hệ; hồ sơ KHCN mẫu không có Chi tiết trong bản xem → lọc ĐTMS.
+  await page.locator('[data-vsel="gs-app"]').click();
+  await page.locator('.vsel-opt:visible').filter({ hasText: 'Đầu tư mua sắm' }).first().click();
   await expect(page.locator('.vtable tbody a, .vtable tbody button, .vtable tbody [data-go]')).toHaveCount(10);
-  await expect(page.locator('.vtable tbody td:nth-child(4) a.link')).toHaveCount(10);
+  await expect(page.locator('.vtable tbody td:nth-child(5) a.link')).toHaveCount(10);
   await expect(page.locator('.vtable tbody tr.click')).toHaveCount(0);
   // T58: thêm hồ sơ mẫu → HS-2026-0101 không còn ở trang 2; lật trang tới khi thấy.
   for (let pg = 2; pg < 10; pg++) {
@@ -101,7 +104,7 @@ test('D-3: chỉ Mã hồ sơ là liên kết, bấm dòng không mở gì; liê
   // Hồ sơ Điều chỉnh ĐXMS chạy quy trình MS02 (D-10).
   expect(procs['HS-2026-0126']).toBe('MS02 - v1.0');
   await r.locator('td').nth(5).click();
-  await expect(page).toHaveURL(/#\/giam-sat-tien-trinh$/);
+  await expect(page).toHaveURL(/#\/qt\/giam-sat-tien-trinh$/);
   // T34: không còn hồ sơ "đã chuyển quy trình" (mỗi ĐXMS một hồ sơ) — mở hồ sơ đầu trang 3.
   await page.locator('.vpager [data-pg="3"]').first().click();
   const old = rows(page).first();
@@ -110,12 +113,12 @@ test('D-3: chỉ Mã hồ sơ là liên kết, bấm dòng không mở gì; liê
   await expect(page).toHaveURL(new RegExp('#/ho-so-(dxms|kdt)/' + oc + '$'));
   await expect(page.locator('.pg-title')).toHaveText('Chi tiết hồ sơ');
   await page.locator('.pg-head .vbtn.back').click();
-  await expect(page).toHaveURL(/#\/giam-sat-tien-trinh$/);
+  await expect(page).toHaveURL(/#\/qt\/giam-sat-tien-trinh$/);
   await expect(page.locator('.vpager .pgn.on')).toHaveText('3');
 });
 
 test('SCR-48: tìm nhanh theo mã hồ sơ / mã Camunda; nâng cao — Mã Camunda chỉ nhập số, lọc trạng thái', async ({ page }) => {
-  await as(page, 'lan', '#/giam-sat-tien-trinh');
+  await as(page, 'lan', '#/qt/giam-sat-tien-trinh');
   await page.locator('#gs-kw').fill('HS-2026-0106'); // T58: mã Camunda của HS-2026-0138 cũng chứa 0106
   await page.locator('#gs-kw').press('Enter');
   await expect(rows(page)).toHaveCount(1);
@@ -147,7 +150,7 @@ test('SCR-48: tìm nhanh theo mã hồ sơ / mã Camunda; nâng cao — Mã Camu
 });
 
 test('P-41: vai khác Quản trị hệ thống / TTMS thấy thông báo chưa được cấp quyền', async ({ page }) => {
-  await fresh(page, '#/giam-sat-tien-trinh');
+  await fresh(page, '#/qt/giam-sat-tien-trinh');
   await expect(page.locator('.pg-title')).toHaveText('Giám sát tiến trình');
   await expect(page.locator('.vtable')).toHaveCount(0);
   await expect(page.locator('main')).toContainText('Bạn chưa được cấp quyền truy cập chức năng này');
@@ -159,7 +162,7 @@ test('P-41: vai khác Quản trị hệ thống / TTMS thấy thông báo chưa 
 test('SCR-48: hồ sơ đang chạy luồng hiện ở đầu danh sách, Đang chạy, có bước hiện tại', async ({ page }) => {
   await fresh(page, '#/viec-cua-toi');
   await page.evaluate(() => { Flow.jumpTo(13, 'hai'); Flow.setPersona('qt'); });
-  await page.goto(page.url().replace(/#.*$/, '#/giam-sat-tien-trinh'));
+  await page.goto(page.url().replace(/#.*$/, '#/qt/giam-sat-tien-trinh'));
   await expect(page.locator('.vpager')).toContainText('Tổng số bản ghi: 53'); // T58: + 15 hồ sơ ĐXMS, 7 hồ sơ KĐT mẫu
   const code = await page.evaluate(() => Flow.ci().code);
   const r = rows(page).filter({ hasText: code });

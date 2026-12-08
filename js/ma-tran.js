@@ -8,7 +8,8 @@
   /* T24 Q3: mỗi tab là một module quyền riêng như action-matrix-permissions (HTN, DMHS / DMHD, DTO); D.perms thay cho danh sách vai (P-41, P-118). */
   const can = (code) => D.can(Flow.state.persona, code);
   const TODAY = '28/09/2026';
-  const BASE = 'ma-tran';
+  /* 08/12: Ma trận hành động thuộc phân hệ Quản trị quy trình dùng chung (khung qt, qt-chung.js) — #/ma-tran/… chuyển sang #/qt/ma-tran/…. */
+  const BASE = 'qt/ma-tran';
 
   /* ---------- Danh mục dùng trong luật (§3.2) ---------- */
   /* Loại — DISPLAY_RULE_TYPE_OPTIONS. */
@@ -44,7 +45,8 @@
 
   /* Quy trình áp dụng — danh sách quy trình của SCR-41; bước = User Task trên sơ đồ phiên bản đang hoạt động.
      T29 B1 (D-54, thay P-37): MS01 một quy trình trên trang MS01 v1.1 — mọi User Task của 61 bước (luồng con là biến hồ sơ). */
-  const workflows = () => window.QuyTrinh.WORKFLOWS;
+  /* Quy trình có sơ đồ trong bản xem thử (ĐTMS). Quy trình KHCN (khung dùng chung) chưa có sơ đồ nên chưa có luật mẫu — thật: luật theo quy trình của mọi phân hệ. */
+  const workflows = () => window.QuyTrinh.WORKFLOWS.filter((w) => w.versions.some((v) => v.page));
   const MS01 = ['MS01'];
   /* Hồ sơ Phê duyệt (flow = luồng con MS01.0x) dùng luật của quy trình MS01. */
   const procCode = (flow) => (/^MS01\.0[1-3]$/.test(flow || '') ? 'MS01' : flow);
@@ -325,7 +327,7 @@
     const procs = [...new Set(RULES.filter((r) => r.action === code).map((r) => r.proc))].map((p) => workflows().find((w) => w.code === p)).filter(Boolean);
     const kv = (k, v) => `<div class="mt-ro"><div class="mt-dk">${k}</div><div class="mt-dv">${v}</div></div>`;
     const keyOf = (w) => (w.versions.find((v) => v.status === 'ACTIVE') || w.versions[0]).key;
-    const prow = procs.map((w, i) => `<tr><td class="ord">${i + 1}</td><td><a class="link" href="#/quy-trinh/${keyOf(w)}" data-go="quy-trinh/${keyOf(w)}">${esc(w.code)}</a></td><td>${esc(w.name)}</td></tr>`).join('');
+    const prow = procs.map((w, i) => `<tr><td class="ord">${i + 1}</td><td><a class="link" href="#/qt/quy-trinh/${keyOf(w)}" data-go="qt/quy-trinh/${keyOf(w)}">${esc(w.code)}</a></td><td>${esc(w.name)}</td></tr>`).join('');
     const rules = rulesOf(code);
     return `<div class="pg">${head}
       <section class="vcard">
