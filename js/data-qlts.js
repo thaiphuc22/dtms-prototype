@@ -24,7 +24,10 @@
     reasons: { R01: 'Chưa có đề xuất mua', R02: 'Đã có đề xuất mua nhưng chưa chọn đối tác', R03: 'Đã chọn đối tác nhưng chưa có hợp đồng', R04: 'Đã ký hợp đồng nhưng chưa nhập kho' },
     buySt: { CHUA_DX: 'Chưa có đề xuất mua', DA_DX: 'Đã có đề xuất mua', DA_DT: 'Đã chọn đối tác', DA_HD: 'Đã ký hợp đồng', DA_NK: 'Đã nhập kho' },
     buyOfReason: { R01: 'CHUA_DX', R02: 'DA_DX', R03: 'DA_DT', R04: 'DA_HD' },
-    docKinds: { DX: 'Tờ trình đề xuất đã ký', BBG: 'Biên bản giao hàng', BBN: 'Biên bản nhận hàng', ASN: 'Phiếu giao hàng của NCC', PNK: 'Phiếu nhập kho', BBKT: 'Biên bản kiểm tra hàng nhập', KHAC: 'Hồ sơ khác' },
+    docKinds: { DX: 'Tờ trình đề xuất đã ký', BBG: 'Biên bản giao hàng', BBN: 'Biên bản nhận hàng', ASN: 'Phiếu giao hàng của NCC', PNK: 'Phiếu nhập kho', BBKT: 'Biên bản kiểm tra hàng nhập',
+      PL: 'Phụ lục bổ sung số lượng', NXK: 'Phiếu nhập / xuất kho', KHAC: 'Hồ sơ khác' },
+    /* Review 07/12 #549, #550: Nợ hàng theo phiếu NXK làm lại theo Blueprint F03 (giao dịch nợ hàng gắn một phiếu nhập / xuất kho). */
+    nhKinds: { NHAP: 'Nợ hàng nhập kho', XUAT: 'Nợ hàng xuất kho' },
     rejReasons: ['Thiếu so với phiếu giao hàng', 'Hàng hỏng, lỗi ngoại quan', 'Không đạt KCS', 'Sai chủng loại / cấu hình'],
     poCloseReasons: ['Thanh lý hợp đồng, nhà cung cấp không giao phần còn lại', 'Điều chỉnh giảm số lượng theo phụ lục hợp đồng', 'Huỷ đơn hàng theo chỉ đạo', 'Lý do khác'],
     closeReasons: ['Đơn vị đã hoàn tất thủ tục xuất kho ngoài hệ thống', 'Hàng đã trả đủ, đối chiếu xong với đơn vị', 'Huỷ đề xuất theo chỉ đạo', 'Lý do khác'],
@@ -116,13 +119,14 @@
       lines: [L(1, 'TB-MC-0118', 'Máy chủ Dell PowerEdge R750', 'Chiếc', 2, 'Hàng tồn kho dự án NV-KHCN-2025-031'), L(2, 'PK-MC-0201', 'Ổ SSD NVMe 3,84 TB', 'Cái', 8, 'Hàng tồn kho dự án NV-KHCN-2025-031')], tx: [] },
     { unit: 'Phòng Chất lượng', purpose: 'KCS', start: '2026-12-01', due: '2026-12-19', project: 'DA-2026-002', kho: 'Kho sản phẩm mẫu — Nhà máy SXTN',
       note: 'Mượn mẫu anten Massive MIMO để đo bức xạ trong buồng đo.', creator: 'quang', created: '2026-11-26 16:15',
+      ap: ['TC', 'Đề nghị bổ sung kế hoạch đo bức xạ đã được phê duyệt; thời gian mượn vượt tiến độ KCS lô tháng 12.'],
       files: [{ name: 'De-xuat-muon-KCS-{code}-da-ky.pdf', kind: 'DX', by: 'quang', at: '2026-11-27 09:00' }], closed: null,
       lines: [L(1, 'SP-ANT-M01', 'Anten Massive MIMO 64T64R (mẫu)', 'Bộ', 1, 'Sản phẩm sau nghiên cứu nhập kho')], tx: [] },
     { unit: 'Trung tâm Vô tuyến', purpose: 'MUON', start: '2026-11-28', due: '2026-12-26', project: 'NV-KHCN-2026-014', kho: 'Kho thiết bị đo kiểm — Hòa Lạc',
-      note: 'Phục vụ đo kiểm trạm gNodeB thế hệ 2 tại phòng lab tầng 6.', creator: 'minh', created: '2026-11-27 09:12', closed: null, files: [],
+      note: 'Phục vụ đo kiểm trạm gNodeB thế hệ 2 tại phòng lab tầng 6.', creator: 'minh', created: '2026-11-27 09:12', closed: null, files: [], ap: ['CHO'],
       lines: [L(1, 'TB-DO-0412', 'Máy phát tín hiệu vector R&S SMBV100B', 'Bộ', 1, 'Hàng tồn kho dự án NV-KHCN-2024-009'), L(2, 'PK-RF-0031', 'Bộ chia công suất RF 2 đường 6 GHz', 'Cái', 4, DEM)], tx: [] },
     { unit: 'Trung tâm Vô tuyến', purpose: 'MUON', start: '2026-12-03', due: '2027-01-08', project: 'NV-KHCN-2026-006', kho: 'Kho thiết bị đo kiểm — Hòa Lạc',
-      note: 'Đo vùng phủ thực địa trạm thử nghiệm tại Hòa Lạc.', creator: 'ngoc', created: '2026-11-29 08:40', files: [], closed: null,
+      note: 'Đo vùng phủ thực địa trạm thử nghiệm tại Hòa Lạc.', creator: 'ngoc', created: '2026-11-29 08:40', files: [], closed: null, ap: ['CHO'],
       lines: [L(1, 'TB-DO-0701', 'Máy phân tích phổ cầm tay FieldFox N9952B', 'Bộ', 2, DEM), L(2, 'TB-DO-0611', 'Máy đo công suất RF cầm tay', 'Cái', 2, DEM)], tx: [] },
     { unit: 'Trung tâm Sản xuất', purpose: 'MUON', start: '2026-12-04', due: '2026-12-31', project: 'DA-2026-002', kho: 'Kho tổng VHT — Hòa Lạc',
       note: 'Mượn khối BBU mẫu để chạy thử dây chuyền kiểm tra cuối.', creator: 'minh', created: '2026-12-01 11:00', files: [],
@@ -133,18 +137,22 @@
   const lg = (line, field, from, to, at, note) => ({ line, field, from, to, by: 'thukho', at, note: note || '' });
   const ltSeed = () => [
     { unit: 'Trung tâm Mạng lõi', reason: 'R03', receiver: 'minh', order: 'Đơn hàng ĐH-2026-0248', purpose: 'Lấy trước module quang để lắp tuyến thử nghiệm DWDM trước đợt đo tháng 11.',
-      project: 'NV-KHCN-2025-031', dxms: 'ĐXMS-2026-0101', hd: 'HĐ-2026-0016', note: '', creator: 'minh', created: '2026-09-22 10:00', closed: { by: 'system', at: '2026-11-05 10:30', reason: '', manual: false },
+      project: 'NV-KHCN-2025-031', dxms: 'ĐXMS-2026-0101', hd: 'HĐ-2026-0016', note: '', creator: 'minh', created: '2026-09-22 10:00',
+      mx: [['QDD-400G-FR4', 'Công ty CP Công nghệ Viễn thông Sao Bắc', '2026-10-25']], gx: [{ id: 1, line: 1, qty: 8, date: '2026-11-05', unit: 'Trung tâm Mạng lõi', by: 'thukho', at: '2026-11-05 10:30', note: '' }], closed: { by: 'system', at: '2026-11-05 10:30', reason: '', manual: false },
       files: [{ name: 'De-xuat-lay-hang-truoc-{code}-da-ky.pdf', kind: 'DX', by: 'minh', at: '2026-09-23 08:15' }],
       lines: [P(1, 'PK-QG-0400', 'Module quang QSFP-DD 400G', 'Cái', 8, '', 'DA_NK', '2026-10-28', true, '2026-11-05', '2026-11-05 10:30')],
       log: [lg(1, 'Tình trạng', 'Đã chọn đối tác', 'Đã ký hợp đồng', '2026-10-02 09:00'), lg(1, 'Tình trạng', 'Đã ký hợp đồng', 'Đã nhập kho', '2026-10-28 15:00', 'Nhập kho theo PNK-2026-0861.'),
         lg(1, 'Đã KCS', 'Không', 'Có', '2026-10-30 10:00'), lg(1, 'Đã xuất kho', 'Không', 'Có', '2026-11-05 10:30', 'PXK-2026-1090')] },
     { unit: 'Trung tâm Sản xuất', reason: 'R04', receiver: 'minh', order: 'HĐ-2026-0031 — giao đợt 1', purpose: 'Lấy trước máy trạm thiết kế cho nhóm thiết kế vi mạch.',
-      project: null, dxms: null, hd: 'HĐ-2026-0031', note: '', creator: 'minh', created: '2026-10-08 14:00', closed: { by: 'thukho', at: '2026-11-28 16:00', reason: 'Đơn vị đã hoàn tất thủ tục xuất kho ngoài hệ thống', manual: true },
+      project: null, dxms: null, hd: 'HĐ-2026-0031', note: '', creator: 'minh', created: '2026-10-08 14:00',
+      mx: [['Precision 7960 Tower', 'Công ty TNHH Máy tính Hưng Thịnh', '2026-10-10']], gx: [{ id: 1, line: 1, qty: 4, date: '2026-10-14', unit: 'Trung tâm Sản xuất', by: 'thukho', at: '2026-10-14 10:30', note: '' }],
+      annex: [{ no: 'PL-01', date: '2026-10-13', reason: 'Đơn vị bổ sung 1 máy trạm cho nhóm kiểm thử vi mạch.', by: 'minh', at: '2026-10-13 09:00', files: ['Phu-luc-01-{code}.pdf'], lines: [{ line: 1, qty: 1 }] }], closed: { by: 'thukho', at: '2026-11-28 16:00', reason: 'Đơn vị đã hoàn tất thủ tục xuất kho ngoài hệ thống', manual: true },
       files: [{ name: 'De-xuat-lay-hang-truoc-{code}-da-ky.pdf', kind: 'DX', by: 'minh', at: '2026-10-09 09:00' }],
       lines: [P(1, 'TB-MC-0144', 'Máy trạm Dell Precision 7960', 'Chiếc', 3, '', 'DA_NK', '2026-10-11', true, null, '2026-10-14 09:00')],
       log: [lg(1, 'Tình trạng', 'Đã ký hợp đồng', 'Đã nhập kho', '2026-10-11 16:00', 'Nhập kho theo PO 4500017905.'), lg(1, 'Đã KCS', 'Không', 'Có', '2026-10-14 09:00')] },
     { unit: 'Trung tâm Mạng lõi', reason: 'R03', receiver: 'minh', order: 'Đơn hàng ĐH-2026-0311', purpose: 'Lấy trước máy chủ cho phòng lab AI, chờ ký hợp đồng.',
-      project: 'NV-KHCN-2025-031', dxms: 'ĐXMS-2026-0121', hd: 'HĐ-2026-0021', note: '', creator: 'minh', created: '2026-10-12 09:30', closed: { by: 'system', at: '2026-11-20 11:00', reason: '', manual: false },
+      project: 'NV-KHCN-2025-031', dxms: 'ĐXMS-2026-0121', hd: 'HĐ-2026-0021', note: '', creator: 'minh', created: '2026-10-12 09:30',
+      mx: [['PowerEdge XE9680', 'Công ty CP Giải pháp Hạ tầng Số', '2026-11-10']], gx: [{ id: 1, line: 1, qty: 2, date: '2026-11-20', unit: 'Trung tâm Mạng lõi', by: 'thukho', at: '2026-11-20 10:30', note: '' }], closed: { by: 'system', at: '2026-11-20 11:00', reason: '', manual: false },
       files: [{ name: 'De-xuat-lay-hang-truoc-{code}-da-ky.pdf', kind: 'DX', by: 'minh', at: '2026-10-13 08:20' }],
       lines: [{ id: 1, mcode: 'TB-MC-0131', name: 'Máy chủ GPU 8 x H100', uom: 'Chiếc', qty: 2, note: '', buy: 'DA_NK', inAt: '2026-11-12', kcs: true, outAt: '2026-11-20', upd: '2026-11-20 11:00' }],
       log: [{ line: 1, field: 'Tình trạng', from: 'Đã chọn đối tác', to: 'Đã ký hợp đồng', by: 'thukho', at: '2026-10-28 09:00', note: '' },
@@ -153,32 +161,37 @@
         { line: 1, field: 'Đã xuất kho', from: 'Không', to: 'Có', by: 'thukho', at: '2026-11-20 11:00', note: 'PXK-2026-1140' }] },
     { unit: 'Trung tâm Vô tuyến', reason: 'R04', receiver: 'ngoc', order: 'HĐ-2026-0039 — giao đợt 1', purpose: 'Lấy trước bộ đo O-RAN để kịp chạy thử liên thông O-DU / O-RU tháng 12.',
       project: 'NV-KHCN-2026-014', dxms: null, hd: 'HĐ-2026-0039', note: '', creator: 'ngoc', created: '2026-11-03 10:20', closed: null,
+      mx: [['VIAVI TM500 O-RU', 'Công ty TNHH Đo lường Viễn thông Á Châu', '2026-11-18'], ['Keysight P8828S', 'Công ty TNHH Đo lường Viễn thông Á Châu', '2026-12-20']], gx: [{ id: 1, line: 1, qty: 1, date: '2026-11-25', unit: 'Trung tâm Vô tuyến', by: 'thukho', at: '2026-11-25 10:30', note: '' }],
       files: [{ name: 'De-xuat-lay-hang-truoc-{code}-da-ky.pdf', kind: 'DX', by: 'ngoc', at: '2026-11-04 08:30' }],
       lines: [P(1, 'TB-DO-0950', 'Bộ kiểm thử giao thức O-RAN fronthaul', 'Bộ', 1, '', 'DA_NK', '2026-11-20', true, null, '2026-11-24 14:00'),
         P(2, 'TB-DO-0951', 'Bộ mô phỏng O-DU / O-RU', 'Bộ', 1, 'Nhà cung cấp giao đợt 2.', 'DA_HD')],
       log: [lg(1, 'Tình trạng', 'Đã ký hợp đồng', 'Đã nhập kho', '2026-11-20 16:00', 'Nhập kho theo PO 4500018377.'), lg(1, 'Đã KCS', 'Không', 'Có', '2026-11-24 14:00')] },
     { unit: 'Phòng Chất lượng', reason: 'R02', receiver: 'quang', order: '', purpose: 'Lấy trước nguồn DC lập trình và tải điện tử phục vụ thử nghiệm độ bền sản phẩm.',
       project: 'DA-2026-002', dxms: 'ĐXMS-2026-0119', hd: null, note: '', creator: 'quang', created: '2026-11-12 09:00', closed: null, files: [],
+      mx: [['', '', '2026-12-15'], ['', 'Công ty TNHH Thiết bị Đo lường Sao Việt', '2026-12-15']],
       lines: [P(1, '', 'Nguồn DC lập trình 60 V / 50 A', 'Bộ', 2, '', 'DA_DX'), P(2, '', 'Tải điện tử DC 600 W', 'Bộ', 2, '', 'DA_DT', null, false, null, '2026-11-26 10:00')],
       log: [lg(2, 'Tình trạng', 'Đã có đề xuất mua', 'Đã chọn đối tác', '2026-11-26 10:00', 'Theo kết quả chào giá cạnh tranh.')] },
     { unit: 'Trung tâm Vô tuyến', reason: 'R04', receiver: 'minh', order: 'HĐ-2026-0035 — đợt giao 2', purpose: 'Lấy trước bộ nguồn đo kiểm hiện trường phục vụ đợt đo tháng 12.',
       project: 'NV-KHCN-2026-014', dxms: null, hd: 'HĐ-2026-0035', note: '', creator: 'minh', created: '2026-11-19 09:00', closed: null,
+      mx: [['PSU-48V20A-M', 'Công ty TNHH Năng lượng Tín Phát', '2026-11-25'], ['LFP-48100', 'Công ty TNHH Năng lượng Tín Phát', '2026-12-18']], gx: [{ id: 1, line: 1, qty: 3, date: '2026-11-28', unit: 'Trung tâm Vô tuyến', by: 'thukho', at: '2026-11-28 10:30', note: '' }],
       files: [{ name: 'De-xuat-lay-hang-truoc-{code}-da-ky.pdf', kind: 'DX', by: 'minh', at: '2026-11-20 14:30' }],
       lines: [{ id: 1, mcode: 'PK-NG-0044', name: 'Bộ nguồn DC di động 48 V / 20 A', uom: 'Bộ', qty: 4, note: '', buy: 'DA_NK', inAt: '2026-11-26', kcs: true, outAt: null, upd: '2026-11-27 10:15' },
         { id: 2, mcode: 'PK-NG-0051', name: 'Ắc quy lithium 48 V 100 Ah', uom: 'Bộ', qty: 4, note: 'Nhà cung cấp giao đợt 3.', buy: 'DA_HD', inAt: null, kcs: false, outAt: null, upd: null }],
       log: [{ line: 1, field: 'Tình trạng', from: 'Đã ký hợp đồng', to: 'Đã nhập kho', by: 'thukho', at: '2026-11-26 15:40', note: 'Nhập kho theo PNK-2026-0951.' },
         { line: 1, field: 'Đã KCS', from: 'Không', to: 'Có', by: 'thukho', at: '2026-11-27 10:15', note: '' }] },
     { unit: 'Nhà máy sản xuất thử nghiệm', reason: 'R02', receiver: 'dvsd', order: '', purpose: 'Lấy trước bàn đo ESD để kịp lắp ráp lô bo mạch tháng 12.',
-      project: null, dxms: 'ĐXMS-2026-0139', hd: null, note: '', creator: 'dvsd', created: '2026-11-25 13:40', closed: null, files: [], log: [],
+      project: null, dxms: 'ĐXMS-2026-0139', hd: null, note: '', creator: 'dvsd', created: '2026-11-25 13:40', closed: null, files: [], log: [], mx: [['', '', '2026-12-10']],
       lines: [{ id: 1, mcode: 'CCDC-ESD-021', name: 'Bàn đo chống tĩnh điện 1,8 m', uom: 'Cái', qty: 4, note: '', buy: 'DA_DX', inAt: null, kcs: false, outAt: null, upd: null }] },
     { unit: 'Nhà máy sản xuất thử nghiệm', reason: 'R01', receiver: 'dvsd', order: '', purpose: 'Lấy trước kính hiển vi soi mạch 4K cho tổ kiểm tra ngoại quan khi chưa có đề xuất mua.',
-      project: null, dxms: null, hd: null, note: '', creator: 'dvsd', created: '2026-11-27 15:10', closed: null, files: [], log: [],
+      project: null, dxms: null, hd: null, note: '', creator: 'dvsd', created: '2026-11-27 15:10', closed: null, files: [], log: [], ap: ['CHO'],
       lines: [P(1, '', 'Kính hiển vi điện tử soi mạch 4K', 'Bộ', 1, '', 'CHUA_DX')] },
     { unit: 'Phòng Chất lượng', reason: 'R01', receiver: 'quang', order: '', purpose: 'Lắp tạm buồng đo phản xạ để nghiệm thu nội bộ trước khi có đề xuất mua sắm chính thức.',
-      project: 'NV-KHCN-2026-014', dxms: null, hd: null, note: '', creator: 'quang', created: '2026-11-30 10:10', closed: null, files: [], log: [],
+      project: 'KHAC', projectOther: 'Đề tài cấp cơ sở CS-2026-07', dxms: null, hd: null, note: '', creator: 'quang', created: '2026-11-30 10:10', closed: null, files: [], log: [],
+      ap: ['TC', 'Chưa có đề xuất mua sắm; đề nghị lập ĐXMS trước khi lấy hàng trước.'],
       lines: [{ id: 1, mcode: '', name: 'Tấm hấp thụ sóng dải 1–18 GHz', uom: 'Cái', qty: 40, note: '', buy: 'CHUA_DX', inAt: null, kcs: false, outAt: null, upd: null }] },
     { unit: 'Trung tâm Vô tuyến', reason: 'R03', receiver: 'ngoc', order: '', purpose: 'Lấy trước anten đo chuẩn để hiệu chuẩn buồng đo trước đợt nghiệm thu.',
-      project: 'NV-KHCN-2026-006', dxms: 'ĐXMS-2026-0124', hd: null, note: '', creator: 'ngoc', created: '2026-12-01 14:20', closed: null, files: [], log: [],
+      project: 'NV-KHCN-2026-006', dxms: 'ĐXMS-2026-0124', hd: null, note: '', creator: 'ngoc', created: '2026-12-01 14:20', closed: null, files: [], log: [], ap: ['CHO'],
+      mx: [['ETS-Lindgren 3117', 'Công ty TNHH Thiết bị Đo lường Sao Việt', '2026-12-12']],
       lines: [P(1, '', 'Anten loa đo chuẩn 1–18 GHz', 'Bộ', 2, '', 'DA_DT')] },
   ];
   /* PO: asn[].lines theo dòng; gr[].asn = số thứ tự ASN trong PO (1, 2…) — numberAll đổi thành mã ASN. */
@@ -233,6 +246,73 @@
       note: '', creator: 'thukho', created: '2026-11-28 10:15', closed: null, files: [],
       lines: [{ id: 1, mcode: 'PK-QG-0401', name: 'Module quang QSFP-DD 400G LR4', uom: 'Cái', qty: 24 }, { id: 2, mcode: 'PK-QG-0005', name: 'Dây nhảy quang LC-LC 5 m', uom: 'Sợi', qty: 100 }], asn: [], gr: [] },
   ];
+  /* Review 07/12 #549, #550: Nợ hàng theo phiếu NXK theo Blueprint F03 — một giao dịch gắn một phiếu nhập / xuất kho, mỗi dòng có Đơn vị giao (bên nợ)
+     và Đơn vị nhận (bên được nợ); lần giao / trả ghi Người giao / trả và Người nhận (SCR13). Phiếu PO ở trên chỉ còn làm nguồn số nhập kho cho tồn kho. */
+  const N = (id, mcode, name, uom, req, given0, from, to, note) => ({ id, mcode, name, uom, req, given0, from, to, note: note || '' });
+  const X = (id, line, qty, date, giver, recv, note) => ({ id, line, qty, date, giver, recv, by: 'thukho', at: `${date} 10:00`, note: note || '' });
+  const nhSeed = () => [
+    { slip: 'PXK-2026-1098', kind: 'XUAT', slipDate: '2026-10-15', content: 'Xuất tụ gốm cho Nhà máy SXTN lắp bo mạch lô tháng 10; kho thiếu hàng, giao sau.', note: '', creator: 'thukho', created: '2026-10-15 09:20',
+      files: [{ name: 'Bien-ban-ban-giao-{code}.pdf', kind: 'BBG', by: 'thukho', at: '2026-11-05 14:00' }],
+      lines: [N(1, 'VT-LK-2210', 'Tụ gốm 100 nF 0402 (cuộn 10.000)', 'Hộp', 20, 15, 'Kho vật tư linh kiện — Láng Hòa Lạc', 'Nhà máy sản xuất thử nghiệm')],
+      tx: [X(1, 1, 3, '2026-10-28', 'khoch', 'dvsd'), X(2, 1, 2, '2026-11-05', 'khoch', 'dvsd')] },
+    { slip: 'PXK-2026-1187', kind: 'XUAT', slipDate: '2026-11-21', content: 'Xuất cáp RF, bộ suy hao cho Trung tâm Vô tuyến đo kiểm thực địa; kho chưa đủ hàng.', note: '', creator: 'thukho', created: '2026-11-21 15:00', files: [],
+      lines: [N(1, 'PK-RF-0105', 'Cáp RF SMA-SMA 1 m', 'Sợi', 50, 30, 'Kho thiết bị đo kiểm — Hòa Lạc', 'Trung tâm Vô tuyến'), N(2, 'PK-RF-0012', 'Bộ suy hao RF 30 dB', 'Cái', 10, 6, 'Kho thiết bị đo kiểm — Hòa Lạc', 'Trung tâm Vô tuyến')],
+      tx: [X(1, 1, 10, '2026-11-28', 'thukho', 'ngoc')] },
+    { slip: 'PNK-2026-0954', kind: 'NHAP', slipDate: '2026-11-26', content: 'Nhập bộ nguồn, phụ kiện theo HĐ-2026-0035 đợt 2; nhà cung cấp giao thiếu, cam kết giao bù trước 15/12.', note: '', creator: 'thukho', created: '2026-11-26 16:10', files: [],
+      lines: [N(1, 'PK-NG-0060', 'Phụ kiện cáp, giá đỡ', 'Bộ', 4, 2, 'Công ty TNHH Năng lượng Tín Phát', 'Kho thiết bị đo kiểm — Hòa Lạc'),
+        N(2, 'PK-NG-0051', 'Ắc quy lithium 48 V 100 Ah', 'Bộ', 12, 8, 'Công ty TNHH Năng lượng Tín Phát', 'Kho thiết bị đo kiểm — Hòa Lạc')], tx: [] },
+    { slip: 'PXK-2026-1203', kind: 'XUAT', slipDate: '', content: 'Phiếu xuất gộp linh kiện cho hai đơn vị; giao thiếu đầu nối RF và vi điều khiển.', note: 'Chưa có ngày phiếu trên SAP, bổ sung sau.', creator: 'khoch', created: '2026-11-30 10:40', files: [],
+      lines: [N(1, 'VT-LK-4102', 'Đầu nối RF SMA cái hàn mạch (túi 50)', 'Hộp', 10, 6, 'Kho vật tư linh kiện — Láng Hòa Lạc', 'Trung tâm Sản xuất'),
+        N(2, 'VT-LK-3305', 'Vi điều khiển STM32H7 (khay 100)', 'Hộp', 4, 3, 'Kho vật tư linh kiện — Láng Hòa Lạc', 'Nhà máy sản xuất thử nghiệm')], tx: [] },
+  ];
+  /* Review 07/12 #553: Theo dõi hàng ký gửi kho — hàng mang vào kho gửi, không nhập kho; TTMS duyệt; thủ kho ghi gửi / trả theo đợt. Không cộng tồn kho. */
+  const KG = (id, name, uom, qty, note) => ({ id, mcode: '', name, uom, qty, note: note || '' });
+  const KX = (id, type, line, qty, date, giver, recv, note) => ({ id, type, line, qty, date, giver, recv, by: 'thukho', at: `${date} ${type === 'GUI' ? '09:30' : '15:00'}`, note: note || '' });
+  const kgSeed = () => [
+    { unit: 'Trung tâm Vô tuyến', kho: 'Kho dự án vô tuyến — Tòa nhà R&D', from: '2026-09-10', to: '2026-10-31', project: 'NV-KHCN-2026-006', creator: 'ngoc', created: '2026-09-08 10:00',
+      content: 'Gửi tạm thiết bị đo mượn của đối tác trong thời gian thử nghiệm trạm, không nhập kho.', files: [{ name: 'To-trinh-ky-gui-{code}-da-ky.pdf', kind: 'DX', by: 'ngoc', at: '2026-09-09 08:30' }],
+      lines: [KG(1, 'Máy phân tích mạng vô tuyến cầm tay (của đối tác)', 'Bộ', 1), KG(2, 'Bộ anten đo chuẩn (của đối tác)', 'Bộ', 2)],
+      tx: [KX(1, 'GUI', 1, 1, '2026-09-10', 'ngoc', 'thukho'), KX(2, 'GUI', 2, 2, '2026-09-10', 'ngoc', 'thukho'), KX(3, 'TRA', 1, 1, '2026-10-30', 'thukho', 'ngoc'), KX(4, 'TRA', 2, 2, '2026-10-30', 'thukho', 'ngoc')] },
+    { unit: 'Trung tâm Sản xuất', kho: 'Kho tổng VHT — Hòa Lạc', from: '2026-11-02', to: '2026-12-31', project: 'DA-2026-002', creator: 'minh', created: '2026-10-30 14:00',
+      content: 'Ký gửi bộ gá, khuôn của nhà cung cấp dây chuyền trong thời gian chạy thử.', files: [],
+      lines: [KG(1, 'Bộ gá lắp ráp vỏ RRU', 'Bộ', 3), KG(2, 'Khuôn ép gioăng chống nước', 'Bộ', 2)],
+      tx: [KX(1, 'GUI', 1, 3, '2026-11-02', 'minh', 'thukho'), KX(2, 'GUI', 2, 2, '2026-11-02', 'minh', 'thukho'), KX(3, 'TRA', 2, 1, '2026-11-25', 'thukho', 'minh', 'Trả 1 khuôn để nhà cung cấp hiệu chỉnh.')] },
+    { unit: 'Phòng Chất lượng', kho: 'Kho sản phẩm mẫu — Nhà máy SXTN', from: '2026-11-20', to: '2027-01-20', project: null, creator: 'quang', created: '2026-11-18 09:30',
+      content: 'Ký gửi mẫu đối chứng của khách hàng phục vụ thử nghiệm so sánh.', files: [],
+      lines: [KG(1, 'Mẫu module nguồn đối chứng', 'Cái', 5)], tx: [KX(1, 'GUI', 1, 5, '2026-11-20', 'quang', 'thukho')] },
+    { unit: 'Trung tâm Mạng lõi', kho: 'Kho tổng VHT — Hòa Lạc', from: '2026-12-03', to: '2027-02-28', project: 'NV-KHCN-2025-031', creator: 'minh', created: '2026-11-28 10:20',
+      content: 'Ký gửi tủ rack và thiết bị mạng mượn của đối tác, chờ lắp phòng lab 5G SA.', files: [],
+      lines: [KG(1, 'Tủ rack 42U (của đối tác)', 'Cái', 2), KG(2, 'Switch truy nhập 48 cổng (của đối tác)', 'Chiếc', 4)], tx: [] },
+    { unit: 'Trung tâm Vô tuyến', kho: 'Kho thiết bị đo kiểm — Hòa Lạc', from: '2026-12-02', to: '2026-12-20', project: 'NV-KHCN-2026-014', creator: 'ngoc', created: '2026-11-30 16:00',
+      content: 'Ký gửi máy đo của nhà cung cấp mang tới trình diễn.', files: [], ap: ['TC', 'Thiết bị trình diễn của nhà cung cấp không thuộc diện ký gửi kho; đề nghị đơn vị tự quản lý tại phòng lab.'],
+      lines: [KG(1, 'Máy phân tích phổ thời gian thực (trình diễn)', 'Bộ', 1)], tx: [] },
+    { unit: 'Nhà máy sản xuất thử nghiệm', kho: 'Kho vật tư linh kiện — Láng Hòa Lạc', from: '2026-12-05', to: '2026-12-31', project: null, creator: 'dvsd', created: '2026-12-01 15:00',
+      content: 'Ký gửi cuộn linh kiện của khách hàng gia công bo mạch.', files: [], ap: ['CHO'],
+      lines: [KG(1, 'Cuộn tụ điện của khách hàng (cuộn 5.000)', 'Cuộn', 6)], tx: [] },
+  ];
+  /* Review 07/12 #551–#553: phiếu mượn, lấy hàng trước, ký gửi gửi TTMS duyệt trên hệ thống (GIẢ LẬP P-QLTS-16). Phiếu mẫu cũ coi là đã duyệt;
+     ap = ['CHO'] / ['TC', lý do] đánh dấu phiếu mẫu chờ duyệt / bị từ chối. */
+  function apSeed(x) {
+    const [st, note] = x.ap || ['OK'], at = `${x.created.slice(0, 10)} 17:00`;
+    x.appr = st === 'CHO' ? { st, by: null, at: null, note: '' } : { st, by: 'lan', at, note: note || '' };
+    x.apLog = [{ act: 'GUI', by: x.creator, at: x.created, note: '' }].concat(st === 'CHO' ? [] : [{ act: st === 'OK' ? 'DUYET' : 'TC', by: 'lan', at, note: note || '' }]);
+    delete x.ap;
+    return x;
+  }
+  /* Review 07/12 #535–#545: dòng lấy hàng trước thêm Ký mã hiệu nhà sản xuất, Đối tác giao, Ngày giao hàng dự kiến; tiến độ chỉ ghi ngày (cờ Đã KCS → Ngày KCS);
+     giao hàng cho đơn vị (gx) và phụ lục bổ sung số lượng (annex). */
+  function ltV2(x) {
+    x.lines.forEach((l, i) => {
+      const m = (x.mx || [])[i];
+      if (m) Object.assign(l, { mfr: m[0], partner: m[1], eta: m[2] });
+      ['mfr', 'partner', 'eta'].forEach((f) => { l[f] = l[f] || ''; });
+      if (l.kcs && !l.kcsAt) { const g = x.log.find((y) => y.line === l.id && y.field === 'Đã KCS'); l.kcsAt = g ? g.at.slice(0, 10) : l.inAt; }
+      l.kcsAt = l.kcsAt || null; delete l.kcs;
+    });
+    x.gx = x.gx || []; x.annex = (x.annex || []).map((a) => Object.assign(a, { files: a.files.map((n) => n.replace('{code}', x.code)) }));
+    delete x.mx;
+    return x;
+  }
   /* Đánh mã theo ngày tạo (cũ → mới), thay {code} trong tên tệp; ASN đánh mã theo thời điểm ghi nhận trên mọi PO. */
   const pad = (pre, n) => `${pre}-${String(n).padStart(6, '0')}`;
   function numberAll(list, pre) {
@@ -280,9 +360,11 @@
     po.flatMap((x) => x.asn).sort((a, b) => (a.at < b.at ? -1 : 1)).forEach((a, i) => { a.code = pad('ASN', i + 1); });
     po.forEach((x) => x.gr.forEach((g) => { g.asn = x.asn[g.asn - 1].code; }));
     return {
-      mt: numberAll(mtSeed(), 'MT').map(mtV3),
-      lt: numberAll(ltSeed(), 'LT'),
-      po,
+      mt: numberAll(mtSeed(), 'MT').map(mtV3).map(apSeed),
+      lt: numberAll(ltSeed(), 'LT').map(ltV2).map(apSeed),
+      nh: numberAll(nhSeed(), 'NH'),
+      kg: numberAll(kgSeed(), 'KG').map(apSeed),
+      po, // 07/12: không còn màn PO — chỉ giữ phiếu nhập kho làm phát sinh nhập của tồn kho (thật: đồng bộ SAP MM)
       /* Danh mục kho (menu Quản lý kho). sap = mã kho SAP (plant / storage location) khi tích hợp. */
       kho: [
         { code: 'KHO-HL-01', name: 'Kho tổng VHT — Hòa Lạc', type: 'Kho tổng', unit: 'Phòng Quản lý tài sản', keeper: 'thukho', sap: '1100-HL01', addr: 'Khu Công nghệ cao Hòa Lạc, Thạch Thất, Hà Nội', active: true, note: '', created: '2026-01-05 08:00' },
@@ -316,20 +398,22 @@
 
   /* ---------- Điểm chưa chốt (hiện trong nút (i) của màn) ---------- */
   Object.assign(D.openPoints, {
-    'P-QLTS-01': { scr: 'QLTS', q: 'Vai trò và phân quyền của 3 luồng (Đơn vị yêu cầu, Thủ kho, Cán bộ quản lý tài sản) và phạm vi dữ liệu mỗi vai thấy.', def: 'GIẢ LẬP: mọi người dùng lập đề xuất của đơn vị mình; Thủ kho, chuyên viên / Trưởng phòng Quản lý tài sản cập nhật giao / trả, tiến độ, nợ hàng, đóng phiếu và xem toàn bộ. Thật: quyền theo chức danh (IAM), phạm vi theo đơn vị.' },
+    'P-QLTS-01': { scr: 'QLTS', q: 'Vai trò và phân quyền (Đơn vị yêu cầu, TTMS duyệt, Thủ kho, Cán bộ quản lý tài sản) và phạm vi dữ liệu mỗi vai thấy.', def: 'GIẢ LẬP (review 07/12 #551–#553): phạm vi dữ liệu chỉ hai cấp — Trung tâm Mua sắm (TTMS) và Phòng Quản lý tài sản / Thủ kho xem toàn bộ; đơn vị xem phiếu của đơn vị mình. Mọi người dùng lập phiếu của đơn vị mình; TTMS duyệt / từ chối; Thủ kho cập nhật giao / trả, tiến độ, nợ hàng, ký gửi. Thật: quyền theo chức danh (IAM), phạm vi theo đơn vị.' },
     'P-QLTS-02': { scr: 'QLTS', q: 'Biểu mẫu export (đề xuất mượn, biên bản giao hàng, biên bản nhận hàng, đề xuất lấy hàng trước, biên bản kiểm tra hàng nhập kho) — chờ anh Trí gửi (BBLV 01/12 mục 3.1).', def: 'GIẢ LẬP: nút Export tải tệp .docx đặt tên theo mã phiếu; thật: sinh từ mẫu Word (engine văn bản đầu ra như ĐTMS) khi có mẫu.' },
-    'P-QLTS-03': { scr: 'QLTS', q: 'Đóng phiếu thủ công: có ghi nhận số lượng trả / xuất kho cho phần còn nợ không, hay chỉ đổi trạng thái? (Phiếu mượn trả: đã chốt bỏ đóng thủ công — review 04/12 #490, D-172; còn áp dụng cho Lấy hàng trước, PO.)', def: 'GIẢ LẬP (Lấy hàng trước, PO): giữ nguyên lịch sử thực tế, đánh dấu dòng "Đã trả đủ" / "Đã xuất kho" kèm cờ đóng thủ công, lý do, người đóng; báo cáo tách riêng dòng đóng thủ công (RP-BR11).' },
-    'P-QLTS-04': { scr: 'QLTS', q: 'Lấy hàng trước có theo dõi nhập / xuất kho từng phần theo số lượng không?', def: 'GIẢ LẬP: chỉ theo mốc hoàn thành từng dòng (đã nhập kho, đã KCS, đã xuất kho) như BBLV; chưa tính số lượng từng phần.' },
-    'P-QLTS-05': { scr: 'QLTS', q: 'Nợ hàng theo phiếu NXK (BBLV 01/12 §2.4) hiểu là theo dõi chuỗi đơn hàng mua PO → thông báo giao hàng của NCC (ASN) → phiếu nhập kho (chỉ đạo 02/12). PO, ASN, phiếu nhập kho lấy từ đâu khi chưa tích hợp SAP?', def: 'GIẢ LẬP: Thủ kho lập PO trên hệ thống từ hợp đồng ĐTMS (dòng hàng lấy từ danh mục hàng của hợp đồng), ghi ASN theo phiếu giao hàng của NCC, ghi phiếu nhập kho kèm số chứng từ SAP. Thật: đồng bộ PO và phiếu nhập kho (GR) từ SAP MM; ASN nhập trên hệ thống hoặc cổng nhà cung cấp.' },
-    'P-QLTS-09': { scr: 'QLTS', q: 'Bản đầu có "Nợ hàng xuất kho" (kho xuất thiếu cho đơn vị nhận). Sau khi đổi sang chuỗi PO → ASN → nhập kho, khách còn cần theo dõi nợ xuất kho không?', def: 'GIẢ LẬP: tạm bỏ. Hàng đơn vị lấy dùng trước theo dõi ở Lấy hàng trước, hàng mượn theo dõi ở Mượn trả. Cần thì thêm loại chứng từ xuất kho thiếu vào cùng khuôn.' },
-    'P-QLTS-10': { scr: 'QLTS', q: 'Tồn kho lấy từ SAP hay hệ thống tự tính? Đã cho mượn có trừ vào tồn sổ sách không?', def: 'GIẢ LẬP: tồn sổ sách = số dư đầu kỳ + nhập kho đạt theo PO − xuất kho; đang cho mượn tách riêng (vẫn thuộc sổ sách kho); tồn thực tế tại kho = sổ sách − đang cho mượn. Thật: số dư và nhập / xuất đồng bộ SAP MM, hệ thống chỉ cộng phần cho mượn.' },
-    'P-QLTS-11': { scr: 'QLTS', q: 'Việc của tôi khi phân hệ không có luồng duyệt: việc nào hiện cho ai?', def: 'GIẢ LẬP: việc sinh từ trạng thái phiếu. Thủ kho: giao hàng phiếu mượn, theo dõi trả quá hạn, cập nhật tiến độ lấy hàng trước, nhập kho theo ASN, đôn đốc NCC giao bù PO quá hạn. Đơn vị: trả hàng mượn quá hạn, tải tờ trình đã ký.' },
+    'P-QLTS-03': { scr: 'QLTS', q: 'Đóng phiếu lấy hàng trước thủ công: có ghi nhận số lượng xuất kho cho phần chưa xong không, hay chỉ đổi trạng thái? (Phiếu mượn trả đã chốt bỏ đóng thủ công — review 04/12 #490, D-172.)', def: 'GIẢ LẬP: giữ nguyên lịch sử thực tế, đánh dấu dòng "Đã xuất kho" kèm cờ đóng thủ công, lý do, người đóng; báo cáo tách riêng dòng đóng thủ công (RP-BR11).' },
+    'P-QLTS-04': { scr: 'QLTS', q: 'Lấy hàng trước (review 07/12 #539–#545): tiến độ chỉ ghi ngày nhập kho, ngày KCS, ngày xuất kho và Mã ĐXMS từng dòng; giao hàng cho đơn vị ghi theo số lượng từng lần. Có cần theo dõi nhập / xuất kho theo số lượng từng phần không? Phụ lục bổ sung số lượng có cần TTMS duyệt lại không?', def: 'GIẢ LẬP: ngày nhập kho / KCS / xuất kho theo dòng (để trống = giữ nguyên); Tình trạng mua tự suy ra (đã nhập kho → đã ký hợp đồng → đã chọn đối tác → có Mã ĐXMS → chưa có đề xuất). Giao hàng không vượt số lượng yêu cầu + phụ lục; vượt thì phải lập Bổ sung phụ lục (không cần duyệt lại, lưu kèm tệp phụ lục).' },
+    'P-QLTS-05': { scr: 'QLTS', q: 'Review 07/12 #549, #550: Nợ hàng theo phiếu NXK làm lại theo Blueprint F03 (bỏ chuỗi PO → ASN → phiếu nhập kho của chỉ đạo 02/12). Mã phiếu NXK, danh mục hàng lấy từ đâu khi chưa tích hợp SAP? Đơn vị giao / nhận chọn từ danh mục nào?', def: 'GIẢ LẬP: Thủ kho nhập tay mã phiếu NXK (không trùng), loại nợ, ngày phiếu (không bắt buộc), nội dung phiếu; mỗi dòng ghi Đơn vị giao (bên nợ) và Đơn vị nhận (bên được nợ) — chọn từ danh sách đơn vị / kho hoặc gõ tên đối tác. Thật: chọn phiếu NXK từ SAP MM, dòng hàng lấy theo phiếu.' },
+    'P-QLTS-09': { scr: 'QLTS', q: 'Phiếu PO / thông báo giao hàng / phiếu nhập kho (bản 02/12) đã bỏ khỏi màn hình theo review 07/12 #549, #550. Công nợ nhà cung cấp theo PO có còn cần theo dõi ở phân hệ khác (ĐTMS hợp đồng) không?', def: 'GIẢ LẬP: bỏ màn PO; phiếu nhập kho mẫu chỉ còn làm phát sinh nhập của tồn kho. Công nợ nhà cung cấp theo dõi ở Hợp đồng (ĐTMS) hoặc ghi giao dịch Nợ hàng nhập kho theo phiếu NXK.' },
+    'P-QLTS-10': { scr: 'QLTS', q: 'Tồn kho lấy từ SAP hay hệ thống tự tính? Đã cho mượn có trừ vào tồn sổ sách không?', def: 'GIẢ LẬP: tồn sổ sách = số dư đầu kỳ + nhập kho − xuất kho; đang cho mượn tách riêng (vẫn thuộc sổ sách kho); tồn thực tế tại kho = sổ sách − đang cho mượn. Hàng ký gửi không tính vào tồn. Thật: số dư và nhập / xuất đồng bộ SAP MM, hệ thống chỉ cộng phần cho mượn.' },
+    'P-QLTS-11': { scr: 'QLTS', q: 'Việc của tôi: việc nào hiện cho ai?', def: 'GIẢ LẬP: TTMS: duyệt phiếu mượn, lấy hàng trước, ký gửi chờ duyệt. Thủ kho: giao hàng phiếu mượn đã duyệt, theo dõi trả quá hạn, cập nhật tiến độ lấy hàng trước, giao / trả nợ hàng NXK, gửi / trả hàng ký gửi. Người lập: sửa và gửi lại phiếu bị từ chối, trả hàng mượn quá hạn, tải tờ trình đã ký.' },
     'P-QLTS-12': { scr: 'QLTS', q: 'Danh mục kho do phân hệ quản lý hay đồng bộ từ SAP (plant / storage location)? Ai được thêm, sửa, ngừng kho?', def: 'GIẢ LẬP: menu Danh mục dùng chung › Quản lý kho của phân hệ (review 04/12 #495); Chỉ huy Kho, Thủ kho thêm / sửa / ngừng hoạt động; xoá chỉ khi kho chưa có tồn và chưa có phiếu. Mã kho SAP nhập tay để đối chiếu.' },
-    'P-QLTS-15': { scr: 'QLTS', q: 'Review 04/12 #495: Danh mục dùng chung của phân hệ (hàng hoá, đơn vị tính, kho, số dư tồn kho) đang thêm / sửa / xoá tay vì chưa tích hợp SAP. Khi tích hợp, danh mục nào khoá sửa tay và đồng bộ một chiều từ SAP MM? Hàng hoá, đơn vị tính có gộp với Danh mục dùng chung toàn hệ thống (SCR-68 Đơn vị tính) không?', def: 'GIẢ LẬP: nhóm menu "Danh mục dùng chung" ngay trong phân hệ (D-172), Chỉ huy Kho / Thủ kho / chuyên viên Phòng Quản lý tài sản thêm / sửa / xoá; xoá khi chưa dùng, đã dùng thì ngừng hoạt động. Số dư tồn nhập tay, phát sinh tự tính. Thật: đồng bộ vật tư, kho, tồn từ SAP MM, khoá sửa tay.' },
+    'P-QLTS-15': { scr: 'QLTS', q: 'Review 07/12 #546, #547: bỏ menu Quản lý hàng hóa, Quản lý đơn vị tính. Danh mục hàng hoá / đơn vị tính cho ô chọn ở phiếu lấy từ đâu — đồng bộ SAP MM hay danh mục dùng chung toàn hệ thống (SCR-68 Đơn vị tính)? Kho, số dư tồn kho có khoá sửa tay khi tích hợp không?', def: 'GIẢ LẬP: danh mục hàng hoá, đơn vị tính là dữ liệu nền (không có màn quản lý); ô Mã hàng hoá gợi ý theo danh mục, gõ tay được khi hàng ngoài danh mục. Quản lý kho, Quản lý tồn kho giữ trong nhóm Danh mục dùng chung. Thật: đồng bộ vật tư, đơn vị tính, kho, tồn từ SAP MM.' },
     'P-QLTS-13': { scr: 'QLTS', q: 'Đơn giá hàng hoá (Tổng tiền phiếu mượn, giá trị tồn kho — review 03/12 #399, #415) lấy từ đâu: giá bình quân SAP, giá hợp đồng mua hay nhập tay?', def: 'GIẢ LẬP: đơn giá theo mã hàng (danh mục giá mẫu), tự điền khi chọn mã hàng ở phiếu mượn, sửa được; giá trị tồn = tồn sổ sách × đơn giá. Thật: giá bình quân vật tư đồng bộ SAP MM.' },
     'P-QLTS-14': { scr: 'QLTS', q: 'Review 03/12 #409: "Người nhận quản lý tài sản" thay "Đơn vị yêu cầu" — đơn vị của phiếu (phạm vi xem, báo cáo công nợ theo đơn vị) có lấy theo đơn vị của người nhận không? Loại trả "Lập phiếu xuất" có bắt buộc nhập Mã phiếu không?', def: 'GIẢ LẬP: chọn người nhận (bắt buộc), đơn vị tự lấy theo người nhận, chỉ xem; báo cáo vẫn lọc theo đơn vị. Lập phiếu xuất bắt buộc nhập Mã phiếu xuất để đối chiếu SAP.' },
-    'P-QLTS-06': { scr: 'QLTS', q: 'Liên kết với ĐTMS: lấy hàng trước chọn ĐXMS / hợp đồng liên quan để theo dõi tiến độ mua; đơn hàng mua (PO) lập từ hợp đồng ĐTMS. Khách đã đồng ý cách liên kết này chưa?', def: 'GIẢ LẬP: chọn ĐXMS / hợp đồng từ ĐTMS (không bắt buộc); lý do lấy hàng trước và tình trạng mua gợi ý theo hồ sơ đã chọn, thủ kho vẫn sửa được. Thật: API đọc ĐXMS / hợp đồng của ĐTMS.' },
+    'P-QLTS-06': { scr: 'QLTS', q: 'Liên kết với ĐTMS: lấy hàng trước chọn ĐXMS / hợp đồng liên quan, Mã ĐXMS ghi theo từng dòng khi cập nhật tiến độ. Khách đã đồng ý cách liên kết này chưa?', def: 'GIẢ LẬP: chọn ĐXMS / hợp đồng từ ĐTMS (không bắt buộc); tình trạng mua ban đầu suy theo hồ sơ đã chọn (review 07/12 #534 bỏ trường Lý do). Thật: API đọc ĐXMS / hợp đồng của ĐTMS.' },
+    'P-QLTS-16': { scr: 'QLTS', q: 'Review 07/12 #551–#553: phiếu mượn, lấy hàng trước, ký gửi phải được TTMS duyệt trên hệ thống trước khi giao hàng / cập nhật tiến độ. BBLV 01/12 và Blueprint (MT-BR07, LT-BR07) ghi trình ký ngoài hệ thống — khách xác nhận bỏ trình ký ngoài, hay duyệt trên hệ thống rồi vẫn ký tờ trình? Ai trong TTMS duyệt, có một hay nhiều cấp?', def: 'GIẢ LẬP: lưu phiếu là gửi duyệt (Chờ duyệt); chuyên viên TTMS bấm Duyệt hoặc Từ chối (bắt buộc lý do); người lập sửa được khi Chờ duyệt / Từ chối, lưu lại sau Từ chối là gửi duyệt lại. Tờ trình vẫn xuất được, tải bản đã ký không bắt buộc. Thật: quy trình BPMN một bước user task "TTMS duyệt" (candidate group R-TTMS) trên engine Camunda dùng chung, không viết luồng riêng.' },
+    'P-QLTS-17': { scr: 'QLTS', q: 'Review 07/12 #553: Theo dõi hàng ký gửi kho — hàng gửi có cần mã hàng, đơn giá, kho cụ thể không? Có tính vào tồn kho / báo cáo công nợ không? Quá hạn ký gửi xử lý thế nào?', def: 'GIẢ LẬP: phiếu ký gửi gồm đơn vị, kho ký gửi, thời gian ký gửi (từ – đến), đề tài / dự án, nội dung, danh mục hàng (gõ tay / Excel). Không cộng tồn kho, không vào báo cáo công nợ; quá Đến ngày mà chưa trả hết thì tô đỏ. Trạng thái: Chờ duyệt → Đã duyệt → Đã gửi hàng → Trả một phần → Trả hết; Từ chối.' },
     'P-QLTS-07': { scr: 'QLTS', q: 'Tên phân hệ: "Quản lý tài sản" (BBLV) hay "Quản lý hàng hóa đề tài dự án" (thẻ COMING_SOON trong danh sách phân hệ của core-fe)?', def: 'GIẢ LẬP: dùng "Quản lý tài sản", thay thẻ COMING_SOON trong Danh sách phân hệ.' },
-    'P-QLTS-08': { scr: 'QLTS', q: 'Mã phiếu (MT-/LT-/PO-/ASN- + 6 số) và mã hàng hóa: dùng mã SAP hay mã nội bộ khi chưa tích hợp?', def: 'GIẢ LẬP: mã phiếu MT-000001…; mã hàng nhập tay (không bắt buộc) — khi tích hợp SAP chọn từ danh mục vật tư (DC-01).' },
+    'P-QLTS-08': { scr: 'QLTS', q: 'Mã phiếu (MT-/LT-/NH-/KG- + 6 số) và mã hàng hóa: dùng mã SAP hay mã nội bộ khi chưa tích hợp?', def: 'GIẢ LẬP: mã phiếu MT-000001…; mã hàng chọn từ danh mục hàng hoá nội bộ hoặc để trống — khi tích hợp SAP chọn từ danh mục vật tư (DC-01).' },
   });
 })();
