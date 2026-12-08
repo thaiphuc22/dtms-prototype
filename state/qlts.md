@@ -9,7 +9,7 @@
 
 ## Now
 
-2026-12-08 — `qlts/comment-0712`: kho comment 07/12 (30 comment #523–#553): duyệt TTMS trên hệ thống cho mượn trả / lấy hàng trước / ký gửi (P-QLTS-16); lấy hàng trước Khác, bỏ Lý do, 3 cột dòng mới, tiến độ chỉ ngày + Mã ĐXMS, Cập nhật giao hàng, Bổ sung phụ lục; Nợ hàng NXK làm lại theo Blueprint F03 (bỏ PO – ASN); menu mới Theo dõi hàng ký gửi kho (P-QLTS-17); Công nợ đổi tên, mượn trả 2 tab, Công nợ theo phiếu NXK; bỏ Hàng hoá / ĐVT. `npm test` xanh. VERIFY — chờ duyệt PR, merge, deploy, trả lời comment.
+2026-12-08 — `qlts/comment-0712`: kho comment 07/12 (30 comment #523–#553): duyệt TTMS trên hệ thống cho mượn trả / lấy hàng trước / ký gửi (P-QLTS-16); lấy hàng trước Khác, bỏ Lý do, 3 cột dòng mới, tiến độ chỉ ngày + Mã ĐXMS, Cập nhật giao hàng, Bổ sung phụ lục; Nợ hàng NXK làm lại theo Blueprint F03 (bỏ PO – ASN); menu mới Theo dõi hàng ký gửi kho (P-QLTS-17); Công nợ đổi tên, mượn trả 2 tab, Công nợ theo phiếu NXK; bỏ Đơn vị tính (giữ Quản lý hàng hóa theo người dùng 08/12). `npm test` xanh. VERIFY — chờ duyệt PR, merge, deploy, trả lời comment.
 
 ## Việc đang làm
 
@@ -28,7 +28,8 @@
 | SCR-QLTS-17…19 | Quản lý kho: danh sách, thêm / sửa, chi tiết | `#/qlts/kho`… |
 | SCR-QLTS-20…21 | Quản lý tồn kho, thẻ kho | `#/qlts/ton-kho`, `/<kho + mã hàng>` |
 | SCR-QLTS-22 | Việc của tôi | `#/qlts/viec-cua-toi` |
-| SCR-QLTS-23, 24 | (bỏ 07/12 #546, #547) Quản lý hàng hóa, Quản lý đơn vị tính | chuyển hướng `#/qlts/ton-kho` |
+| SCR-QLTS-23 | Quản lý hàng hóa (giữ lại 08/12) | `#/qlts/hang-hoa` |
+| SCR-QLTS-24 | (bỏ 07/12 #547) Quản lý đơn vị tính | chuyển hướng `#/qlts/ton-kho` |
 | SCR-QLTS-25…27 | Theo dõi hàng ký gửi kho: danh sách, thêm / sửa, chi tiết (gửi / trả, duyệt) | `#/qlts/ky-gui`… |
 
 ## Điểm treo

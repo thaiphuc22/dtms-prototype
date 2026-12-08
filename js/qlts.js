@@ -31,7 +31,7 @@
   window.AppShells.qlts = {
     product: { code: 'QLTS', name: 'Quản lý tài sản' }, head: ['view_flow', 'Quản lý tài sản'], home: 'qlts/muon-tra', title: 'Quản lý tài sản',
     /* Review 02/12 (Phong BA #356, #342): Việc của tôi, Quản lý kho, Quản lý tồn kho. Review 07/12: Nợ hàng theo phiếu NXK theo Blueprint (#549), thêm Theo dõi hàng ký gửi kho (#553),
-       bỏ Quản lý hàng hóa / đơn vị tính (#546, #547), nhóm Báo cáo công nợ đổi tên Công nợ (#523). */
+       bỏ Quản lý đơn vị tính (#547) — Quản lý hàng hóa giữ lại theo người dùng 08/12 (#546 không làm), nhóm Báo cáo công nợ đổi tên Công nợ (#523). */
     menu: [
       { label: 'Việc của tôi', icon: 'vai_tro_thuc_hien', path: 'qlts/viec-cua-toi' },
       { label: 'Mượn trả tài sản', icon: 'view_list', path: 'qlts/muon-tra' },
@@ -40,6 +40,7 @@
       { label: 'Theo dõi hàng ký gửi kho', icon: 'view_grid', path: 'qlts/ky-gui' },
       /* Review 04/12 #495: Quản lý kho, Quản lý tồn kho trong nhóm Danh mục dùng chung (nhóm menu ngay trong phân hệ — D-172). */
       { label: 'Danh mục dùng chung', icon: 'phan_he_hang_hoa', open: true, children: [
+        { label: 'Quản lý hàng hóa', path: 'qlts/hang-hoa' },
         { label: 'Quản lý kho', path: 'qlts/kho' },
         { label: 'Quản lý tồn kho', path: 'qlts/ton-kho' }] },
       { label: 'Công nợ', icon: 'tong_quan', open: true, children: [
@@ -1381,7 +1382,7 @@
     const info = { scr: 'SCR-QLTS-17', name: 'Danh sách kho', uc: 'Review 02/12 Phong BA #342 (thêm Quản lý kho); danh mục dùng chung cho phiếu mượn, PO, tồn kho',
       notes: ['Danh mục kho dùng cho ô Kho của phiếu mượn, kho ký gửi và tồn kho. Kho <b>Ngừng hoạt động</b> không chọn được ở phiếu mới, phiếu cũ giữ nguyên.',
         'Xoá chỉ khi kho chưa có tồn và chưa có phiếu; ngược lại chuyển Ngừng hoạt động. Không ngừng được kho còn phiếu chưa đóng.',
-        'Menu nằm trong nhóm <b>Danh mục dùng chung</b> của phân hệ (cùng Quản lý tồn kho). Review 07/12 #546: bỏ menu Hàng hoá, Đơn vị tính (P-QLTS-15).',
+        'Menu nằm trong nhóm <b>Danh mục dùng chung</b> của phân hệ (cùng Quản lý hàng hóa, Quản lý tồn kho). Review 07/12 #547: bỏ menu Đơn vị tính (P-QLTS-15).',
         'GIẢ LẬP P-QLTS-12: Chỉ huy Kho, Thủ kho quản lý danh mục; mã kho SAP nhập tay để đối chiếu. Thật: đồng bộ plant / storage location SAP (P-QLTS-15).'],
       q: ['P-QLTS-12', 'P-QLTS-15'], src: 'danh mục dùng chung (catalog) · task-management' };
     return k.listPage({
@@ -1474,8 +1475,10 @@
   }, true);
 
   /* =====================================================================
-     Danh mục dùng chung: hộp thoại số dư tồn kho. Review 07/12 #546 bỏ menu Quản lý hàng hóa, Quản lý đơn vị tính — danh mục mã hàng, ĐVT lấy từ SAP (GIẢ LẬP P-QLTS-15: dữ liệu mẫu cố định).
+     Danh mục dùng chung: Quản lý hàng hóa (thêm / sửa bằng hộp thoại, xoá khi chưa dùng), số dư tồn kho. Review 07/12 #547 bỏ menu Quản lý đơn vị tính — danh mục ĐVT cố định (GIẢ LẬP P-QLTS-15);
+     #546 (bỏ Quản lý hàng hóa) không làm theo người dùng 08/12.
      ===================================================================== */
+  const ST_OPTS = Object.entries(KHO_ST).map(([value, [label]]) => ({ value, label }));
   /* Hộp thoại thêm / sửa danh mục (khuôn catalog: vht-modal + lưới 2 cột). fields: [khoá, nhãn, kiểu text|num|area|sel|lock, bắt buộc, { options, max, ph, span }]. */
   function catDlg(o) {
     const v = Object.assign({}, o.v), err = {};
@@ -1506,6 +1509,49 @@
     if (!(await window.Catalog.confirm({ sev: 'danger', title, desc: `Bạn có chắc chắn muốn xóa ${what} không? Thao tác này không thể hoàn tác.`, hl, cancel: 'Hủy', ok: 'Xóa' }))) return;
     done(); save(); toast(`<b>Thành công</b><br>${title} thành công`); rerender();
   };
+  /* ---------- Quản lý hàng hóa (SCR-QLTS-23) ---------- */
+  const hangUsed = (code) => ['mt', 'lt', 'nh', 'kg', 'po'].some((k2) => db()[k2].some((x) => x.lines.some((l) => l.mcode === code))) || db().ton0.some((t) => t.mcode === code);
+  const bookOf = (code) => sum(stockRows().filter((r) => r.mcode === code), (r) => r.book);
+  function hangList() {
+    const k = K(), store = isStore();
+    const info = { scr: 'SCR-QLTS-23', name: 'Quản lý hàng hóa', uc: 'Review 04/12 #495 (Danh mục dùng chung); D-172; người dùng 08/12 giữ lại menu sau review 07/12 #546',
+      notes: ['Danh mục mã hàng dùng cho ô <b>Mã hàng hoá</b> của phiếu mượn, nợ hàng NXK, ký gửi (tìm theo mã, tên; tự điền tên, đơn vị tính, đơn giá) và số dư tồn kho. Chỉ mã <b>Đang hoạt động</b> chọn được ở phiếu mới.',
+        'Mã hàng không trùng, không sửa sau khi tạo; đơn vị tính chọn từ danh mục đơn vị tính (không còn menu riêng — review 07/12 #547). Sửa tên / đơn giá không đổi dòng hàng của phiếu đã lập (phiếu giữ giá trị lúc lập).',
+        'Xoá chỉ khi mã hàng chưa có ở phiếu hay số dư tồn; đã dùng thì chuyển Ngừng hoạt động.',
+        'GIẢ LẬP P-QLTS-15: chưa tích hợp SAP nên Chỉ huy Kho, Thủ kho, chuyên viên Phòng Quản lý tài sản thêm / sửa / xoá được. Thật: đồng bộ danh mục vật tư SAP MM (P-QLTS-08), khi đó khoá thêm / xoá.'],
+      q: ['P-QLTS-08', 'P-QLTS-13', 'P-QLTS-15'], src: 'ecat common-catalog (danh sách + hộp thoại Thêm mới / Chỉnh sửa)' };
+    return k.listPage({
+      id: 'qhang', exp: 'Danh muc hang hoa', title: 'Quản lý hàng hóa', ph: 'Tìm kiếm theo mã, tên hàng hoá, mã vật tư SAP', info,
+      right: store ? `<button type="button" class="vbtn primary" data-qlts-hadd>${icon('add')} Thêm mới</button>` : '',
+      rows: () => db().hang.slice().sort((a, b) => (a.code < b.code ? -1 : 1)),
+      kwText: (x) => `${x.code} ${x.name} ${x.sap}`,
+      empty: () => ({ group: null, uom: null, st: [] }),
+      match: (x, f) => (!f.group || x.group === f.group) && (!f.uom || x.uom === f.uom) && k.inSet(f.st, x.active ? 'Y' : 'N'),
+      adv: (txt, sel) => `${sel('group', 'Nhóm hàng', { options: optL(Q.itemGroups) })}${sel('uom', 'Đơn vị tính', { options: optL(uomNames(true)) })}
+        ${sel('st', 'Trạng thái', { multi: true, searchable: false, options: ST_OPTS })}`,
+      cols: [['Thao tác', 100, 'c'], ['Trạng thái', 150, 'c'], ['Mã hàng', 140], ['Tên hàng', 300], ['Đơn vị tính', 110], ['Nhóm hàng', 160], ['Đơn giá (VNĐ)', 150, 'r'], ['Mã vật tư SAP', 140], ['Tồn sổ sách', 110, 'r'], ['Mô tả', 240]],
+      href: () => 'qlts/hang-hoa',
+      cell: (x) => `<td class="c"><div class="acts">${store ? ibtn('edit', 'Sửa', `data-qlts-hedit="${esc(x.code)}"`) + ibtn('del', 'Xoá', `data-qlts-hdel="${esc(x.code)}"`) : ''}</div></td>
+        <td class="c">${badge(...KHO_ST[x.active ? 'Y' : 'N'])}</td><td>${esc(x.code)}</td><td>${k.clamp(x.name)}</td><td>${esc(x.uom)}</td><td>${esc(x.group)}</td>
+        <td class="r num">${x.price ? money(x.price) : dash}</td><td>${x.sap ? esc(x.sap) : dash}</td><td class="r num">${num(bookOf(x.code))}</td><td>${x.desc ? k.clamp(x.desc) : dash}</td>`,
+    });
+  }
+  function hangDlg(code) {
+    const x = code ? hangOf(code) : null;
+    const v = x ? Object.assign({}, x, { price: x.price ? String(x.price) : '', active: x.active ? 'Y' : 'N' }) : { code: '', name: '', uom: null, group: null, price: '', sap: '', desc: '', active: 'Y' };
+    catDlg({ title: x ? 'Chỉnh sửa hàng hóa' : 'Thêm mới hàng hóa', v,
+      fields: [['code', 'Mã hàng', x ? 'lock' : 'text', true, { max: 40 }], ['name', 'Tên hàng', 'text', true, { max: 500 }], ['uom', 'Đơn vị tính', 'sel', true, { options: optL(uomNames(!!x).concat(x && !uomNames(true).includes(x.uom) ? [x.uom] : [])) }],
+        ['group', 'Nhóm hàng', 'sel', true, { options: optL(Q.itemGroups) }], ['price', 'Đơn giá (VNĐ)', 'num', false, { max: 18, ph: 'Nhập đơn giá' }], ['sap', 'Mã vật tư SAP', 'text', false, { max: 40 }],
+        ['active', 'Trạng thái', 'sel', true, { options: ST_OPTS }], ['desc', 'Mô tả', 'area', false, { span: true }]],
+      check: (val) => { const c = String(val.code || '').trim().toUpperCase(), e = {};
+        if (!x && c && db().hang.some((h) => h.code === c)) e.code = `Mã hàng ${c} đã tồn tại.`;
+        return e; },
+      onSave: (val) => {
+        const data = { name: val.name.trim(), uom: val.uom, group: val.group, price: num0(val.price) || 0, sap: String(val.sap || '').trim(), desc: String(val.desc || '').trim(), active: val.active !== 'N' };
+        if (x) Object.assign(x, data); else db().hang.push(Object.assign({ code: String(val.code).trim().toUpperCase(), created: now() }, data));
+        save(); toast(`<b>Thành công</b><br>${x ? 'Cập nhật thành công!' : 'Thêm mới thành công!'}`); rerender();
+      } });
+  }
   /* ---------- Số dư tồn kho (SCR-QLTS-20, Q3 D-172): thêm / sửa / xoá số dư kho × mã hàng; phát sinh vẫn tự tính ---------- */
   const tonOf = (kho, mcode) => db().ton0.find((t) => t.kho === kho && t.mcode === mcode) || null;
   function tonDlg(key) {
@@ -1527,10 +1573,15 @@
   }
   /* Nút sửa / xoá nằm trong dòng có data-go: chặn mở chi tiết (pha capture). */
   document.addEventListener('click', (e) => {
-    const t = e.target.closest && e.target.closest('[data-qlts-tadd],[data-qlts-tadd2],[data-qlts-tedit],[data-qlts-tdel]');
+    const t = e.target.closest && e.target.closest('[data-qlts-hadd],[data-qlts-hedit],[data-qlts-hdel],[data-qlts-tadd],[data-qlts-tadd2],[data-qlts-tedit],[data-qlts-tdel]');
     if (!t) return;
     e.stopImmediatePropagation(); e.stopPropagation();
     const d = t.dataset;
+    if ('qltsHadd' in d) return hangDlg(null);
+    if (d.qltsHedit) return hangDlg(d.qltsHedit);
+    if (d.qltsHdel) { const x = hangOf(d.qltsHdel);
+      if (hangUsed(x.code)) { toast(`Mã hàng ${esc(x.code)} đã có ở phiếu hoặc số dư tồn, không xoá được. Chuyển trạng thái Ngừng hoạt động nếu không dùng nữa.`, 'warn'); return; }
+      return delCat('Xóa hàng hóa', `hàng hóa ${x.name} - ${x.code}`, x.name, () => { db().hang = db().hang.filter((y) => y !== x); }); }
     if ('qltsTadd' in d) return tonDlg(null);
     if (d.qltsTedit) return tonDlg(d.qltsTedit);
     if (d.qltsTadd2) return tonDlg(d.qltsTadd2); // dòng tồn chỉ có phát sinh (chưa có số dư): tạo số dư cho đúng kho × mã hàng
@@ -1862,6 +1913,7 @@
     if (a === 'bao-cao') return b === 'lay-truoc' ? rpLt() : b === 'no-hang' ? rpNh() : rpMt(c ? decodeURIComponent(c) : '');
     if (a === 'viec-cua-toi') return myTaskList();
     if (a === 'ton-kho') return b ? tonDetail(decodeURIComponent(b)) : tonList();
+    if (a === 'hang-hoa') return hangList();
     const kind = KIND[a];
     if (!kind) return mtList();
     const [list, form, detail] = VIEW[kind];
@@ -1878,10 +1930,10 @@
     active: (r) => { const p = r.split('/'); return p[1] === 'bao-cao' ? p.slice(0, 3).join('/') : p.slice(0, 2).join('/'); },
     render: (r) => {
       if (r === 'qlts') return redir('#/qlts/muon-tra');
-      /* Review 07/12: bỏ chuỗi PO – ASN – Nhập kho (về Nợ hàng theo phiếu NXK), bỏ menu Hàng hoá, Đơn vị tính — đường dẫn cũ chuyển hướng. */
+      /* Review 07/12: bỏ chuỗi PO – ASN – Nhập kho (về Nợ hàng theo phiếu NXK), bỏ menu Đơn vị tính — đường dẫn cũ chuyển hướng. */
       if (r === 'qlts/bao-cao/po') return redir('#/qlts/bao-cao/no-hang');
       if (/^qlts\/po(\/|$)/.test(r)) return redir('#/qlts/no-hang');
-      if (/^qlts\/(hang-hoa|don-vi-tinh)(\/|$)/.test(r)) return redir('#/qlts/ton-kho');
+      if (/^qlts\/don-vi-tinh(\/|$)/.test(r)) return redir('#/qlts/ton-kho');
       const parts = r.split('/').slice(1);
       if (r !== lastR) { enter(parts); lastR = r; }
       return route(parts);

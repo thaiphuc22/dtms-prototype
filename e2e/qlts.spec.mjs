@@ -5,7 +5,7 @@ import { fresh } from './helpers.mjs';
 
 const BA = /SCR-|UC-|DTMS_CN|task 0|Prototype|minh hoạ|GIẢ LẬP/;
 // Review 07/12: Nợ hàng theo phiếu NXK làm lại theo Blueprint (qlts/no-hang, #549), thêm Theo dõi hàng ký gửi kho (qlts/ky-gui, #553), bỏ Hàng hoá / Đơn vị tính (#546).
-const ROUTES = ['qlts/muon-tra', 'qlts/lay-truoc', 'qlts/no-hang', 'qlts/ky-gui', 'qlts/kho', 'qlts/ton-kho', 'qlts/viec-cua-toi', 'qlts/bao-cao/muon-tra', 'qlts/bao-cao/muon-tra/tat-ca', 'qlts/bao-cao/lay-truoc', 'qlts/bao-cao/no-hang'];
+const ROUTES = ['qlts/muon-tra', 'qlts/lay-truoc', 'qlts/no-hang', 'qlts/ky-gui', 'qlts/hang-hoa', 'qlts/kho', 'qlts/ton-kho', 'qlts/viec-cua-toi', 'qlts/bao-cao/muon-tra', 'qlts/bao-cao/muon-tra/tat-ca', 'qlts/bao-cao/lay-truoc', 'qlts/bao-cao/no-hang'];
 const DETAIL_LISTS = ['qlts/muon-tra', 'qlts/lay-truoc', 'qlts/no-hang', 'qlts/ky-gui', 'qlts/kho'];
 const ROW_LINK = 'main .vtable tbody tr a.link[data-go^="qlts/"]';
 
@@ -702,16 +702,42 @@ test('Review 04/12 #485: số lượng yêu cầu vượt tồn tại kho bị c
   expect(page.errors).toEqual([]);
 });
 
-test('Review 07/12 #546: Danh mục dùng chung chỉ còn Quản lý kho, Quản lý tồn kho (bỏ Hàng hoá, Đơn vị tính); thêm / sửa / xoá số dư tồn kho', async ({ page }) => {
-  await fresh(page, '#/qlts/ton-kho');
+test('Danh mục dùng chung: Quản lý hàng hóa (giữ lại 08/12), kho, tồn kho — bỏ Đơn vị tính (#547); thêm / sửa / xoá hàng hóa, số dư tồn kho; hàng mới chọn được ở phiếu mượn', async ({ page }) => {
+  await fresh(page, '#/qlts/hang-hoa');
   await as(page, 'thukho');
   const nav = page.locator('.sb-nav');
   await expect(nav).toContainText('Danh mục dùng chung');
-  for (const p of ['qlts/kho', 'qlts/ton-kho']) await expect(nav.locator(`[data-go="${p}"]`)).toHaveCount(1);
-  for (const p of ['qlts/hang-hoa', 'qlts/don-vi-tinh']) await expect(nav.locator(`[data-go="${p}"]`)).toHaveCount(0);
-  await go(page, 'qlts/hang-hoa');
+  for (const p of ['qlts/hang-hoa', 'qlts/kho', 'qlts/ton-kho']) await expect(nav.locator(`[data-go="${p}"]`)).toHaveCount(1);
+  await expect(nav.locator('[data-go="qlts/don-vi-tinh"]')).toHaveCount(0);
+  // Hàng hoá: bắt buộc, trùng mã bị chặn, thêm mới; đã dùng thì không xoá được
+  await page.locator('[data-qlts-hadd]').click();
+  await page.locator('.vmodal [data-qcat-ok]').click();
+  await expect(page.locator('.vmodal')).toContainText('Bạn cần nhập Mã hàng.');
+  await page.locator('.vmodal [data-qc="code"]').fill('TB-DO-0207');
+  await page.locator('.vmodal [data-qc="name"]').fill('Cáp đồng trục RG-58');
+  await pick(page, 'qcat-uom', 'Sợi');
+  await pick(page, 'qcat-group', 'Vật tư linh kiện');
+  await page.locator('.vmodal [data-qc="price"]').fill('1200000');
+  await page.locator('.vmodal [data-qcat-ok]').click();
+  await expect(page.locator('.vmodal')).toContainText('Mã hàng TB-DO-0207 đã tồn tại.');
+  await page.locator('.vmodal [data-qc="code"]').fill('vt-cap-058');
+  await page.locator('.vmodal [data-qcat-ok]').click();
+  await expect(page.locator('.vmodal')).toHaveCount(0);
+  expect(await page.evaluate(() => Qlts.db().hang.find((h) => h.code === 'VT-CAP-058'))).toMatchObject({ uom: 'Sợi', group: 'Vật tư linh kiện', price: 1200000, active: true });
+  await page.locator('#qhang-kw').fill('TB-DO-0207');
+  await page.locator('#qhang-kw').press('Enter');
+  await page.locator('[data-qlts-hdel="TB-DO-0207"]').click();
+  await expect(page.locator('.vtoast, .toast').last()).toContainText('không xoá được');
+  await go(page, 'qlts/don-vi-tinh');
   await expect(page).toHaveURL(/#\/qlts\/ton-kho$/);
+  // Phiếu mượn: mã hàng mới chọn được, tự điền đơn vị tính, đơn giá
+  await go(page, 'qlts/muon-tra/create');
+  await line(page, 0, 'mcode').fill('VT-CAP-058');
+  await line(page, 0, 'mcode').dispatchEvent('change');
+  await expect(line(page, 0, 'uom')).toHaveValue('Sợi');
+  await expect(line(page, 0, 'price')).toHaveValue('1200000');
   // Tồn kho: thêm số dư cho mã hàng chưa có ở kho, sửa số dư → tồn thực tế đổi; xoá số dư chưa phát sinh
+  await go(page, 'qlts/ton-kho');
   const mcode = await page.evaluate(() => { const has = new Set(Qlts.stockRows().filter((r) => r.kho.startsWith('Kho vật tư linh kiện')).map((r) => r.mcode)); return Qlts.db().hang.find((h) => h.active && !has.has(h.code)).code; });
   await page.locator('[data-qlts-tadd]').click();
   await pick(page, 'qcat-kho', 'Kho vật tư linh kiện');

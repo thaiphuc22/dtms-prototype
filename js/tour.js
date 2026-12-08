@@ -376,7 +376,7 @@
         text: 'Mỗi lần giao / trả bổ sung: ngày, người giao / trả, người nhận, số lượng từng dòng, không vượt số còn nợ. Hết nợ mọi dòng thì giao dịch <b>Đã hoàn tất</b>.' },
       { sel: qtab('Lịch sử giao trả'), title: 'Lịch sử giao trả', text: 'Từng lần giao / trả bổ sung của giao dịch.' },
       { sel: '[data-qlts-more]', title: 'Biên bản bàn giao', text: '<b>Thao tác khác</b> → Xuất biên bản bàn giao; tệp lưu ở tab Hồ sơ.' }] },
-    { n: 4, name: 'Ký gửi kho, danh mục kho, tồn kho', who: 'Đơn vị, Trung tâm Mua sắm, Thủ kho', steps: [
+    { n: 4, name: 'Ký gửi kho, hàng hóa, kho, tồn kho', who: 'Đơn vị, Trung tâm Mua sắm, Thủ kho', steps: [
       { enter: QL('minh', '#/qlts/ky-gui'), sel: '.sb-nav [data-go="qlts/ky-gui"]', title: 'Theo dõi hàng ký gửi kho',
         text: 'Hàng của đơn vị / đối tác <b>gửi tại kho, không nhập kho</b>. Lập phiếu ký gửi: thời gian ký gửi, kho, nội dung, danh mục hàng (gõ tay hoặc Nhập Excel); lưu là gửi Trung tâm Mua sắm duyệt.' },
       { enter: QL('lan', '#/qlts/ky-gui/KG-000006'), sel: '[data-qlts-ap^="DUYET:"]', title: 'Duyệt phiếu ký gửi', text: `Vai <b>${pname('lan')}</b>. Duyệt hoặc từ chối (kèm lý do) phiếu ký gửi.` },
@@ -384,6 +384,8 @@
         text: `Vai <b>${pname('thukho')}</b>. Phiếu đã duyệt: ghi ngày gửi, người gửi, người nhận (thủ kho), số lượng theo danh mục; tick xuất biên bản bàn giao.` },
       { enter: QL('thukho', '#/qlts/ky-gui/KG-000002'), sel: '[data-qlts-kgtra]', title: 'Cập nhật trả hàng',
         text: 'Trả theo từng đợt: ngày trả, người nhận, số lượng — phiếu chuyển Trả một phần / Trả hết. Quá thời gian ký gửi mà chưa trả hết thì cảnh báo quá hạn.' },
+      { enter: QL('thukho', '#/qlts/hang-hoa'), sel: '[data-qlts-hadd]', title: 'Quản lý hàng hóa',
+        text: 'Danh mục mã hàng dùng cho ô Mã hàng hoá trên các phiếu (tự điền tên, đơn vị tính, đơn giá). Thêm / sửa bằng hộp thoại; mã đã dùng thì không xoá, chuyển Ngừng hoạt động.' },
       { enter: QL('thukho', '#/qlts/kho'), sel: '[data-go="qlts/kho/create"]', title: 'Danh mục kho',
         text: 'Thêm kho: mã kho không trùng, tên, loại kho, đơn vị quản lý, thủ kho, mã kho SAP, địa chỉ. Kho còn phiếu chưa xong không ngừng hoạt động được; kho đã dùng không xoá được.' },
       { enter: QL('thukho', '#/qlts/ton-kho'), sel: ['main .vtable th', 'Tồn thực tế tại kho'], title: 'Quản lý tồn kho',
