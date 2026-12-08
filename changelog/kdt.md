@@ -3,6 +3,15 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-12-08 — KĐT mỏng: KĐT sinh từ hồ sơ chủ trương (nhánh `kdt/dieu-chinh`, T113 B1b, D-175)
+
+- **Quyết định D-175 (cds-vht, người dùng 08/12):** KĐT là đối tượng nguồn, không thao tác trực tiếp; KĐT **sinh khi Gửi** hồ sơ chủ trương đầu tiên (Q10). Thay D-7 "Thêm mới chỉ tạo KĐT", comment 27/11 #129–#140 (chọn KĐT đã khai báo), #214 / #215 (Lĩnh vực, Tính chất tài sản chỉ xem ở hồ sơ).
+- **Danh sách KĐT** (Q13): chỉ xem — bỏ nút Thêm mới, cột Thao tác (Sửa / Xoá); chỉ hiện KĐT có hồ sơ đã gửi; bỏ trạng thái Bản nháp / Chưa khởi tạo ở bộ lọc. **Chi tiết KĐT:** bỏ Chỉnh sửa, bỏ Tạo hồ sơ. Màn SCR-55 Thêm mới / Chỉnh sửa KĐT bỏ — `#/kdt/create` chuyển sang Thêm mới hồ sơ chủ trương, `#/kdt/<mã>/edit` sang Chi tiết KĐT.
+- **Thêm mới hồ sơ chủ trương KĐT:** không chọn KĐT nữa — nhập thẳng Đề tài / dự án (chọn nhiều), bóc tách hạng mục (sửa được), Đơn vị đề xuất, Lĩnh vực, Tính chất tài sản, Loại khoản đầu tư (theo đề tài, Q-KDT-06); ô **Khoản đầu tư** chỉ xem "Hệ thống sinh khi Gửi". Hồ sơ phê duyệt giữ chọn hồ sơ chủ trương làm căn cứ. Dừng xử lý rồi Thêm mới → KĐT mới (Q12).
+- **GIẢ LẬP:** prototype tạo bản ghi KĐT ngay khi Lưu nháp nhưng ẩn tới khi Gửi (khi phát triển: BE tạo KĐT lúc Gửi). Danh sách hồ sơ chủ trương: Mã KĐT "-" khi KĐT chưa hiện. KĐT ẩn có thể vẫn hiện ở Báo cáo / Đề tài (đọc `D.kdts` trực tiếp) — để B4.
+- Dữ liệu mẫu (Q11): KĐT-2026-0040 (chưa có hồ sơ) thành KĐT của hồ sơ chủ trương Bản nháp **HS-2026-0040**; KĐT-2026-0033 giữ không hồ sơ (điểm bắt đầu nhánh "vượt ngưỡng MS13 → MS14" của Công cụ demo) nên ẩn. File dùng chung: `js/app.js` (Bắt đầu quy trình KĐT mở Thêm mới hồ sơ chủ trương), `js/tour.js` (bước tour KĐT theo form hồ sơ).
+- E2E sửa theo hành vi mới: kdt (viết lại; ca mới Lưu nháp ẩn / Gửi sinh KĐT-2026-0032), kdt-luong, kdt-review-2711, kdt-review-2811, t45, t63, t72, t29-b8, t31-b1, t31-b2, t56, b2-backlog (22 hồ sơ chủ trương), quy-trinh (giám sát có hồ sơ Bản nháp — bước 01 là việc Camunda; ca chọn dòng hồ sơ KĐT). npm test: unit 132, e2e 770 đạt.
+
 ## 2026-12-08 — Điều chỉnh hồ sơ chủ trương / phê duyệt KĐT (nhánh `kdt/dieu-chinh`, T113 B1)
 
 - **Tài liệu:** YC-DC-KDT (BA Nhi, 08/12) + QT-8.6.5 "Điều chỉnh KĐT"; quyết định D-174 (cds-vht), plan T113 §4.1 trạng thái, §4.2 Thầu / Hợp đồng.

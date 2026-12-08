@@ -7,6 +7,7 @@
   const rerender = () => window.App.render();
   const Y = window.Ycbg;
   const dash = '<span class="dash">-</span>';
+  const kdtOn = (c) => { const x = window.Flow.findKdt(c.kdt); return !!x && window.Kdt.shown(x); };
   const clamp = (v) => (v ? `<span class="clamp">${esc(v)}</span>` : dash);
   const kv = (k, v, cls) => `<div class="${cls || ''}"><div class="k">${k}</div><div class="v clamp">${v == null || v === '' ? '-' : v}</div></div>`;
   const card = (title, body, cap) => `<section class="vcard pad24">${cap ? `<div class="vcard-h"><h3>${title}</h3><span class="cap">${cap}</span></div>` : `<h3>${title}</h3>`}${body}</section>`;
@@ -84,7 +85,8 @@
       : ['Tổng mức vốn (VNĐ)', 200, 'r num', (c) => (c.total != null ? vnd(c.total) : dash), (c) => (c.total != null ? vnd(c.total) : '')]; /* Q-KDT-03: mọi màn KĐT theo VNĐ */
     return [['Trạng thái', 180, 'c', (c) => K.caseBadge(c), (c) => K.CASE_ST[K.caseStKey(c)][0]],
       [pd ? 'Mã phê duyệt KĐT' : 'Mã hồ sơ', 160, '', (c) => `<a class="link" data-go="${caseHref(c)}">${esc(c.code)}</a>`, (c) => c.code],
-      ['Mã KĐT', 160, '', (c) => `<a class="link" data-go="kdt/${encodeURIComponent(c.kdt)}">${esc(c.kdt)}</a>`, (c) => c.kdt],
+      /* T113 B1b (D-175, Q10): KĐT chưa sinh (hồ sơ chủ trương đầu tiên còn Bản nháp) → "-". */
+      ['Mã KĐT', 160, '', (c) => (kdtOn(c) ? `<a class="link" data-go="kdt/${encodeURIComponent(c.kdt)}">${esc(c.kdt)}</a>` : dash), (c) => (kdtOn(c) ? c.kdt : '')],
       /* T113: hồ sơ điều chỉnh — mã hồ sơ gốc và lần điều chỉnh. */
       ['Hồ sơ gốc', 190, '', (c) => (c.adj ? `<a class="link" data-go="${caseHref({ code: c.adj.of })}">${esc(c.adj.of)}</a> <span class="cap">(lần ${esc(c.adj.no)})</span>` : dash), (c) => (c.adj ? `${c.adj.of} (lần ${c.adj.no})` : '')]]
       .concat(own, [
@@ -110,6 +112,7 @@
       'T16 B2: khuôn profile-list như Danh sách hồ sơ ĐXMS (SCR-02); cột Mã nhiệm vụ của source thay bằng <b>Mã KĐT</b>, thêm Nhóm KĐT, Nhánh hồ sơ (gộp BM-00 / hai giai đoạn), Tổng mức vốn thực tế.',
     ];
     if (kind === 'KDT') notes.unshift('<b>Kho comment 27/11 (Nhi #166–#182):</b> cột / bộ lọc Mã hồ sơ đổi tên <b>Mã phê duyệt KĐT</b> (cả Tài liệu phê duyệt KĐT); bỏ cột Loại hồ sơ, Luồng khác chủ trương (cột và bộ lọc), Nhánh hồ sơ, Ngày gửi thẩm định; Tổng mức vốn KĐT theo <b>VNĐ</b>. Số / Ngày tờ trình = số, ngày của Tờ trình BM-03 đã ký (văn bản đầu ra của hồ sơ, VOffice) — prototype GIẢ LẬP P-192.');
+    notes.unshift('<b>T113 B1b — KĐT mỏng (D-175, 08/12):</b> ' + (kind === 'KDT' ? 'hồ sơ phê duyệt tạo bằng <b>Thêm mới</b> ở màn này (chọn hồ sơ chủ trương đã phê duyệt) — không còn Chỉnh sửa KĐT › Tạo hồ sơ.' : '<b>Thêm mới</b> mở màn lập hồ sơ chủ trương <b>không chọn KĐT</b>: chọn Đề tài / dự án, bóc tách, nhập Thông tin chung như Lập ĐXMS; KĐT do hệ thống sinh khi Gửi (cột Mã KĐT "-" khi hồ sơ đầu tiên còn Bản nháp).') + ' Các ghi chú dưới về Chỉnh sửa KĐT / chọn Khoản đầu tư là lịch sử.');
     notes.unshift('<b>Kho comment 27/11 (huylx4 #142, #145, #151–#156):</b> Trạng thái hồ sơ <b>Bản nháp</b> (đã Lưu nháp, việc lập hồ sơ — bước 01/04/05 hoặc 50 — chưa Gửi) · <b>Đang xử lý</b> · <b>Hoàn thành</b> · <b>Dừng xử lý</b> (dừng theo chỉ đạo hoặc kết thúc do chuyển luồng); cột / bộ lọc Nhóm KĐT đổi tên <b>Loại KĐT</b>. Tìm kiếm nâng cao bỏ Nhánh hồ sơ, Người thẩm định (CQCM), Trạng thái với người thẩm định, Ngày thẩm định, Ngày tờ trình (các bộ lọc thêm ở T31 theo IA-DXMS; ghi chú T31 dưới đây là lịch sử). Thật: trạng thái hồ sơ là trường của hồ sơ, Bản nháp = instance đã khởi tạo, việc lập hồ sơ chưa hoàn thành.');
     return {
       scr: 'SCR-75', name: LIST[kind].title, uc: 'UC-05-01 · Backlog W1_T10 › Hồ sơ KĐT (dòng 307–309) · IA-DXMS dòng 19–21 (plan T31 K1, K2, K3; D-67, D-69) · T45 (D-103, D-104)',

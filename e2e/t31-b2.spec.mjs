@@ -35,11 +35,11 @@ test('SCR-54, 56: cột / nhãn "Đề tài / dự án", mã mở Chi tiết đ�
   expect(page.errors).toEqual([]);
 });
 
-test('SCR-55: nhãn, ô chọn đề tài ghi Loại (review 27/11 #125 bỏ ô Loại chỉ đọc), thông báo bắt buộc', async ({ page }) => {
-  await fresh(page, '#/kdt/create');
-  await page.locator('#k-save').click();
+test('Hồ sơ chủ trương KĐT (T113 B1b thay SCR-55): ô chọn đề tài ghi Loại (review 27/11 #125 bỏ ô Loại chỉ đọc), thông báo bắt buộc', async ({ page }) => {
+  await fresh(page, '#/ho-so-ct-kdt/create');
+  await page.locator('#kc-save').click();
   await expect(page.locator('.vfield.invalid .msg').nth(0)).toHaveText('Bạn cần chọn Đề tài / dự án.'); // #93: ô Đề tài / dự án đứng đầu màn
-  await page.locator('[data-vsel="k-nv"]').click();
+  await page.locator('[data-vsel="kc-nv"]').click();
   const kind = await page.evaluate((nv) => D.nvOf(nv).kind, NV);
   await expect(page.locator(`.vsel-panel [data-opt="${NV}"]`)).toContainText(`(${kind})`);
   await page.locator(`.vsel-panel [data-opt="${NV}"]`).click();

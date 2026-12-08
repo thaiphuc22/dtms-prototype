@@ -8,13 +8,13 @@
 
 ## Now
 
-2026-12-08 — `kdt/dieu-chinh` (T113 B1, D-174): Điều chỉnh hồ sơ chủ trương / phê duyệt KĐT — danh sách, màn Thêm mới điều chỉnh, trạng thái gốc, Thông tin / Lịch sử điều chỉnh ở Chi tiết hồ sơ. B1 VERIFY xong (npm test xanh: unit 0 lỗi, e2e 770 đạt); còn B2: eForm bước đầu / thẩm định hiện khối trước / sau (P6). (`kdt/review-30-11` đã merge 0c1d788.)
+2026-12-08 — `kdt/dieu-chinh` (T113 B1, D-174): Điều chỉnh hồ sơ chủ trương / phê duyệt KĐT — danh sách, màn Thêm mới điều chỉnh, trạng thái gốc, Thông tin / Lịch sử điều chỉnh ở Chi tiết hồ sơ. B1 xong (9a62fa3). **B1b xong** (D-175 KĐT mỏng: KĐT sinh khi Gửi hồ sơ chủ trương đầu tiên, Danh sách / Chi tiết KĐT chỉ xem, bỏ SCR-55; npm test: unit 132, e2e 770 đạt). Còn B2: eForm bước đầu / thẩm định hiện khối trước / sau (P6). (`kdt/review-30-11` đã merge 0c1d788.)
 
 ## Việc đang làm
 
 | Nhánh | Việc | Pha | PR |
 |---|---|---|---|
-| `kdt/dieu-chinh` | T113 Điều chỉnh chủ trương / phê duyệt KĐT (YC-DC-KDT, D-174) | B1 xong, B2 BUILD | (chưa mở) |
+| `kdt/dieu-chinh` | T113 Điều chỉnh chủ trương / phê duyệt KĐT (YC-DC-KDT, D-174) | B1, B1b xong; B2 BUILD | (chưa mở) |
 
 ## Quyết định chờ người tích hợp chốt
 

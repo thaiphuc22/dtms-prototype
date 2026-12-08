@@ -107,7 +107,10 @@ test('D-3: chỉ Mã hồ sơ là liên kết, bấm dòng không mở gì; liê
   await expect(page).toHaveURL(/#\/qt\/giam-sat-tien-trinh$/);
   // T34: không còn hồ sơ "đã chuyển quy trình" (mỗi ĐXMS một hồ sơ) — mở hồ sơ đầu trang 3.
   await page.locator('.vpager [data-pg="3"]').first().click();
-  const old = rows(page).first();
+  // T113 B1b: hồ sơ chủ trương mẫu Bản nháp HS-2026-0040 (bước 01 là việc Camunda nên có ở giám sát) làm lệch trang — lấy dòng hồ sơ KĐT đầu trang
+  // (hồ sơ thuộc ĐXMS mở Tiến trình ĐXMS, không mở Chi tiết hồ sơ).
+  const kc = await page.evaluate(() => Flow.kdtCases().map((c) => c.code));
+  const old = rows(page).filter({ has: page.locator('a.link', { hasText: new RegExp('^(' + kc.join('|') + ')$') }) }).first();
   const oc = await old.locator('a.link').innerText();
   await old.locator('a.link').click();
   await expect(page).toHaveURL(new RegExp('#/ho-so-(dxms|kdt)/' + oc + '$'));

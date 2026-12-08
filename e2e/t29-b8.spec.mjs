@@ -146,10 +146,10 @@ test('SCR-104 (SRS-DADT V1.4 BR-DADT-02-10): Chi mua sắm / Hoàn thành qua ch
   await expect(line(page, `${DT}-5`)).toContainText('Hoàn thành');
   expect(await page.evaluate((c) => D.duToanOf(c).find((l) => l.id === c + '-5').status, DT)).toBe('Hoàn thành');
   // Khoản mục Hoàn thành không còn trong danh sách bóc tách khi tạo KĐT (GIẢ LẬP P-203): dòng 6 (PL2) đã Hoàn thành.
-  await go(page, '#/kdt/create');
-  await page.locator('[data-vsel="k-nv"]').click();
+  await go(page, '#/ho-so-ct-kdt/create'); // T113 B1b: bóc tách KĐT nhập ở Thêm mới hồ sơ chủ trương
+  await page.locator('[data-vsel="kc-nv"]').click();
   await page.locator(`.vsel-panel [data-opt="${DT}"]`).click();
-  await page.keyboard.press('Escape'); // T45: k-nv chọn nhiều — danh sách giữ mở sau khi chọn
+  await page.keyboard.press('Escape'); // kc-nv chọn nhiều — danh sách giữ mở sau khi chọn
   await page.locator('[data-vsel="kc-ctype"]').click();
   await page.locator('.vsel-panel [data-opt="PL2"]').click();
   await page.locator('[data-vsel="kc-cline"]').click();

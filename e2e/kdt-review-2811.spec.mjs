@@ -28,11 +28,12 @@ test('#211, #212: Danh sách hồ sơ chủ trương bỏ lọc Khối đơn v�
   expect(await page.locator('main .vtable thead th').allInnerTexts()).not.toContain('Nhánh hồ sơ');
   await page.locator('[data-hk="adv"]').click();
   await expect(page.locator('main form.adv')).not.toContainText('Khối đơn vị');
-  await go(page, '#/kdt/' + enc('KĐT-2026-0033') + '/tao-ho-so');
+  await go(page, '#/ho-so-ct-kdt/create');
   await expect(page.locator('main label', { hasText: /^Lĩnh vực$/ })).toHaveCount(1);
   await expect(page.locator('main label', { hasText: 'Lĩnh vực đầu tư' })).toHaveCount(0);
-  await expect(page.locator('[data-vsel="kc-field"]')).toHaveClass(/(^|\s)dis(\s|$)/);
-  await expect(page.locator('[data-vsel="kc-nature"]')).toHaveClass(/(^|\s)dis(\s|$)/);
+  // #214, #215 (chỉ xem — theo KĐT đã chọn) thay bởi T113 B1b (D-175): không còn Chỉnh sửa KĐT nên hồ sơ chủ trương nhập Lĩnh vực, Tính chất tài sản.
+  await expect(page.locator('[data-vsel="kc-field"]')).not.toHaveClass(/(^|\s)dis(\s|$)/);
+  await expect(page.locator('[data-vsel="kc-nature"]')).not.toHaveClass(/(^|\s)dis(\s|$)/);
   await page.locator('[data-vsel="kc-tscd"]').click();
   await page.locator('.vsel-panel [data-opt="Có"]').click();
   await expect(page.locator('[data-vsel="kc-tscd"]')).toContainText('Có');

@@ -17,6 +17,11 @@
       adj: { of: 'HS-2026-0023', no: 1, reason: 'Bổ sung bộ thu phát dải 39 GHz theo yêu cầu đo kiểm của nhà mạng; tổng mức vốn tăng do tỷ giá nhập khẩu thiết bị đo.',
         diff: [['Tổng mức vốn dự kiến (VNĐ)', '52.600.000.000', '58.900.000.000'], ['Thời gian thực hiện', '01/2027 – 10/2027', '01/2027 – 12/2027'], ['Bóc tách hạng mục', '4 dòng · 52.600.000.000 VNĐ', '5 dòng · 58.900.000.000 VNĐ']] } });
 
+  /* T113 B1b (D-175 KĐT mỏng, Q11): KĐT mẫu chưa có hồ sơ — KĐT-2026-0040 thành KĐT của một hồ sơ chủ trương Bản nháp (việc bước 01 chưa Gửi), nên chưa hiện
+     ở Danh sách KĐT (KĐT sinh khi Gửi). KĐT-2026-0033 giữ không hồ sơ: là điểm bắt đầu nhánh phụ "vượt ngưỡng MS13 → MS14" của Công cụ demo (hồ sơ tạo khi chạy). */
+  D.kdtCases.push({ code: 'HS-2026-0040', kdt: 'KĐT-2026-0040', kind: 'CT', scope: 'CT', flow: null, stage: 'LAP', st: 'processing', task: 1, created: '02/10/2026', updated: '02/10/2026',
+    creator: 'Phan Văn Lộc', title: 'Đầu tư trung tâm dữ liệu sản xuất thông minh' });
+
   /* Điểm treo của phân hệ (nút (i) của màn, trang #/cho-chot). */
   D.openPoints['P-KDT-01'] = { scr: 'SCR-KDT-01, SCR-KDT-02', q: 'Khi nào trường của KĐT (mục tiêu, thời gian, bóc tách, tổng mức vốn) nhận giá trị của hồ sơ điều chỉnh?',
     def: 'GIẢ LẬP: prototype ghi trường KĐT ngay khi Lưu / Gửi hồ sơ điều chỉnh (như Tạo mới). Thật (plan T113 §4.1): KĐT giữ giá trị hiện hành tới khi hồ sơ điều chỉnh Hoàn thành.' };
