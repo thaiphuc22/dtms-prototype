@@ -14,8 +14,7 @@
   D.kdtCases.unshift(
     { code: 'HS-2026-0150', kdt: 'KĐT-2026-0023', kind: 'CT', scope: 'CT', flow: 'MS13', branch: '2GD', stage: 'CT_OK', st: 'done', est: 58.9, total: 58.9, created: '12/10/2026', updated: '27/11/2026', creator: 'Nguyễn Văn Minh',
       title: 'Đầu tư hệ thống đo kiểm thiết bị 5G mmWave (điều chỉnh)', docs: [['BM-01', '27/11/2026']],
-      adj: { of: 'HS-2026-0023', no: 1, reason: 'Bổ sung bộ thu phát dải 39 GHz theo yêu cầu đo kiểm của nhà mạng; tổng mức vốn tăng do tỷ giá nhập khẩu thiết bị đo.',
-        diff: [['Tổng mức vốn dự kiến (VNĐ)', '52.600.000.000', '58.900.000.000'], ['Thời gian thực hiện', '01/2027 – 10/2027', '01/2027 – 12/2027'], ['Bóc tách hạng mục', '4 dòng · 52.600.000.000 VNĐ', '5 dòng · 58.900.000.000 VNĐ']] } });
+      adj: { of: 'HS-2026-0023', no: 1, reason: 'Bổ sung bộ thu phát dải 39 GHz theo yêu cầu đo kiểm của nhà mạng; tổng mức vốn tăng do tỷ giá nhập khẩu thiết bị đo.' } });
 
   /* T113 B1b (D-175 KĐT mỏng, Q11): KĐT mẫu chưa có hồ sơ — KĐT-2026-0040 thành KĐT của một hồ sơ chủ trương Bản nháp (việc bước 01 chưa Gửi), nên chưa hiện
      ở Danh sách KĐT (KĐT sinh khi Gửi). KĐT-2026-0033 giữ không hồ sơ: là điểm bắt đầu nhánh phụ "vượt ngưỡng MS13 → MS14" của Công cụ demo (hồ sơ tạo khi chạy). */

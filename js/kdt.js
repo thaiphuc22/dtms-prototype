@@ -549,15 +549,14 @@
           : clamp(stepName(c) || (c.st === 'done' ? ((c.kind || 'CT') === 'CT' && (c.scope || 'CT') === 'CT' ? 'Kết thúc — đã phê duyệt chủ trương' : 'Kết thúc — đã phê duyệt') : c.st === 'stopped' ? 'Kết thúc theo chỉ đạo' : ''))}</td>
         <td class="num">${esc(c.created)}</td><td class="c">${caseBadge(c)}</td>`)}</section>`;
   }
-  /* T113 P4: card ở tab Thông tin chung của Chi tiết hồ sơ KĐT — hồ sơ điều chỉnh: hồ sơ gốc, lần, lý do, Nội dung điều chỉnh (bản lưu khi Gửi);
+  /* T113 P4: card ở tab Thông tin chung của Chi tiết hồ sơ KĐT — hồ sơ điều chỉnh: hồ sơ gốc, lần, lý do (bảng Nội dung điều chỉnh bỏ 08/12, như ĐXMS);
      hồ sơ đã có điều chỉnh: Lịch sử điều chỉnh (các hồ sơ điều chỉnh của hồ sơ, như Lịch sử phiên bản ĐXMS). */
   function adjCard(code) {
     const c = Flow.kdtCases().find((y) => y.code === code);
     if (!c) return '';
     const kids = adjKids(c).sort((a, b) => a.code.localeCompare(b.code));
     const own = c.adj ? `<section class="vcard pad24 gen" data-kdt-adj-info><h3>Thông tin điều chỉnh</h3><div class="ginfo c3">
-      ${kv('Hồ sơ gốc', caseLink(c.adj.of))}${kv('Lần điều chỉnh', esc(c.adj.no))}${kv('Loại hồ sơ', esc(caseKind(c)))}${kv('Lý do điều chỉnh', esc(c.adj.reason), 'span3')}</div>
-      ${table([['Nội dung', 240], ['Trước điều chỉnh', 320], ['Sau điều chỉnh', 320]], c.adj.diff || [], ([l, a, b]) => `<td>${esc(l)}</td><td>${clamp(a)}</td><td>${clamp(b)}</td>`, 'Chưa có nội dung thay đổi so với hồ sơ gốc')}</section>` : '';
+      ${kv('Hồ sơ gốc', caseLink(c.adj.of))}${kv('Lần điều chỉnh', esc(c.adj.no))}${kv('Loại hồ sơ', esc(caseKind(c)))}${kv('Lý do điều chỉnh', esc(c.adj.reason), 'span3')}</div></section>` : '';
     const hist = kids.length ? `<section class="vcard" data-kdt-adj-hist><h3>Lịch sử điều chỉnh</h3>
       ${table([['Mã hồ sơ', 160], ['Lần', 70, 'c'], ['Lý do điều chỉnh', 420], ['Ngày tạo', 130], ['Trạng thái', 190, 'c']], kids, (y) => `<td>${caseLink(y.code)}</td><td class="c">${esc(y.adj.no)}</td>
         <td>${clamp(y.adj.reason)}</td><td class="num">${esc(y.created || '')}</td><td class="c">${caseBadge(y)}</td>`)}</section>` : '';
@@ -963,18 +962,10 @@
     };
   }
   /* ---------- T113: màn Thêm mới điều chỉnh hồ sơ chủ trương / phê duyệt KĐT (#/ho-so-ct-kdt/dieu-chinh, #/ho-so-pd-kdt/dieu-chinh) ----------
-     Khuôn: màn Thêm mới hồ sơ (lapForm, profile-form mode create) + card Thông tin điều chỉnh / Nội dung điều chỉnh / Kết quả đã thực hiện như Thêm mới
+     Khuôn: màn Thêm mới hồ sơ (lapForm, profile-form mode create) + card Thông tin điều chỉnh / Kết quả đã thực hiện như Thêm mới
      điều chỉnh ĐXMS (SRS 13 DTMS_CN_0172). Trường sửa được = trường của Tạo mới (D-174 Q6). Gửi = khởi tạo cùng quy trình (QT-8.6.5), hồ sơ mang adj. */
   const ADJ_TITLE = { CT: 'Thêm mới điều chỉnh hồ sơ chủ trương KĐT', KDT: 'Thêm mới điều chỉnh hồ sơ phê duyệt KĐT' };
-  function adjSnap() {
-    const v = XF.v, kd = C.kind === 'KDT', sum = costSum();
-    return [['Tên hồ sơ', String(C.name || '').trim()],
-      [kd ? 'Tổng mức vốn KĐT (VNĐ)' : 'Tổng mức vốn dự kiến (VNĐ)', kd ? vnd(estNum(C.est)) : vnd(sum != null ? sum : estNum(v.est))],
-      ['Thời gian thực hiện', periodText(v)], ['Mật', v.secret || 'Không'], ['Hình thành tài sản cố định', v.tscd || ''], ['Mục tiêu', (v.purpose || '').trim()],
-      ['Nội dung căn cứ pháp lý', (v.legal || '').trim()], ['Bóc tách hạng mục', `${XF.cost.length} dòng · ${vnd(sum) || '0'} VNĐ`]];
-  }
-  const adjDiff = () => { const b = (C.adj && C.adj.before) || []; return adjSnap().filter(([, val], i) => b[i] && val !== b[i][1]).map(([l, val]) => [l, (b.find((y) => y[0] === l) || [])[1], val]); };
-  const diffTable = (d) => table([['Nội dung', 240], ['Trước điều chỉnh', 320], ['Sau điều chỉnh', 320]], d, ([l, a, b]) => `<td>${esc(l)}</td><td>${clamp(a)}</td><td>${clamp(b)}</td>`, 'Chưa có nội dung thay đổi so với hồ sơ gốc');
+  /* Người dùng 08/12: bỏ card Nội dung điều chỉnh (so trước / sau) ở màn Thêm mới điều chỉnh — như ĐXMS (card So sánh trước – sau tạm ẩn 10/11). */
   function adjEnter(kind) { Object.assign(C, { kdt: null, kind, from: null, edit: null, err: {}, name: '', fresh: false }); C.adj = { kind, of: null, reason: '' }; }
   function adjPick(code) {
     const g = Flow.kdtCases().find((c) => c.code === code), kind = C.adj.kind;
@@ -984,11 +975,10 @@
     Object.assign(C, { kind, from: null, name: g.title || x.title, err: {} });
     if (kind === 'KDT') { C.parent = ct ? ct.code : null; C.est = tyIn(g.total != null ? g.total : ctTotal(ct, x)); }
     C.adj = { kind, of: code, no: (g.adj ? g.adj.no : 0) + 1, reason: '' };
-    C.adj.before = adjSnap();
     /* Điều chỉnh phê duyệt: Tổng mức vốn KĐT theo chủ trương hiệu lực (khoá như Tạo mới) — khác hồ sơ gốc khi chủ trương vừa được điều chỉnh. */
     if (kind === 'KDT' && ct) C.est = tyIn(ctTotal(ct, x));
   }
-  const adjRec = () => (C.adj && C.adj.of ? { of: C.adj.of, no: C.adj.no, reason: String(C.adj.reason || '').trim(), before: C.adj.before, diff: adjDiff() } : null);
+  const adjRec = () => (C.adj && C.adj.of ? { of: C.adj.of, no: C.adj.no, reason: String(C.adj.reason || '').trim() } : null);
   function adjInfo() {
     const kd = C.adj.kind === 'KDT';
     return {
@@ -1001,7 +991,7 @@
         '<b>Chung:</b> mỗi hồ sơ một điều chỉnh đang chạy; không giới hạn số lần (Lần = lần của hồ sơ gốc + 1; điều chỉnh bị dừng không tăng lần). Hồ sơ không đủ điều kiện hiện mờ trong ô chọn, kèm lý do.',
         '<b>Trạng thái (plan T113 §4.1):</b> Gửi → hồ sơ gốc <b>Đang được điều chỉnh</b>; Hoàn thành → gốc <b>Đã được điều chỉnh</b>, KĐT theo hồ sơ điều chỉnh; Dừng xử lý → gốc về trạng thái cũ. Lưu nháp không đổi gốc. KĐT không thêm trạng thái.',
         '<b>Thầu / Hợp đồng (plan T113 §4.2):</b> card Kết quả đã thực hiện chỉ xem (T1); KĐT đã thực hiện xong thì không chọn được (T2); Gửi chặn khi Tổng mức vốn sau điều chỉnh nhỏ hơn Giá trị đã cam kết (T3); trong lúc điều chỉnh, Thầu / Hợp đồng đang chạy đi tiếp, KĐT không làm nguồn KHLCNT mới (T4); Hoàn thành → thông báo người phụ trách KHLCNT, TTMS (T5). T2, T3 chưa có căn cứ trong QT-8.6.5 — câu hỏi trong SRS.',
-        'Văn bản đầu ra dùng lại mẫu của luồng Tạo mới (D-174 Q7). Card Nội dung điều chỉnh do hệ thống so màn với hồ sơ gốc (WBS so sánh trước / sau), lưu vào hồ sơ khi Gửi; eForm bước đầu, bước thẩm định đọc lại.',
+        'Văn bản đầu ra dùng lại mẫu của luồng Tạo mới (D-174 Q7). <b>Người dùng 08/12:</b> không có card Nội dung điều chỉnh (so trước / sau) — như Thêm mới điều chỉnh ĐXMS; người duyệt đọc Lý do điều chỉnh và văn bản đầu ra.',
         '<b>GIẢ LẬP P-KDT-01:</b> prototype ghi trường KĐT ngay khi Lưu / Gửi (như Tạo mới); thật: KĐT giữ giá trị hiện hành tới khi hồ sơ điều chỉnh Hoàn thành.',
       ],
       q: ['P-KDT-01'], src: 'profile-management/profile-form (mode create) + task-create (mode create), như Thêm mới điều chỉnh ĐXMS (SCR-25 loại Điều chỉnh)',
@@ -1022,8 +1012,7 @@
     if (!g || !x) return top;
     const th = thucHien(x.code);
     const cols = [['Loại', 110], ['Mã', 170], ['Tên', 320], ['Giá trị (VNĐ)', 190, 'r num'], ['Trạng thái', 170, 'c']];
-    return top + `<section class="vcard" data-kc-adj-diff-card><div class="vcard-h"><h3>Nội dung điều chỉnh</h3></div><div data-kc-adj-diff>${diffTable(adjDiff())}</div></section>
-      <section class="vcard" data-kc-adj-th><div class="vcard-h"><h3>Kết quả đã thực hiện</h3></div>
+    return top + `<section class="vcard" data-kc-adj-th><div class="vcard-h"><h3>Kết quả đã thực hiện</h3></div>
         ${err.adjEst ? `<p class="t-err mb16" role="alert" data-kc-adj-est>${esc(err.adjEst)}</p>` : ''}
         <div class="ginfo c3 mb16">${kv('Giá trị hợp đồng đã ký', vndT(th.signed) || '0 VNĐ')}${kv('Giá gói thầu đang lựa chọn nhà thầu', vndT(th.pending) || '0 VNĐ')}${kv('Giá trị đã cam kết', vndT(th.committed) || '0 VNĐ')}</div>
         ${table(cols, th.rows, (r) => `<td>${esc(r.type)}</td><td><a class="link" data-go="${r.go}">${esc(r.code)}</a></td><td>${clamp(r.name)}</td><td class="r num">${r.value != null ? vnd(r.value) : dash}</td><td class="c">${r.st ? badge(r.st[0], r.st[1]) : dash}</td>`,
@@ -1040,12 +1029,11 @@
   }
   let adjR = null;
   if (window.addEventListener) window.addEventListener('hashchange', () => { if (!/\/dieu-chinh$/.test(location.hash)) adjR = null; }); /* unit test nạp kdt.js không có window thật */
-  /* Gõ Tên hồ sơ / trường của màn → làm mới bảng Nội dung điều chỉnh tại chỗ; Lý do ghi vào C.adj. */
+  /* Lý do điều chỉnh ghi vào C.adj; Tên hồ sơ vào C.name. */
   document.addEventListener('input', (e) => {
     if (!C.adj || !C.adj.of || !e.target.closest || !e.target.closest('[data-kdt-case-form]')) return;
     if (e.target.matches('[data-kc-adj]')) { C.adj.reason = e.target.value; return; }
     if (e.target.id === 'kc-name') C.name = e.target.value;
-    setTimeout(() => { const box = document.querySelector('[data-kc-adj-diff]'); if (box && C.adj) box.innerHTML = diffTable(adjDiff()); }, 0);
   });
   function lapForm(code) {
     // Theo: fe/repo-khcn-bpmn-fe/src/app/features/task-management/components/task-create/task-create.component.html (mode create) + profile-management/profile-form — như SCR-96

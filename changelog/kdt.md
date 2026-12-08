@@ -5,6 +5,7 @@
 
 ## 2026-12-08 — KĐT mỏng: KĐT sinh từ hồ sơ chủ trương (nhánh `kdt/dieu-chinh`, T113 B1b, D-175)
 
+- **Bỏ card Nội dung điều chỉnh** (người dùng 08/12, "ĐXMS cũng không có khối này"): màn Thêm mới điều chỉnh hồ sơ chủ trương / phê duyệt KĐT không còn bảng so trước / sau; Chi tiết hồ sơ KĐT bỏ bảng này trong card Thông tin điều chỉnh (còn Hồ sơ gốc, Lần, Loại hồ sơ, Lý do). Hồ sơ điều chỉnh không lưu `adj.before` / `adj.diff` (mẫu HS-2026-0150 bỏ theo).
 - **Quyết định D-175 (cds-vht, người dùng 08/12):** KĐT là đối tượng nguồn, không thao tác trực tiếp; KĐT **sinh khi Gửi** hồ sơ chủ trương đầu tiên (Q10). Thay D-7 "Thêm mới chỉ tạo KĐT", comment 27/11 #129–#140 (chọn KĐT đã khai báo), #214 / #215 (Lĩnh vực, Tính chất tài sản chỉ xem ở hồ sơ).
 - **Danh sách KĐT** (Q13): chỉ xem — bỏ nút Thêm mới, cột Thao tác (Sửa / Xoá); chỉ hiện KĐT có hồ sơ đã gửi; bỏ trạng thái Bản nháp / Chưa khởi tạo ở bộ lọc. **Chi tiết KĐT:** bỏ Chỉnh sửa, bỏ Tạo hồ sơ. Màn SCR-55 Thêm mới / Chỉnh sửa KĐT bỏ — `#/kdt/create` chuyển sang Thêm mới hồ sơ chủ trương, `#/kdt/<mã>/edit` sang Chi tiết KĐT.
 - **Thêm mới hồ sơ chủ trương KĐT:** không chọn KĐT nữa — nhập thẳng Đề tài / dự án (chọn nhiều), bóc tách hạng mục (sửa được), Đơn vị đề xuất, Lĩnh vực, Tính chất tài sản, Loại khoản đầu tư (theo đề tài, Q-KDT-06); ô **Khoản đầu tư** chỉ xem "Hệ thống sinh khi Gửi". Hồ sơ phê duyệt giữ chọn hồ sơ chủ trương làm căn cứ. Dừng xử lý rồi Thêm mới → KĐT mới (Q12).

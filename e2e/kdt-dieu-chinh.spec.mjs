@@ -71,7 +71,7 @@ test('Chi tiết hồ sơ: card Thông tin điều chỉnh ở hồ sơ điều 
   const info = page.locator('[data-kdt-adj-info]');
   await expect(info).toContainText('HS-2026-0023');
   await expect(info).toContainText('Điều chỉnh chủ trương KĐT');
-  await expect(info.locator('tbody tr')).toHaveCount(3);
+  await expect(info.locator('table')).toHaveCount(0); // người dùng 08/12: bỏ bảng Nội dung điều chỉnh
   await page.goto(page.url().replace(/#.*$/, '#/ho-so-kdt/HS-2026-0023'));
   await expect(page.locator('[data-kdt-adj-hist] tbody tr')).toHaveCount(1);
   await expect(page.locator('[data-kdt-adj-hist]')).toContainText('HS-2026-0150');
@@ -110,10 +110,8 @@ test('Điều chỉnh chủ trương Dừng xử lý: chọn gốc → form đi�
   await expect(page.locator('#kc-adj-no')).toHaveValue('1');
   await expect(page.locator('#kc-adj-st')).toHaveValue('Dừng xử lý');
   await expect(page.locator('[data-kc-adj-th]')).toContainText('Chưa có kế hoạch lựa chọn nhà thầu');
-  await expect(page.locator('[data-kc-adj-diff] tbody')).toContainText('Chưa có nội dung thay đổi');
+  await expect(page.locator('main .vcard h3', { hasText: 'Nội dung điều chỉnh' })).toHaveCount(0); // người dùng 08/12: bỏ card, như ĐXMS
   await page.fill('#kc-name', 'Đầu tư hệ thống in 3D kim loại công nghiệp (điều chỉnh)');
-  await expect(page.locator('[data-kc-adj-diff] tbody tr')).toHaveCount(1);
-  await expect(page.locator('[data-kc-adj-diff] tbody')).toContainText('Tên hồ sơ');
   await page.click('#kc-save');
   await expect(page.locator('#kc-adj-reason')).toHaveAttribute('aria-invalid', 'true');
   await expect(page.locator('[data-kc-adj-card]')).toContainText('Bạn cần nhập Lý do điều chỉnh.');
@@ -123,9 +121,9 @@ test('Điều chỉnh chủ trương Dừng xử lý: chọn gốc → form đi�
   const r = await page.evaluate(() => {
     const K = window.Kdt, F = window.Flow, cs = F.kdtCases();
     const n = cs.find((c) => c.adj && c.adj.of === 'HS-2026-0021'), g = cs.find((c) => c.code === 'HS-2026-0021');
-    return { n: !!n, no: n && n.adj.no, reason: n && n.adj.reason, diff: n && n.adj.diff.map((d) => d[0]), st: n && n.st, g: K.CASE_ST[K.caseStKey(g)][0], kdt: K.KDT_ST[K.stOf(F.findKdt('KĐT-2026-0021'))][0] };
+    return { n: !!n, no: n && n.adj.no, reason: n && n.adj.reason, diff: n && n.adj.diff, st: n && n.st, g: K.CASE_ST[K.caseStKey(g)][0], kdt: K.KDT_ST[K.stOf(F.findKdt('KĐT-2026-0021'))][0] };
   });
-  expect(r).toEqual({ n: true, no: 1, reason: 'Bổ sung đầu in thứ hai theo kết luận họp giao ban, mở rộng phạm vi sử dụng cho dây chuyền SMT.', diff: ['Tên hồ sơ'], st: 'processing',
+  expect(r).toEqual({ n: true, no: 1, reason: 'Bổ sung đầu in thứ hai theo kết luận họp giao ban, mở rộng phạm vi sử dụng cho dây chuyền SMT.', diff: undefined, st: 'processing',
     g: 'Đang được điều chỉnh', kdt: 'Đang thực hiện chủ trương' });
   expect(page.errors).toEqual([]);
 });
