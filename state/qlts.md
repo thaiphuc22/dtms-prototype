@@ -9,6 +9,21 @@
 
 ## Now
 
+2026-12-09 — `qlts/comment-0812`: kho comment 08/12 (29 comment #554–#586). PLAN (người dùng 09/12: **không cho tồn kho âm**, thẻ kho ghi
+theo số lượng từng lần nhập / xuất, được thêm trường ghi nhận rồi kết số). **BUILD xong, VERIFY:** `npm test` 771 xanh (1 ca eForm KĐT chập chờn khi chạy cả bộ, chạy riêng xanh); commit cục bộ — chờ người dùng duyệt push / PR / deploy / trả lời 29 comment (#577 theo câu P-QLTS-18):
+- **Tồn kho (#577, #578 → P-QLTS-18):** tồn thực tế luôn ≥ 0. Mượn trả giữ chặn vượt tồn. Lấy hàng trước: giao cho đơn vị **không trừ tồn**;
+  tiến độ ghi **SL nhập kho / SL xuất kho từng lần** (xuất ≤ nhập) → thẻ kho có Nhập / Xuất kho hàng lấy trước; dòng có thêm Mã Sloc (kho nhập).
+  Nợ hàng nhập kho: lần giao bổ sung cộng tồn kho nhận; nợ hàng xuất kho: lần giao trừ tồn kho giao, chặn vượt tồn. Ký gửi không tác động.
+  Màn tồn kho thêm cột Giao trước chờ nhập kho, Giao trước chờ xuất kho, Nợ chờ nhập, Nợ chờ xuất.
+- **Danh sách 3 tab Mở / Đang giao / Đóng** (#554, #556, #557): lấy hàng trước, ký gửi, nợ hàng NXK; nút Xuất danh sách hàng hóa (#554).
+- **Lấy hàng trước:** ĐXMS / Hợp đồng / Đề tài chọn hoặc nhập tay (#558, #560, #561), trường Đối tác (#559), bỏ "Nhận từ đơn hàng nào"
+  (#562); form Lưu nháp / Xuất biên bản / Gửi duyệt (#563–#565, trạng thái Dự thảo); biên bản theo từng lần giao (#568); tiến độ 4 mục tuần tự
+  (#569); sửa SL nhập / xuất kho (#570); cột Người nhận cuối sửa được (#571).
+- **Nợ hàng NXK:** "SL yêu cầu" → "Số lượng theo phiếu" (#572); chỉ giao, không trả (#574, #581–#586); biên bản theo từng lần giao (#573);
+  giao hết → Đóng.
+- **Ký gửi:** Lưu nháp → Xuất tờ trình → tải bản ký → Gửi duyệt (#575); "Cập nhật gửi hàng" → "Cập nhật giao hàng" (#576).
+- **Mượn trả #566:** phiếu Đóng chỉ TTMS / kho xem; đơn vị không thấy.
+
 2026-12-08 — `qlts/comment-0712`: kho comment 07/12 (30 comment #523–#553): duyệt TTMS trên hệ thống cho mượn trả / lấy hàng trước / ký gửi (P-QLTS-16); lấy hàng trước Khác, bỏ Lý do, 3 cột dòng mới, tiến độ chỉ ngày + Mã ĐXMS, Cập nhật giao hàng, Bổ sung phụ lục; Nợ hàng NXK làm lại theo Blueprint F03 (bỏ PO – ASN); menu mới Theo dõi hàng ký gửi kho (P-QLTS-17); Công nợ đổi tên, mượn trả 2 tab, Công nợ theo phiếu NXK; bỏ Đơn vị tính (giữ Quản lý hàng hóa theo người dùng 08/12). `npm test` xanh. VERIFY — chờ duyệt PR, merge, deploy, trả lời comment.
 
 ## Việc đang làm
@@ -16,6 +31,7 @@
 | Nhánh | Việc | Pha | PR |
 |---|---|---|---|
 | `qlts/comment-0712` | Kho comment 07/12 (#523–#553) | VERIFY | #37 |
+| `qlts/comment-0812` | Kho comment 08/12 (#554–#586), tồn không âm P-QLTS-18 | VERIFY | — |
 
 ## Màn
 
@@ -34,7 +50,7 @@
 
 ## Điểm treo
 
-P-QLTS-01 vai trò / phạm vi · 02 mẫu export · 03 đóng thủ công · 04 nhập / xuất từng phần · 05 PO / ASN / phiếu nhập kho khi chưa có SAP (viết lại 02/12) · 06 nối ĐTMS · 07 tên phân hệ · 08 mã phiếu / mã hàng · 09 còn theo dõi nợ hàng xuất kho? · 10 nguồn tồn kho · 11 việc của tôi · 12 danh mục kho · 13 nguồn đơn giá · 14 đơn vị theo người nhận, mã phiếu xuất bắt buộc · 15 danh mục dùng chung khi tích hợp SAP · 16 duyệt TTMS trên hệ thống (vênh MT-BR07 / LT-BR07) · 17 ký gửi kho không cộng tồn (chi tiết ở `js/data-qlts.js`, (i) từng màn).
+P-QLTS-01 vai trò / phạm vi · 02 mẫu export · 03 đóng thủ công · 04 nhập / xuất từng phần · 05 PO / ASN / phiếu nhập kho khi chưa có SAP (viết lại 02/12) · 06 nối ĐTMS · 07 tên phân hệ · 08 mã phiếu / mã hàng · 09 còn theo dõi nợ hàng xuất kho? · 10 nguồn tồn kho · 11 việc của tôi · 12 danh mục kho · 13 nguồn đơn giá · 14 đơn vị theo người nhận, mã phiếu xuất bắt buộc · 15 danh mục dùng chung khi tích hợp SAP · 16 duyệt TTMS trên hệ thống (vênh MT-BR07 / LT-BR07) · 17 ký gửi kho không cộng tồn · 18 không cho tồn âm, cột giao trước / nợ riêng (chi tiết ở `js/data-qlts.js`, (i) từng màn).
 
 ## Đã xong
 
