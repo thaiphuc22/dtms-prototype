@@ -2,7 +2,14 @@
 
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 
-## 2026-12-09 — Phiếu mượn trả có lại đóng thủ công (D-178, T115 B0b) (#PR)
+## 2026-12-09 — Đóng phiếu mượn thủ công phải xử lý phần còn nợ (D-179, T115 phương án B) (#43)
+
+- Người dùng chốt 09/12: đóng thủ công không được để hàng còn ở đơn vị mà tồn tại kho vẫn tính (D-178 để phần còn nợ "thôi theo dõi", tồn sổ sách không đổi → tồn tại kho cao hơn thực tế).
+- SCR-QLTS-03 popup Đóng phiếu: bảng các dòng còn nợ, mỗi dòng chọn **Lập phiếu xuất** (Mã phiếu xuất) hoặc **Hỏng / mất** (số biên bản), bắt buộc; hệ thống ghi giao dịch `XK` / `HM` đủ số còn nợ rồi đóng. Phần chưa giao chỉ khép lại. Ghi chú bắt buộc khi Lý do khác; danh sách lý do đổi câu.
+- Loại giao dịch mới **Hỏng / mất** (`HM`): tính như đã trả, giảm tồn sổ sách, thẻ kho "Ghi giảm hàng mượn hỏng / mất". Tab Lịch sử giao trả cột "Mã phiếu xuất / số biên bản".
+- Dữ liệu mẫu: phiếu bàn đo ESD đóng thủ công có 1 dòng Lập phiếu xuất + 1 dòng Hỏng / mất. Khoá lưu máy `qlts-proto-v8` (`js/tour.js`, `e2e/qlts-tour.spec.mjs`); e2e ca đóng thủ công kiểm chặn khi thiếu chứng từ, tồn sổ sách giảm đúng số còn nợ.
+
+## 2026-12-09 — Phiếu mượn trả có lại đóng thủ công (D-178, T115 B0b) (#42)
 
 - Người dùng chốt 09/12 (T115 Q5): phiếu mượn trả **vừa tự đóng vừa đóng thủ công** (BBLV 01/12 §2.2, MT-BR19, CM-BR08/09) — thay review 04/12 #490 / D-172 phần phiếu mượn.
 - SCR-QLTS-03: **Đóng phiếu** ở Thao tác khác khi phiếu Đã duyệt / Đang giao, chỉ TTMS + Thủ kho; popup nêu số dòng chưa trả đủ, SL chưa giao / còn nợ, lý do bắt buộc (danh sách mới `mtCloseReasons`) + ghi chú. Sau đóng: dòng **Đã trả đủ**, số lượng thực tế giữ nguyên, không sinh giao dịch trả; phần còn nợ thôi tính **Đang cho mượn** (tồn sổ sách không đổi). Thông tin chung thêm **Hình thức đóng** Tự động / Thủ công; tab Lịch sử giao trả có dòng Đóng thủ công.

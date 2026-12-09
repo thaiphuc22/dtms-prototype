@@ -327,7 +327,7 @@
   const qcard = (title) => ['.vcard h3', title];
   const QLTS_DATA = {
     doc: 'dữ liệu mẫu Quản lý tài sản',
-    dirty: () => { try { return !!localStorage.getItem('qlts-proto-v7'); } catch (e) { return false; } },
+    dirty: () => { try { return !!localStorage.getItem('qlts-proto-v8'); } catch (e) { return false; } },
     fresh: () => { if (window.Qlts) window.Qlts.reset(); },
     busyText: 'Tour nạp lại dữ liệu mẫu của phân hệ Quản lý tài sản để các phiếu trong tour đúng trạng thái. Phiếu, kho đã thêm / sửa trên máy này sẽ mất.',
   };

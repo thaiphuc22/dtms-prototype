@@ -9,7 +9,9 @@
 
 ## Now
 
-2026-12-09 — `qlts/dong-thu-cong` (T115 B0b, D-178 — người dùng chốt phiếu mượn có **cả đóng thủ công và tự đóng**, thay D-172 phần phiếu mượn): nút Đóng phiếu ở Thao tác khác (Đã duyệt / Đang giao, TTMS + Thủ kho), lý do bắt buộc + ghi chú; dòng Đã trả đủ, giữ số lượng thực tế, không sinh giao dịch trả; thôi tính Đang cho mượn; Hình thức đóng Tự động / Thủ công (chi tiết + cột tab Đóng), dòng Đóng thủ công ở Lịch sử giao trả. Mẫu MT bàn đo ESD đổi thành đóng thủ công. Khoá `qlts-proto-v7`. **BUILD xong, VERIFY:** npm test 784 đạt (2 ca KĐT / #34 chập chờn, chạy riêng đạt).
+2026-12-09 — `qlts/dong-xu-ly-no` (T115, D-179 — người dùng chọn phương án B): đóng phiếu mượn thủ công khi còn nợ phải xử lý **từng dòng còn nợ** — Lập phiếu xuất (Mã phiếu xuất) hoặc **Hỏng / mất** (số biên bản, loại giao dịch mới `HM`); hệ thống ghi giao dịch đủ số còn nợ (tồn sổ sách giảm, hết Đang cho mượn, thẻ kho "Ghi giảm hàng mượn hỏng / mất") rồi mới đóng; Ghi chú bắt buộc khi Lý do khác; khoá `qlts-proto-v8`. **VERIFY:** e2e QLTS 26/26 đạt.
+
+2026-12-09 — `qlts/dong-thu-cong` (T115 B0b, D-178): **xong, PR #42 merge `039f768`**.
 
 2026-12-09 — `qlts/comment-0812`: kho comment 08/12 (29 comment #554–#586). PLAN (người dùng 09/12: **không cho tồn kho âm**, thẻ kho ghi
 theo số lượng từng lần nhập / xuất, được thêm trường ghi nhận rồi kết số). **BUILD xong, VERIFY:** `npm test` 771 xanh (1 ca eForm KĐT chập chờn khi chạy cả bộ, chạy riêng xanh); PR #40 (chưa merge main), deploy dtms-prototype-v2 bản 2026-12-09 (gộp tạm với PR #39 KĐT, bản đăng kiểm 0 lỗi console); đã trả lời + đóng 29 comment (#577 theo câu P-QLTS-18). Còn: người tích hợp merge #40:
