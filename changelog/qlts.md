@@ -2,7 +2,7 @@
 
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 
-## 2026-12-09 — Đóng phiếu mượn thủ công phải xử lý phần còn nợ (D-179, T115 phương án B) (#PR)
+## 2026-12-09 — Đóng phiếu mượn thủ công phải xử lý phần còn nợ (D-179, T115 phương án B) (#43)
 
 - Người dùng chốt 09/12: đóng thủ công không được để hàng còn ở đơn vị mà tồn tại kho vẫn tính (D-178 để phần còn nợ "thôi theo dõi", tồn sổ sách không đổi → tồn tại kho cao hơn thực tế).
 - SCR-QLTS-03 popup Đóng phiếu: bảng các dòng còn nợ, mỗi dòng chọn **Lập phiếu xuất** (Mã phiếu xuất) hoặc **Hỏng / mất** (số biên bản), bắt buộc; hệ thống ghi giao dịch `XK` / `HM` đủ số còn nợ rồi đóng. Phần chưa giao chỉ khép lại. Ghi chú bắt buộc khi Lý do khác; danh sách lý do đổi câu.
