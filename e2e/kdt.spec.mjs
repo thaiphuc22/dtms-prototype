@@ -91,13 +91,16 @@ test('T113 B1b (D-175): Thêm mới hồ sơ chủ trương không chọn KĐT �
   await expect(page).toHaveURL(/#\/ho-so-ct-kdt\/create$/);
   await expect(page.locator('.pg-title')).toHaveText('Thêm mới hồ sơ chủ trương KĐT');
   await expect(page.locator('[data-vsel="kc-kdt"]')).toHaveCount(0);
-  await expect(page.locator('#kc-kdtcode')).toHaveAttribute('placeholder', 'Hệ thống sinh khi Gửi');
-  await expect(page.locator('#kc-kdtcode')).toBeDisabled();
+  // Kho comment 09/12 Nhi #594: Tên khoản đầu tư bắt buộc, nhập khi Thêm mới (mã KĐT vẫn sinh khi Gửi).
+  await expect(page.locator('#kc-kdtcode')).toHaveCount(0);
+  await expect(page.locator('#kc-kdtname')).toBeEditable();
+  await expect(page.locator('#kc-kdtname')).toHaveValue('');
   await page.locator('#kc-save').click();
   const msgs = page.locator('.vfield.invalid .msg');
-  for (const m of ['Bạn cần nhập Tên hồ sơ.', 'Bạn cần chọn Đề tài / dự án.', 'Bạn cần chọn Lĩnh vực.', 'Bạn cần chọn Tính chất tài sản.']) await expect(msgs.filter({ hasText: m })).toHaveCount(1);
+  for (const m of ['Bạn cần nhập Tên hồ sơ.', 'Bạn cần nhập Tên khoản đầu tư.', 'Bạn cần chọn Đề tài / dự án.', 'Bạn cần chọn Lĩnh vực.', 'Bạn cần chọn Tính chất tài sản.']) await expect(msgs.filter({ hasText: m })).toHaveCount(1);
   await expect(page.locator('[data-vsel="kc-type"]')).toHaveClass(/dis/);
   await page.locator('#kc-name').fill('Đầu tư hệ thống đo kiểm OTA tích hợp phục vụ nhiệm vụ KHCN 5G-A');
+  await page.locator('#kc-kdtname').fill('Đầu tư hệ thống đo kiểm OTA tích hợp phục vụ nhiệm vụ KHCN 5G-A'); // #594: Tên khoản đầu tư bắt buộc
   // D-45: chọn đề tài → Lĩnh vực mặc định theo đề tài; Loại khoản đầu tư tự điền (Q-KDT-06); hệ thống bóc tách theo dự toán, sửa / xóa được.
   await pick(page, 'kc-nv', 'DT-KHCN-2027-002');
   await expect(page.locator('[data-vsel="kc-field"]')).toContainText('Viễn thông - CNTT');
@@ -113,7 +116,7 @@ test('T113 B1b (D-175): Thêm mới hồ sơ chủ trương không chọn KĐT �
   await page.locator('#kc-draft').click();
   await expect(page).toHaveURL(/#\/task\//);
   await expect(page.locator('.pg-title')).toHaveText('Lập hồ sơ chủ trương KĐT');
-  await expect(page.locator('#kc-kdtcode')).toHaveValue('');
+  await expect(page.locator('#kc-kdtname')).toHaveValue('Đầu tư hệ thống đo kiểm OTA tích hợp phục vụ nhiệm vụ KHCN 5G-A');
   expect(await page.evaluate(() => [Flow.findKdt('KĐT-2026-0032').title, Flow.findKdt('KĐT-2026-0032').est > 0, Kdt.shown(Flow.findKdt('KĐT-2026-0032'))]))
     .toEqual(['Đầu tư hệ thống đo kiểm OTA tích hợp phục vụ nhiệm vụ KHCN 5G-A', true, false]);
   const task = page.url();

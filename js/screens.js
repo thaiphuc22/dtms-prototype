@@ -1159,8 +1159,9 @@
      thêm Lĩnh vực, Tính chất tài sản, Hình thành TSCĐ (theo KĐT). */
   function kdtGeneralInfo(vm, cols) {
     const kv = (k, v) => `<div><div class="k">${k}</div><div class="v clamp">${v || '-'}</div></div>`;
-    /* [Review KĐT 27/11 #177] trạng thái hồ sơ KĐT thống nhất theo hồ sơ ĐXMS. */
-    const CS = { processing: ['Đang xử lý', 'info'], done: ['Hoàn thành', 'success'], moved: ['Đã chuyển quy trình', 'warning'], stopped: ['Dừng xử lý', 'default'] };
+    /* [Review KĐT 27/11 #177] trạng thái hồ sơ KĐT thống nhất theo hồ sơ ĐXMS. [Kho comment 09/12 Nhi #595, #596; huylx4 #279] hồ sơ chuyển quy trình hiện Dừng xử lý
+       (lý do ở Bước hiện tại "Kết thúc — đã chuyển quy trình", Được thay bởi). */
+    const CS = { processing: ['Đang xử lý', 'info'], done: ['Hoàn thành', 'success'], moved: ['Dừng xử lý', 'default'], stopped: ['Dừng xử lý', 'default'] };
     return `<section class="vcard pad24 gen">${kdtGenHead(vm)}<div class="ginfo ${cols === 3 ? 'c3' : ''}">
       ${kv('Mã hồ sơ', esc(vm.code))}${kv('Tên hồ sơ', esc(vm.title))}${kv('Loại hồ sơ', esc(kdtKindText(vm.kind)))}
       ${kv('Quy trình', esc(vm.flow ? D.kdtProcs[vm.flow] : 'Chưa xác định'))}

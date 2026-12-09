@@ -3,6 +3,14 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-12-09 — Kho comment KĐT đợt 2: bỏ cột Hồ sơ gốc, bỏ Đã chuyển quy trình, Tên khoản đầu tư (nhánh `kdt/dieu-chinh`)
+
+- **Người dùng 09/12 "Đồng ý toàn bộ theo đề xuất"** (Nhi #592–#596, huylx4 #279, #206).
+- **#592, #593:** bỏ cột **Hồ sơ gốc** ở Danh sách hồ sơ chủ trương / phê duyệt KĐT (cả Xuất Excel) — hồ sơ gốc, lần điều chỉnh xem ở card Thông tin điều chỉnh của Chi tiết hồ sơ.
+- **#595, #596, #279:** bỏ trạng thái **Đã chuyển quy trình** (thay #177 / Q-KDT-04) — hồ sơ kết thúc do chuyển quy trình hiện **Dừng xử lý** ở danh sách, bộ lọc, Chi tiết KĐT, Chi tiết hồ sơ (`js/screens.js` dùng chung — chỉ `kdtGeneralInfo`), Thông báo chuyển luồng (kèm "Chuyển quy trình"); lý do ở Bước hiện tại "Kết thúc — đã chuyển quy trình (mã mới)". Hồ sơ ĐXMS giữ nguyên.
+- **#594:** Thêm mới hồ sơ chủ trương — ô **Tên khoản đầu tư** bắt buộc, người lập nhập (thay "Tên KĐT = Tên hồ sơ" của Q10, D-175); Mã KĐT vẫn sinh khi Gửi; hồ sơ điều chỉnh chỉ xem KĐT của hồ sơ gốc.
+- **#206:** giữ Loại khoản đầu tư (khóa, tự điền theo đề tài — quyết định 28/11), chỉ trả lời. E2E: kdt-comment-0912 thêm 2 ca; sửa 8 spec theo ô Tên khoản đầu tư / trạng thái.
+
 ## 2026-12-09 — Điều chỉnh KĐT: bỏ card Kết quả đã thực hiện, popup Thầu / Hợp đồng khi Gửi (nhánh `kdt/dieu-chinh`)
 
 - **Kho comment Nhi #579, #588–#590, người dùng 09/12 đồng ý toàn bộ đề xuất** (thay plan T113 §4.2 T1): màn Thêm mới điều chỉnh hồ sơ chủ trương / phê duyệt KĐT **bỏ card Kết quả đã thực hiện**.

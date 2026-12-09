@@ -67,6 +67,7 @@ test('T72b (D-123): KĐT — chọn đề tài thì hệ thống bóc tách, c�
   await card.locator('[data-kc-cqty]').first().fill(String(left + 5));
   await card.locator('[data-kc-cqty]').first().press('Tab');
   await page.locator('#kc-name').fill('KĐT thử bóc tách hệ thống');
+  await page.locator('#kc-kdtname').fill('KĐT thử bóc tách hệ thống'); // #594: Tên khoản đầu tư bắt buộc
   await page.locator('#kc-draft').click();
   await expect(page.locator('main')).not.toContainText('Vượt giá trị dự toán');
   expect(page.errors).toEqual([]);

@@ -32,6 +32,7 @@ test('#125–#128, #99, #102: Thêm mới hồ sơ chủ trương — bỏ Loạ
   await expect(page.locator('#kc-xest')).toHaveValue(Math.round(sum).toLocaleString('vi-VN'));
   // Khoảng ngày: Ngày kết thúc trước Ngày bắt đầu → báo lỗi.
   await page.locator('#kc-name').fill('Đầu tư hệ thống kiểm thử anten mảng pha');
+  await page.locator('#kc-kdtname').fill('Đầu tư hệ thống kiểm thử anten mảng pha'); // #594: Tên khoản đầu tư bắt buộc
   await page.locator('#kc-start').fill('01/03/2027');
   await page.locator('#kc-end').fill('01/02/2027');
   await page.locator('#kc-save').click();
@@ -42,8 +43,9 @@ test('#125–#128, #99, #102: Thêm mới hồ sơ chủ trương — bỏ Loạ
 test('#147 → T113 B1b (Q10): Lưu nháp hồ sơ chủ trương chỉ cần Tên hồ sơ; KĐT chưa sinh — không ở Danh sách KĐT tới khi Gửi', async ({ page }) => {
   await fresh(page, '#/ho-so-ct-kdt/create');
   await page.locator('#kc-draft').click();
-  await expect(page.locator('.vfield.invalid .msg')).toHaveText(['Bạn cần nhập Tên hồ sơ.']);
+  await expect(page.locator('.vfield.invalid .msg')).toHaveText(['Bạn cần nhập Tên hồ sơ.', 'Bạn cần nhập Tên khoản đầu tư.']); // #594
   await page.locator('#kc-name').fill('Đầu tư phòng đo tương thích điện từ (nháp)');
+  await page.locator('#kc-kdtname').fill('Đầu tư phòng đo tương thích điện từ (nháp)'); // #594: Tên khoản đầu tư bắt buộc
   await page.locator('#kc-start').fill('01/01/2027');
   await page.locator('#kc-end').fill('31/12/2027');
   await page.locator('#kc-draft').click();
@@ -81,6 +83,7 @@ test('#142, #145: Danh sách hồ sơ chủ trương — cột Mức độ KĐT;
   // T113 B1b: hồ sơ chủ trương mới không chọn KĐT; Lưu nháp → Bản nháp, Gửi → Đang xử lý, KĐT sinh (Đang thực hiện chủ trương).
   await go(page, '#/ho-so-ct-kdt/create');
   await page.locator('#kc-name').fill('Đầu tư hệ thống đo kiểm OTA tích hợp');
+  await page.locator('#kc-kdtname').fill('Đầu tư hệ thống đo kiểm OTA tích hợp'); // #594: Tên khoản đầu tư bắt buộc
   await first(page, 'kc-nv');
   await first(page, 'kc-field');
   await first(page, 'kc-nature');
@@ -123,7 +126,7 @@ test('#123: cột Hồ sơ chủ trương khi không có hồ sơ hiệu lực �
   const c18 = row(page, 'KĐT-2026-0018').locator('td').nth(7);
   await expect(c18.locator('span[title]').first()).toHaveText('HS-2026-0019 +1');
   await expect(c18.locator('[data-hs-st]')).toHaveText('Đang xử lý');
-  await expect(c18.locator('span[title]').first()).toHaveAttribute('title', 'Các hồ sơ: HS-2026-0019 (Đang xử lý); HS-2026-0018 (Đã chuyển quy trình)');
+  await expect(c18.locator('span[title]').first()).toHaveAttribute('title', 'Các hồ sơ: HS-2026-0019 (Đang xử lý); HS-2026-0018 (Dừng xử lý)');
   // Chưa có hồ sơ phê duyệt → "-".
   await expect(row(page, 'KĐT-2026-0021').locator('td').nth(8)).toHaveText('-');
   expect(page.errors).toEqual([]);

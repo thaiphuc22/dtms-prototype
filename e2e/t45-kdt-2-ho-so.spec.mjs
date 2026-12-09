@@ -218,6 +218,7 @@ test('KĐT nhiều đề tài / dự án: Thêm mới hồ sơ chủ trương ch
   const A = 'NV-KHCN-2026-014', B = 'NV-KHCN-2026-006';
   await fresh(page, '#/ho-so-ct-kdt/create');
   await page.locator('#kc-name').fill('Đầu tư thiết bị đo kiểm dùng chung cho hai nhiệm vụ KHCN');
+  await page.locator('#kc-kdtname').fill('Đầu tư thiết bị đo kiểm dùng chung cho hai nhiệm vụ KHCN'); // #594: Tên khoản đầu tư bắt buộc
   // Chọn nhiều: danh sách giữ mở sau mỗi lần chọn, Escape đóng.
   await page.locator('[data-vsel="kc-nv"]').click();
   await page.locator(`.vsel-panel [data-opt="${A}"]`).click();
@@ -353,6 +354,7 @@ test('Thêm mới hồ sơ chủ trương KĐT (khuôn SCR-96, T113 B1b): chọn
   await expect(page.locator('[data-kc-cost] [data-vsel="kc-nv"]')).toHaveCount(1);
   await expect(page.locator('[data-vsel="kc-kdt"]')).toHaveCount(0);
   await page.locator('#kc-name').fill('Đầu tư hệ thống kiểm thử tương thích điện từ');
+  await page.locator('#kc-kdtname').fill('Đầu tư hệ thống kiểm thử tương thích điện từ'); // #594: Tên khoản đầu tư bắt buộc
   await pickT(page, 'kc-nv', 'DT-KHCN-2027-002');
   await pickT(page, 'kc-field', 'Viễn thông - CNTT');
   await pickT(page, 'kc-nature', 'Cần tích hợp');
@@ -459,6 +461,7 @@ test('Việc của tôi: việc bước 01 / 50 của hồ sơ lưu nháp từ m
 
   await fresh(page, '#/ho-so-ct-kdt/create');
   await page.locator('#kc-name').fill('Đầu tư hệ thống kiểm thử anten'); // T113 B1b: màn mở trống (không điền theo KĐT) — Lưu nháp cần Tên hồ sơ
+  await page.locator('#kc-kdtname').fill('Đầu tư hệ thống kiểm thử anten'); // #594: Tên khoản đầu tư bắt buộc
   await page.locator('#kc-draft').click();
   await go(page, '#/viec-cua-toi');
   await expect(page.locator('main .vtable tbody')).toContainText('Lập hồ sơ chủ trương KĐT (bước 01–05)');
