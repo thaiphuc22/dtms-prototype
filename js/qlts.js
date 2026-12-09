@@ -791,22 +791,39 @@
   function closeDlg(kind, code) {
     if (kind === 'mt') { mtCloseDlg(code); return; }
     const x = ltOf(code);
+    /* T117 Q2 (người dùng 09/12, cùng hướng D-179): hàng đã giao cho đơn vị mà chưa nhập kho (Giao trước chờ nhập kho) phải có số chứng từ xử lý khi đóng —
+       nếu không, phần này không bao giờ vào sổ kho và mất theo dõi. Số đã nhập kho chưa xuất vẫn ghi một lần xuất kho (P-QLTS-18). */
+    const ls = ltLines(x), cnLs = ls.filter((l) => !l.outAt && l.giao > l.nk), xkLs = ls.filter((l) => !l.outAt && Math.min(l.giao, l.nk) - l.xk > 0); // chỉ phần đã giao cho đơn vị; hàng đã nhập chưa giao vẫn ở kho, giữ trong tồn
     let reason = null;
     const selO = () => ({ id: 'qlts-close-r', value: reason, options: optL(Q.closeReasons), placeholder: 'Chọn lý do đóng', onChange: (v) => { reason = v; m.el.querySelector('[data-qlts-cr]').innerHTML = vSelect(selO()); } });
-    const m = vModal({ title: 'Đóng phiếu', size: 'md', body: `<div><p>Bạn chắc chắn muốn đóng phiếu <b>${esc(x.code)}</b>? Mọi dòng hàng hoá chưa xuất kho sẽ chuyển sang <b>Đã xuất kho</b>: số đã nhập kho chưa xuất được ghi một lần xuất kho (thẻ kho), số chưa nhập kho không ghi thẻ kho; lịch sử cập nhật được giữ nguyên. Phiếu đã đóng không cập nhật được nữa.</p>
-        <div class="vfield"><div class="lr"><label>Lý do đóng</label><span class="req">*</span></div><div data-qlts-cr>${vSelect(selO())}</div><p class="msg" data-qlts-cr-err hidden>Bạn cần chọn Lý do đóng.</p></div>
-        <div class="vfield"><div class="lr"><label>Ghi chú</label></div><textarea class="vctl" rows="2" maxlength="1000" data-qlts-cn placeholder="Nhập ghi chú"></textarea></div></div>`,
+    const cnTbl = cnLs.length ? `<p style="margin:12px 0 6px"><b>Hàng đã giao cho đơn vị nhưng chưa nhập kho</b> — nhập số chứng từ xử lý (phiếu nhập / xuất kho SAP hoặc biên bản) cho từng dòng:</p>
+        <div class="vtable-vp"><table class="vtable"><thead><tr><th class="ord">STT</th><th style="min-width:110px">Mã hàng</th><th style="min-width:220px">Tên hàng</th><th class="r" style="min-width:100px">SL đã giao</th>
+          <th class="r" style="min-width:120px">SL đã nhập kho</th><th class="r" style="min-width:150px">Giao trước chưa nhập</th><th style="min-width:200px">Số chứng từ xử lý <span class="req">*</span></th></tr></thead>
+        <tbody>${cnLs.map((l, i) => `<tr><td class="ord">${i + 1}</td><td>${l.mcode ? esc(l.mcode) : dash}</td><td>${esc(l.name)}</td><td class="r num">${num(l.giao)}</td><td class="r num">${num(l.nk)}</td>
+          <td class="r num">${num(l.giao - l.nk)}</td><td><input class="vctl" style="width:190px" maxlength="100" data-qlts-cd="${l.id}" placeholder="Nhập số chứng từ"><div class="t-err" data-qlts-cde="${l.id}" hidden>Bạn cần nhập Số chứng từ xử lý.</div></td></tr>`).join('')}</tbody></table></div>` : '';
+    const m = vModal({ title: 'Đóng phiếu', size: cnLs.length ? 'xl' : 'md', body: `<div><p>Bạn chắc chắn muốn đóng thủ công phiếu <b>${esc(x.code)}</b>? Mọi dòng hàng hoá chưa xuất kho sẽ chuyển sang <b>Đã xuất kho</b>${xkLs.length ? `; <b>${xkLs.length}</b> dòng đã nhập kho, đã giao cho đơn vị nhưng chưa xuất được ghi một lần xuất kho cho phần đã giao (thẻ kho); hàng đã nhập chưa giao vẫn ở kho` : ''}; số chưa nhập kho không ghi thẻ kho; lịch sử cập nhật được giữ nguyên. Phiếu đã đóng không cập nhật được nữa.</p>
+        ${cnTbl}
+        <div class="vfield" style="margin-top:12px"><div class="lr"><label>Lý do đóng</label><span class="req">*</span></div><div data-qlts-cr>${vSelect(selO())}</div><p class="msg" data-qlts-cr-err hidden>Bạn cần chọn Lý do đóng.</p></div>
+        <div class="vfield"><div class="lr"><label>Ghi chú</label></div><textarea class="vctl" rows="2" maxlength="1000" data-qlts-cn placeholder="Nhập ghi chú"></textarea><p class="msg" data-qlts-cn-err hidden>Bạn cần nhập Ghi chú.</p></div></div>`,
     actions: '<button type="button" class="vbtn secondary" data-close>Hủy</button><button type="button" class="vbtn primary" data-qlts-cok>Đóng phiếu</button>' });
     m.el.querySelector('[data-qlts-cok]').onclick = () => {
-      if (!reason) { m.el.querySelector('[data-qlts-cr-err]').hidden = false; return; }
       const note = m.el.querySelector('[data-qlts-cn]').value.trim();
-      x.closed = { by: pid(), at: now(), reason: reason + (note ? ` — ${note}` : ''), manual: true };
-      /* P-QLTS-18: hàng đã nhập kho chưa xuất → ghi một lần xuất kho để tồn kho về đúng; không xuất quá số đã nhập. */
+      let ok = true;
+      m.el.querySelector('[data-qlts-cr-err]').hidden = !!reason; if (!reason) ok = false;
+      const needNote = reason === 'Lý do khác' && !note; m.el.querySelector('[data-qlts-cn-err]').hidden = !needNote; if (needNote) ok = false;
+      const docs = {};
+      cnLs.forEach((l) => { const v = m.el.querySelector(`[data-qlts-cd="${l.id}"]`).value.trim(); m.el.querySelector(`[data-qlts-cde="${l.id}"]`).hidden = !!v; if (!v) ok = false; docs[l.id] = v; });
+      if (!ok) return;
+      const at = now();
+      x.closed = { by: pid(), at, reason: reason + (note ? ` — ${note}` : ''), manual: true };
+      /* P-QLTS-18: hàng đã nhập kho, đã giao đơn vị, chưa xuất → ghi một lần xuất kho (= Giao trước chờ xuất kho) để tồn kho về đúng. */
       x.mv = x.mv || []; let mid = Math.max(0, ...x.mv.map((y) => y.id)); const lan = Math.max(0, ...x.mv.map((y) => y.lan || 0)) + 1;
-      ltLines(x).forEach((l) => { if (!l.outAt && l.xkLeft > 0) x.mv.push({ id: ++mid, lan, line: l.id, type: 'XK', qty: l.xkLeft, date: Q.today, kho: ltKho(x, l), by: pid(), at: now(), note: 'Đóng phiếu thủ công' }); });
-      x.lines.forEach((l) => { if (!l.outAt) { x.log.push({ line: l.id, field: 'Ngày xuất kho', from: '', to: `${dmy(Q.today)} (đóng thủ công)`, by: pid(), at: now(), note: reason }); l.outAt = Q.today; l.manualOut = true; } });
+      xkLs.forEach((l) => x.mv.push({ id: ++mid, lan, line: l.id, type: 'XK', qty: Math.min(l.giao, l.nk) - l.xk, date: Q.today, kho: ltKho(x, l), by: pid(), at, note: 'Đóng phiếu thủ công' }));
+      cnLs.forEach((l) => { const z = x.lines.find((y) => y.id === l.id); z.closeDoc = docs[l.id];
+        x.log.push({ line: l.id, field: 'Xử lý giao trước chưa nhập kho', from: `${num(l.giao - l.nk)} chưa nhập kho`, to: `Chứng từ ${docs[l.id]}`, by: pid(), at, note: reason }); });
+      x.lines.forEach((l) => { if (!l.outAt) { x.log.push({ line: l.id, field: 'Ngày xuất kho', from: '', to: `${dmy(Q.today)} (đóng thủ công)`, by: pid(), at, note: reason }); l.outAt = Q.today; l.manualOut = true; } });
       save(); m.close(); SEL.clear();
-      toast('<b>Thành công</b><br>Đóng phiếu thành công!'); rerender();
+      toast(`<b>Thành công</b><br>Đóng phiếu thành công!${cnLs.length ? ` Đã ghi chứng từ xử lý cho ${cnLs.length} dòng giao trước chưa nhập kho.` : ''}`); rerender();
     };
   }
 
@@ -948,7 +965,7 @@
     const store = isStore(), ok = approved(x), open = store && ok && !x.closed, ls = ltLines(x);
     const canGx = open && ls.some((l) => l.left > 0), canAnnex = ok && !x.closed && (store || x.creator === pid());
     const info = { scr: 'SCR-QLTS-08', name: 'Chi tiết phiếu lấy hàng trước', uc: 'Blueprint F02 SCR08–SCR09; LT-BR08…20; BBLV 01/12 §2.3; review 07/12 #539–#545, #551; review 08/12 #568–#571',
-      notes: ['Review 08/12 #569: <b>Cập nhật tiến độ</b> nhập tuần tự 4 mục — <b>Mã ĐXMS</b> → <b>nhập kho</b> → <b>KCS</b> → <b>xuất kho</b>; mục sau chỉ nhập được khi mục trước đã có. Mọi dòng xuất kho đủ số lượng (yêu cầu + phụ lục) → hệ thống <b>tự đóng phiếu</b> (LT-BR15); đóng thủ công ở Thao tác khác (P-QLTS-03).',
+      notes: ['Review 08/12 #569: <b>Cập nhật tiến độ</b> nhập tuần tự 4 mục — <b>Mã ĐXMS</b> → <b>nhập kho</b> → <b>KCS</b> → <b>xuất kho</b>; mục sau chỉ nhập được khi mục trước đã có; phiếu có <b>Hợp đồng liên quan</b> coi như đã có mục 1 (T117, hợp đồng luôn đi sau ĐXMS). Mọi dòng xuất kho đủ số lượng (yêu cầu + phụ lục) → hệ thống <b>tự đóng phiếu</b> (LT-BR15); đóng thủ công ở Thao tác khác (P-QLTS-03): hàng <b>đã giao cho đơn vị mà chưa nhập kho</b> phải nhập <b>Số chứng từ xử lý</b> từng dòng (T117, cùng hướng D-179), ghi vào Lịch sử cập nhật.',
         'Review 08/12 #570 + P-QLTS-18 (người dùng 09/12): nhập kho, xuất kho ghi <b>số lượng từng lần</b> (sửa được số lượng mỗi lần, mặc định số còn lại), kèm Mã Sloc của kho nhập. Thẻ kho ghi Nhập kho / Xuất kho hàng lấy trước theo từng lần; <b>số xuất kho không vượt số đã nhập kho</b> nên tồn không âm. Giao hàng cho đơn vị trước khi nhập kho <b>không trừ tồn</b> — màn tồn kho theo dõi ở cột Giao trước chờ nhập kho / chờ xuất kho.',
         'Review 07/12 #544, #545: <b>Cập nhật giao hàng</b> — ngày giao, đơn vị nhận, số lượng giao từng dòng; tổng giao không vượt <b>SL yêu cầu + phụ lục</b>, vượt thì lập <b>Bổ sung phụ lục</b>. Review 08/12 #571: thêm <b>Người nhận cuối</b> từng dòng, sửa được ở tab Lịch sử giao hàng. #568: <b>Xuất biên bản giao hàng theo từng lần giao</b> (tick ở hộp thoại hoặc nút ở từng lần giao — mẫu chờ khách P-QLTS-02).',
         'Review 08/12 #563–#565: phiếu <b>Dự thảo</b> có nút Xuất biên bản, Gửi duyệt; phiếu <b>Chờ duyệt</b> hiện Duyệt / Từ chối cho TTMS; Cập nhật tiến độ, giao hàng, phụ lục chỉ khi phiếu Đã duyệt (GIẢ LẬP P-QLTS-16).',
@@ -983,7 +1000,7 @@
       <td class="r num">${num(l.qty)}</td><td class="r num">${l.add ? `+${num(l.add)}` : 0}</td><td class="r num">${num(l.giao)}</td><td class="r num">${l.left > 0 ? `<b>${num(l.left)}</b>` : 0}</td><td>${l.partner ? k.clamp(l.partner) : dash}</td>
       <td class="num${late(l) ? ' due-over' : ''}">${l.eta ? esc(dmy(l.eta)) : dash}</td><td>${l.dxms || x.dxms ? dxLink(l.dxms || x.dxms) : dash}</td><td class="c">${buyBadge(x, l)}</td><td>${ltKho(x, l) ? esc(slocOf(ltKho(x, l))) : dash}</td>
       <td class="r num">${num(l.nk)}</td><td class="num">${l.inAt ? esc(dmy(l.inAt)) : dash}</td><td class="num">${l.kcsAt ? esc(dmy(l.kcsAt)) : dash}</td><td class="r num">${num(l.xk)}</td>
-      <td class="num">${l.outAt ? esc(dmy(l.outAt)) : dash}${l.manualOut ? '<div class="cap">Đóng thủ công</div>' : ''}</td>
+      <td class="num">${l.outAt ? esc(dmy(l.outAt)) : dash}${l.manualOut ? `<div class="cap">Đóng thủ công${l.closeDoc ? ` · CT ${esc(l.closeDoc)}` : ''}</div>` : ''}</td>
       <td>${l.note ? k.clamp(l.note) : dash}</td><td class="num">${l.upd ? esc(dmy(l.upd)) : dash}</td>`)
       + (open ? `<p class="cap" style="margin-top:8px">Chọn dòng để cập nhật tiến độ / giao hàng hàng loạt; không chọn thì mở hộp thoại với mọi dòng còn xử lý.</p>` : ''));
     const lineOf = (id) => x.lines.find((z) => z.id === id) || {};
@@ -1065,7 +1082,7 @@
     }
     const dateF = (f, label, n) => `<div class="vfield"><div class="lr"><label>${n}. ${label}</label></div>${vDate(`data-qlts-pgd="${f}"`, val[f])}</div>`;
     function draw() {
-      box.innerHTML = `<p class="cap" style="margin:0 0 8px">Nhập theo thứ tự: <b>1. Mã ĐXMS → 2. Nhập kho → 3. KCS → 4. Xuất kho</b>; mục sau chỉ nhập được khi dòng đã có mục trước. Ô để trống giữ nguyên. Xuất kho đủ số lượng mọi dòng thì phiếu tự đóng.</p>
+      box.innerHTML = `<p class="cap" style="margin:0 0 8px">Nhập theo thứ tự: <b>1. Mã ĐXMS → 2. Nhập kho → 3. KCS → 4. Xuất kho</b>; mục sau chỉ nhập được khi dòng đã có mục trước (phiếu có Hợp đồng liên quan coi như đã có mục 1). Ô để trống giữ nguyên. Xuất kho đủ số lượng mọi dòng thì phiếu tự đóng.</p>
         <div class="grid3"><div class="vfield"><div class="lr"><label>1. Mã ĐXMS</label></div><input class="vctl" data-qlts-pg-dx list="qlts-pg-dxl" maxlength="50" placeholder="Chọn hoặc nhập mã ĐXMS" value="${esc(val.dxms)}">${dlL('qlts-pg-dxl', dxmsAll().map((d) => [d.code, d.title]))}</div>
           ${dateF('inAt', 'Ngày nhập kho', 2)}<div class="vfield"><div class="lr"><label>Mã Sloc nhập kho</label></div><div data-qlts-pg-kho>${khoSel()}</div><p class="cap" style="margin:4px 0 0">Áp cho dòng chưa có Mã Sloc hoặc muốn đổi kho nhập.</p></div>
           ${dateF('kcsAt', 'Ngày KCS', 3)}${dateF('outAt', 'Ngày xuất kho', 4)}<div></div></div>
@@ -1112,8 +1129,8 @@
         if (qx && !D0.outAt) return err(`${nm}: nhập Ngày xuất kho cho số lượng xuất kho lần này.`);
         if (D0.inAt && !qn && l.nkLeft > 0) return err(`${nm}: nhập SL nhập kho lần này (còn ${num(l.nkLeft)} chưa nhập kho).`);
         if (D0.outAt && !qx) return err(`${nm}: nhập SL xuất kho lần này.`);
-        /* #569 tuần tự: nhập kho cần Mã ĐXMS; KCS cần đã nhập kho; xuất kho cần đã KCS. */
-        if (qn && !(l.dxms || x.dxms || dx)) return err(`${nm} chưa có Mã ĐXMS — nhập Mã ĐXMS (mục 1) trước khi nhập kho.`);
+        /* #569 tuần tự: nhập kho cần Mã ĐXMS hoặc Hợp đồng liên quan (T117 Q3 — hợp đồng luôn đi sau ĐXMS); KCS cần đã nhập kho; xuất kho cần đã KCS. */
+        if (qn && !(l.dxms || x.dxms || dx || x.hd)) return err(`${nm} chưa có Mã ĐXMS hoặc Hợp đồng liên quan — nhập Mã ĐXMS (mục 1) trước khi nhập kho.`);
         if (qn && !(val.kho || ltKho(x, l))) return err(`${nm} chưa có Mã Sloc — chọn Mã Sloc nhập kho.`);
         if (qn > l.nkLeft) return err(`${nm}: SL nhập kho lần này vượt số còn được nhập (${num(l.nkLeft)}).`);
         const nkAll = l.nk + qn, inEff = D0.inAt || l.inAt, kcsEff = D0.kcsAt || l.kcsAt;

@@ -2,6 +2,13 @@
 
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 
+## 2026-12-09 — Lấy hàng trước: đóng thủ công cần chứng từ cho hàng giao trước chưa nhập kho; có Hợp đồng thì nhập kho không cần Mã ĐXMS (T117 Q2, Q3)
+
+- Người dùng chốt 09/12 (T117 Q2, cùng hướng D-179): SCR-QLTS-08 popup Đóng phiếu liệt kê các dòng **đã giao cho đơn vị nhưng chưa nhập kho** (SL đã giao, đã nhập kho, giao trước chưa nhập) và bắt buộc **Số chứng từ xử lý** từng dòng (phiếu nhập / xuất SAP hoặc biên bản); ghi vào Lịch sử cập nhật ("Xử lý giao trước chưa nhập kho"), cột Ngày xuất kho hiện "Đóng thủ công · CT …". Ghi chú bắt buộc khi Lý do khác. Phần đã nhập chưa xuất vẫn ghi một lần xuất kho (P-QLTS-18).
+- Sửa lỗi cùng chỗ: đóng thủ công trước đây ghi xuất kho **mọi** số đã nhập chưa xuất, kể cả hàng còn nằm trong kho (chưa giao đơn vị) → tồn sổ sách giảm sai. Nay chỉ ghi xuất kho phần **đã nhập, đã giao, chưa xuất** (= Giao trước chờ xuất kho); hàng đã nhập chưa giao vẫn trong tồn. P-QLTS-03 sửa câu.
+- T117 Q3: Cập nhật tiến độ — phiếu có **Hợp đồng liên quan** coi như đã có Mã ĐXMS (hợp đồng luôn đi sau ĐXMS), nhập kho được; dữ liệu mẫu LT-000006 hết trái luật. P-QLTS-03, P-QLTS-04 sửa câu.
+- e2e `qlts.spec.mjs` thêm ca T117 (nhập kho phiếu chỉ có hợp đồng, giao vượt số đã nhập rồi đóng thủ công — chặn khi thiếu chứng từ, ghi lịch sử).
+
 ## 2026-12-09 — Đóng phiếu mượn thủ công phải xử lý phần còn nợ (D-179, T115 phương án B) (#43)
 
 - Người dùng chốt 09/12: đóng thủ công không được để hàng còn ở đơn vị mà tồn tại kho vẫn tính (D-178 để phần còn nợ "thôi theo dõi", tồn sổ sách không đổi → tồn tại kho cao hơn thực tế).
