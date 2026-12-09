@@ -84,3 +84,59 @@ test('#587: Thêm mới điều chỉnh — chưa chọn hồ sơ đã hiện đ
   expect(await titles()).toEqual(expect.arrayContaining(['Thông tin chung', 'Căn cứ pháp lý', 'Thành phần tham gia', 'Danh sách tài liệu']));
   expect(page.errors).toEqual([]);
 });
+
+// Người dùng 09/12 (Nhi #579, #588–#590): bỏ card Kết quả đã thực hiện; KĐT đã vào luồng Thầu / Hợp đồng → dòng nhắc khi chọn hồ sơ gốc, popup khi Gửi.
+const pickAdj = async (page, code) => {
+  await page.locator('[data-vsel="kc-adj-of"]').click();
+  await page.locator('.vsel-panel .vsel-opt', { hasText: `${code} —` }).first().click();
+};
+test('#588, #589: điều chỉnh phê duyệt KĐT-2026-0012 — không card Kết quả, dòng nhắc; Gửi → popup cảnh báo liệt kê Thầu / HĐ, Hủy giữ màn, mã mở hồ sơ', async ({ page }) => {
+  await fresh(page, '#/ho-so-pd-kdt/dieu-chinh');
+  await pickAdj(page, 'HS-2026-0012-2');
+  await expect(page.locator('main .vcard h3', { hasText: 'Kết quả đã thực hiện' })).toHaveCount(0);
+  await expect(page.locator('[data-kc-adj-hint]')).toContainText('1 KHLCNT, 3 gói thầu');
+  await page.fill('#kc-adj-reason', 'Lùi lịch giao buồng đo.');
+  await page.click('#kc-save');
+  const gate = page.locator('[data-kc-gate="warn"]');
+  await expect(gate).toBeVisible();
+  await expect(gate.locator('tbody tr')).toHaveCount(4);
+  await expect(gate).toContainText('KHLCNT-2026-0013');
+  await expect(page.locator('.vmodal [data-kc-gate-ok]')).toHaveText('Tiếp tục gửi');
+  await page.locator('.vmodal button', { hasText: 'Hủy' }).click();
+  await expect(page.locator('[data-kc-gate]')).toHaveCount(0);
+  await expect(page).toHaveURL(/#\/ho-so-pd-kdt\/dieu-chinh$/);
+  await page.click('#kc-save');
+  await page.locator('[data-kc-gate] a.link', { hasText: 'KHLCNT-2026-0013' }).click();
+  await expect(page).toHaveURL(/#\/khlcnt\/KHLCNT-2026-0013/);
+  await expect(page.locator('[data-kc-gate]')).toHaveCount(0);
+  expect(page.errors).toEqual([]);
+});
+
+test('#590, T3: điều chỉnh chủ trương giảm Tổng mức vốn dưới giá trị đã cam kết → popup chặn, chỉ Đóng, không gửi', async ({ page }) => {
+  await fresh(page, '#/ho-so-ct-kdt/dieu-chinh');
+  await pickAdj(page, 'HS-2026-0012');
+  await expect(page.locator('[data-kc-adj-hint]')).toBeVisible();
+  await page.fill('#kc-adj-reason', 'Thu hẹp phạm vi.');
+  const vals = page.locator('[data-kc-cval]');
+  for (let i = 0; i < await vals.count(); i += 1) await vals.nth(i).fill('1.000.000');
+  const before = await page.evaluate(() => Flow.kdtCases().length);
+  await page.click('#kc-save');
+  const gate = page.locator('[data-kc-gate="block"]');
+  await expect(gate).toBeVisible();
+  await expect(gate.locator('[data-kc-gate-msg]')).toContainText('nhỏ hơn giá trị đã cam kết');
+  await expect(page.locator('.vmodal [data-kc-gate-ok]')).toHaveCount(0);
+  await page.locator('.vmodal button', { hasText: 'Đóng' }).click();
+  await expect(page).toHaveURL(/#\/ho-so-ct-kdt\/dieu-chinh$/);
+  expect(await page.evaluate(() => Flow.kdtCases().length)).toBe(before);
+  expect(page.errors).toEqual([]);
+});
+
+test('#589: Lưu nháp hồ sơ điều chỉnh không hiện popup Thầu / Hợp đồng', async ({ page }) => {
+  await fresh(page, '#/ho-so-pd-kdt/dieu-chinh');
+  await pickAdj(page, 'HS-2026-0012-2');
+  await page.fill('#kc-adj-reason', 'Lùi lịch giao buồng đo.');
+  await page.click('#kc-draft');
+  await expect(page).toHaveURL(/#\/task\//);
+  await expect(page.locator('[data-kc-gate]')).toHaveCount(0);
+  expect(page.errors).toEqual([]);
+});

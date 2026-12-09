@@ -22,6 +22,9 @@ async function adjPd(page) {
   await expect(page.locator('#kc-adj-st')).toHaveValue('Hoàn thành');
   await page.fill('#kc-adj-reason', 'Hãng sản xuất lùi lịch giao buồng đo; kéo dài thời gian thực hiện, giữ nguyên tổng mức vốn.');
   await page.click('#kc-save');
+  // Người dùng 09/12 (#589): KĐT-2026-0012 đã có KHLCNT → popup cảnh báo, Tiếp tục gửi.
+  await expect(page.locator('[data-kc-gate="warn"]')).toBeVisible();
+  await page.click('[data-kc-gate-ok]');
   await expect.poll(() => lastToast(page)).toContain('Gửi thành công');
   return page.evaluate(() => (window.Flow.kdtCases().find((c) => c.adj && c.adj.of === 'HS-2026-0012-2') || {}).code);
 }
@@ -112,7 +115,8 @@ test('Điều chỉnh chủ trương Dừng xử lý: chọn gốc → form đi�
   await opt(page, 'HS-2026-0021 —').click();
   await expect(page.locator('#kc-adj-no')).toHaveValue('1');
   await expect(page.locator('#kc-adj-st')).toHaveValue('Dừng xử lý');
-  await expect(page.locator('[data-kc-adj-th]')).toContainText('Chưa có kế hoạch lựa chọn nhà thầu');
+  await expect(page.locator('main .vcard h3', { hasText: 'Kết quả đã thực hiện' })).toHaveCount(0); // người dùng 09/12 (#579): bỏ card
+  await expect(page.locator('[data-kc-adj-hint]')).toHaveCount(0); // KĐT chưa sang Thầu
   await expect(page.locator('main .vcard h3', { hasText: 'Nội dung điều chỉnh' })).toHaveCount(0); // người dùng 08/12: bỏ card, như ĐXMS
   await page.fill('#kc-name', 'Đầu tư hệ thống in 3D kim loại công nghiệp (điều chỉnh)');
   await page.click('#kc-save');

@@ -3,6 +3,14 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-12-09 — Điều chỉnh KĐT: bỏ card Kết quả đã thực hiện, popup Thầu / Hợp đồng khi Gửi (nhánh `kdt/dieu-chinh`)
+
+- **Kho comment Nhi #579, #588–#590, người dùng 09/12 đồng ý toàn bộ đề xuất** (thay plan T113 §4.2 T1): màn Thêm mới điều chỉnh hồ sơ chủ trương / phê duyệt KĐT **bỏ card Kết quả đã thực hiện**.
+- "Đã vào luồng Thầu / Hợp đồng" = KĐT có **KHLCNT đã khởi tạo trở đi** (không Nháp, Chưa khởi tạo, Đã hủy); KHLCNT Nháp / Chưa khởi tạo tự cập nhật theo giá trị mới (T5), không tính. `thucHien` thêm `act`, `actCommitted`.
+- Chọn hồ sơ gốc → **dòng nhắc** dưới Thông tin điều chỉnh ("đã sang Thầu / Hợp đồng: n KHLCNT, m gói thầu, k hợp đồng").
+- **Gửi** → popup liệt kê KHLCNT / gói thầu / hợp đồng (mã mở hồ sơ): Tổng mức vốn sau điều chỉnh < giá trị đã cam kết → **chặn**, chỉ Đóng (T3, thay lỗi đỏ trong card cũ); còn lại → **cảnh báo**, Tiếp tục gửi / Hủy. Lưu nháp không hiện popup.
+- E2E: kdt-comment-0912 thêm 3 ca (cảnh báo, chặn, Lưu nháp); kdt-dieu-chinh (`adjPd` qua popup, không còn card).
+
 ## 2026-12-09 — Kho comment KĐT: cột Thao tác, Mã HS phê duyệt, "Chưa xác định", khung màn điều chỉnh (nhánh `kdt/dieu-chinh`)
 
 - **#330, #362 (Chint29, huylx4) — người dùng 09/12, thay D-43 ở hai danh sách hồ sơ KĐT:** cột **Thao tác** đầu bảng như profile-list nguồn — **Sửa** (mở lại việc lập hồ sơ; hồ sơ mẫu nạp vào luồng bằng `Flow.runSample`) và **Xóa** (hộp xác nhận, xóa mềm) chỉ hồ sơ **Bản nháp**. File dùng chung `js/flow.js`: `kdtCaseDel` + `Flow.deleteKdtCase` (như `deleteLuong`; hồ sơ đang chạy bị huỷ; KĐT chưa hiện mất hồ sơ cuối thì xoá theo). Xuất Excel bỏ cột Thao tác.

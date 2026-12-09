@@ -628,23 +628,29 @@
   const HD_OPEN = ['TT', 'KY', 'CD'];
   function thucHien(kdt) {
     const T = window.Thau, H = window.HopDong, x = Flow.findKdt(kdt), rows = [];
-    let signed = 0, pending = 0, pk = 0, pkHd = 0;
-    if (!T || !x) return { rows, signed, pending, committed: 0, xong: false, none: true };
+    let signed = 0, pending = 0, pk = 0, pkHd = 0, aSigned = 0, aPending = 0;
+    const act = [];
+    if (!T || !x) return { rows, signed, pending, committed: 0, xong: false, none: true, act, actCommitted: 0 };
     T.khBy('KDT', kdt).forEach((k) => {
-      rows.push({ type: 'KHLCNT', code: k.code, name: k.title, st: T.khStLabel(k), value: null, go: 'khlcnt/' + encodeURIComponent(k.code) });
+      /* [Người dùng 09/12, kho comment #589, #590] "đã vào luồng Thầu / Hợp đồng" = KHLCNT đã khởi tạo trở đi (không Nháp, Chưa khởi tạo, Đã hủy);
+         KHLCNT Nháp / Chưa khởi tạo tự cập nhật theo giá trị mới (T5) — không cảnh báo, không tính vào giá trị đã cam kết khi Gửi. */
+      const ks = T.khStLabel(k), on = !!ks && !['Nháp', 'Chưa khởi tạo', 'Đã hủy'].includes(ks[0]), n0 = rows.length;
+      rows.push({ type: 'KHLCNT', code: k.code, name: k.title, st: ks, value: null, go: 'khlcnt/' + encodeURIComponent(k.code) });
       T.pkgsOf(k).forEach((g) => {
         const st = T.pkStLabel(g), h = H ? H.byPkg(g.code) : null;
         rows.push({ type: 'Gói thầu', code: g.code, name: g.name, st, value: g.price, go: 'goi-thau/' + encodeURIComponent(g.code) });
         if (st && st[0] === 'Đã hủy') return;
         pk += 1;
         if (h && !HD_OPEN.includes(h.st)) {
-          pkHd += 1; signed += Number(h.value) || 0;
+          pkHd += 1; signed += Number(h.value) || 0; if (on) aSigned += Number(h.value) || 0;
           rows.push({ type: 'Hợp đồng', code: h.no || h.code, name: h.title || h.name, st: H.HD_ST[h.st], value: h.value, go: 'hop-dong/' + encodeURIComponent(h.code) });
-        } else pending += Number(g.price) || 0;
+        } else { pending += Number(g.price) || 0; if (on) aPending += Number(g.price) || 0; }
       });
+      if (on) act.push(...rows.slice(n0));
     });
     const total = meta(x).value;
-    return { rows, signed, pending, committed: signed + pending, xong: pk > 0 && pk === pkHd && total != null && signed >= total, none: !rows.length };
+    return { rows, signed, pending, committed: signed + pending, xong: pk > 0 && pk === pkHd && total != null && signed >= total, none: !rows.length,
+      act, actCommitted: aSigned + aPending };
   }
   /* Lý do không điều chỉnh được hồ sơ c, hoặc null (D-174; plan T113 §4 Điều kiện trước). */
   function adjBlock(c) {
@@ -991,7 +997,7 @@
           : '<b>Điều kiện:</b> hồ sơ chủ trương là bản mới nhất, Hoàn thành hoặc Dừng xử lý; hồ sơ phê duyệt KĐT (nếu có) không còn Bản nháp / Đang xử lý — phê duyệt Hoàn thành vẫn điều chỉnh chủ trương được (YC-DC-KDT TH2). Sau khi chủ trương điều chỉnh Hoàn thành, KĐT về Hoàn thành chủ trương và phải Điều chỉnh phê duyệt.',
         '<b>Chung:</b> mỗi hồ sơ một điều chỉnh đang chạy; không giới hạn số lần (Lần = lần của hồ sơ gốc + 1; điều chỉnh bị dừng không tăng lần). Hồ sơ không đủ điều kiện hiện mờ trong ô chọn, kèm lý do.',
         '<b>Trạng thái (plan T113 §4.1):</b> Gửi → hồ sơ gốc <b>Đang được điều chỉnh</b>; Hoàn thành → gốc <b>Đã được điều chỉnh</b>, KĐT theo hồ sơ điều chỉnh; Dừng xử lý → gốc về trạng thái cũ. Lưu nháp không đổi gốc. KĐT không thêm trạng thái.',
-        '<b>Thầu / Hợp đồng (plan T113 §4.2):</b> card Kết quả đã thực hiện chỉ xem (T1); KĐT đã thực hiện xong thì không chọn được (T2); Gửi chặn khi Tổng mức vốn sau điều chỉnh nhỏ hơn Giá trị đã cam kết (T3); trong lúc điều chỉnh, Thầu / Hợp đồng đang chạy đi tiếp, KĐT không làm nguồn KHLCNT mới (T4); Hoàn thành → thông báo người phụ trách KHLCNT, TTMS (T5). T2, T3 chưa có căn cứ trong QT-8.6.5 — câu hỏi trong SRS.',
+        '<b>Thầu / Hợp đồng (plan T113 §4.2; người dùng 09/12, kho comment Nhi #579, #588–#590):</b> bỏ card Kết quả đã thực hiện. KĐT đã vào luồng Thầu / Hợp đồng (KHLCNT đã khởi tạo trở đi; KHLCNT Nháp / Chưa khởi tạo tự cập nhật theo giá trị mới) → chọn hồ sơ gốc hiện một dòng nhắc; <b>Gửi</b> hiện popup liệt kê KHLCNT / gói thầu / hợp đồng (mã mở hồ sơ): Tổng mức vốn sau điều chỉnh nhỏ hơn giá trị đã cam kết → <b>chặn</b>, chỉ Đóng (T3); còn lại → <b>cảnh báo</b>, Tiếp tục gửi / Hủy. Lưu nháp không hiện popup. KĐT đã thực hiện xong thì không chọn được (T2); trong lúc điều chỉnh, Thầu / Hợp đồng đang chạy đi tiếp, KĐT không làm nguồn KHLCNT mới (T4); Hoàn thành → thông báo người phụ trách KHLCNT, TTMS (T5). T2, T3 chưa có căn cứ trong QT-8.6.5 — câu hỏi trong SRS.',
         'Văn bản đầu ra dùng lại mẫu của luồng Tạo mới (D-174 Q7). <b>Người dùng 08/12:</b> không có card Nội dung điều chỉnh (so trước / sau) — như Thêm mới điều chỉnh ĐXMS; người duyệt đọc Lý do điều chỉnh và văn bản đầu ra.',
         '<b>GIẢ LẬP P-KDT-01:</b> prototype ghi trường KĐT ngay khi Lưu / Gửi (như Tạo mới); thật: KĐT giữ giá trị hiện hành tới khi hồ sơ điều chỉnh Hoàn thành.',
       ],
@@ -1010,14 +1016,39 @@
       ${g ? field('Trạng thái hồ sơ gốc', `<input class="vctl" id="kc-adj-st" value="${esc(CASE_ST[caseStKey(g)][0])}" disabled>`) : ''}
       ${g && a.kind === 'KDT' ? field('Hồ sơ chủ trương căn cứ', `<input class="vctl" id="kc-adj-ct" value="${esc(C.parent || '')}" disabled>`) : ''}
       ${g ? field('Lý do điều chỉnh', `<textarea class="vctl ta" id="kc-adj-reason" data-kc-adj maxlength="2000" placeholder="Nhập lý do điều chỉnh" ${err.adjReason ? 'aria-invalid="true"' : ''}>${esc(a.reason || '')}</textarea>`, { req: true, err: err.adjReason, cls: 'span3' }) : ''}</div></section>`;
+    /* [Người dùng 09/12, kho comment Nhi #579, #588] bỏ card Kết quả đã thực hiện; chọn hồ sơ gốc mà KĐT đã vào luồng Thầu / Hợp đồng
+       thì một dòng nhắc ngay dưới (không phải card); danh sách chi tiết hiện ở popup khi Gửi (adjThauGate). */
     if (!g || !x) return top;
     const th = thucHien(x.code);
-    const cols = [['Loại', 110], ['Mã', 170], ['Tên', 320], ['Giá trị (VNĐ)', 190, 'r num'], ['Trạng thái', 170, 'c']];
-    return top + `<section class="vcard" data-kc-adj-th><div class="vcard-h"><h3>Kết quả đã thực hiện</h3></div>
-        ${err.adjEst ? `<p class="t-err mb16" role="alert" data-kc-adj-est>${esc(err.adjEst)}</p>` : ''}
-        <div class="ginfo c3 mb16">${kv('Giá trị hợp đồng đã ký', vndT(th.signed) || '0 VNĐ')}${kv('Giá gói thầu đang lựa chọn nhà thầu', vndT(th.pending) || '0 VNĐ')}${kv('Giá trị đã cam kết', vndT(th.committed) || '0 VNĐ')}</div>
-        ${table(cols, th.rows, (r) => `<td>${esc(r.type)}</td><td><a class="link" data-go="${r.go}">${esc(r.code)}</a></td><td>${clamp(r.name)}</td><td class="r num">${r.value != null ? vnd(r.value) : dash}</td><td class="c">${r.st ? badge(r.st[0], r.st[1]) : dash}</td>`,
-    'Chưa có kế hoạch lựa chọn nhà thầu, gói thầu, hợp đồng từ khoản đầu tư')}</section>`;
+    if (!th.act.length) return top;
+    const cnt = (t) => th.act.filter((r) => r.type === t).length, parts = [['KHLCNT', 'KHLCNT'], ['Gói thầu', 'gói thầu'], ['Hợp đồng', 'hợp đồng']].filter(([t]) => cnt(t)).map(([t, l]) => `${cnt(t)} ${l}`);
+    return top.replace(/<\/section>\s*$/, `<p class="t-warn mt8" data-kc-adj-hint>Khoản đầu tư đã sang Thầu / Hợp đồng: ${parts.join(', ')}. Khi Gửi, hệ thống liệt kê để bạn kiểm tra.</p></section>`);
+  }
+  /* Popup khi Gửi hồ sơ điều chỉnh (người dùng 09/12, kho comment Nhi #589, #590; thay card Kết quả đã thực hiện):
+     - Tổng mức vốn sau điều chỉnh < giá trị đã cam kết (HĐ đã ký + giá gói đang LCNT của KHLCNT đã khởi tạo) → CHẶN, chỉ Đóng (T3).
+     - Còn lại → CẢNH BÁO, Tiếp tục gửi / Hủy; Thầu / Hợp đồng đi tiếp theo phê duyệt hiện hành (T4), hoàn thành thì thông báo bên Thầu (T5).
+     Mỗi dòng có mã mở hồ sơ Thầu / Hợp đồng. Trả về true = gửi tiếp. */
+  function adjThauGate(nt) {
+    const th = thucHien(C.kdt);
+    if (!th.act.length) return Promise.resolve(true);
+    const block = th.actCommitted > 0 && nt != null && !Number.isNaN(nt) && nt < th.actCommitted;
+    const cols = [['Loại', 110], ['Mã', 170], ['Tên', 300], ['Giá trị (VNĐ)', 170, 'r num'], ['Trạng thái', 170, 'c']];
+    const list = table(cols, th.act, (r) => `<td>${esc(r.type)}</td><td><a class="link" data-go="${r.go}" data-kc-gate-go>${esc(r.code)}</a></td><td>${clamp(r.name)}</td><td class="r num">${r.value != null ? vnd(r.value) : dash}</td><td class="c">${r.st ? badge(r.st[0], r.st[1]) : dash}</td>`, '');
+    const msg = block
+      ? `<p class="t-err mb16" role="alert" data-kc-gate-msg>Không gửi được: Tổng mức vốn sau điều chỉnh (${vndT(nt)}) nhỏ hơn giá trị đã cam kết với Thầu / Hợp đồng (${vndT(th.actCommitted)}). Xử lý gói thầu / hợp đồng tương ứng (điều chỉnh KHLCNT, hủy gói thầu, phụ lục hợp đồng) hoặc tăng Tổng mức vốn rồi Gửi lại.</p>`
+      : `<p class="t-warn mb16" data-kc-gate-msg>Khoản đầu tư đã sang Thầu / Hợp đồng. Các hồ sơ dưới vẫn chạy theo phê duyệt hiện hành; khi điều chỉnh hoàn thành, hệ thống thông báo người phụ trách KHLCNT và TTMS để xem xét điều chỉnh tương ứng. Mở mã để xem hồ sơ Thầu / Hợp đồng.</p>`;
+    return new Promise((resolve) => {
+      let done = false;
+      const end = (v) => { if (!done) { done = true; resolve(v); } };
+      const m = window.UI.vModal({ title: block ? 'Không gửi được hồ sơ điều chỉnh' : 'Khoản đầu tư đã sang Thầu / Hợp đồng', size: 'xl',
+        body: `<div data-kc-gate="${block ? 'block' : 'warn'}">${msg}${list}</div>`,
+        actions: block ? '<button type="button" class="vbtn primary" data-close>Đóng</button>'
+          : '<button type="button" class="vbtn secondary" data-close>Hủy</button><button type="button" class="vbtn primary" data-kc-gate-ok>Tiếp tục gửi</button>' });
+      const ok = m.el.querySelector('[data-kc-gate-ok]');
+      if (ok) ok.addEventListener('click', () => { m.close(); end(true); });
+      m.el.addEventListener('click', (e) => { if (e.target.closest('[data-close]') || e.target === m.el) end(false); if (e.target.closest('[data-kc-gate-go]')) { m.close(); end(false); } });
+      new MutationObserver((_, ob) => { if (!m.el.isConnected) { ob.disconnect(); end(false); } }).observe(document.body, { childList: true });
+    });
   }
   /* Màn chưa chọn hồ sơ gốc: card Thông tin điều chỉnh (chọn hồ sơ) + các đầu mục của form để trống; chọn hồ sơ xong mới điền
      (kho comment 08/12 Nhi #587). */
@@ -1183,9 +1214,6 @@
       h.rows.forEach((r) => { if (!r.role) re[r.id] = { role: 'Bạn cần chọn Vai trò thực hiện.' }; else if (!r.person) re[r.id] = { person: 'Bạn cần chọn Người thực hiện.' }; });
       if (Object.keys(re).length) err.rows = re;
       if (C.adj && !String(C.adj.reason || '').trim()) err.adjReason = 'Bạn cần nhập Lý do điều chỉnh.';
-      /* T113 §4.2 T3: Tổng mức vốn sau điều chỉnh không nhỏ hơn Giá trị đã cam kết với Thầu / Hợp đồng. */
-      const nt = kd ? estNum(C.est) : xest, th = C.adj ? thucHien(C.kdt) : null;
-      if (th && th.committed > 0 && nt != null && !Number.isNaN(nt) && nt < th.committed) err.adjEst = `Tổng mức vốn sau điều chỉnh (${vndT(nt)}) nhỏ hơn Giá trị đã cam kết (${vndT(th.committed)}).`;
     }
     if (Object.keys(err).length || XF.err.cost) {
       rerender();
@@ -1194,6 +1222,8 @@
       toast(send ? 'Chưa gửi được. Kiểm tra các trường báo lỗi.' : 'Chưa lưu được. Kiểm tra các trường báo lỗi.', 'warn');
       return;
     }
+    /* T113 §4.2 T3 + người dùng 09/12 (kho comment #589, #590): Gửi hồ sơ điều chỉnh mà KĐT đã vào luồng Thầu / Hợp đồng → popup liệt kê. */
+    if (send && C.adj && !(await adjThauGate(kd ? estNum(C.est) : xest))) return;
     let reason = '';
     if (s && s.lech) { reason = await askLech(s); if (reason == null) return; }
     /* Trường KĐT trên màn → cập nhật KĐT (như màn Lập ĐXMS ghi vào ĐXMS). */
