@@ -2,7 +2,7 @@
 
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 
-## 2026-12-09 — Kho comment review 08/12: không cho tồn kho âm, lấy hàng trước nhập / xuất theo số lượng, 3 tab, dự thảo (nhánh `qlts/comment-0812`)
+## 2026-12-09 — Kho comment review 08/12: không cho tồn kho âm, lấy hàng trước nhập / xuất theo số lượng, 3 tab, dự thảo (#40)
 
 - **Tồn kho không âm** (#577, #578 → **P-QLTS-18** mới, người dùng 09/12): giao hàng lấy trước cho đơn vị không trừ tồn; tồn chỉ tăng khi nhập kho, giảm khi xuất kho. Quản lý tồn kho thêm cột **Giao trước chờ xuất kho** (trừ Tồn thực tế tại kho), **Giao trước chờ nhập kho**, **Nợ chờ nhập**, **Nợ chờ xuất**; thẻ kho ghi Nhập / Xuất kho hàng lấy trước, Nhập / Xuất kho hàng nợ theo số lượng từng lần. Nợ hàng xuất kho chặn giao vượt tồn tại kho; mượn trả giữ chặn vượt tồn.
 - **Lấy hàng trước** (#558–#571): Đề tài / dự án, ĐXMS, Hợp đồng chọn hoặc nhập tay (bỏ Khác + Mã đề tài); thêm **Đối tác** (danh mục nhà cung cấp hoặc nhập tay); bỏ Nhận từ đơn hàng nào; dòng thêm Mã hàng hoá (tự điền tên, ĐVT) và **Mã Sloc (kho nhập)**; form **Lưu nháp → Xuất biên bản → Gửi duyệt** (trạng thái Dự thảo); **Cập nhật tiến độ** tuần tự Mã ĐXMS → nhập kho → KCS → xuất kho, **số lượng nhập / xuất kho từng lần** (xuất ≤ đã nhập), dòng xuất đủ → Ngày xuất kho, mọi dòng xuất đủ → tự đóng; đóng thủ công ghi một lần xuất phần đã nhập; **Người nhận cuối** từng lần giao, sửa được; **biên bản giao hàng theo từng lần giao**. Viết lại P-QLTS-03, 04.

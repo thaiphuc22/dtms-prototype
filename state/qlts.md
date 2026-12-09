@@ -10,7 +10,7 @@
 ## Now
 
 2026-12-09 — `qlts/comment-0812`: kho comment 08/12 (29 comment #554–#586). PLAN (người dùng 09/12: **không cho tồn kho âm**, thẻ kho ghi
-theo số lượng từng lần nhập / xuất, được thêm trường ghi nhận rồi kết số). **BUILD xong, VERIFY:** `npm test` 771 xanh (1 ca eForm KĐT chập chờn khi chạy cả bộ, chạy riêng xanh); commit cục bộ — chờ người dùng duyệt push / PR / deploy / trả lời 29 comment (#577 theo câu P-QLTS-18):
+theo số lượng từng lần nhập / xuất, được thêm trường ghi nhận rồi kết số). **BUILD xong, VERIFY:** `npm test` 771 xanh (1 ca eForm KĐT chập chờn khi chạy cả bộ, chạy riêng xanh); PR #40 (chưa merge main), deploy dtms-prototype-v2 bản 2026-12-09 (gộp tạm với PR #39 KĐT, bản đăng kiểm 0 lỗi console); đã trả lời + đóng 29 comment (#577 theo câu P-QLTS-18). Còn: người tích hợp merge #40:
 - **Tồn kho (#577, #578 → P-QLTS-18):** tồn thực tế luôn ≥ 0. Mượn trả giữ chặn vượt tồn. Lấy hàng trước: giao cho đơn vị **không trừ tồn**;
   tiến độ ghi **SL nhập kho / SL xuất kho từng lần** (xuất ≤ nhập) → thẻ kho có Nhập / Xuất kho hàng lấy trước; dòng có thêm Mã Sloc (kho nhập).
   Nợ hàng nhập kho: lần giao bổ sung cộng tồn kho nhận; nợ hàng xuất kho: lần giao trừ tồn kho giao, chặn vượt tồn. Ký gửi không tác động.
@@ -31,7 +31,7 @@ theo số lượng từng lần nhập / xuất, được thêm trường ghi nh
 | Nhánh | Việc | Pha | PR |
 |---|---|---|---|
 | `qlts/comment-0712` | Kho comment 07/12 (#523–#553) | VERIFY | #37 |
-| `qlts/comment-0812` | Kho comment 08/12 (#554–#586), tồn không âm P-QLTS-18 | VERIFY | — |
+| `qlts/comment-0812` | Kho comment 08/12 (#554–#586), tồn không âm P-QLTS-18 | VERIFY — đã deploy, chờ merge | #40 |
 
 ## Màn
 
