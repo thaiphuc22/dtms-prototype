@@ -51,7 +51,7 @@
   };
 
   /* ---------- Lưu trữ ---------- */
-  const KEY = 'qlts-proto-v5'; // v5 (07/12): duyệt TTMS, nợ hàng NXK, ký gửi, lấy hàng trước theo ngày — bỏ dữ liệu cũ lưu trên máy người xem
+  const KEY = 'qlts-proto-v6'; // v6 (09/12): lấy hàng trước nhập / xuất kho theo số lượng từng lần (P-QLTS-18), dự thảo — bỏ dữ liệu cũ lưu trên máy người xem
   let DB = null;
   function db() {
     if (DB) return DB;
@@ -167,22 +167,29 @@
      Duyệt trên hệ thống (review 07/12 #538, #551–#553) — phiếu mượn, lấy hàng trước, ký gửi: lưu là gửi TTMS duyệt; TTMS Duyệt / Từ chối (bắt buộc lý do).
      GIẢ LẬP P-QLTS-16. Thật: quy trình BPMN một bước user task "TTMS duyệt" (candidate group R-TTMS) trên engine dùng chung; x.appr / x.apLog là biến quy trình + lịch sử task.
      ===================================================================== */
-  const AP_ST = { CHO: ['Chờ duyệt', 'warning'], OK: ['Đã duyệt', 'success'], TC: ['Từ chối', 'error'] };
+  /* Review 08/12 #563–#565, #575: lấy hàng trước, ký gửi có <b>Lưu nháp</b> (Dự thảo) → xuất biên bản / tờ trình → <b>Gửi duyệt</b>. Phiếu mượn giữ Lưu và gửi duyệt. */
+  const AP_ST = { NHAP: ['Dự thảo', 'default'], CHO: ['Chờ duyệt', 'warning'], OK: ['Đã duyệt', 'success'], TC: ['Từ chối', 'error'] };
   const AP_ACT = { GUI: 'Gửi duyệt', GUI_LAI: 'Sửa và gửi duyệt lại', DUYET: 'Duyệt', TC: 'Từ chối' };
   const apSt = (x) => (x.appr ? x.appr.st : 'OK');
   const approved = (x) => apSt(x) === 'OK';
-  /* Lưu phiếu: mới → Chờ duyệt; sửa phiếu bị từ chối → gửi duyệt lại; sửa phiếu đang chờ → giữ Chờ duyệt. Trả về true khi vừa gửi duyệt. */
-  function apSubmit(x, isNew) {
-    const again = !isNew && apSt(x) === 'TC';
-    if (isNew || again) { x.appr = { st: 'CHO', by: null, at: null, note: '' }; (x.apLog = x.apLog || []).push({ act: again ? 'GUI_LAI' : 'GUI', by: pid(), at: now(), note: '' }); }
-    return isNew || again;
+  const apDraft = (x) => apSt(x) === 'NHAP';
+  /* Gửi được khi phiếu đang Dự thảo hoặc bị Từ chối. */
+  const apCanSend = (x) => ['NHAP', 'TC'].includes(apSt(x));
+  /* Lưu phiếu. mode 'draft' = Lưu nháp (phiếu mới → Dự thảo, phiếu Dự thảo / Từ chối giữ nguyên); mode 'send' (mặc định) = gửi duyệt:
+     mới / Dự thảo → Chờ duyệt, Từ chối → gửi duyệt lại; sửa phiếu đang Chờ duyệt → giữ Chờ duyệt. Trả về true khi vừa gửi duyệt. */
+  function apSubmit(x, isNew, mode) {
+    if (mode === 'draft') { if (isNew) { x.appr = { st: 'NHAP', by: null, at: null, note: '' }; x.apLog = []; } return false; }
+    const again = !isNew && apSt(x) === 'TC', send = isNew || again || apDraft(x);
+    if (send) { x.appr = { st: 'CHO', by: null, at: null, note: '' }; (x.apLog = x.apLog || []).push({ act: again ? 'GUI_LAI' : 'GUI', by: pid(), at: now(), note: '' }); }
+    return send;
   }
   const apBtns = (kind, x) => (isTtms() && apSt(x) === 'CHO' ? `<button type="button" class="vbtn secondary red" data-qlts-ap="TC:${kind}:${esc(x.code)}">Từ chối</button><button type="button" class="vbtn primary" data-qlts-ap="DUYET:${kind}:${esc(x.code)}">Duyệt</button>` : '');
   /* Thông báo đầu màn chi tiết theo trạng thái duyệt. */
   function apAlert(x, what) {
     const a = x.appr || {};
+    if (a.st === 'NHAP') return `<div class="hd-alerts"><div class="hd-alert info">${icon('info')}<span>${esc(what)} đang ở trạng thái Dự thảo: xuất ${what === 'Phiếu ký gửi' ? 'tờ trình, trình ký, tải bản đã ký lên tab Hồ sơ' : 'biên bản đề xuất'} rồi bấm <b>Gửi duyệt</b> để Trung tâm Mua sắm duyệt.</span></div></div>`;
     if (a.st === 'CHO') return `<div class="hd-alerts"><div class="hd-alert info">${icon('info')}<span>${esc(what)} đang chờ Trung tâm Mua sắm duyệt${isTtms() ? '. Kiểm tra nội dung rồi bấm Duyệt hoặc Từ chối.' : '; chưa cập nhật giao hàng / tiến độ được cho tới khi được duyệt.'}</span></div></div>`;
-    if (a.st === 'TC') return `<div class="hd-alerts"><div class="hd-alert error">${icon('info')}<span>${esc(what)} bị từ chối bởi ${esc(pName(a.by))} lúc ${esc(dmy(a.at))}: ${esc(a.note)}. Người lập sửa phiếu rồi Lưu để gửi duyệt lại.</span></div></div>`;
+    if (a.st === 'TC') return `<div class="hd-alerts"><div class="hd-alert error">${icon('info')}<span>${esc(what)} bị từ chối bởi ${esc(pName(a.by))} lúc ${esc(dmy(a.at))}: ${esc(a.note)}. Người lập sửa phiếu rồi gửi duyệt lại.</span></div></div>`;
     return '';
   }
   const apKv = (k, x) => k.kv('Trạng thái duyệt', badge(...AP_ST[apSt(x)]) + (x.appr && x.appr.by ? ` <span class="cap">${esc(pName(x.appr.by))} · ${esc(dmy(x.appr.at))}</span>` : ''));
@@ -203,6 +210,18 @@
       toast(`<b>Thành công</b><br>${ok ? 'Đã duyệt' : 'Đã từ chối'} phiếu ${esc(x.code)}.`); rerender();
     };
   }
+  /* Review 08/12 #575: phiếu ký gửi phải có tờ trình đã ký (tải lên) trước khi gửi duyệt. Trả về thông báo lỗi hoặc ''. */
+  const sendBlock = (kind, files) => (kind === 'kg' && !(files || []).some((f) => f.kind !== 'TT') ? 'Bạn cần tải lên tờ trình ký gửi đã ký trước khi gửi duyệt.' : '');
+  /* Nút Gửi duyệt ở màn chi tiết phiếu Dự thảo (người lập hoặc kho). */
+  const apSendBtn = (kind, x) => (apDraft(x) && (isStore() || x.creator === pid()) ? `<button type="button" class="vbtn primary" data-qlts-send="${kind}:${esc(x.code)}">Gửi duyệt</button>` : '');
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('[data-qlts-send]');
+    if (!b) return;
+    const [kind, code] = b.dataset.qltsSend.split(':'), x = ({ lt: ltOf, kg: kgOf })[kind](code), err = sendBlock(kind, x.files);
+    if (err) { toast(err, 'warn'); return; }
+    apSubmit(x, false, 'send'); save();
+    toast(`<b>Thành công</b><br>Phiếu ${esc(x.code)} đã gửi Trung tâm Mua sắm duyệt.`); rerender();
+  });
 
   /* =====================================================================
      F01 — Mượn trả tài sản
@@ -224,7 +243,10 @@
   const mtStKey = (x) => (x.closed ? 'DONG' : apSt(x) !== 'OK' ? apSt(x) : x.tx.some((y) => y.type === 'GIAO') ? 'GIAO' : 'OPEN');
   const mtOwe = (x) => sum(mtLines(x), (l) => Math.max(0, l.owe));
   const mtOver = (x) => !x.closed && Q.today > x.due && mtOwe(x) > 0;
-  const mtAll = () => db().mt.filter(canSee);
+  /* Review 08/12 #566: phiếu mượn đã Đóng chỉ TTMS, Thủ kho, Phòng Quản lý tài sản xem; đơn vị / người lập không thấy (ẩn tab Đóng). */
+  const mtSeeClosed = () => isStore() || isTtms();
+  const mtCanSee = (x) => canSee(x) && (!x.closed || mtSeeClosed());
+  const mtAll = () => db().mt.filter(mtCanSee);
   const mtOf = (code) => db().mt.find((x) => x.code === code) || null;
   const mtHref = (x) => 'qlts/muon-tra/' + encodeURIComponent(x.code);
   /* Review 07/12: sửa khi chưa duyệt (Chờ duyệt / Từ chối) — phiếu đã duyệt giữ nguyên nội dung TTMS đã duyệt. */
@@ -240,11 +262,11 @@
         'Review 07/12 #552: lập phiếu xong là <b>gửi TTMS duyệt</b> trên hệ thống; chỉ phiếu Đã duyệt mới cập nhật giao hàng (GIẢ LẬP P-QLTS-16). Tab theo vòng đời Chờ duyệt → Đã duyệt → Đang giao → Đóng → Từ chối (review 03/12 #393); TTMS mặc định mở tab Chờ duyệt, người khác mở tab Đã duyệt.',
         '<b>Quá hạn</b>: ngày hiện tại sau Hạn trả, phiếu chưa đóng và còn số lượng nợ (MT-BR20) — tô đỏ cả dòng (#403). Bỏ cột Tiến độ giao, Tiến độ trả (#400, #401); <b>Tổng số lượng</b> cộng số lượng yêu cầu mọi dòng, <b>Tổng tiền</b> = Σ số lượng × đơn giá (#399, đơn giá GIẢ LẬP P-QLTS-13).',
         'Kho và Đề tài dự án quản lý theo từng dòng hàng của phiếu (mỗi dòng một Mã Sloc, chọn được nhiều đề tài) nên danh sách không còn cột Kho, Đề tài dự án (review 04/12 #487, #488); Tìm kiếm nâng cao vẫn lọc được theo kho, đề tài của các dòng.',
-        'Phạm vi dữ liệu hai cấp (review 07/12, GIẢ LẬP P-QLTS-01): TTMS, Thủ kho, Phòng Quản lý tài sản xem toàn bộ; đơn vị xem phiếu của đơn vị mình. Sửa (bút chì) khi phiếu Chờ duyệt hoặc Từ chối.'],
+        'Phạm vi dữ liệu hai cấp (review 07/12, GIẢ LẬP P-QLTS-01): TTMS, Thủ kho, Phòng Quản lý tài sản xem toàn bộ; đơn vị xem phiếu của đơn vị mình. Sửa (bút chì) khi phiếu Chờ duyệt hoặc Từ chối. Review 08/12 #566: phiếu <b>Đóng</b> chỉ TTMS, Thủ kho, Phòng Quản lý tài sản xem — đơn vị không thấy tab Đóng.'],
       q: ['P-QLTS-01', 'P-QLTS-07', 'P-QLTS-08', 'P-QLTS-13', 'P-QLTS-16'], src: 'task-management/task-management.component · /task-management (tab trạng thái như app-tabs)' };
     const all = mtAll(), cnt = (s) => all.filter((x) => mtStKey(x) === s).length;
-    const tab = MTTAB || (isTtms() ? 'CHO' : 'OPEN');
-    const tabs = `<nav class="tabs dx-tabs" role="tablist" data-qlts-mttabs>${Object.entries(MT_ST).map(([s, [label]]) => `<button type="button" class="tab ${tab === s ? 'on' : ''}" role="tab" aria-selected="${tab === s}" data-qlts-mttab="${s}">${label} (${cnt(s)})</button>`).join('')}</nav>`;
+    const tab = MTTAB && (MTTAB !== 'DONG' || mtSeeClosed()) ? MTTAB : isTtms() ? 'CHO' : 'OPEN';
+    const tabs = `<nav class="tabs dx-tabs" role="tablist" data-qlts-mttabs>${Object.entries(MT_ST).filter(([s]) => s !== 'DONG' || mtSeeClosed()).map(([s, [label]]) => `<button type="button" class="tab ${tab === s ? 'on' : ''}" role="tab" aria-selected="${tab === s}" data-qlts-mttab="${s}">${label} (${cnt(s)})</button>`).join('')}</nav>`;
     return k.listPage({
       id: 'qmt', exp: 'Danh sach phieu muon tra tai san', title: 'Danh sách phiếu mượn trả tài sản', ph: 'Tìm kiếm theo mã phiếu, người nhận, tên hoặc mã hàng hoá', info, top: tabs,
       right: canCreate() ? `<button class="vbtn primary" data-go="qlts/muon-tra/create">${icon('add')} Thêm mới</button>` : '',
@@ -272,6 +294,19 @@
     if (!b) return;
     MTTAB = b.dataset.qltsMttab; const L = K().LST.qmt; if (L) L.page = 1; rerender();
   });
+  /* Review 08/12 #554, #556, #557: danh sách lấy hàng trước, ký gửi, nợ hàng NXK chia 3 tab Mở / Đang giao / Đóng, mở sẵn tab Mở (ưu tiên Mở, Đang giao).
+     Mở = chưa giao (Dự thảo, Chờ duyệt, Đã duyệt, Từ chối); Đang giao = đã phát sinh giao / tiến độ; Đóng = đã xong. Badge trạng thái chi tiết vẫn ở cột Trạng thái. */
+  const GTAB = { MO: 'Mở', GIAO: 'Đang giao', DONG: 'Đóng' };
+  const GT = {};
+  const gTabs = (id, all, grp) => { const on = GT[id] || 'MO';
+    return `<nav class="tabs dx-tabs" role="tablist" data-qlts-gtabs="${id}">${Object.entries(GTAB).map(([g, label]) => `<button type="button" class="tab ${on === g ? 'on' : ''}" role="tab" aria-selected="${on === g}" data-qlts-gtab="${id}:${g}">${label} (${all.filter((x) => grp(x) === g).length})</button>`).join('')}</nav>`; };
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('[data-qlts-gtab]');
+    if (!b) return;
+    const [id, g] = b.dataset.qltsGtab.split(':'); GT[id] = g; const L = K().LST[id]; if (L) L.page = 1; rerender();
+  });
+  /* #554: Xuất danh sách hàng hóa (Excel) — mọi dòng hàng của các phiếu trong tab / bộ lọc hiện tại. */
+  const goodsBtn = (name) => `<button type="button" class="vbtn secondary" data-qlts-exp="${esc(name)}">${icon('excel')} Xuất danh sách hàng hóa</button>`;
   if (!document.getElementById('qlts-style')) {
     const s = document.createElement('style'); s.id = 'qlts-style';
     s.textContent = '.vtable tr:has(.qlts-over-row) > td { background: #FEF3F2; } .vtable tr:has(.qlts-over-row):hover > td { background: #FEE4E2; }';
@@ -280,7 +315,7 @@
 
   /* ---------- Thêm mới / Chỉnh sửa (dùng chung cho 3 nghiệp vụ) ---------- */
   const F = { kind: null, code: null, v: {}, err: {}, lineErr: {} };
-  const LINE0 = { mt: () => ({ mcode: '', name: '', uom: '', kho: '', qty: '', price: '', projects: [], note: '' }), lt: () => ({ mcode: '', name: '', mfr: '', uom: '', qty: '', partner: '', eta: '', note: '' }),
+  const LINE0 = { mt: () => ({ mcode: '', name: '', uom: '', kho: '', qty: '', price: '', projects: [], note: '' }), lt: () => ({ mcode: '', name: '', mfr: '', uom: '', qty: '', kho: '', partner: '', eta: '', note: '' }),
     nh: () => ({ mcode: '', name: '', uom: '', req: '', given0: '', from: '', to: '', note: '' }), kg: () => ({ mcode: '', name: '', uom: '', qty: '', note: '' }) };
   function formReset(kind, code) {
     F.kind = kind; F.code = code || null; F.err = {}; F.lineErr = {};
@@ -295,7 +330,7 @@
     }
     const unit = Q.units.includes(myUnit()) ? myUnit() : null;
     if (kind === 'mt') F.v = { receiver: pid(), purpose: null, start: dmy(Q.today), due: '', note: '', files: [], lines: [LINE0.mt()] };
-    if (kind === 'lt') F.v = { unit, receiver: pid(), order: '', purpose: '', project: null, projectOther: '', dxms: null, hd: null, note: '', files: [], lines: [LINE0.lt()] };
+    if (kind === 'lt') F.v = { unit, receiver: pid(), purpose: '', project: '', dxms: '', hd: '', partner: '', note: '', files: [], lines: [LINE0.lt()] };
     if (kind === 'nh') F.v = { slip: '', kind: null, slipDate: '', content: '', note: '', files: [], lines: [LINE0.nh()] };
     if (kind === 'kg') F.v = { unit, kho: null, from: dmy(Q.today), to: '', project: null, content: '', note: '', files: [], lines: [LINE0.kg()] };
     if (kind === 'kho') F.v = { code: '', name: '', type: null, unit: 'Phòng Quản lý tài sản', keeper: pid(), sap: '', addr: '', active: 'Y', note: '', lines: [] };
@@ -328,7 +363,7 @@
         onChange: (val) => { F.v.lines[n].projects = Array.isArray(val) ? val : val ? [val] : []; } })}</div></td>`; // vSelect chọn nhiều tự cập nhật ô, giữ danh sách mở
       const lm = F.lineMsg && F.lineMsg[n] && F.lineMsg[n][f] ? `<div class="t-err" data-qlts-lm="${n}:${f}" style="white-space:normal;width:${Math.max(70, w - 16)}px">${esc(F.lineMsg[n][f])}</div>` : '';
       return `<td><input class="vctl${typ === 'num' ? ' num r' : ''}" style="width:${Math.max(70, w - 16)}px" data-ql="${n}:${f}" ${typ === 'num' ? 'inputmode="decimal"' : `maxlength="${f === 'name' ? 500 : 255}"`}
-        ${f === 'uom' ? 'list="qlts-uom"' : ''} ${typ === 'unit' ? 'list="qlts-units" placeholder="Chọn hoặc nhập đơn vị"' : ''} ${typ === 'item' ? 'list="qlts-items" placeholder="Tìm mã, tên hàng"' : ''} value="${esc(v.lines[n][f] == null ? '' : v.lines[n][f])}" ${bad ? 'aria-invalid="true"' : ''} ${typ === 'item' || typ === 'unit' ? '' : `placeholder="${typ === 'num' ? '0' : ''}"`}>${lm}</td>`; };
+        ${f === 'uom' ? 'list="qlts-uom"' : ''} ${typ === 'unit' ? 'list="qlts-units" placeholder="Chọn hoặc nhập đơn vị"' : ''} ${typ === 'item' ? 'list="qlts-items" placeholder="Tìm mã, tên hàng"' : ''} ${typ === 'partner' ? 'list="qlts-partner" placeholder="Chọn hoặc nhập đối tác"' : ''} value="${esc(v.lines[n][f] == null ? '' : v.lines[n][f])}" ${bad ? 'aria-invalid="true"' : ''} ${typ === 'item' || typ === 'unit' || typ === 'partner' ? '' : `placeholder="${typ === 'num' ? '0' : ''}"`}>${lm}</td>`; };
     return `<section class="vcard pad24" data-qlts-lines><div class="vcard-h"><h3>${title}</h3><div class="row">
         <button type="button" class="vbtn secondary" data-qlts-tpl>${icon('download')} Tải file mẫu</button><button type="button" class="vbtn secondary" data-qlts-imp>${icon('upload')} Nhập Excel</button>
         <button type="button" class="vbtn secondary" data-qlts-add>${icon('add')} Thêm dòng</button></div></div>
@@ -336,7 +371,7 @@
       <div class="vtable-vp"><table class="vtable"><thead><tr><th class="ord">STT</th>${cols.map(([h, w, , req]) => `<th style="width:${w}px;min-width:${w}px">${h}${req ? ' <span class="req">*</span>' : ''}</th>`).join('')}<th class="c" style="width:70px">Xoá</th></tr></thead>
       <tbody>${v.lines.map((l, n) => `<tr><td class="ord">${n + 1}</td>${cols.map((c) => inp(n, c)).join('')}<td class="c">${ibtn('del', 'Xoá dòng', `data-qlts-rm="${n}"`)}</td></tr>`).join('')
         || `<tr><td class="vtable-empty" colspan="${cols.length + 2}"><img src="assets/empty-table.svg" alt="">Chưa có dòng hàng hoá</td></tr>`}</tbody></table></div>
-      ${opts && opts.foot ? opts.foot : ''}${dl('qlts-uom', uomNames())}${cols.some((c) => c[4] === 'unit') ? dl('qlts-units', unitNames()) : ''}${cols.some((c) => c[4] === 'item') ? `<datalist id="qlts-items">${items().map((i) => `<option value="${esc(i.mcode)}" label="${esc(i.name)}">${esc(i.name)}</option>`).join('')}</datalist>` : ''}</section>`;
+      ${opts && opts.foot ? opts.foot : ''}${dl('qlts-uom', uomNames())}${cols.some((c) => c[4] === 'unit') ? dl('qlts-units', unitNames()) : ''}${cols.some((c) => c[4] === 'partner') ? dl('qlts-partner', partnerNames()) : ''}${cols.some((c) => c[4] === 'item') ? `<datalist id="qlts-items">${items().map((i) => `<option value="${esc(i.mcode)}" label="${esc(i.name)}">${esc(i.name)}</option>`).join('')}</datalist>` : ''}</section>`;
   }
   /* Ô tự tính (thành tiền, tồn tại kho) cập nhật ngay khi gõ, không vẽ lại cả trang (giữ con trỏ). */
   document.addEventListener('input', (e) => {
@@ -346,15 +381,17 @@
     if (F.v.lines[n]) F.v.lines[n][f] = i.value;
     CUR_COLS.filter((c) => c[4] === 'calc').forEach(([, , cf, , , fn]) => { const td = document.querySelector(`[data-qlc="${n}:${cf}"]`); if (td) td.innerHTML = fn(F.v.lines[n]); });
   });
-  /* #412: chọn mã hàng từ danh mục → điền tên, đơn vị tính, đơn giá; mã hàng chỉ ở một kho thì điền luôn Mã Sloc. */
+  /* #412: chọn mã hàng từ danh mục → điền tên, đơn vị tính (mọi loại phiếu); phiếu mượn điền thêm đơn giá, mã hàng chỉ ở một kho thì điền luôn Mã Sloc. */
   document.addEventListener('change', (e) => {
     const i = e.target.closest && e.target.closest('[data-ql$=":mcode"]');
-    if (!i || F.kind !== 'mt') return;
+    if (!i || !F.v || !F.v.lines) return;
     const n = Number(i.dataset.ql.split(':')[0]), it = items().find((x) => x.mcode === i.value.trim());
     if (!it) return;
     keep();
     const l = F.v.lines[n];
-    Object.assign(l, { mcode: it.mcode, name: it.name, uom: it.uom, price: it.price ? String(it.price) : l.price });
+    Object.assign(l, { mcode: it.mcode, name: it.name, uom: it.uom });
+    if (F.kind !== 'mt') { if (F.lineErr[n]) F.lineErr[n] = F.lineErr[n].filter((x) => !['name', 'uom'].includes(x) || !l[x]); rerenderLines(); return; }
+    l.price = it.price ? String(it.price) : l.price;
     const ks = stockRows().filter((r) => r.mcode === it.mcode && r.atKho > 0 && khoOpts().some((o) => o.value === r.kho));
     if (!l.kho && ks.length === 1) l.kho = ks[0].kho;
     if (F.lineErr[n]) F.lineErr[n] = F.lineErr[n].filter((x) => !['name', 'uom', 'kho'].includes(x) || !l[x]);
@@ -458,7 +495,7 @@
   function mtDetail(code) {
     // Theo: task-management/components/task-create (mode detail) + app-tabs (@khcn-core/ui); nút hành động bên phải hàng tiêu đề như my-task-detail
     const k = K(), x = mtOf(code);
-    if (!x || !canSee(x)) return `<div class="pg">${head({ title: 'Chi tiết phiếu mượn trả tài sản', back: 'qlts/muon-tra', lg: true })}${k.emptyCard('Thông tin chung', 'Không tìm thấy phiếu hoặc bạn không có quyền xem.')}</div>`;
+    if (!x || !mtCanSee(x)) return `<div class="pg">${head({ title: 'Chi tiết phiếu mượn trả tài sản', back: 'qlts/muon-tra', lg: true })}${k.emptyCard('Thông tin chung', 'Không tìm thấy phiếu hoặc bạn không có quyền xem.')}</div>`;
     const ls = mtLines(x), st = mtStKey(x), over = mtOver(x), store = isStore();
     const ok = approved(x), canGiao = ok && store && !x.closed && ls.some((l) => l.chua > 0), canTra = ok && store && !x.closed && ls.some((l) => l.owe > 0);
     const info = { scr: 'SCR-QLTS-03', name: 'Chi tiết phiếu mượn trả tài sản', uc: 'Blueprint F01 SCR03–SCR05; MT-BR08…24; BBLV 01/12 §2.2',
@@ -713,7 +750,7 @@
     const x = ltOf(code);
     let reason = null;
     const selO = () => ({ id: 'qlts-close-r', value: reason, options: optL(Q.closeReasons), placeholder: 'Chọn lý do đóng', onChange: (v) => { reason = v; m.el.querySelector('[data-qlts-cr]').innerHTML = vSelect(selO()); } });
-    const m = vModal({ title: 'Đóng phiếu', size: 'md', body: `<div><p>Bạn chắc chắn muốn đóng phiếu <b>${esc(x.code)}</b>? Mọi dòng hàng hoá chưa xuất kho sẽ chuyển sang <b>Đã xuất kho</b>; lịch sử cập nhật được giữ nguyên. Phiếu đã đóng không cập nhật được nữa.</p>
+    const m = vModal({ title: 'Đóng phiếu', size: 'md', body: `<div><p>Bạn chắc chắn muốn đóng phiếu <b>${esc(x.code)}</b>? Mọi dòng hàng hoá chưa xuất kho sẽ chuyển sang <b>Đã xuất kho</b>: số đã nhập kho chưa xuất được ghi một lần xuất kho (thẻ kho), số chưa nhập kho không ghi thẻ kho; lịch sử cập nhật được giữ nguyên. Phiếu đã đóng không cập nhật được nữa.</p>
         <div class="vfield"><div class="lr"><label>Lý do đóng</label><span class="req">*</span></div><div data-qlts-cr>${vSelect(selO())}</div><p class="msg" data-qlts-cr-err hidden>Bạn cần chọn Lý do đóng.</p></div>
         <div class="vfield"><div class="lr"><label>Ghi chú</label></div><textarea class="vctl" rows="2" maxlength="1000" data-qlts-cn placeholder="Nhập ghi chú"></textarea></div></div>`,
     actions: '<button type="button" class="vbtn secondary" data-close>Hủy</button><button type="button" class="vbtn primary" data-qlts-cok>Đóng phiếu</button>' });
@@ -721,6 +758,9 @@
       if (!reason) { m.el.querySelector('[data-qlts-cr-err]').hidden = false; return; }
       const note = m.el.querySelector('[data-qlts-cn]').value.trim();
       x.closed = { by: pid(), at: now(), reason: reason + (note ? ` — ${note}` : ''), manual: true };
+      /* P-QLTS-18: hàng đã nhập kho chưa xuất → ghi một lần xuất kho để tồn kho về đúng; không xuất quá số đã nhập. */
+      x.mv = x.mv || []; let mid = Math.max(0, ...x.mv.map((y) => y.id)); const lan = Math.max(0, ...x.mv.map((y) => y.lan || 0)) + 1;
+      ltLines(x).forEach((l) => { if (!l.outAt && l.xkLeft > 0) x.mv.push({ id: ++mid, lan, line: l.id, type: 'XK', qty: l.xkLeft, date: Q.today, kho: ltKho(x, l), by: pid(), at: now(), note: 'Đóng phiếu thủ công' }); });
       x.lines.forEach((l) => { if (!l.outAt) { x.log.push({ line: l.id, field: 'Ngày xuất kho', from: '', to: `${dmy(Q.today)} (đóng thủ công)`, by: pid(), at: now(), note: reason }); l.outAt = Q.today; l.manualOut = true; } });
       save(); m.close(); SEL.clear();
       toast('<b>Thành công</b><br>Đóng phiếu thành công!'); rerender();
@@ -731,29 +771,38 @@
      F02 — Lấy hàng trước
      ===================================================================== */
   /* Review 07/12 #551: thêm Chờ duyệt / Từ chối; Mở đổi thành Đã duyệt (chưa cập nhật tiến độ / giao hàng). */
-  const LT_ST = { CHO: ['Chờ duyệt', 'warning'], OPEN: ['Đã duyệt', 'default'], XL: ['Đang xử lý', 'info'], DONG: ['Đóng', 'success'], TC: ['Từ chối', 'error'] };
+  const LT_ST = { NHAP: ['Dự thảo', 'default'], CHO: ['Chờ duyệt', 'warning'], OPEN: ['Đã duyệt', 'default'], XL: ['Đang xử lý', 'info'], DONG: ['Đóng', 'success'], TC: ['Từ chối', 'error'] };
   const ltOf = (code) => db().lt.find((x) => x.code === code) || null;
   const ltAll = () => db().lt.filter(canSee);
   const ltHref = (x) => 'qlts/lay-truoc/' + encodeURIComponent(x.code);
-  const ltStKey = (x) => (x.closed ? 'DONG' : apSt(x) !== 'OK' ? apSt(x) : x.log.length || (x.gx || []).length ? 'XL' : 'OPEN');
+  const ltStKey = (x) => (x.closed ? 'DONG' : apSt(x) !== 'OK' ? apSt(x) : x.log.length || (x.gx || []).length || (x.mv || []).length ? 'XL' : 'OPEN');
+  /* #554: nhóm tab — Đang giao = đã có giao hàng / tiến độ (Đang xử lý). */
+  const ltGrp = (x) => ({ DONG: 'DONG', XL: 'GIAO' })[ltStKey(x)] || 'MO';
   const ltCanEdit = (x) => !x.closed && !x.log.length && !(x.gx || []).length && !approved(x) && (isStore() || x.creator === pid());
   const ltProg = (x) => (x.lines.length ? Math.round((100 * x.lines.filter((l) => l.outAt).length) / x.lines.length) : 0);
   const BUY_V = { CHUA_DX: 'default', DA_DX: 'info', DA_DT: 'info', DA_HD: 'warning', DA_NK: 'success' };
   /* Review 07/12 #542: Tình trạng mua không chọn tay — suy ra từ ngày nhập kho, hợp đồng, Mã ĐXMS của dòng (l.buy chỉ còn giữ mốc "Đã chọn đối tác" của dữ liệu cũ). */
   const ltBuy = (x, l) => (l.inAt ? 'DA_NK' : x.hd ? 'DA_HD' : l.buy === 'DA_DT' ? 'DA_DT' : l.dxms || x.dxms ? 'DA_DX' : 'CHUA_DX');
   const buyBadge = (x, l) => { const b = ltBuy(x, l); return badge(Q.buySt[b], BUY_V[b]); };
-  /* #544, #545: SL được giao = SL yêu cầu + tổng phụ lục bổ sung; giao hàng cho đơn vị ghi theo từng lần (x.gx). */
+  /* #544, #545: SL được giao = SL yêu cầu + tổng phụ lục bổ sung; giao hàng cho đơn vị ghi theo từng lần (x.gx).
+     Review 08/12 #570 + P-QLTS-18: nhập kho / xuất kho ghi theo số lượng từng lần (x.mv: NK / XK, kho của lần nhập); xuất không vượt số đã nhập → tồn không âm. */
   const ltAnnex = (x, l) => sum((x.annex || []).flatMap((a) => a.lines).filter((y) => y.line === l.id), (y) => y.qty);
   const ltGiao = (x, l) => sum((x.gx || []).filter((y) => y.line === l.id), (y) => y.qty);
-  const ltLine = (x, l) => { const add = ltAnnex(x, l), cap = l.qty + add, giao = ltGiao(x, l); return Object.assign({}, l, { add, cap, giao, left: Math.max(0, cap - giao) }); };
+  const ltMv = (x, l, type) => sum((x.mv || []).filter((y) => y.line === l.id && y.type === type), (y) => y.qty);
+  const ltLine = (x, l) => { const add = ltAnnex(x, l), cap = l.qty + add, giao = ltGiao(x, l), nk = ltMv(x, l, 'NK'), xk = ltMv(x, l, 'XK');
+    return Object.assign({}, l, { add, cap, giao, left: Math.max(0, cap - giao), nk, xk, nkLeft: Math.max(0, cap - nk), xkLeft: Math.max(0, nk - xk) }); };
   const ltLines = (x) => x.lines.map((l) => ltLine(x, l));
+  /* Kho (Mã Sloc) của lần nhập gần nhất, không có thì kho dự kiến của dòng. */
+  const ltKho = (x, l) => { const m = (x.mv || []).filter((y) => y.line === l.id && y.type === 'NK').pop(); return m ? m.kho : l.kho || ''; };
   /* LT-BR15: mọi dòng đã xuất kho → tự đóng. */
   function ltAuto(x) { if (!x.closed && x.lines.length && x.lines.every((l) => l.outAt)) { x.closed = { by: 'system', at: now(), reason: '', manual: false }; return true; } return false; }
   const ltLinkCell = (x) => [x.dxms ? dxLink(x.dxms) : '', x.hd ? hdLink(x.hd) : ''].filter(Boolean).join('<br>') || dash;
-  /* #533: Đề tài / dự án có giá trị Khác — nhập mã đề tài tự do (không bắt buộc). */
-  const ltProjOpts = () => projOpts().concat([{ value: 'KHAC', label: 'Khác' }]);
-  const ltProjCell = (x) => (x.project === 'KHAC' ? `${x.projectOther ? esc(x.projectOther) + ' ' : ''}<span class="cap">(Khác)</span>` : projLink(x.project));
-  const ltProjTxt = (x) => (x.project === 'KHAC' ? `${x.projectOther || ''} (Khác)` : x.project ? `${x.project} ${projName(x.project)}` : '');
+  /* Review 08/12 #561: Đề tài / dự án chọn trong danh sách hoặc nhập tay (thay giá trị Khác + Mã đề tài của #533). Mã không có trong danh mục hiện chữ thường. */
+  const ltProjCell = (x) => (!x.project ? dash : projName(x.project) ? projLink(x.project) : esc(x.project));
+  const ltProjTxt = (x) => (x.project ? `${x.project} ${projName(x.project)}`.trim() : '');
+  /* #559: Đối tác chọn từ danh mục Nhà cung cấp (Danh mục dùng chung) hoặc nhập tay. */
+  const partnerNames = () => [...new Set(((window.Catalog && window.Catalog.rows('nha-cung-cap')) || []).map((r) => r.name || r.short)
+    .concat(db().lt.flatMap((x) => [x.partner].concat(x.lines.map((l) => l.partner)))).filter(Boolean))].sort();
   const ltRecvOpts = () => D.personas.filter((p) => !p.sx && !p.all && p.id !== 'td').map((p) => ({ value: p.id, label: `${p.name} — ${p.unit}` }));
   const nDone = (x, f) => x.lines.filter((l) => l[f]).length;
 
@@ -763,59 +812,69 @@
     const info = { scr: 'SCR-QLTS-06', name: 'Danh sách phiếu lấy hàng trước', uc: 'Blueprint F02 SCR06; BBLV QLTS 01/12/2026 §2.3; review 07/12 #534, #551',
       notes: ['Đề xuất lấy hàng để dùng trước khi hàng <b>chưa nhập kho</b> chính thức (LT-BR01). Thủ kho theo dõi tiến độ mua, ngày nhập kho, KCS, xuất kho và giao hàng cho đơn vị từng dòng.',
         'Trạng thái: <b>Chờ duyệt</b> (vừa lập, chờ TTMS — review 07/12 #551), <b>Đã duyệt</b> (chưa cập nhật), <b>Đang xử lý</b>, <b>Đóng</b> (mọi dòng đã xuất kho — tự động, hoặc đóng thủ công), <b>Từ chối</b>. Tiến độ hoàn tất = số dòng đã xuất kho / tổng số dòng (LT-BR14).',
-        'Review 07/12 #534: bỏ trường Lý do lấy hàng trước (cột, bộ lọc). <b>Hồ sơ ĐTMS</b>: ĐXMS / hợp đồng liên quan chọn từ ĐTMS (không bắt buộc) — mở thẳng màn ĐTMS (P-QLTS-06).'],
-      q: ['P-QLTS-01', 'P-QLTS-04', 'P-QLTS-06', 'P-QLTS-16'], src: 'task-management/task-management.component · /task-management' };
+        'Review 07/12 #534: bỏ trường Lý do lấy hàng trước (cột, bộ lọc). <b>Hồ sơ ĐTMS</b>: ĐXMS / hợp đồng liên quan chọn từ ĐTMS hoặc nhập tay (không bắt buộc) — mã có trên ĐTMS mở thẳng màn ĐTMS (P-QLTS-06).',
+        'Review 08/12 #554: 3 tab <b>Mở</b> (Dự thảo, Chờ duyệt, Đã duyệt, Từ chối) / <b>Đang giao</b> (đã giao hàng hoặc cập nhật tiến độ) / <b>Đóng</b>, mở sẵn tab Mở; nút <b>Xuất danh sách hàng hóa</b> xuất mọi dòng hàng của các phiếu trong tab và bộ lọc hiện tại. #562: bỏ cột Đơn hàng (bỏ trường Nhận từ đơn hàng nào).'],
+      q: ['P-QLTS-01', 'P-QLTS-04', 'P-QLTS-06', 'P-QLTS-16'], src: 'task-management/task-management.component · /task-management (tab trạng thái như app-tabs)' };
+    const all = ltAll();
     return k.listPage({
-      id: 'qlt', exp: 'Danh sach phieu lay hang truoc', title: 'Danh sách phiếu lấy hàng trước', ph: 'Tìm kiếm theo mã phiếu, tên hàng hoá, đơn hàng', info,
-      right: canCreate() ? `<button class="vbtn primary" data-go="qlts/lay-truoc/create">${icon('add')} Thêm mới</button>` : '',
-      rows: () => ltAll().slice().sort((a, b) => (a.code < b.code ? 1 : -1)),
-      kwText: (x) => `${x.code} ${x.order} ${x.dxms || ''} ${x.hd || ''} ${x.projectOther || ''} ${x.lines.map((l) => `${l.mcode} ${l.name} ${l.mfr || ''} ${l.partner || ''}`).join(' ')}`,
+      id: 'qlt', exp: 'Danh sach phieu lay hang truoc', title: 'Danh sách phiếu lấy hàng trước', ph: 'Tìm kiếm theo mã phiếu, tên hàng hoá, đối tác', info, top: gTabs('qlt', all, ltGrp),
+      right: goodsBtn('Danh-sach-hang-hoa-lay-hang-truoc.xlsx') + (canCreate() ? `<button class="vbtn primary" data-go="qlts/lay-truoc/create">${icon('add')} Thêm mới</button>` : ''),
+      rows: () => all.filter((x) => ltGrp(x) === (GT.qlt || 'MO')).sort((a, b) => (a.code < b.code ? 1 : -1)),
+      kwText: (x) => `${x.code} ${x.dxms || ''} ${x.hd || ''} ${x.project || ''} ${x.partner || ''} ${x.lines.map((l) => `${l.mcode} ${l.name} ${l.mfr || ''} ${l.partner || ''}`).join(' ')}`,
       empty: () => ({ unit: null, receiver: null, project: null, st: [], from: '', to: '' }),
       match: (x, f) => (!f.unit || x.unit === f.unit) && (!f.receiver || x.receiver === f.receiver) && (!f.project || x.project === f.project) && k.inSet(f.st, ltStKey(x))
         && (!fromDmy(f.from) || x.created.slice(0, 10) >= fromDmy(f.from)) && (!fromDmy(f.to) || x.created.slice(0, 10) <= fromDmy(f.to)),
       adv: (txt, sel, range) => `${sel('unit', 'Đơn vị yêu cầu', { options: optL(Q.units) })}${sel('receiver', 'Người nhận hàng', { options: ltRecvOpts() })}
-        ${sel('project', 'Đề tài / dự án', { options: ltProjOpts() })}${sel('st', 'Trạng thái phiếu', { multi: true, searchable: false, options: Object.entries(LT_ST).map(([value, [label]]) => ({ value, label })) })}
+        ${sel('project', 'Đề tài / dự án', { options: projOpts() })}${sel('st', 'Trạng thái phiếu', { multi: true, searchable: false, options: Object.entries(LT_ST).map(([value, [label]]) => ({ value, label })) })}
         ${range('from', 'to', 'Ngày tạo')}`,
-      cols: [['Thao tác', 90, 'c'], ['Trạng thái', 120, 'c'], ['Mã phiếu', 120], ['Ngày tạo', 150], ['Đơn vị yêu cầu', 200], ['Người nhận hàng', 170], ['Đơn hàng', 200],
+      cols: [['Thao tác', 90, 'c'], ['Trạng thái', 120, 'c'], ['Mã phiếu', 120], ['Ngày tạo', 150], ['Đơn vị yêu cầu', 200], ['Người nhận hàng', 170], ['Đối tác', 220],
         ['Hồ sơ ĐTMS', 150], ['Đề tài / dự án', 170], ['Tổng số dòng', 110, 'r'], ['Dòng giao đủ', 110, 'r'], ['Đã nhập kho', 110, 'r'], ['Đã KCS', 90, 'r'], ['Đã xuất kho', 110, 'r'], ['Tiến độ hoàn tất', 130, 'r']],
       href: ltHref,
       cell: (x) => `<td class="c"><div class="acts">${ltCanEdit(x) ? ibtn('edit', 'Sửa', `data-go="${ltHref(x)}/edit"`) : ''}</div></td><td class="c">${badge(...LT_ST[ltStKey(x)])}</td>
         <td><a class="link" data-go="${ltHref(x)}">${esc(x.code)}</a></td><td class="num">${esc(dmy(x.created))}</td><td>${k.clamp(x.unit)}</td><td>${k.clamp(pName(x.receiver))}</td>
-        <td>${x.order ? k.clamp(x.order) : dash}</td><td>${ltLinkCell(x)}</td><td>${ltProjCell(x)}</td><td class="r num">${x.lines.length}</td><td class="r num">${ltLines(x).filter((l) => l.giao >= l.cap).length}</td>
+        <td>${x.partner ? k.clamp(x.partner) : dash}</td><td>${ltLinkCell(x)}</td><td>${ltProjCell(x)}</td><td class="r num">${x.lines.length}</td><td class="r num">${ltLines(x).filter((l) => l.giao >= l.cap).length}</td>
         <td class="r num">${nDone(x, 'inAt')}</td><td class="r num">${nDone(x, 'kcsAt')}</td><td class="r num">${nDone(x, 'outAt')}</td><td class="r num">${ltProg(x)}%</td>`,
     });
   }
   /* Review 07/12 #535–#537: thêm Ký mã hiệu nhà sản xuất, Đối tác giao, Ngày giao hàng dự kiến. */
-  const LT_COLS = [['Mã hàng hoá', 150, 'mcode'], ['Tên hàng hoá', 280, 'name', true], ['Ký mã hiệu nhà sản xuất', 200, 'mfr'], ['Đơn vị tính', 110, 'uom', true], ['Số lượng', 120, 'qty', true, 'num'],
-    ['Đối tác giao', 240, 'partner'], ['Ngày giao hàng dự kiến', 180, 'eta', false, 'date'], ['Ghi chú', 220, 'note']];
+  /* Review 08/12 P-QLTS-18: thêm Mã Sloc (kho dự kiến nhập) của dòng — để ghi nhập / xuất kho hàng lấy trước vào thẻ kho đúng kho. */
+  const LT_COLS = [['Mã hàng hoá', 150, 'mcode', false, 'item'], ['Tên hàng hoá', 280, 'name', true], ['Ký mã hiệu nhà sản xuất', 200, 'mfr'], ['Đơn vị tính', 110, 'uom', true], ['Số lượng', 120, 'qty', true, 'num'],
+    ['Mã Sloc (kho nhập)', 250, 'kho', false, 'kho'], ['Đối tác giao', 240, 'partner', false, 'partner'], ['Ngày giao hàng dự kiến', 180, 'eta', false, 'date'], ['Ghi chú', 220, 'note']];
+  /* Ô chọn hoặc nhập tay (input + datalist, #558, #560, #561): giá trị gõ tay được giữ nguyên; danh sách gợi ý theo mã. */
+  const dlL = (id, list) => `<datalist id="${id}">${list.map(([v, l]) => `<option value="${esc(v)}"${l ? ` label="${esc(l)}"` : ''}>${l ? esc(l) : ''}</option>`).join('')}</datalist>`;
+  /* Nút đầu form phiếu lấy hàng trước / ký gửi (#563–#565, #575): Lưu nháp → Xuất biên bản / tờ trình → Gửi duyệt. Phiếu đang Chờ duyệt chỉ Lưu. */
+  const formBtns = (x, back, exp) => `<button type="button" class="vbtn secondary grey" data-go="${back}">Huỷ</button>`
+    + (!x || apCanSend(x) ? `<button type="submit" class="vbtn secondary" data-qlts-mode="draft">Lưu nháp</button><button type="submit" class="vbtn secondary" data-qlts-mode="exp">${icon('download')} ${exp}</button><button type="submit" class="vbtn primary" data-qlts-mode="send">Gửi duyệt</button>`
+      : `<button type="submit" class="vbtn secondary" data-qlts-mode="exp">${icon('download')} ${exp}</button><button type="submit" class="vbtn primary" data-qlts-mode="send">Lưu</button>`);
+  const ltBbName = (code) => `Bien-ban-de-xuat-lay-hang-truoc-${code}.docx`;
   function ltForm() {
     // Theo: task-create (create / edit) + bảng nhập dòng
     const x = F.code ? ltOf(F.code) : null, back = x ? ltHref(x) : 'qlts/lay-truoc';
     if (x && !ltCanEdit(x)) return `<div class="pg">${head({ title: 'Chỉnh sửa phiếu lấy hàng trước', back, lg: true })}${K().emptyCard('Thông tin chung', 'Phiếu đã được duyệt, đã cập nhật tiến độ hoặc đã đóng, không chỉnh sửa được.')}</div>`;
-    const info = { scr: 'SCR-QLTS-07', name: x ? 'Chỉnh sửa phiếu lấy hàng trước' : 'Thêm mới phiếu lấy hàng trước', uc: 'Blueprint F02 SCR07; LT-BR02…07; review 07/12 #533–#538',
+    const info = { scr: 'SCR-QLTS-07', name: x ? 'Chỉnh sửa phiếu lấy hàng trước' : 'Thêm mới phiếu lấy hàng trước', uc: 'Blueprint F02 SCR07; LT-BR02…07; review 07/12 #533–#538; review 08/12 #558–#565',
       notes: ['Cho phép tạo khi chưa có thông tin đơn hàng (LT-BR06). Review 07/12 #534: <b>bỏ trường Lý do</b> — tình trạng mua của từng dòng tự suy theo hồ sơ ĐTMS đã chọn (có hợp đồng → Đã ký hợp đồng, có ĐXMS → Đã có đề xuất mua) và theo tiến độ thủ kho cập nhật.',
-        '<b>Đề tài / dự án</b> có giá trị <b>Khác</b> (#533): chọn Khác thì nhập Mã đề tài tự do, không bắt buộc. Thứ tự chọn theo review 02/12 (#360): Đề tài / dự án → ĐXMS → Hợp đồng (P-QLTS-06).',
-        'Dòng hàng thêm <b>Ký mã hiệu nhà sản xuất</b>, <b>Đối tác giao</b>, <b>Ngày giao hàng dự kiến</b> (#535–#537; ngày dạng DD/MM/YYYY, không bắt buộc). Nhập Excel theo file mẫu cùng cột.',
-        'Review 07/12 #538, #551: <b>Lưu là gửi TTMS duyệt</b>; chỉ phiếu Đã duyệt mới cập nhật tiến độ / giao hàng. Sửa được khi Chờ duyệt / Từ chối (GIẢ LẬP P-QLTS-16).'],
-      q: ['P-QLTS-04', 'P-QLTS-06', 'P-QLTS-16'], src: 'task-management/components/task-create · /task-management/create' };
-    const other = F.v.project === 'KHAC';
+        'Review 08/12 #558, #560, #561: <b>Đề tài / dự án</b>, <b>ĐXMS liên quan</b>, <b>Hợp đồng liên quan</b> chọn trong danh sách gợi ý hoặc <b>nhập tay</b> (mã chưa có trên ĐTMS vẫn lưu, hiện dạng chữ). Bỏ giá trị Khác + Mã đề tài của #533. Thứ tự Đề tài / dự án → ĐXMS → Hợp đồng (#360, P-QLTS-06).',
+        '#559: thêm <b>Đối tác</b> — chọn từ danh mục Nhà cung cấp hoặc nhập tay; dòng hàng để trống Đối tác giao thì lấy theo Đối tác của phiếu. #562: bỏ trường <b>Nhận từ đơn hàng nào</b> (thông tin đơn hàng theo Hợp đồng liên quan).',
+        'Dòng hàng: <b>Ký mã hiệu nhà sản xuất</b>, <b>Đối tác giao</b>, <b>Ngày giao hàng dự kiến</b> (#535–#537), <b>Mã Sloc (kho nhập)</b> — kho dự kiến nhập hàng, không bắt buộc lúc lập; thủ kho chọn lại khi cập nhật nhập kho (P-QLTS-18). Nhập Excel theo file mẫu cùng cột.',
+        'Review 08/12 #563–#565: <b>Lưu nháp</b> (trạng thái Dự thảo, sửa tiếp được) → <b>Xuất biên bản</b> đề xuất lấy hàng trước (lưu nháp rồi tải tệp) → <b>Gửi duyệt</b> (Chờ duyệt, TTMS duyệt — GIẢ LẬP P-QLTS-16). Phiếu đang Chờ duyệt / Từ chối vẫn sửa được.'],
+      q: ['P-QLTS-02', 'P-QLTS-04', 'P-QLTS-06', 'P-QLTS-16', 'P-QLTS-18'], src: 'task-management/components/task-create · /task-management/create' };
     return `<form class="pg" data-qlts-form="lt">
-      ${head({ title: x ? 'Chỉnh sửa phiếu lấy hàng trước' : 'Thêm mới phiếu lấy hàng trước', back, lg: true, info,
-    right: `<button type="button" class="vbtn secondary grey" data-go="${back}">Huỷ</button><button type="submit" class="vbtn primary">${!x || apSt(x) === 'TC' ? 'Lưu và gửi duyệt' : 'Lưu'}</button>` })}
+      ${head({ title: x ? 'Chỉnh sửa phiếu lấy hàng trước' : 'Thêm mới phiếu lấy hàng trước', back, lg: true, info, right: formBtns(x, back, 'Xuất biên bản') })}
       <section class="vcard"><h3>Thông tin chung</h3><div class="grid3">
         ${fld('Mã phiếu', `<input class="vctl" value="${x ? esc(x.code) : ''}" placeholder="Hệ thống tự sinh" disabled>`)}
         ${fld('Đơn vị yêu cầu', fSel('unit', optL(Q.units), { ph: 'Chọn đơn vị yêu cầu' }), 'unit', { req: true })}
         ${fld('Người nhận hàng', fSel('receiver', ltRecvOpts(), { ph: 'Chọn người nhận hàng', x: { searchable: true } }), 'receiver', { req: true })}
-        ${fld('Đề tài / dự án', fSel('project', ltProjOpts(), { ph: 'Chọn đề tài / dự án', clear: true, x: { searchable: true } }), 'project')}
-        ${other ? fld('Mã đề tài', fInp('projectOther', 'Nhập mã đề tài (không bắt buộc)', { max: 50 }), 'projectOther') : ''}
-        ${fld('ĐXMS liên quan', fSel('dxms', dxmsAll().map((d) => ({ value: d.code, label: `${d.code} — ${d.title}` })), { ph: 'Chọn ĐXMS trên ĐTMS', clear: true, x: { searchable: true } }), 'dxms')}
-        ${fld('Hợp đồng liên quan', fSel('hd', hdAll().map((h) => ({ value: h.code, label: `${h.code} — ${h.title}` })), { ph: 'Chọn hợp đồng trên ĐTMS', clear: true, x: { searchable: true } }), 'hd')}
-        ${fld('Nhận từ đơn hàng nào', fInp('order', 'Nhập mã hoặc thông tin đơn hàng'), 'order', { cls: other ? '' : 'span2' })}
+        ${fld('Đề tài / dự án', fInp('project', 'Chọn hoặc nhập mã đề tài / dự án', { max: 100, list: 'qlts-proj' }), 'project')}
+        ${fld('ĐXMS liên quan', fInp('dxms', 'Chọn hoặc nhập mã ĐXMS', { max: 50, list: 'qlts-dxms' }), 'dxms')}
+        ${fld('Hợp đồng liên quan', fInp('hd', 'Chọn hoặc nhập số hợp đồng', { max: 100, list: 'qlts-hd' }), 'hd')}
+        ${fld('Đối tác', fInp('partner', 'Chọn hoặc nhập đối tác', { max: 255, list: 'qlts-partner' }), 'partner', { cls: 'span3' })}
         ${fld('Mục đích', fArea('purpose', 'Nhập mục đích lấy hàng sử dụng trước'), 'purpose', { req: true, cls: 'span3' })}
-        ${fld('Ghi chú', fArea('note', 'Nhập ghi chú'), 'note', { cls: 'span3' })}</div></section>
+        ${fld('Ghi chú', fArea('note', 'Nhập ghi chú'), 'note', { cls: 'span3' })}</div>
+        ${dlL('qlts-proj', (D.nhiemVu || []).map((n) => [n.code, n.name]))}${dlL('qlts-dxms', dxmsAll().map((d) => [d.code, d.title]))}${dlL('qlts-hd', hdAll().map((h) => [h.code, h.title]))}</section>
       ${linesCard('Danh mục hàng hoá lấy trước', LT_COLS)}${attachCard()}</form>`;
   }
-  function ltSave() {
+  /* Lưu phiếu lấy hàng trước. mode: draft = Lưu nháp, exp = lưu (nháp nếu phiếu mới) rồi xuất biên bản, send = gửi duyệt / Lưu khi đang Chờ duyệt. */
+  function ltSave(mode) {
     keep();
     const v = F.v, e = F.err = {};
     if (!v.unit) e.unit = 'Bạn cần chọn Đơn vị yêu cầu.';
@@ -824,17 +883,19 @@
     const lines = checkLines(LT_COLS);
     if (Object.keys(e).length || Object.keys(F.lineErr).length || !lines.length) { rerender(); return; }
     let x = F.code ? ltOf(F.code) : null, code = F.code;
-    const old = (id) => (x ? x.lines.find((l) => l.id === id) || {} : {});
-    const data = { unit: v.unit, receiver: v.receiver, order: String(v.order || '').trim(), purpose: String(v.purpose).trim(), project: v.project || null,
-      projectOther: v.project === 'KHAC' ? String(v.projectOther || '').trim() : '', dxms: v.dxms || null, hd: v.hd || null,
-      note: String(v.note || '').trim(), files: (v.files || []).map((f) => ({ name: f.name, kind: f.kind || 'DX', by: f.by, at: f.at })),
-      lines: lines.map((l) => ({ id: l.id, mcode: l.mcode, name: l.name, mfr: l.mfr, uom: l.uom, qty: l.qty, partner: l.partner, eta: l.eta, note: l.note,
+    const old = (id) => (x ? x.lines.find((l) => l.id === id) || {} : {}), tx = (s) => String(s || '').trim();
+    const partner = tx(v.partner);
+    const data = { unit: v.unit, receiver: v.receiver, purpose: tx(v.purpose), project: tx(v.project) || null, dxms: tx(v.dxms) || null, hd: tx(v.hd) || null, partner,
+      note: tx(v.note), files: (v.files || []).map((f) => ({ name: f.name, kind: f.kind || 'DX', by: f.by, at: f.at })),
+      lines: lines.map((l) => ({ id: l.id, mcode: l.mcode, name: l.name, mfr: l.mfr, uom: l.uom, qty: l.qty, kho: l.kho || '', partner: l.partner || partner, eta: l.eta, note: l.note,
         buy: old(l.id).buy || null, dxms: old(l.id).dxms || null, inAt: null, kcsAt: null, outAt: null, upd: null })) };
     if (x) Object.assign(x, data);
-    else { code = nextCode('LT', db().lt); x = Object.assign({ code, creator: pid(), created: now(), closed: null, log: [], gx: [], annex: [] }, data); db().lt.unshift(x); }
-    const sent = apSubmit(x, !F.code);
+    else { code = nextCode('LT', db().lt); x = Object.assign({ code, creator: pid(), created: now(), closed: null, log: [], gx: [], mv: [], annex: [] }, data); db().lt.unshift(x); }
+    const sent = apSubmit(x, !F.code, mode === 'send' ? 'send' : 'draft');
+    if (mode === 'exp') { const name = ltBbName(code); if (!(x.files || []).some((f) => f.name === name)) (x.files = x.files || []).push({ name, kind: 'DX', by: pid(), at: now() }); }
     save();
-    toast(`<b>Thành công</b><br>${F.code ? 'Cập nhật thành công!' : 'Thêm mới thành công!'}${sent ? ' Phiếu đã gửi Trung tâm Mua sắm duyệt.' : ''}`);
+    toast(mode === 'exp' ? `<b>Thành công</b><br>Đã lưu phiếu và tải tệp ${esc(ltBbName(code))}`
+      : `<b>Thành công</b><br>${mode === 'draft' ? 'Lưu nháp thành công!' : F.code ? 'Cập nhật thành công!' : 'Thêm mới thành công!'}${sent ? ' Phiếu đã gửi Trung tâm Mua sắm duyệt.' : ''}`);
     location.hash = '#/' + ltHref({ code });
   }
   function ltDetail(code) {
@@ -843,25 +904,25 @@
     if (!x || !canSee(x)) return `<div class="pg">${head({ title: 'Chi tiết phiếu lấy hàng trước', back: 'qlts/lay-truoc', lg: true })}${k.emptyCard('Thông tin chung', 'Không tìm thấy phiếu hoặc bạn không có quyền xem.')}</div>`;
     const store = isStore(), ok = approved(x), open = store && ok && !x.closed, ls = ltLines(x);
     const canGx = open && ls.some((l) => l.left > 0), canAnnex = ok && !x.closed && (store || x.creator === pid());
-    const info = { scr: 'SCR-QLTS-08', name: 'Chi tiết phiếu lấy hàng trước', uc: 'Blueprint F02 SCR08–SCR09; LT-BR08…20; BBLV 01/12 §2.3; review 07/12 #539–#545, #551',
-      notes: ['Review 07/12 #539–#543: tiến độ từng dòng chỉ ghi <b>ngày</b> — Ngày nhập kho, Ngày KCS, Ngày xuất kho (bỏ các cột Có / Không). #542: <b>Tình trạng</b> không chọn tay — thủ kho nhập <b>Mã ĐXMS</b> của dòng, tình trạng tự suy: có ngày nhập kho → Đã nhập kho; có hợp đồng → Đã ký hợp đồng; có Mã ĐXMS → Đã có đề xuất mua; chưa có → Chưa có đề xuất mua.',
-        '<b>Cập nhật tiến độ</b> cho một hoặc nhiều dòng (LT-BR13); ô để trống giữ nguyên; ngày KCS / xuất kho không trước ngày nhập kho (LT-BR12). Mỗi thay đổi ghi Lịch sử cập nhật (LT-BR18). Mọi dòng có ngày xuất kho → tự đóng phiếu (LT-BR15); đóng thủ công ở Thao tác khác (P-QLTS-03).',
-        'Review 07/12 #544: <b>Cập nhật giao hàng</b> — ngày giao, đơn vị nhận, số lượng giao từng dòng; tổng giao không vượt <b>SL yêu cầu + phụ lục</b>. #545: phát sinh giao nhiều hơn yêu cầu thì lập <b>Bổ sung phụ lục</b> (số phụ lục, ngày, lý do, số lượng bổ sung từng dòng, tệp phụ lục) trước khi giao. Danh mục hàng hoá có Xuất Excel.',
-        'Review 07/12 #551: phiếu <b>Chờ duyệt</b> hiện Duyệt / Từ chối cho TTMS; Cập nhật tiến độ, giao hàng, phụ lục chỉ khi phiếu Đã duyệt (GIẢ LẬP P-QLTS-16).',
-        'Card <b>Hồ sơ mua sắm trên ĐTMS</b>: ĐXMS / hợp đồng liên quan đọc từ ĐTMS; bấm mã mở màn ĐTMS (P-QLTS-06).'],
-      q: ['P-QLTS-01', 'P-QLTS-03', 'P-QLTS-04', 'P-QLTS-06', 'P-QLTS-16'], src: 'task-create (mode detail) · app-tabs · my-task-detail' };
+    const info = { scr: 'SCR-QLTS-08', name: 'Chi tiết phiếu lấy hàng trước', uc: 'Blueprint F02 SCR08–SCR09; LT-BR08…20; BBLV 01/12 §2.3; review 07/12 #539–#545, #551; review 08/12 #568–#571',
+      notes: ['Review 08/12 #569: <b>Cập nhật tiến độ</b> nhập tuần tự 4 mục — <b>Mã ĐXMS</b> → <b>nhập kho</b> → <b>KCS</b> → <b>xuất kho</b>; mục sau chỉ nhập được khi mục trước đã có. Mọi dòng xuất kho đủ số lượng (yêu cầu + phụ lục) → hệ thống <b>tự đóng phiếu</b> (LT-BR15); đóng thủ công ở Thao tác khác (P-QLTS-03).',
+        'Review 08/12 #570 + P-QLTS-18 (người dùng 09/12): nhập kho, xuất kho ghi <b>số lượng từng lần</b> (sửa được số lượng mỗi lần, mặc định số còn lại), kèm Mã Sloc của kho nhập. Thẻ kho ghi Nhập kho / Xuất kho hàng lấy trước theo từng lần; <b>số xuất kho không vượt số đã nhập kho</b> nên tồn không âm. Giao hàng cho đơn vị trước khi nhập kho <b>không trừ tồn</b> — màn tồn kho theo dõi ở cột Giao trước chờ nhập kho / chờ xuất kho.',
+        'Review 07/12 #544, #545: <b>Cập nhật giao hàng</b> — ngày giao, đơn vị nhận, số lượng giao từng dòng; tổng giao không vượt <b>SL yêu cầu + phụ lục</b>, vượt thì lập <b>Bổ sung phụ lục</b>. Review 08/12 #571: thêm <b>Người nhận cuối</b> từng dòng, sửa được ở tab Lịch sử giao hàng. #568: <b>Xuất biên bản giao hàng theo từng lần giao</b> (tick ở hộp thoại hoặc nút ở từng lần giao — mẫu chờ khách P-QLTS-02).',
+        'Review 08/12 #563–#565: phiếu <b>Dự thảo</b> có nút Xuất biên bản, Gửi duyệt; phiếu <b>Chờ duyệt</b> hiện Duyệt / Từ chối cho TTMS; Cập nhật tiến độ, giao hàng, phụ lục chỉ khi phiếu Đã duyệt (GIẢ LẬP P-QLTS-16).',
+        'Card <b>Hồ sơ mua sắm trên ĐTMS</b>: ĐXMS / hợp đồng liên quan đọc từ ĐTMS; mã nhập tay không có trên ĐTMS hiện dạng chữ (P-QLTS-06).'],
+      q: ['P-QLTS-01', 'P-QLTS-02', 'P-QLTS-03', 'P-QLTS-04', 'P-QLTS-06', 'P-QLTS-16', 'P-QLTS-18'], src: 'task-create (mode detail) · app-tabs · my-task-detail' };
     const items = [ltCanEdit(x) ? `<button type="button" class="vbtn ghost" data-go="${ltHref(x)}/edit">Chỉnh sửa</button>` : '',
       open ? `<button type="button" class="vbtn ghost" data-qlts-close="lt:${esc(x.code)}">Đóng phiếu</button>` : '',
       `<button type="button" class="vbtn ghost" data-qlts-up="lt:${esc(x.code)}">Tải hồ sơ lên</button>`].filter(Boolean);
-    const right = `<button type="button" class="vbtn secondary" data-qlts-exp="To-trinh-de-xuat-lay-hang-truoc-${esc(x.code)}.docx">${icon('download')} Xuất tờ trình</button>` + apBtns('lt', x)
+    const right = `<button type="button" class="vbtn secondary" data-qlts-exp="${esc(ltBbName(x.code))}">${icon('download')} Xuất biên bản</button>` + apBtns('lt', x) + apSendBtn('lt', x)
       + (canAnnex ? `<button type="button" class="vbtn secondary" data-qlts-annex="${esc(x.code)}">Bổ sung phụ lục</button>` : '')
       + (canGx ? `<button type="button" class="vbtn secondary" data-qlts-ltgx="${esc(x.code)}">Cập nhật giao hàng</button>` : '')
       + (open ? `<button type="button" class="vbtn primary" data-qlts-prog="${esc(x.code)}">Cập nhật tiến độ</button>` : '') + more('lt:' + x.code, items);
     const closedTxt = x.closed ? (x.closed.manual ? `Đóng thủ công bởi ${esc(pName(x.closed.by))} lúc ${esc(dmy(x.closed.at))} — ${esc(x.closed.reason)}` : `Tự động đóng lúc ${esc(dmy(x.closed.at))} (mọi dòng đã xuất kho)`) : null;
     const tInfo = k.card('Thông tin chung', `<div class="ginfo c3">
         ${k.kv('Mã phiếu', esc(x.code))}${k.kv('Trạng thái', badge(...LT_ST[ltStKey(x)]))}${k.kv('Tiến độ hoàn tất', `${ltProg(x)}% (${nDone(x, 'outAt')}/${x.lines.length} dòng đã xuất kho)`)}
-        ${k.kv('Đơn vị yêu cầu', esc(x.unit))}${k.kv('Người nhận hàng', esc(pName(x.receiver)))}${k.kv('Nhận từ đơn hàng', x.order ? esc(x.order) : null)}
-        ${k.kv('Đề tài / dự án', x.project ? (x.project === 'KHAC' ? ltProjCell(x) : `${projLink(x.project)} ${esc(projName(x.project))}`) : null, 'span2')}${apKv(k, x)}
+        ${k.kv('Đơn vị yêu cầu', esc(x.unit))}${k.kv('Người nhận hàng', esc(pName(x.receiver)))}${k.kv('Đối tác', x.partner ? esc(x.partner) : null)}
+        ${k.kv('Đề tài / dự án', x.project ? `${ltProjCell(x)} ${esc(projName(x.project))}` : null, 'span2')}${apKv(k, x)}
         ${k.kv('Mục đích', esc(x.purpose), 'span3')}
         ${k.kv('Người tạo', esc(pName(x.creator)))}${k.kv('Ngày tạo', esc(dmy(x.created)))}${k.kv('Đóng phiếu', closedTxt)}
         ${k.kv('Ghi chú', x.note ? esc(x.note) : null, 'span3')}</div>`);
@@ -873,25 +934,29 @@
     const ids = open ? ls.filter((l) => !l.outAt || l.left > 0).map((l) => l.id) : [];
     const late = (l) => l.eta && !l.inAt && l.eta < Q.today;
     const tLines = () => cardX('Danh mục hàng hoá', xlsBtn(`Danh-muc-hang-hoa-${x.code}.xlsx`), selTable(x.code, ids, [['Mã hàng', 120], ['Tên hàng', 260], ['Ký mã hiệu nhà sản xuất', 190], ['ĐVT', 80], ['SL yêu cầu', 100, 'r'],
-      ['SL phụ lục', 100, 'r'], ['SL đã giao', 100, 'r'], ['SL chưa giao', 110, 'r'], ['Đối tác giao', 220], ['Ngày giao dự kiến', 150], ['Mã ĐXMS', 150], ['Tình trạng', 190, 'c'], ['Ngày nhập kho', 120], ['Ngày KCS', 110],
-      ['Ngày xuất kho', 120], ['Ghi chú', 220], ['Cập nhật lần cuối', 150]], ls,
+      ['SL phụ lục', 100, 'r'], ['SL đã giao', 100, 'r'], ['SL chưa giao', 110, 'r'], ['Đối tác giao', 220], ['Ngày giao dự kiến', 150], ['Mã ĐXMS', 150], ['Tình trạng', 190, 'c'], ['Mã Sloc', 120],
+      ['SL đã nhập kho', 130, 'r'], ['Ngày nhập kho', 120], ['Ngày KCS', 110], ['SL đã xuất kho', 130, 'r'], ['Ngày xuất kho', 120], ['Ghi chú', 220], ['Cập nhật lần cuối', 150]], ls,
     (l, i) => `<td class="c">${chk(x.code, l.id, ids.includes(l.id))}</td><td class="ord">${i + 1}</td><td>${l.mcode ? esc(l.mcode) : dash}</td><td>${k.clamp(l.name)}</td><td>${l.mfr ? k.clamp(l.mfr) : dash}</td><td>${esc(l.uom)}</td>
       <td class="r num">${num(l.qty)}</td><td class="r num">${l.add ? `+${num(l.add)}` : 0}</td><td class="r num">${num(l.giao)}</td><td class="r num">${l.left > 0 ? `<b>${num(l.left)}</b>` : 0}</td><td>${l.partner ? k.clamp(l.partner) : dash}</td>
-      <td class="num${late(l) ? ' due-over' : ''}">${l.eta ? esc(dmy(l.eta)) : dash}</td><td>${l.dxms || x.dxms ? dxLink(l.dxms || x.dxms) : dash}</td><td class="c">${buyBadge(x, l)}</td>
-      <td class="num">${l.inAt ? esc(dmy(l.inAt)) : dash}</td><td class="num">${l.kcsAt ? esc(dmy(l.kcsAt)) : dash}</td><td class="num">${l.outAt ? esc(dmy(l.outAt)) : dash}${l.manualOut ? '<div class="cap">Đóng thủ công</div>' : ''}</td>
+      <td class="num${late(l) ? ' due-over' : ''}">${l.eta ? esc(dmy(l.eta)) : dash}</td><td>${l.dxms || x.dxms ? dxLink(l.dxms || x.dxms) : dash}</td><td class="c">${buyBadge(x, l)}</td><td>${ltKho(x, l) ? esc(slocOf(ltKho(x, l))) : dash}</td>
+      <td class="r num">${num(l.nk)}</td><td class="num">${l.inAt ? esc(dmy(l.inAt)) : dash}</td><td class="num">${l.kcsAt ? esc(dmy(l.kcsAt)) : dash}</td><td class="r num">${num(l.xk)}</td>
+      <td class="num">${l.outAt ? esc(dmy(l.outAt)) : dash}${l.manualOut ? '<div class="cap">Đóng thủ công</div>' : ''}</td>
       <td>${l.note ? k.clamp(l.note) : dash}</td><td class="num">${l.upd ? esc(dmy(l.upd)) : dash}</td>`)
       + (open ? `<p class="cap" style="margin-top:8px">Chọn dòng để cập nhật tiến độ / giao hàng hàng loạt; không chọn thì mở hộp thoại với mọi dòng còn xử lý.</p>` : ''));
     const lineOf = (id) => x.lines.find((z) => z.id === id) || {};
-    const tGx = () => k.card('Lịch sử giao hàng', k.table([['Mã lần giao', 140], ['Ngày giao', 110], ['Đơn vị nhận', 220], ['Mã hàng', 120], ['Tên hàng', 260], ['Số lượng giao', 120, 'r'], ['Tệp đính kèm', 220], ['Người cập nhật', 180], ['Thời gian cập nhật', 150], ['Ghi chú', 240]],
-      (x.gx || []).slice().sort((a, b) => (a.at < b.at ? 1 : -1)),
-      (y) => { const l = lineOf(y.line); return `<td>${esc(`${x.code}-G${String(y.id).padStart(2, '0')}`)}</td><td class="num">${esc(dmy(y.date))}</td><td>${k.clamp(y.unit)}</td><td>${l.mcode ? esc(l.mcode) : dash}</td><td>${k.clamp(l.name)}</td>
-        <td class="r num">${num(y.qty)}</td><td>${(y.files || []).length ? y.files.map((f) => `<a class="link" data-qlts-dl="${esc(f)}">${esc(f)}</a>`).join('<br>') : dash}</td><td>${esc(pName(y.by))}</td><td class="num">${esc(dmy(y.at))}</td><td>${y.note ? k.clamp(y.note) : dash}</td>`; }));
+    /* #568: mỗi lần giao (nhiều dòng cùng một lần cập nhật) một mã lần giao, xuất biên bản giao hàng của lần đó. #571: Người nhận cuối sửa được. */
+    const tGx = () => k.card('Lịch sử giao hàng', k.table([['Thao tác', 100, 'c'], ['Mã lần giao', 140], ['Ngày giao', 110], ['Đơn vị nhận', 220], ['Mã hàng', 120], ['Tên hàng', 260], ['Số lượng giao', 120, 'r'], ['Người nhận cuối', 200],
+      ['Tệp đính kèm', 220], ['Người cập nhật', 180], ['Thời gian cập nhật', 150], ['Ghi chú', 240]],
+      (x.gx || []).slice().sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : b.id - a.id)),
+      (y) => { const l = lineOf(y.line); return `<td class="c"><div class="acts">${ibtn('download', 'Xuất biên bản giao hàng của lần giao này', `data-qlts-gxbb="${esc(x.code)}:${gxLan(y)}"`)}${store ? ibtn('edit', 'Sửa người nhận cuối', `data-qlts-gxrecv="${esc(x.code)}:${y.id}"`) : ''}</div></td>
+        <td>${esc(gxCode(x, y))}</td><td class="num">${esc(dmy(y.date))}</td><td>${k.clamp(y.unit)}</td><td>${l.mcode ? esc(l.mcode) : dash}</td><td>${k.clamp(l.name)}</td>
+        <td class="r num">${num(y.qty)}</td><td>${y.final ? k.clamp(y.final) : dash}</td><td>${(y.files || []).length ? y.files.map((f) => `<a class="link" data-qlts-dl="${esc(f)}">${esc(f)}</a>`).join('<br>') : dash}</td><td>${esc(pName(y.by))}</td><td class="num">${esc(dmy(y.at))}</td><td>${y.note ? k.clamp(y.note) : dash}</td>`; }));
     const anRows = (x.annex || []).flatMap((a) => a.lines.filter((y) => y.qty > 0).map((y) => ({ a, y, l: lineOf(y.line) })));
     const tAnnex = () => k.card('Phụ lục bổ sung', k.table([['Số phụ lục', 120], ['Ngày phụ lục', 120], ['Mã hàng', 120], ['Tên hàng', 260], ['SL bổ sung', 110, 'r'], ['Lý do bổ sung', 300], ['Tệp phụ lục', 220], ['Người lập', 180], ['Thời gian lập', 150]],
       anRows.slice().reverse(),
       (r) => `<td>${esc(r.a.no)}</td><td class="num">${esc(dmy(r.a.date))}</td><td>${r.l.mcode ? esc(r.l.mcode) : dash}</td><td>${k.clamp(r.l.name)}</td><td class="r num">+${num(r.y.qty)}</td><td>${k.clamp(r.a.reason)}</td>
         <td>${(r.a.files || []).length ? r.a.files.map((f) => `<a class="link" data-qlts-dl="${esc(f)}">${esc(f)}</a>`).join('<br>') : dash}</td><td>${esc(pName(r.a.by))}</td><td class="num">${esc(dmy(r.a.at))}</td>`));
-    const tLog = () => k.card('Lịch sử cập nhật', k.table([['Tên hàng', 260], ['Trường thay đổi', 160], ['Giá trị trước', 180], ['Giá trị sau', 180], ['Người cập nhật', 180], ['Thời gian cập nhật', 150], ['Ghi chú', 240]],
+    const tLog = () => k.card('Lịch sử cập nhật', k.table([['Tên hàng', 260], ['Trường thay đổi', 160], ['Giá trị trước', 180], ['Giá trị sau', 220], ['Người cập nhật', 180], ['Thời gian cập nhật', 150], ['Ghi chú', 240]],
       x.log.slice().sort((a, b) => (a.at < b.at ? 1 : -1)),
       (g) => `<td>${k.clamp(lineOf(g.line).name)}</td><td>${esc(g.field)}</td><td>${g.from ? esc(g.from) : dash}</td><td>${g.to ? esc(g.to) : dash}</td><td>${esc(pName(g.by))}</td><td class="num">${esc(dmy(g.at))}</td><td>${g.note ? k.clamp(g.note) : dash}</td>`));
     return `<div class="pg" data-qlts-lt="${esc(x.code)}">
@@ -899,36 +964,70 @@
       ${k.tabs('qlt:' + x.code, [['lines', 'Danh mục hàng hoá'], ['gx', 'Lịch sử giao hàng'], ['annex', 'Phụ lục'], ['log', 'Lịch sử cập nhật'], ['ap', 'Lịch sử phê duyệt'], ['docs', 'Hồ sơ']],
     { lines: tLines, gx: tGx, annex: tAnnex, log: tLog, ap: () => apTab(k, x), docs: () => filesCard(x, true, `data-qlts-up="lt:${esc(x.code)}"`) })}</div>`;
   }
-  /* SCR09 — Cập nhật tiến độ. Review 07/12 #539–#543: chỉ nhập ngày (nhập kho, KCS, xuất kho) và Mã ĐXMS; ô để trống giữ nguyên giá trị của dòng.
-     Tình trạng tự suy (ltBuy). Giá trị nhập áp cho mọi dòng đã chọn. */
+  /* Lần giao: các dòng ghi cùng một lần Xác nhận có chung y.lan (dữ liệu cũ: mỗi dòng một lần). */
+  const gxLan = (y) => y.lan || y.id;
+  const gxCode = (x, y) => `${x.code}-G${String(gxLan(y)).padStart(2, '0')}`;
+  /* #568: biên bản giao hàng theo từng lần giao (mẫu chờ khách — P-QLTS-02); tệp lưu tab Hồ sơ. */
+  function ltGxBb(code, lan) {
+    const x = ltOf(code), y = (x.gx || []).find((z) => gxLan(z) === Number(lan));
+    const name = `Bien-ban-giao-hang-${gxCode(x, y)}.docx`;
+    if (!(x.files || []).some((f) => f.name === name)) (x.files = x.files || []).push({ name, kind: 'BBG', by: pid(), at: now() });
+    save(); exportDoc(name); rerender();
+  }
+  /* #571: sửa Người nhận cuối của một dòng giao. */
+  function gxRecvDlg(code, id) {
+    const x = ltOf(code), y = (x.gx || []).find((z) => z.id === Number(id)), l = x.lines.find((z) => z.id === y.line) || {};
+    const m = vModal({ title: 'Cập nhật người nhận cuối', size: 'md', body: `<div><p>Lần giao <b>${esc(gxCode(x, y))}</b> — ${esc(l.name || '')}, số lượng ${num(y.qty)}.</p>
+        <div class="vfield"><div class="lr"><label>Người nhận cuối</label><span class="req">*</span></div><input class="vctl" data-qlts-fin maxlength="255" placeholder="Nhập người nhận cuối" value="${esc(y.final || '')}">
+        <p class="msg" data-qlts-fine hidden>Bạn cần nhập Người nhận cuối.</p></div></div>`,
+    actions: '<button type="button" class="vbtn secondary" data-close>Hủy</button><button type="button" class="vbtn primary" data-qlts-finok>Lưu</button>' });
+    m.el.querySelector('[data-qlts-finok]').onclick = () => {
+      const v = m.el.querySelector('[data-qlts-fin]').value.trim();
+      if (!v) { m.el.querySelector('[data-qlts-fine]').hidden = false; return; }
+      x.log.push({ line: y.line, field: 'Người nhận cuối', from: y.final || '', to: v, by: pid(), at: now(), note: gxCode(x, y) });
+      y.final = v; save(); m.close();
+      toast('<b>Thành công</b><br>Cập nhật thành công!'); rerender();
+    };
+  }
+  /* SCR09 — Cập nhật tiến độ. Review 08/12 #569: 4 mục nhập tuần tự Mã ĐXMS → nhập kho → KCS → xuất kho; #570 + P-QLTS-18: số lượng nhập / xuất kho từng lần
+     (sửa được, mặc định số còn lại), nhập kho kèm Mã Sloc; xuất không vượt số đã nhập. Dòng xuất đủ (yêu cầu + phụ lục) → Đã xuất kho; mọi dòng xong → tự đóng phiếu. */
   function ltProgDlg(code) {
-    const x = ltOf(code), cand = x.lines.filter((l) => !l.outAt);
+    const x = ltOf(code), cand = ltLines(x).filter((l) => !l.outAt);
     if (!cand.length) { toast('Không còn dòng hàng hoá chưa xuất kho.', 'warn'); return; }
     const pre = selOf(code).filter((id) => cand.some((l) => l.id === id));
     const on = new Set(pre.length ? pre : cand.map((l) => l.id));
-    const val = { dxms: null, inAt: '', kcsAt: '', outAt: '', note: '' };
+    const val = { dxms: '', inAt: '', kho: null, kcsAt: '', outAt: '', note: '', nk: {}, xk: {} };
     const sel = () => cand.filter((l) => on.has(l.id));
     const m = vModal({ title: 'Cập nhật tiến độ xử lý', size: 'xl', body: '<div data-qlts-pg></div>',
       actions: '<button type="button" class="vbtn secondary" data-close>Hủy</button><button type="button" class="vbtn primary" data-qlts-pg-ok>Xác nhận</button>' });
     const box = m.el.querySelector('[data-qlts-pg]');
-    const dxSel = () => vSelect({ id: 'qlts-pg-dx', value: val.dxms, options: dxmsAll().map((d) => ({ value: d.code, label: `${d.code} — ${d.title}` })), placeholder: 'Chọn Mã ĐXMS trên ĐTMS', searchable: true, clear: true,
-      onChange: (v) => { keepV(); val.dxms = v || null; draw(); } });
+    const khoSel = () => vSelect({ id: 'qlts-pg-kho', value: val.kho, options: khoOpts(), placeholder: 'Chọn Mã Sloc', searchable: true, clear: true, onChange: (v) => { keepV(); val.kho = v || null; draw(); } });
     const th = (h, w, a) => `<th class="${a || ''}" style="min-width:${w}px">${h}</th>`;
     const table = () => `<div class="vtable-vp"><table class="vtable"><thead><tr><th class="c" style="width:48px"><input type="checkbox" data-qlts-pall ${cand.every((l) => on.has(l.id)) ? 'checked' : ''} aria-label="Chọn tất cả"></th>
-        <th class="ord">STT</th>${th('Mã hàng', 110)}${th('Tên hàng', 240)}${th('ĐVT', 70)}${th('Số lượng', 90, 'r')}${th('Tình trạng hiện tại', 180, 'c')}${th('Mã ĐXMS', 140)}${th('Ngày nhập kho', 120)}${th('Ngày KCS', 110)}</tr></thead>
+        <th class="ord">STT</th>${th('Mã hàng', 110)}${th('Tên hàng', 220)}${th('ĐVT', 70)}${th('SL yêu cầu + phụ lục', 150, 'r')}${th('Tình trạng hiện tại', 170, 'c')}${th('Mã ĐXMS', 140)}${th('Mã Sloc', 110)}
+        ${th('SL đã nhập kho', 120, 'r')}${th('SL nhập kho lần này', 150, 'r')}${th('Ngày KCS', 110)}${th('SL đã xuất kho', 120, 'r')}${th('SL xuất kho lần này', 150, 'r')}</tr></thead>
       <tbody>${cand.map((l, i) => `<tr><td class="c"><input type="checkbox" data-qlts-pon="${l.id}" ${on.has(l.id) ? 'checked' : ''} aria-label="Chọn dòng ${i + 1}"></td><td class="ord">${i + 1}</td>
-        <td>${l.mcode ? esc(l.mcode) : dash}</td><td>${esc(l.name)}</td><td>${esc(l.uom)}</td><td class="r num">${num(l.qty)}</td><td class="c">${buyBadge(x, l)}</td><td>${l.dxms || x.dxms ? esc(l.dxms || x.dxms) : dash}</td>
-        <td class="num">${l.inAt ? esc(dmy(l.inAt)) : dash}</td><td class="num">${l.kcsAt ? esc(dmy(l.kcsAt)) : dash}</td></tr>`).join('')}</tbody></table></div>`;
+        <td>${l.mcode ? esc(l.mcode) : dash}</td><td>${esc(l.name)}</td><td>${esc(l.uom)}</td><td class="r num">${num(l.cap)}</td><td class="c">${buyBadge(x, l)}</td><td>${l.dxms || x.dxms ? esc(l.dxms || x.dxms) : dash}</td>
+        <td>${ltKho(x, l) ? esc(slocOf(ltKho(x, l))) : dash}</td><td class="r num">${num(l.nk)}</td>
+        <td class="r"><input class="vctl num r" style="width:120px" inputmode="decimal" data-qlts-pnk="${l.id}" placeholder="0" value="${esc(val.nk[l.id] || '')}" ${on.has(l.id) && l.nkLeft > 0 ? '' : 'disabled'}></td>
+        <td class="num">${l.kcsAt ? esc(dmy(l.kcsAt)) : dash}</td><td class="r num">${num(l.xk)}</td>
+        <td class="r"><input class="vctl num r" style="width:120px" inputmode="decimal" data-qlts-pxk="${l.id}" placeholder="0" value="${esc(val.xk[l.id] || '')}" ${on.has(l.id) ? '' : 'disabled'}></td></tr>`).join('')}</tbody></table></div>`;
     function keepV() {
       const g = (s) => box.querySelector(s);
       ['inAt', 'kcsAt', 'outAt'].forEach((f) => { if (g(`[data-qlts-pgd="${f}"]`)) val[f] = g(`[data-qlts-pgd="${f}"]`).value; });
+      if (g('[data-qlts-pg-dx]')) val.dxms = g('[data-qlts-pg-dx]').value;
       if (g('[data-qlts-pg-n]')) val.note = g('[data-qlts-pg-n]').value;
+      box.querySelectorAll('[data-qlts-pnk]').forEach((i) => { val.nk[i.dataset.qltsPnk] = i.value; });
+      box.querySelectorAll('[data-qlts-pxk]').forEach((i) => { val.xk[i.dataset.qltsPxk] = i.value; });
     }
-    const dateF = (f, label) => `<div class="vfield"><div class="lr"><label>${label}</label></div>${vDate(`data-qlts-pgd="${f}"`, val[f])}</div>`;
+    const dateF = (f, label, n) => `<div class="vfield"><div class="lr"><label>${n}. ${label}</label></div>${vDate(`data-qlts-pgd="${f}"`, val[f])}</div>`;
     function draw() {
-      box.innerHTML = `<div class="vfield"><div class="lr"><label>Danh mục hàng hoá</label><span class="cap" style="margin-left:8px">Đang chọn ${sel().length}/${cand.length} dòng chưa xuất kho</span></div>${table()}</div>
-        <p class="cap" style="margin:8px 0">Chỉ nhập thông tin có thay đổi; ô để trống giữ nguyên giá trị hiện tại của từng dòng. Tình trạng tự cập nhật theo Mã ĐXMS và ngày nhập kho.</p>
-        <div class="grid2"><div class="vfield"><div class="lr"><label>Mã ĐXMS</label></div><div data-qlts-pg-dx>${dxSel()}</div></div>${dateF('inAt', 'Ngày nhập kho')}${dateF('kcsAt', 'Ngày KCS')}${dateF('outAt', 'Ngày xuất kho')}</div>
+      box.innerHTML = `<p class="cap" style="margin:0 0 8px">Nhập theo thứ tự: <b>1. Mã ĐXMS → 2. Nhập kho → 3. KCS → 4. Xuất kho</b>; mục sau chỉ nhập được khi dòng đã có mục trước. Ô để trống giữ nguyên. Xuất kho đủ số lượng mọi dòng thì phiếu tự đóng.</p>
+        <div class="grid3"><div class="vfield"><div class="lr"><label>1. Mã ĐXMS</label></div><input class="vctl" data-qlts-pg-dx list="qlts-pg-dxl" maxlength="50" placeholder="Chọn hoặc nhập mã ĐXMS" value="${esc(val.dxms)}">${dlL('qlts-pg-dxl', dxmsAll().map((d) => [d.code, d.title]))}</div>
+          ${dateF('inAt', 'Ngày nhập kho', 2)}<div class="vfield"><div class="lr"><label>Mã Sloc nhập kho</label></div><div data-qlts-pg-kho>${khoSel()}</div><p class="cap" style="margin:4px 0 0">Áp cho dòng chưa có Mã Sloc hoặc muốn đổi kho nhập.</p></div>
+          ${dateF('kcsAt', 'Ngày KCS', 3)}${dateF('outAt', 'Ngày xuất kho', 4)}<div></div></div>
+        <div class="vfield" style="margin-top:12px"><div class="lr"><label>Danh mục hàng hoá</label><span class="cap" style="margin-left:8px">Đang chọn ${sel().length}/${cand.length} dòng chưa xuất kho</span></div>
+          <div style="display:flex;justify-content:flex-end;margin:0 0 8px"><button type="button" class="vbtn secondary" data-qlts-pg-fill>Điền số lượng còn lại</button></div>${table()}</div>
         <div class="vfield"><div class="lr"><label>Ghi chú</label></div><textarea class="vctl" rows="2" maxlength="1000" data-qlts-pg-n placeholder="Nhập ghi chú">${esc(val.note)}</textarea></div>
         <p class="t-err" data-qlts-pg-err hidden></p>`;
     }
@@ -939,6 +1038,14 @@
       keepV();
       if (c) { const id = Number(c.dataset.qltsPon); if (c.checked) on.add(id); else on.delete(id); }
       if (a) cand.forEach((l) => (a.checked ? on.add(l.id) : on.delete(l.id)));
+      draw();
+    });
+    /* Điền số còn lại cho mục đã có ngày: nhập kho = SL yêu cầu + phụ lục − đã nhập; xuất kho = đã nhập (kể cả lần này) − đã xuất. */
+    box.addEventListener('click', (e) => {
+      if (!e.target.closest('[data-qlts-pg-fill]')) return;
+      keepV();
+      sel().forEach((l) => { if (String(val.inAt).trim() && l.nkLeft > 0) val.nk[l.id] = String(l.nkLeft);
+        if (String(val.outAt).trim()) { const can = l.nk + (num0(val.nk[l.id] || '0') || 0) - l.xk; if (can > 0) val.xk[l.id] = String(can); } });
       draw();
     });
     m.el.querySelector('[data-qlts-pg-ok]').onclick = () => {
@@ -953,46 +1060,73 @@
         if (raw && !D0[f]) return err(`${label} phải đúng định dạng DD/MM/YYYY.`);
         if (D0[f] && D0[f] > Q.today) return err(`${label} không được sau ngày hiện tại.`);
       }
-      if (!val.dxms && !D0.inAt && !D0.kcsAt && !D0.outAt) return err('Bạn cần nhập ít nhất một thông tin (Mã ĐXMS hoặc ngày) để cập nhật.');
+      const dx = String(val.dxms || '').trim(), Qn = {};
       for (const l of lines) {
-        const inEff = D0.inAt || l.inAt;
-        if ((D0.kcsAt || D0.outAt) && !inEff) return err(`Dòng "${l.name}" chưa có ngày nhập kho — nhập Ngày nhập kho trước khi ghi ngày KCS / xuất kho.`);
-        if (D0.kcsAt && D0.kcsAt < inEff) return err(`Ngày KCS của dòng "${l.name}" không được trước ngày nhập kho (${dmy(inEff)}).`);
-        if (D0.outAt && D0.outAt < inEff) return err(`Ngày xuất kho của dòng "${l.name}" không được trước ngày nhập kho (${dmy(inEff)}).`);
+        const rn = String(val.nk[l.id] || '').trim(), rx = String(val.xk[l.id] || '').trim(), qn = rn ? num0(rn) : 0, qx = rx ? num0(rx) : 0, nm = `Dòng "${l.name}"`;
+        if (rn && !(qn > 0)) return err(`${nm}: SL nhập kho lần này phải lớn hơn 0.`);
+        if (rx && !(qx > 0)) return err(`${nm}: SL xuất kho lần này phải lớn hơn 0.`);
+        if (qn && !D0.inAt) return err(`${nm}: nhập Ngày nhập kho cho số lượng nhập kho lần này.`);
+        if (qx && !D0.outAt) return err(`${nm}: nhập Ngày xuất kho cho số lượng xuất kho lần này.`);
+        if (D0.inAt && !qn && l.nkLeft > 0) return err(`${nm}: nhập SL nhập kho lần này (còn ${num(l.nkLeft)} chưa nhập kho).`);
+        if (D0.outAt && !qx) return err(`${nm}: nhập SL xuất kho lần này.`);
+        /* #569 tuần tự: nhập kho cần Mã ĐXMS; KCS cần đã nhập kho; xuất kho cần đã KCS. */
+        if (qn && !(l.dxms || x.dxms || dx)) return err(`${nm} chưa có Mã ĐXMS — nhập Mã ĐXMS (mục 1) trước khi nhập kho.`);
+        if (qn && !(val.kho || ltKho(x, l))) return err(`${nm} chưa có Mã Sloc — chọn Mã Sloc nhập kho.`);
+        if (qn > l.nkLeft) return err(`${nm}: SL nhập kho lần này vượt số còn được nhập (${num(l.nkLeft)}).`);
+        const nkAll = l.nk + qn, inEff = D0.inAt || l.inAt, kcsEff = D0.kcsAt || l.kcsAt;
+        if (D0.kcsAt && !nkAll) return err(`${nm} chưa nhập kho — nhập kho (mục 2) trước khi ghi Ngày KCS.`);
+        if (qx && !kcsEff) return err(`${nm} chưa KCS — ghi Ngày KCS (mục 3) trước khi xuất kho.`);
+        if (qx > nkAll - l.xk) return err(`${nm}: SL xuất kho lần này vượt số đã nhập kho chưa xuất (${num(Math.max(0, nkAll - l.xk))}) — không xuất quá số đã nhập để tồn kho không âm.`);
+        if (D0.kcsAt && inEff && D0.kcsAt < inEff) return err(`Ngày KCS của ${nm.toLowerCase()} không được trước ngày nhập kho (${dmy(inEff)}).`);
+        if (D0.outAt && kcsEff && D0.outAt < kcsEff) return err(`Ngày xuất kho của ${nm.toLowerCase()} không được trước ngày KCS (${dmy(kcsEff)}).`);
+        Qn[l.id] = { qn, qx };
       }
+      if (!dx && !D0.kcsAt && !lines.some((l) => Qn[l.id].qn || Qn[l.id].qx) && !val.kho) return err('Bạn cần nhập ít nhất một thông tin (Mã ĐXMS, nhập kho, KCS hoặc xuất kho) để cập nhật.');
       const at = now(), note = val.note.trim();
       let n = 0;
+      x.mv = x.mv || [];
+      let mid = Math.max(0, ...x.mv.map((y) => y.id)), lan = Math.max(0, ...x.mv.map((y) => y.lan || 0)) + 1;
       lines.forEach((l0) => {
-        const l = x.lines.find((z) => z.id === l0.id), log = (field, from, to) => { if ((from || '') !== (to || '')) { x.log.push({ line: l.id, field, from: from || '', to: to || '', by: pid(), at, note }); n += 1; } };
+        const l = x.lines.find((z) => z.id === l0.id), { qn, qx } = Qn[l.id], log = (field, from, to) => { if ((from || '') !== (to || '')) { x.log.push({ line: l.id, field, from: from || '', to: to || '', by: pid(), at, note }); n += 1; } };
         const b0 = Q.buySt[ltBuy(x, l)];
-        if (val.dxms) { log('Mã ĐXMS', l.dxms || x.dxms || '', val.dxms); l.dxms = val.dxms; }
-        [['inAt', 'Ngày nhập kho'], ['kcsAt', 'Ngày KCS'], ['outAt', 'Ngày xuất kho']].forEach(([f, label]) => { if (D0[f]) { log(label, l[f] ? dmy(l[f]) : '', dmy(D0[f])); l[f] = D0[f]; } });
+        if (dx) { log('Mã ĐXMS', l.dxms || x.dxms || '', dx); l.dxms = dx; }
+        if (val.kho && !qn && val.kho !== (l.kho || '')) { log('Mã Sloc', slocOf(l.kho || ''), slocOf(val.kho)); l.kho = val.kho; }
+        if (qn) { const kho = val.kho || ltKho(x, l); l.kho = l.kho || kho; x.mv.push({ id: ++mid, lan, line: l.id, type: 'NK', qty: qn, date: D0.inAt, kho, by: pid(), at, note });
+          log('Nhập kho', `${num(l0.nk)} đã nhập`, `+${num(qn)} ngày ${dmy(D0.inAt)} · ${slocOf(kho)}`); l.inAt = l.inAt || D0.inAt; /* Ngày nhập kho của dòng = lần nhập đầu; từng lần ở thẻ kho, lịch sử */ }
+        if (D0.kcsAt) { log('Ngày KCS', l.kcsAt ? dmy(l.kcsAt) : '', dmy(D0.kcsAt)); l.kcsAt = D0.kcsAt; }
+        if (qx) { const kho = ltKho(x, l); x.mv.push({ id: ++mid, lan, line: l.id, type: 'XK', qty: qx, date: D0.outAt, kho, by: pid(), at, note });
+          log('Xuất kho', `${num(l0.xk)} đã xuất`, `+${num(qx)} ngày ${dmy(D0.outAt)}`);
+          if (l0.xk + qx >= l0.cap) l.outAt = D0.outAt; }
         log('Tình trạng', b0, Q.buySt[ltBuy(x, l)]);
         l.upd = at;
       });
       if (!n) return err('Chưa có thay đổi nào để cập nhật.');
       const closed = ltAuto(x);
       save(); m.close(); SEL.clear();
-      toast(`<b>Thành công</b><br>Đã cập nhật tiến độ ${lines.length} dòng.${closed ? ' Mọi dòng đã xuất kho — phiếu tự động đóng.' : ''}`); rerender();
+      toast(`<b>Thành công</b><br>Đã cập nhật tiến độ ${lines.length} dòng.${closed ? ' Mọi dòng đã xuất kho đủ — phiếu tự động đóng.' : ''}`); rerender();
       return null;
     };
   }
-  /* Review 07/12 #544: Cập nhật giao hàng — ngày giao, đơn vị nhận, số lượng giao từng dòng; tổng giao ≤ SL yêu cầu + phụ lục (vượt thì lập Bổ sung phụ lục, #545). */
+  /* Review 07/12 #544: Cập nhật giao hàng — ngày giao, đơn vị nhận, số lượng giao từng dòng; tổng giao ≤ SL yêu cầu + phụ lục (vượt thì lập Bổ sung phụ lục, #545).
+     Review 08/12 #571: Người nhận cuối từng dòng; #568: tick xuất biên bản giao hàng của lần giao này. Giao trước khi nhập kho không trừ tồn (P-QLTS-18). */
   function ltGxDlg(code) {
     const x = ltOf(code), ls = ltLines(x).filter((l) => l.left > 0), pre = selOf(code).filter((id) => ls.some((l) => l.id === id));
     if (!ls.length) { toast('Mọi dòng đã giao đủ số lượng (kể cả phụ lục). Muốn giao thêm thì lập Bổ sung phụ lục trước.', 'warn'); return; }
     qtyDlg({ title: 'Cập nhật giao hàng', dateLabel: 'Ngày giao', maxLabel: 'SL còn được giao', inLabel: 'SL giao lần này', fillLabel: 'Giao toàn bộ số còn lại', pre,
       people: [['unit', 'Đơn vị nhận', optL(Q.units)]], pv: { unit: Q.units.includes(x.unit) ? x.unit : null }, attach: `Bien-ban-giao-hang-${x.code}`,
+      rowText: ['Người nhận cuối', 'Nhập người nhận cuối'], bb: 'Xuất biên bản giao hàng của lần giao này',
       overMsg: (r) => `Vượt số lượng yêu cầu (còn ${num(r.max)}) — lập Bổ sung phụ lục trước.`,
       colHead: [['SL yêu cầu', 100], ['SL phụ lục', 100], ['SL đã giao', 100]],
       rows: ls.map((l) => ({ id: l.id, mcode: l.mcode, name: l.name, uom: l.uom, cols: [l.qty, l.add, l.giao], max: l.left })),
       onOk: (date, kind, pxk, note, out, files, xf, ex) => {
         x.gx = x.gx || [];
         let n = Math.max(0, ...x.gx.map((y) => y.id));
-        out.forEach((r) => x.gx.push({ id: ++n, line: r.id, qty: r.qty, date, unit: ex.people.unit, by: pid(), at: now(), note, files }));
+        const lan = Math.max(0, ...x.gx.map(gxLan)) + 1;
+        out.forEach((r) => x.gx.push({ id: ++n, lan, line: r.id, qty: r.qty, date, unit: ex.people.unit, final: r.text, by: pid(), at: now(), note, files }));
         files.forEach((f) => (x.files = x.files || []).push({ name: f, kind: 'BBG', by: pid(), at: now() }));
         save(); SEL.clear(); K().setTab('qlt:' + x.code, 'gx');
         toast(`<b>Thành công</b><br>Đã cập nhật giao hàng ${out.length} dòng cho ${esc(ex.people.unit)}.`); rerender();
+        if (ex.bb) ltGxBb(x.code, lan);
       } });
   }
   /* Review 07/12 #545: Bổ sung phụ lục — tăng số lượng được giao của dòng khi phát sinh giao nhiều hơn yêu cầu. Không duyệt lại (GIẢ LẬP P-QLTS-04). */
@@ -1032,6 +1166,8 @@
       else if (!lines.some((y) => y.qty > 0)) bad = show('[data-qlts-an-err]', 'Bạn cần nhập số lượng bổ sung cho ít nhất một dòng hàng hoá.') || bad;
       else show('[data-qlts-an-err]', '');
       if (bad) return;
+      /* Dòng đã xuất kho đủ số cũ mà được bổ sung thêm → mở lại (chưa xuất đủ số mới). */
+      lines.forEach((y) => { const l = x.lines.find((z) => z.id === y.line); if (y.qty > 0 && l.outAt) { x.log.push({ line: l.id, field: 'Ngày xuất kho', from: dmy(l.outAt), to: '', by: pid(), at: now(), note: 'Bổ sung phụ lục ' + no }); l.outAt = null; } });
       (x.annex = x.annex || []).push({ no, date, reason, by: pid(), at: now(), files: files.slice(), lines: lines.filter((y) => y.qty > 0) });
       files.forEach((f) => (x.files = x.files || []).push({ name: f, kind: 'PL', by: pid(), at: now() }));
       save(); m.close(); K().setTab('qlt:' + x.code, 'annex');
@@ -1045,9 +1181,10 @@
      ===================================================================== */
   const poNo = (x) => x.sap || x.code;
   const nccOf = (x) => (x.ncc ? K().nccName(x.ncc) : '');
-  const NH_ST = { NEW: ['Chưa xử lý', 'warning'], XL: ['Đang xử lý', 'info'], DONE: ['Đã hoàn tất', 'success'] };
-  /* NH-BR13 / SCR12: trạng thái dòng Chưa xử lý / Đã trả một phần / Đã trả đủ. */
-  const NHL_ST = { NEW: ['Chưa xử lý', 'warning'], PART: ['Đã trả một phần', 'info'], FULL: ['Đã trả đủ', 'success'] };
+  /* Review 08/12 #556, #557: trạng thái theo 3 tab Mở (chưa giao bổ sung) / Đang giao / Đóng (mọi dòng hết nợ). */
+  const NH_ST = { MO: ['Mở', 'warning'], GIAO: ['Đang giao', 'info'], DONG: ['Đóng', 'success'] };
+  /* NH-BR13 / SCR12; review 08/12 #574, #581–#586: nợ hàng chỉ có giao (không trả) — Chưa giao / Đã giao một phần / Đã giao đủ. */
+  const NHL_ST = { NEW: ['Chưa giao', 'warning'], PART: ['Đã giao một phần', 'info'], FULL: ['Đã giao đủ', 'success'] };
   const nhOf = (code) => db().nh.find((x) => x.code === code) || null;
   const nhHref = (x) => 'qlts/no-hang/' + encodeURIComponent(x.code);
   function nhLine(x, l) {
@@ -1055,7 +1192,11 @@
     return Object.assign({}, l, { owe0, extra, owe, total: l.given0 + extra, stK: owe <= 0 ? 'FULL' : extra > 0 ? 'PART' : 'NEW' });
   }
   const nhLines = (x) => x.lines.map((l) => nhLine(x, l));
-  const nhStKey = (x) => (nhLines(x).every((l) => l.owe <= 0) ? 'DONE' : x.tx.length ? 'XL' : 'NEW');
+  const nhStKey = (x) => (nhLines(x).every((l) => l.owe <= 0) ? 'DONG' : x.tx.length ? 'GIAO' : 'MO');
+  /* Lần giao: các dòng ghi cùng một lần Xác nhận có chung y.lan (dữ liệu cũ: mỗi dòng một lần). */
+  const nhLan = (y) => y.lan || y.id;
+  const nhTxCode = (x, y) => `${x.code}-G${String(nhLan(y)).padStart(2, '0')}`;
+  const isKhoName = (name) => db().kho.some((k) => k.name === name);
   /* Phạm vi hai cấp (P-QLTS-01): kho / TTMS xem toàn bộ; đơn vị xem giao dịch có dòng mình là bên giao hoặc bên nhận. */
   const nhAll = () => (isStore() || isTtms() ? db().nh : db().nh.filter((x) => x.creator === pid() || x.lines.some((l) => l.from === myUnit() || l.to === myUnit())));
   const nhCanEdit = (x) => !x.tx.length && isStore();
@@ -1067,20 +1208,21 @@
     const k = K();
     const info = { scr: 'SCR-QLTS-10', name: 'Danh sách giao dịch nợ hàng theo phiếu NXK', uc: 'Blueprint F03 SCR10; NH-BR01…03; BBLV QLTS 01/12/2026 §2.4; review 07/12 #549',
       notes: ['Review 07/12 #549: làm lại theo Blueprint — một <b>giao dịch nợ hàng</b> ứng với <b>một mã phiếu nhập / xuất kho</b>, không tạo trùng cho cùng phiếu (NH-BR03). Hai loại: Nợ hàng nhập kho, Nợ hàng xuất kho (NH-BR01). Bỏ màn đơn hàng PO / ASN / phiếu nhập kho của bản 02/12 (P-QLTS-09).',
-        'Đơn vị giao (bên nợ) và Đơn vị nhận (bên được nợ) khai báo theo <b>từng dòng hàng</b> (NH-BR09); giao dịch nhiều đơn vị thì cột hiện "n đơn vị". Trạng thái tự tính: <b>Chưa xử lý</b>, <b>Đang xử lý</b>, <b>Đã hoàn tất</b> (mọi dòng hết nợ — NH-BR14).',
+        'Đơn vị giao (bên nợ) và Đơn vị nhận (bên được nợ) khai báo theo <b>từng dòng hàng</b> (NH-BR09); giao dịch nhiều đơn vị thì cột hiện "n đơn vị".',
+        'Review 08/12 #556, #557: 3 tab <b>Mở</b> (chưa giao bổ sung) / <b>Đang giao</b> (đã giao một phần) / <b>Đóng</b> (mọi dòng giao đủ — NH-BR14), mở sẵn tab Mở; nút <b>Xuất danh sách hàng hóa</b> xuất mọi dòng hàng của các giao dịch trong tab và bộ lọc hiện tại.',
         'Thủ kho, Phòng Quản lý tài sản lập và cập nhật; đơn vị xem giao dịch có dòng của mình (GIẢ LẬP P-QLTS-01). Thật: chọn phiếu NXK từ SAP MM (P-QLTS-05).'],
       q: ['P-QLTS-01', 'P-QLTS-05', 'P-QLTS-09'], src: 'task-management/task-management.component · /task-management' };
     return k.listPage({
-      id: 'qnh', exp: 'Danh sach giao dich no hang NXK', title: 'Danh sách giao dịch nợ hàng theo phiếu NXK', ph: 'Tìm kiếm theo mã giao dịch, mã phiếu NXK, nội dung, tên hàng', info,
-      right: isStore() ? `<button class="vbtn primary" data-go="qlts/no-hang/create">${icon('add')} Thêm mới</button>` : '',
-      rows: () => nhAll().slice().sort((a, b) => (a.code < b.code ? 1 : -1)),
+      id: 'qnh', exp: 'Danh sach giao dich no hang NXK', title: 'Danh sách giao dịch nợ hàng theo phiếu NXK', ph: 'Tìm kiếm theo mã giao dịch, mã phiếu NXK, nội dung, tên hàng', info, top: gTabs('qnh', nhAll(), nhStKey),
+      right: goodsBtn('Danh-sach-hang-hoa-no-hang.xlsx') + (isStore() ? `<button class="vbtn primary" data-go="qlts/no-hang/create">${icon('add')} Thêm mới</button>` : ''),
+      rows: () => nhAll().filter((x) => nhStKey(x) === (GT.qnh || 'MO')).sort((a, b) => (a.code < b.code ? 1 : -1)),
       kwText: (x) => `${x.code} ${x.slip} ${x.content} ${x.lines.map((l) => `${l.mcode} ${l.name}`).join(' ')}`,
-      empty: () => ({ kind: null, from: null, to: null, st: [], d1: '', d2: '' }),
-      match: (x, f) => (!f.kind || x.kind === f.kind) && (!f.from || x.lines.some((l) => l.from === f.from)) && (!f.to || x.lines.some((l) => l.to === f.to)) && k.inSet(f.st, nhStKey(x))
+      empty: () => ({ kind: null, from: null, to: null, d1: '', d2: '' }),
+      match: (x, f) => (!f.kind || x.kind === f.kind) && (!f.from || x.lines.some((l) => l.from === f.from)) && (!f.to || x.lines.some((l) => l.to === f.to))
         && (!fromDmy(f.d1) || x.created.slice(0, 10) >= fromDmy(f.d1)) && (!fromDmy(f.d2) || x.created.slice(0, 10) <= fromDmy(f.d2)),
       adv: (txt, sel, range) => { const all = [...new Set(db().nh.flatMap((x) => x.lines.flatMap((l) => [l.from, l.to])))].filter(Boolean).sort();
         return `${sel('kind', 'Loại nợ', { searchable: false, options: opt(Q.nhKinds) })}${sel('from', 'Đơn vị giao', { options: optL(all) })}${sel('to', 'Đơn vị nhận', { options: optL(all) })}
-        ${sel('st', 'Trạng thái', { multi: true, searchable: false, options: Object.entries(NH_ST).map(([value, [label]]) => ({ value, label })) })}${range('d1', 'd2', 'Ngày tạo')}`; },
+        ${range('d1', 'd2', 'Ngày tạo')}`; },
       cols: [['Thao tác', 90, 'c'], ['Trạng thái', 130, 'c'], ['Mã giao dịch', 130], ['Mã phiếu NXK', 140], ['Loại nợ', 160], ['Nội dung phiếu', 300], ['Ngày phiếu NXK', 130], ['Đơn vị giao', 230], ['Đơn vị nhận', 230],
         ['Tổng số dòng hàng', 140, 'r'], ['Số dòng còn nợ', 130, 'r'], ['Ngày tạo', 150], ['Ngày cập nhật', 150], ['Người tạo', 170]],
       href: nhHref,
@@ -1090,17 +1232,17 @@
         <td class="num">${esc(dmy(x.created))}</td><td class="num">${esc(dmy(nhUpd(x)))}</td><td>${k.clamp(pName(x.creator))}</td>`; },
     });
   }
-  const NH_COLS = [['Mã hàng hoá', 150, 'mcode', false, 'item'], ['Tên hàng hoá', 260, 'name', true], ['Đơn vị tính', 110, 'uom', true], ['SL yêu cầu', 120, 'req', true, 'num'], ['SL đã giao ban đầu', 150, 'given0', true, 'num'],
+  const NH_COLS = [['Mã hàng hoá', 150, 'mcode', false, 'item'], ['Tên hàng hoá', 260, 'name', true], ['Đơn vị tính', 110, 'uom', true], ['Số lượng theo phiếu', 160, 'req', true, 'num'], ['SL đã giao ban đầu', 150, 'given0', true, 'num'],
     ['SL nợ ban đầu', 130, 'owe0', false, 'calc', (l) => { const a = num0(l.req), b = num0(l.given0); return Number.isFinite(a) && Number.isFinite(b) && String(l.req).trim() !== '' ? num(Math.max(0, a - b)) : dash; }],
     ['Đơn vị giao', 240, 'from', true, 'unit'], ['Đơn vị nhận', 240, 'to', true, 'unit'], ['Ghi chú', 200, 'note']];
   function nhForm() {
     // Theo: task-management/components/task-create (create / edit) + bảng nhập dòng (vht-table có ô nhập)
     const x = F.code ? nhOf(F.code) : null, back = x ? nhHref(x) : 'qlts/no-hang';
-    if (!isStore() || (x && !nhCanEdit(x))) return `<div class="pg">${head({ title: x ? 'Chỉnh sửa giao dịch nợ hàng' : 'Thêm mới giao dịch nợ hàng', back, lg: true })}${K().emptyCard('Thông tin chung', x ? 'Giao dịch đã phát sinh giao / trả bổ sung, không chỉnh sửa được.' : 'Bạn không có quyền lập giao dịch nợ hàng.')}</div>`;
+    if (!isStore() || (x && !nhCanEdit(x))) return `<div class="pg">${head({ title: x ? 'Chỉnh sửa giao dịch nợ hàng' : 'Thêm mới giao dịch nợ hàng', back, lg: true })}${K().emptyCard('Thông tin chung', x ? 'Giao dịch đã phát sinh giao bổ sung, không chỉnh sửa được.' : 'Bạn không có quyền lập giao dịch nợ hàng.')}</div>`;
     const info = { scr: 'SCR-QLTS-11', name: x ? 'Chỉnh sửa giao dịch nợ hàng NXK' : 'Thêm mới giao dịch nợ hàng NXK', uc: 'Blueprint F03 SCR11; NH-BR02…09; review 07/12 #529, #549',
       notes: ['Một mã phiếu NXK chỉ có một giao dịch (NH-BR03). <b>Ngày phiếu NXK</b> không bắt buộc (Blueprint SCR11). Review 07/12 #529: thêm <b>Nội dung phiếu</b> (gõ tay); Ngày tạo, Ngày cập nhật do hệ thống ghi.',
-        'Mỗi dòng: số lượng yêu cầu > 0; số lượng đã giao ban đầu từ 0 đến số lượng yêu cầu (NH-BR05, 06); <b>nợ ban đầu = yêu cầu − đã giao ban đầu</b> tự tính (NH-BR07). Chỉ ghi nhận dòng có nợ ban đầu > 0 (NH-BR08).',
-        '<b>Đơn vị giao</b> (bên có nghĩa vụ giao / trả) và <b>Đơn vị nhận</b> (bên được nhận) theo từng dòng (NH-BR09): chọn đơn vị / kho trong danh sách hoặc gõ tên đối tác (GIẢ LẬP P-QLTS-05).'],
+        'Mỗi dòng: <b>Số lượng theo phiếu</b> (review 08/12 #572, trước là SL yêu cầu) > 0; số lượng đã giao ban đầu từ 0 đến số lượng theo phiếu (NH-BR05, 06); <b>nợ ban đầu = số lượng theo phiếu − đã giao ban đầu</b> tự tính (NH-BR07). Chỉ ghi nhận dòng có nợ ban đầu > 0 (NH-BR08).',
+        '<b>Đơn vị giao</b> (bên có nghĩa vụ giao bù) và <b>Đơn vị nhận</b> (bên được nhận) theo từng dòng (NH-BR09): chọn đơn vị / kho trong danh sách hoặc gõ tên đối tác (GIẢ LẬP P-QLTS-05).'],
       q: ['P-QLTS-05', 'P-QLTS-08'], src: 'task-management/components/task-create · /task-management/create' };
     return `<form class="pg" data-qlts-form="nh">
       ${head({ title: x ? 'Chỉnh sửa giao dịch nợ hàng' : 'Thêm mới giao dịch nợ hàng', back, lg: true, info,
@@ -1128,7 +1270,8 @@
     if (!String(v.content || '').trim()) e.content = 'Bạn cần nhập Nội dung phiếu.';
     const lines = checkLines(NH_COLS, (row, bad) => { if (row.given0 > row.req) bad.push('given0'); });
     const keepL = lines.filter((l) => l.req - l.given0 > 0);
-    if (!Object.keys(F.lineErr).length && lines.length && !keepL.length) F.err.lines = 'Giao dịch phải có ít nhất một dòng hàng còn nợ (số lượng đã giao ban đầu nhỏ hơn số lượng yêu cầu).';
+    lines.forEach((l, n) => { if (l.given0 > l.req) (F.lineMsg[n] = F.lineMsg[n] || {}).given0 = 'Không vượt số lượng theo phiếu.'; });
+    if (!Object.keys(F.lineErr).length && lines.length && !keepL.length) F.err.lines = 'Giao dịch phải có ít nhất một dòng hàng còn nợ (số lượng đã giao ban đầu nhỏ hơn số lượng theo phiếu).';
     if (Object.keys(e).length || Object.keys(F.lineErr).length || !keepL.length) { rerender(); return; }
     const data = { kind: v.kind, slip, slipDate: sd || '', content: String(v.content).trim(), note: String(v.note || '').trim(), upd: now(),
       files: (v.files || []).map((f) => ({ name: f.name, kind: f.kind || 'NXK', by: f.by, at: f.at })),
@@ -1147,14 +1290,14 @@
     if (!x || !nhAll().includes(x)) return `<div class="pg">${head({ title: 'Chi tiết giao dịch nợ hàng', back: 'qlts/no-hang', lg: true })}${k.emptyCard('Thông tin chung', 'Không tìm thấy giao dịch hoặc bạn không có quyền xem.')}</div>`;
     const ls = nhLines(x), store = isStore(), owe = ls.some((l) => l.owe > 0);
     const info = { scr: 'SCR-QLTS-12', name: 'Chi tiết giao dịch nợ hàng NXK', uc: 'Blueprint F03 SCR12–SCR13; NH-BR10…19',
-      notes: ['Một dòng giao / trả bổ sung nhiều lần (NH-BR10); số lượng mỗi lần > 0 và không vượt số còn nợ (NH-BR11); còn nợ tính lại sau mỗi lần (NH-BR12). Số lượng đã giao ban đầu giữ nguyên (NH-BR16). Trạng thái dòng: Chưa xử lý / Đã trả một phần / Đã trả đủ (NH-BR13).',
-        '<b>Cập nhật giao / trả</b> (SCR13): ngày giao / trả, <b>Người giao / trả</b> (bắt buộc), <b>Người nhận</b> (không bắt buộc), số lượng từng dòng. Mọi dòng hết nợ → <b>Đã hoàn tất</b>, khoá cập nhật (NH-BR14, 15).',
-        '<b>Xuất biên bản bàn giao</b> theo lịch sử giao / trả (NH-BR17, mẫu chờ khách — P-QLTS-02); trình ký ngoài hệ thống, tải hồ sơ đã ký không bắt buộc (NH-BR18).'],
-      q: ['P-QLTS-02', 'P-QLTS-05'], src: 'task-create (mode detail) · app-tabs · my-task-detail' };
+      notes: ['Review 08/12 #574, #581–#586: nợ hàng <b>chỉ có giao</b> (bên nợ giao bù phần còn thiếu), không có trả — đổi nhãn Giao / trả thành <b>Giao</b>. Một dòng giao bổ sung nhiều lần (NH-BR10); số lượng mỗi lần > 0 và không vượt số còn nợ (NH-BR11); còn nợ tính lại sau mỗi lần (NH-BR12). Trạng thái dòng: Chưa giao / Đã giao một phần / Đã giao đủ (NH-BR13).',
+        '<b>Cập nhật giao hàng</b> (SCR13): ngày giao, <b>Người giao</b> (bắt buộc), <b>Người nhận</b> (không bắt buộc), số lượng từng dòng. Mọi dòng hết nợ → <b>Đóng</b>, khoá cập nhật (NH-BR14, 15).',
+        'P-QLTS-18: <b>Nợ hàng nhập kho</b> — lần giao bổ sung vào kho (Đơn vị nhận là kho) cộng tồn kho đó (thẻ kho: Nhập kho hàng nợ). <b>Nợ hàng xuất kho</b> — lần giao từ kho (Đơn vị giao là kho) trừ tồn kho đó, không giao vượt tồn tại kho. SL đã giao ban đầu đã nằm trong phiếu NXK trên SAP, không ghi lại thẻ kho.',
+        'Review 08/12 #573: <b>Xuất biên bản giao hàng theo từng lần giao</b> (tick ở hộp thoại hoặc nút ở từng lần giao — NH-BR17, mẫu chờ khách P-QLTS-02); trình ký ngoài hệ thống, tải hồ sơ đã ký không bắt buộc (NH-BR18).'],
+      q: ['P-QLTS-02', 'P-QLTS-05', 'P-QLTS-18'], src: 'task-create (mode detail) · app-tabs · my-task-detail' };
     const items = [nhCanEdit(x) ? `<button type="button" class="vbtn ghost" data-go="${nhHref(x)}/edit">Chỉnh sửa</button>` : '',
       `<button type="button" class="vbtn ghost" data-qlts-up="nh:${esc(x.code)}">Tải hồ sơ lên</button>`].filter(Boolean);
-    const right = (x.tx.length ? `<button type="button" class="vbtn secondary" data-qlts-nhbb="${esc(x.code)}">${icon('download')} Xuất biên bản bàn giao</button>` : '')
-      + (store && owe ? `<button type="button" class="vbtn primary" data-qlts-nhgt="${esc(x.code)}">Cập nhật giao / trả</button>` : '') + more('nh:' + x.code, items);
+    const right = (store && owe ? `<button type="button" class="vbtn primary" data-qlts-nhgt="${esc(x.code)}">Cập nhật giao hàng</button>` : '') + more('nh:' + x.code, items);
     const tInfo = k.card('Thông tin chung', `<div class="ginfo c3">
         ${k.kv('Mã giao dịch', esc(x.code))}${k.kv('Trạng thái', badge(...NH_ST[nhStKey(x)]))}${k.kv('Loại nợ', esc(Q.nhKinds[x.kind]))}
         ${k.kv('Mã phiếu NXK', esc(x.slip))}${k.kv('Ngày phiếu NXK', x.slipDate ? esc(dmy(x.slipDate)) : null)}${k.kv('Số dòng còn nợ', `${ls.filter((l) => l.owe > 0).length}/${ls.length}`)}
@@ -1162,36 +1305,41 @@
         ${k.kv('Người tạo', esc(pName(x.creator)))}${k.kv('Ngày tạo', esc(dmy(x.created)))}${k.kv('Ngày cập nhật', esc(dmy(nhUpd(x))))}
         ${k.kv('Ghi chú', x.note ? esc(x.note) : null, 'span3')}</div>`);
     const ids = store ? ls.filter((l) => l.owe > 0).map((l) => l.id) : [];
-    const tLines = () => cardX('Danh mục hàng nợ', xlsBtn(`Danh-muc-hang-no-${x.code}.xlsx`), selTable(x.code, ids, [['Mã hàng', 120], ['Tên hàng', 240], ['ĐVT', 80], ['SL yêu cầu', 110, 'r'], ['SL đã giao ban đầu', 150, 'r'], ['SL nợ ban đầu', 130, 'r'],
-      ['SL giao / trả bổ sung', 160, 'r'], ['Tổng SL đã giao', 130, 'r'], ['SL còn nợ', 110, 'r'], ['Đơn vị giao', 220], ['Đơn vị nhận', 220], ['Trạng thái dòng', 160, 'c'], ['Ghi chú', 200]], ls,
+    const tLines = () => cardX('Danh mục hàng nợ', xlsBtn(`Danh-muc-hang-no-${x.code}.xlsx`), selTable(x.code, ids, [['Mã hàng', 120], ['Tên hàng', 240], ['ĐVT', 80], ['Số lượng theo phiếu', 150, 'r'], ['SL đã giao ban đầu', 150, 'r'], ['SL nợ ban đầu', 130, 'r'],
+      ['SL giao bổ sung', 140, 'r'], ['Tổng SL đã giao', 130, 'r'], ['SL còn nợ', 110, 'r'], ['Đơn vị giao', 220], ['Đơn vị nhận', 220], ['Trạng thái dòng', 160, 'c'], ['Ghi chú', 200]], ls,
     (l, i) => `<td class="c">${chk(x.code, l.id, ids.includes(l.id))}</td><td class="ord">${i + 1}</td><td>${l.mcode ? esc(l.mcode) : dash}</td><td>${k.clamp(l.name)}</td><td>${esc(l.uom)}</td><td class="r num">${num(l.req)}</td>
       <td class="r num">${num(l.given0)}</td><td class="r num">${num(l.owe0)}</td><td class="r num">${num(l.extra)}</td><td class="r num">${num(l.total)}</td><td class="r num">${l.owe > 0 ? `<b>${num(l.owe)}</b>` : 0}</td>
       <td>${k.clamp(l.from)}</td><td>${k.clamp(l.to)}</td><td class="c">${badge(...NHL_ST[l.stK])}</td><td>${l.note ? k.clamp(l.note) : dash}</td>`));
-    const tHist = () => k.card('Lịch sử giao trả', k.table([['Mã lần giao / trả', 150], ['Mã hàng', 120], ['Tên hàng', 240], ['Số lượng giao / trả', 150, 'r'], ['Ngày giao / trả', 130], ['Người giao / trả', 190], ['Người nhận', 190],
+    const tHist = () => k.card('Lịch sử giao hàng', k.table([['Thao tác', 80, 'c'], ['Mã lần giao', 150], ['Mã hàng', 120], ['Tên hàng', 240], ['Số lượng giao', 130, 'r'], ['Ngày giao', 120], ['Người giao', 190], ['Người nhận', 190],
       ['Người cập nhật', 180], ['Thời gian cập nhật', 150], ['Ghi chú', 240]],
-      x.tx.slice().sort((a, b) => (a.at < b.at ? 1 : -1)),
-      (y) => { const l = x.lines.find((z) => z.id === y.line) || {}; return `<td>${esc(`${x.code}-${String(y.id).padStart(2, '0')}`)}</td><td>${l.mcode ? esc(l.mcode) : dash}</td><td>${k.clamp(l.name)}</td><td class="r num">${num(y.qty)}</td>
+      x.tx.slice().sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : b.id - a.id)),
+      (y) => { const l = x.lines.find((z) => z.id === y.line) || {}; return `<td class="c"><div class="acts">${ibtn('download', 'Xuất biên bản giao hàng của lần giao này', `data-qlts-nhbb="${esc(x.code)}:${nhLan(y)}"`)}</div></td><td>${esc(nhTxCode(x, y))}</td><td>${l.mcode ? esc(l.mcode) : dash}</td><td>${k.clamp(l.name)}</td><td class="r num">${num(y.qty)}</td>
         <td class="num">${esc(dmy(y.date))}</td><td>${y.giver ? k.clamp(pName(y.giver)) : dash}</td><td>${y.recv ? k.clamp(pName(y.recv)) : dash}</td><td>${esc(pName(y.by))}</td><td class="num">${esc(dmy(y.at))}</td><td>${y.note ? k.clamp(y.note) : dash}</td>`; }));
     return `<div class="pg" data-qlts-nh="${esc(x.code)}">
       ${head({ title: 'Chi tiết giao dịch nợ hàng', back: 'qlts/no-hang', lg: true, info, right })}${tInfo}
-      ${k.tabs('qnh:' + x.code, [['lines', 'Danh mục hàng nợ'], ['hist', 'Lịch sử giao trả'], ['docs', 'Hồ sơ']], { lines: tLines, hist: tHist, docs: () => filesCard(x, store, `data-qlts-up="nh:${esc(x.code)}"`) })}</div>`;
+      ${k.tabs('qnh:' + x.code, [['lines', 'Danh mục hàng nợ'], ['hist', 'Lịch sử giao hàng'], ['docs', 'Hồ sơ']], { lines: tLines, hist: tHist, docs: () => filesCard(x, store, `data-qlts-up="nh:${esc(x.code)}"`) })}</div>`;
   }
-  /* SCR13 — Cập nhật giao / trả hàng nợ. */
+  /* SCR13 — Cập nhật giao hàng nợ (review 08/12 #574, #581–#586: chỉ giao). P-QLTS-18: nợ hàng xuất kho giao từ kho thì không vượt tồn tại kho (tồn không âm). */
   function nhGt(code) {
     const x = nhOf(code), ls = nhLines(x).filter((l) => l.owe > 0), pre = selOf(code).filter((id) => ls.some((l) => l.id === id));
-    qtyDlg({ title: 'Cập nhật giao / trả hàng nợ', dateLabel: 'Ngày giao / trả', maxLabel: 'SL còn nợ', inLabel: 'SL giao / trả lần này', fillLabel: 'Giao / trả toàn bộ số còn nợ', pre,
-      people: [['giver', 'Người giao / trả'], ['recv', 'Người nhận', null, false]],
-      colHead: [['SL nợ ban đầu', 120], ['Đã giao / trả bổ sung', 160]], rows: ls.map((l) => ({ id: l.id, mcode: l.mcode, name: l.name, uom: l.uom, cols: [l.owe0, l.extra], max: l.owe })),
+    const stk = (l) => (x.kind === 'XUAT' && l.mcode && isKhoName(l.from) ? atKhoOf(l.from, l.mcode) : null);
+    qtyDlg({ title: 'Cập nhật giao hàng', dateLabel: 'Ngày giao', maxLabel: 'SL còn nợ', inLabel: 'SL giao lần này', fillLabel: 'Giao toàn bộ số còn nợ', pre,
+      people: [['giver', 'Người giao'], ['recv', 'Người nhận', null, false]], attach: `Bien-ban-giao-hang-${x.code}`, bb: 'Xuất biên bản giao hàng của lần giao này',
+      colHead: [['SL nợ ban đầu', 120], ['Đã giao bổ sung', 140]].concat(x.kind === 'XUAT' ? [['Tồn tại kho giao', 140]] : []),
+      rows: ls.map((l) => ({ id: l.id, mcode: l.mcode, name: l.name, uom: l.uom, cols: [l.owe0, l.extra].concat(x.kind === 'XUAT' ? [stk(l)] : []), max: l.owe, stock: stk(l) })),
       onOk: (date, kind, pxk, note, out, files, xf, ex) => {
         let n = Math.max(0, ...x.tx.map((y) => y.id));
-        out.forEach((r) => x.tx.push({ id: ++n, line: r.id, qty: r.qty, date, giver: ex.people.giver, recv: ex.people.recv || '', by: pid(), at: now(), note }));
+        const lan = Math.max(0, ...x.tx.map(nhLan)) + 1;
+        out.forEach((r) => x.tx.push({ id: ++n, lan, line: r.id, qty: r.qty, date, giver: ex.people.giver, recv: ex.people.recv || '', by: pid(), at: now(), note, files }));
+        files.forEach((f) => (x.files = x.files || []).push({ name: f, kind: 'BBG', by: pid(), at: now() }));
         save(); SEL.clear(); K().setTab('qnh:' + x.code, 'hist');
-        toast(`<b>Thành công</b><br>Đã cập nhật giao / trả ${out.length} dòng.${nhStKey(x) === 'DONE' ? ' Mọi dòng hết nợ — giao dịch đã hoàn tất.' : ''}`); rerender();
+        toast(`<b>Thành công</b><br>Đã cập nhật giao hàng ${out.length} dòng.${nhStKey(x) === 'DONG' ? ' Mọi dòng hết nợ — giao dịch đã đóng.' : ''}`); rerender();
+        if (ex.bb) nhBb(x.code, lan);
       } });
   }
-  /* NH-BR17: xuất biên bản bàn giao theo lịch sử giao / trả (mẫu chờ khách — P-QLTS-02); tệp ghi vào tab Hồ sơ. */
-  function nhBb(code) {
-    const x = nhOf(code), name = `Bien-ban-ban-giao-${x.code}-${Q.today.split('-').reverse().join('')}.docx`;
+  /* NH-BR17, review 08/12 #573: xuất biên bản giao hàng theo từng lần giao (mẫu chờ khách — P-QLTS-02); tệp ghi vào tab Hồ sơ. */
+  function nhBb(code, lan) {
+    const x = nhOf(code), y = x.tx.find((z) => nhLan(z) === Number(lan)), name = `Bien-ban-giao-hang-${nhTxCode(x, y)}.docx`;
     if (!(x.files || []).some((f) => f.name === name)) (x.files = x.files || []).push({ name, kind: 'BBG', by: pid(), at: now() });
     save(); exportDoc(name); rerender();
   }
@@ -1200,18 +1348,22 @@
      Theo dõi hàng ký gửi kho (review 07/12 #553) — hàng mang vào kho gửi, không nhập kho; TTMS duyệt; thủ kho ghi gửi / trả theo đợt; xuất tờ trình, biên bản bàn giao.
      Không cộng tồn kho, không vào báo cáo công nợ (GIẢ LẬP P-QLTS-17).
      ===================================================================== */
-  const KG_ST = { CHO: ['Chờ duyệt', 'warning'], OK: ['Đã duyệt', 'default'], GUI: ['Đã gửi hàng', 'info'], TRA1: ['Trả một phần', 'warning'], TRA: ['Trả hết', 'success'], TC: ['Từ chối', 'error'] };
-  const KG_TX = { GUI: 'Gửi hàng', TRA: 'Trả hàng' };
+  /* Review 08/12 #576: "gửi hàng" đổi thành "giao hàng" (đơn vị giao hàng cho kho giữ). #575: thêm Dự thảo. */
+  const KG_ST = { NHAP: ['Dự thảo', 'default'], CHO: ['Chờ duyệt', 'warning'], OK: ['Đã duyệt', 'default'], GUI: ['Đã giao hàng', 'info'], TRA1: ['Trả một phần', 'warning'], TRA: ['Trả hết', 'success'], TC: ['Từ chối', 'error'] };
+  const KG_TX = { GUI: 'Giao hàng', TRA: 'Trả hàng' };
+  /* #557: 3 tab Mở (Dự thảo, Chờ duyệt, Đã duyệt, Từ chối) / Đang giao (đã giao, trả một phần) / Đóng (trả hết). */
+  const kgGrp = (x) => ({ GUI: 'GIAO', TRA1: 'GIAO', TRA: 'DONG' })[kgStKey(x)] || 'MO';
+  const kgTtName = (code) => `To-trinh-ky-gui-kho-${code}.docx`;
   const kgOf = (code) => db().kg.find((x) => x.code === code) || null;
   const kgHref = (x) => 'qlts/ky-gui/' + encodeURIComponent(x.code);
   const kgAll = () => db().kg.filter(canSee);
   function kgLine(x, l) {
     const t = (type) => sum(x.tx.filter((y) => y.line === l.id && y.type === type), (y) => y.qty), sent = t('GUI'), back = t('TRA');
     return Object.assign({}, l, { sent, back, left: Math.max(0, l.qty - sent), hold: sent - back,
-      st: sent <= 0 ? ['Chưa gửi', 'default'] : back >= sent && sent >= l.qty ? ['Đã trả hết', 'success'] : back > 0 ? ['Trả một phần', 'warning'] : ['Đang ký gửi', 'info'] });
+      st: sent <= 0 ? ['Chưa giao', 'default'] : back >= sent && sent >= l.qty ? ['Đã trả hết', 'success'] : back > 0 ? ['Trả một phần', 'warning'] : ['Đang ký gửi', 'info'] });
   }
   const kgLines = (x) => x.lines.map((l) => kgLine(x, l));
-  /* Luồng trạng thái theo #553: Chờ duyệt → Đã duyệt → Đã gửi hàng → Trả một phần → Trả hết; Từ chối. */
+  /* Luồng trạng thái theo #553, #575: Dự thảo → Chờ duyệt → Đã duyệt → Đã giao hàng → Trả một phần → Trả hết; Từ chối. */
   function kgStKey(x) {
     if (!approved(x)) return apSt(x);
     const ls = kgLines(x);
@@ -1226,14 +1378,15 @@
     // Theo: task-management (danh sách đối tượng) — khuôn listPage chung (Thau.kit)
     const k = K();
     const info = { scr: 'SCR-QLTS-25', name: 'Danh sách phiếu ký gửi kho', uc: 'Review 07/12 #553 (thêm menu Theo dõi hàng ký gửi kho)',
-      notes: ['Hàng của đơn vị / đối tác <b>mang vào kho gửi nhưng không nhập kho</b>. Đơn vị lập phiếu ký gửi (thời gian ký gửi, danh mục hàng gõ tay hoặc Nhập Excel) → <b>Chờ duyệt</b> → TTMS duyệt trên hệ thống → <b>Đã duyệt</b> → thủ kho ghi gửi hàng → <b>Đã gửi hàng</b> → trả theo đợt → <b>Trả một phần</b> / <b>Trả hết</b>; từ chối → <b>Từ chối</b>.',
+      notes: ['Hàng của đơn vị / đối tác <b>mang vào kho gửi nhưng không nhập kho</b>. Đơn vị lập phiếu ký gửi (thời gian ký gửi, danh mục hàng gõ tay hoặc Nhập Excel) → <b>Dự thảo</b> → xuất tờ trình, trình ký, tải bản đã ký → <b>Chờ duyệt</b> → TTMS duyệt trên hệ thống → <b>Đã duyệt</b> → thủ kho ghi giao hàng → <b>Đã giao hàng</b> → trả theo đợt → <b>Trả một phần</b> / <b>Trả hết</b>; từ chối → <b>Từ chối</b> (review 08/12 #575, #576).',
+        'Review 08/12 #557: 3 tab <b>Mở</b> / <b>Đang giao</b> / <b>Đóng</b> (trả hết), mở sẵn tab Mở; nút <b>Xuất danh sách hàng hóa</b> xuất mọi dòng hàng của các phiếu trong tab và bộ lọc hiện tại.',
         'Quá hạn: qua Đến ngày mà hàng chưa trả hết. Phạm vi dữ liệu hai cấp: TTMS, kho xem toàn bộ; đơn vị xem phiếu của đơn vị mình (P-QLTS-01).',
         'GIẢ LẬP P-QLTS-17: không cộng tồn kho, không vào báo cáo công nợ. Duyệt GIẢ LẬP P-QLTS-16 (thật: quy trình BPMN một bước TTMS duyệt).'],
       q: ['P-QLTS-01', 'P-QLTS-16', 'P-QLTS-17'], src: 'task-management/task-management.component · /task-management' };
     return k.listPage({
-      id: 'qkg', exp: 'Danh sach phieu ky gui kho', title: 'Danh sách phiếu ký gửi kho', ph: 'Tìm kiếm theo mã phiếu, nội dung, tên hàng hoá', info,
-      right: canCreate() ? `<button class="vbtn primary" data-go="qlts/ky-gui/create">${icon('add')} Thêm mới</button>` : '',
-      rows: () => kgAll().slice().sort((a, b) => (a.code < b.code ? 1 : -1)),
+      id: 'qkg', exp: 'Danh sach phieu ky gui kho', title: 'Danh sách phiếu ký gửi kho', ph: 'Tìm kiếm theo mã phiếu, nội dung, tên hàng hoá', info, top: gTabs('qkg', kgAll(), kgGrp),
+      right: goodsBtn('Danh-sach-hang-hoa-ky-gui.xlsx') + (canCreate() ? `<button class="vbtn primary" data-go="qlts/ky-gui/create">${icon('add')} Thêm mới</button>` : ''),
+      rows: () => kgAll().filter((x) => kgGrp(x) === (GT.qkg || 'MO')).sort((a, b) => (a.code < b.code ? 1 : -1)),
       kwText: (x) => `${x.code} ${x.content} ${x.unit} ${x.lines.map((l) => `${l.mcode} ${l.name}`).join(' ')}`,
       empty: () => ({ unit: null, kho: null, st: [], over: null, d1: '', d2: '' }),
       match: (x, f) => (!f.unit || x.unit === f.unit) && (!f.kho || x.kho === f.kho) && k.inSet(f.st, kgStKey(x)) && (!f.over || (f.over === 'Y') === kgOver(x))
@@ -1254,14 +1407,14 @@
   function kgForm() {
     // Theo: task-create (create / edit) + bảng nhập dòng
     const x = F.code ? kgOf(F.code) : null, back = x ? kgHref(x) : 'qlts/ky-gui';
-    if (x && !kgCanEdit(x)) return `<div class="pg">${head({ title: 'Chỉnh sửa phiếu ký gửi kho', back, lg: true })}${K().emptyCard('Thông tin chung', 'Phiếu đã được duyệt hoặc đã gửi hàng, không chỉnh sửa được.')}</div>`;
+    if (x && !kgCanEdit(x)) return `<div class="pg">${head({ title: 'Chỉnh sửa phiếu ký gửi kho', back, lg: true })}${K().emptyCard('Thông tin chung', 'Phiếu đã được duyệt hoặc đã giao hàng, không chỉnh sửa được.')}</div>`;
     const info = { scr: 'SCR-QLTS-26', name: x ? 'Chỉnh sửa phiếu ký gửi kho' : 'Thêm mới phiếu ký gửi kho', uc: 'Review 07/12 #553',
       notes: ['Tạo giao dịch ký gửi: <b>thời gian ký gửi</b> (từ ngày – đến ngày, đến ngày không trước từ ngày), kho ký gửi, nội dung, <b>danh mục hàng ký gửi</b> gõ tay hoặc Nhập Excel theo file mẫu.',
-        '<b>Lưu là gửi TTMS duyệt</b> (Chờ duyệt); sửa được khi Chờ duyệt / Từ chối, lưu lại sau Từ chối là gửi duyệt lại (GIẢ LẬP P-QLTS-16). Tờ trình xuất ở màn chi tiết.'],
+        'Review 08/12 #575: <b>Lưu nháp</b> (Dự thảo) → <b>Xuất tờ trình</b> (lưu nháp rồi tải tờ trình) → trình ký ngoài hệ thống → <b>tải tờ trình đã ký</b> lên Hồ sơ đính kèm → <b>Gửi duyệt</b> (Chờ duyệt, TTMS duyệt — GIẢ LẬP P-QLTS-16). Chưa có tệp tải lên thì không gửi duyệt được. Sửa được khi Dự thảo / Chờ duyệt / Từ chối.'],
       q: ['P-QLTS-16', 'P-QLTS-17'], src: 'task-management/components/task-create · /task-management/create' };
     return `<form class="pg" data-qlts-form="kg">
       ${head({ title: x ? 'Chỉnh sửa phiếu ký gửi kho' : 'Thêm mới phiếu ký gửi kho', back, lg: true, info,
-    right: `<button type="button" class="vbtn secondary grey" data-go="${back}">Huỷ</button><button type="submit" class="vbtn primary">${!x || apSt(x) === 'TC' ? 'Lưu và gửi duyệt' : 'Lưu'}</button>` })}
+    right: formBtns(x, back, 'Xuất tờ trình') })}
       <section class="vcard"><h3>Thông tin chung</h3><div class="grid3">
         ${fld('Mã phiếu', `<input class="vctl" value="${x ? esc(x.code) : ''}" placeholder="Hệ thống tự sinh" disabled>`)}
         ${fld('Đơn vị ký gửi', fSel('unit', optL(Q.units), { ph: 'Chọn đơn vị ký gửi' }), 'unit', { req: true })}
@@ -1272,7 +1425,8 @@
         ${fld('Ghi chú', fArea('note', 'Nhập ghi chú'), 'note', { cls: 'span3' })}</div></section>
       ${linesCard('Danh mục hàng hoá ký gửi', KG_COLS)}${attachCard()}</form>`;
   }
-  function kgSave() {
+  /* mode: draft = Lưu nháp, exp = lưu (nháp nếu phiếu mới) rồi xuất tờ trình, send = gửi duyệt (cần tờ trình đã ký — #575) / Lưu khi đang Chờ duyệt. */
+  function kgSave(mode) {
     keep();
     const v = F.v, e = F.err = {};
     if (!v.unit) e.unit = 'Bạn cần chọn Đơn vị ký gửi.';
@@ -1284,14 +1438,18 @@
     else if (a && b < a) e.to = 'Ký gửi đến ngày phải lớn hơn hoặc bằng Ký gửi từ ngày.';
     const lines = checkLines(KG_COLS);
     if (Object.keys(e).length || Object.keys(F.lineErr).length || !lines.length) { rerender(); return; }
+    const x0 = F.code ? kgOf(F.code) : null;
+    if (mode === 'send' && (!x0 || apCanSend(x0)) && sendBlock('kg', v.files)) { toast(sendBlock('kg', v.files), 'warn'); return; }
     const data = { unit: v.unit, kho: v.kho, from: a, to: b, project: v.project || null, content: String(v.content).trim(), note: String(v.note || '').trim(),
       files: (v.files || []).map((f) => ({ name: f.name, kind: f.kind || 'DX', by: f.by, at: f.at })), lines: lines.map((l) => ({ id: l.id, mcode: l.mcode, name: l.name, uom: l.uom, qty: l.qty, note: l.note })) };
-    let code = F.code, x = code ? kgOf(code) : null;
+    let code = F.code, x = x0;
     if (x) Object.assign(x, data);
     else { code = nextCode('KG', db().kg); x = Object.assign({ code, creator: pid(), created: now(), tx: [] }, data); db().kg.unshift(x); }
-    const sent = apSubmit(x, !F.code);
+    const sent = apSubmit(x, !F.code, mode === 'send' ? 'send' : 'draft');
+    if (mode === 'exp' && !(x.files || []).some((f) => f.name === kgTtName(code))) (x.files = x.files || []).push({ name: kgTtName(code), kind: 'TT', by: pid(), at: now() });
     save();
-    toast(`<b>Thành công</b><br>${F.code ? 'Cập nhật thành công!' : 'Thêm mới thành công!'}${sent ? ' Phiếu đã gửi Trung tâm Mua sắm duyệt.' : ''}`);
+    toast(mode === 'exp' ? `<b>Thành công</b><br>Đã lưu phiếu và tải tệp ${esc(kgTtName(code))}. Trình ký rồi tải bản đã ký lên để gửi duyệt.`
+      : `<b>Thành công</b><br>${mode === 'draft' ? 'Lưu nháp thành công!' : F.code ? 'Cập nhật thành công!' : 'Thêm mới thành công!'}${sent ? ' Phiếu đã gửi Trung tâm Mua sắm duyệt.' : ''}`);
     location.hash = '#/' + kgHref({ code });
   }
   function kgDetail(code) {
@@ -1301,15 +1459,15 @@
     const ls = kgLines(x), store = isStore(), ok = approved(x), over = kgOver(x);
     const canGui = ok && store && ls.some((l) => l.left > 0), canTra = ok && store && ls.some((l) => l.hold > 0);
     const info = { scr: 'SCR-QLTS-27', name: 'Chi tiết phiếu ký gửi kho', uc: 'Review 07/12 #553',
-      notes: ['TTMS <b>Duyệt</b> / <b>Từ chối</b> phiếu Chờ duyệt (từ chối bắt buộc lý do). Phiếu Đã duyệt: thủ kho <b>Cập nhật gửi hàng</b> — ngày gửi, người gửi, người nhận (thủ kho), số lượng theo danh mục của tờ trình; <b>Cập nhật trả hàng</b> theo từng đợt — ngày trả, người nhận, số lượng.',
-        'Số lượng gửi không vượt số lượng ký gửi; trả không vượt số đang ký gửi. Tick <b>Xuất biên bản bàn giao</b> ở hộp thoại hoặc dùng Thao tác khác — biểu mẫu chờ khách (P-QLTS-02); tệp lưu ở tab Hồ sơ.',
+      notes: ['Review 08/12 #575: phiếu <b>Dự thảo</b> — Xuất tờ trình, trình ký, tải bản đã ký (Thao tác khác → Tải hồ sơ lên) rồi <b>Gửi duyệt</b>. TTMS <b>Duyệt</b> / <b>Từ chối</b> phiếu Chờ duyệt (từ chối bắt buộc lý do). Phiếu Đã duyệt: thủ kho <b>Cập nhật giao hàng</b> (#576, trước là gửi hàng) — ngày giao, người giao, người nhận (thủ kho), số lượng theo danh mục của tờ trình; <b>Cập nhật trả hàng</b> theo từng đợt — ngày trả, người nhận, số lượng.',
+        'Số lượng giao không vượt số lượng ký gửi; trả không vượt số đang ký gửi. Tick <b>Xuất biên bản bàn giao</b> ở hộp thoại hoặc dùng Thao tác khác — biểu mẫu chờ khách (P-QLTS-02); tệp lưu ở tab Hồ sơ.',
         'Không cộng tồn kho, không vào báo cáo công nợ (GIẢ LẬP P-QLTS-17).'],
       q: ['P-QLTS-02', 'P-QLTS-16', 'P-QLTS-17'], src: 'task-create (mode detail) · app-tabs · my-task-detail' };
     const items = [kgCanEdit(x) ? `<button type="button" class="vbtn ghost" data-go="${kgHref(x)}/edit">Chỉnh sửa</button>` : '',
       x.tx.length ? `<button type="button" class="vbtn ghost" data-qlts-kgbb="${esc(x.code)}">Xuất biên bản bàn giao</button>` : '',
       `<button type="button" class="vbtn ghost" data-qlts-up="kg:${esc(x.code)}">Tải hồ sơ lên</button>`].filter(Boolean);
-    const right = `<button type="button" class="vbtn secondary" data-qlts-exp="To-trinh-ky-gui-kho-${esc(x.code)}.docx">${icon('download')} Xuất tờ trình</button>` + apBtns('kg', x)
-      + (canGui ? `<button type="button" class="vbtn ${canTra ? 'secondary' : 'primary'}" data-qlts-kggui="${esc(x.code)}">Cập nhật gửi hàng</button>` : '')
+    const right = `<button type="button" class="vbtn secondary" data-qlts-exp="${esc(kgTtName(x.code))}">${icon('download')} Xuất tờ trình</button>` + apBtns('kg', x) + apSendBtn('kg', x)
+      + (canGui ? `<button type="button" class="vbtn ${canTra ? 'secondary' : 'primary'}" data-qlts-kggui="${esc(x.code)}">Cập nhật giao hàng</button>` : '')
       + (canTra ? `<button type="button" class="vbtn primary" data-qlts-kgtra="${esc(x.code)}">Cập nhật trả hàng</button>` : '') + more('kg:' + x.code, items);
     const alert = apAlert(x, 'Phiếu ký gửi') || (over ? `<div class="hd-alerts"><div class="hd-alert error">${icon('info')}<span>Đã quá thời gian ký gửi ${days(x.to, Q.today)} ngày (đến ${esc(dmy(x.to))}), còn ${kgHold(x)} dòng hàng đang ký gửi tại kho.</span></div></div>` : '');
     const tInfo = k.card('Thông tin chung', `<div class="ginfo c3">
@@ -1319,17 +1477,17 @@
         ${k.kv('Nội dung ký gửi', esc(x.content), 'span3')}
         ${k.kv('Người tạo', esc(pName(x.creator)))}${k.kv('Ngày tạo', esc(dmy(x.created)))}${k.kv('Ghi chú', x.note ? esc(x.note) : null)}</div>`);
     const ids = canGui || canTra ? ls.filter((l) => l.left > 0 || l.hold > 0).map((l) => l.id) : [];
-    const tLines = () => cardX('Danh mục hàng hoá ký gửi', xlsBtn(`Danh-muc-hang-ky-gui-${x.code}.xlsx`), selTable(x.code, ids, [['Mã hàng', 120], ['Tên hàng', 280], ['ĐVT', 80], ['SL ký gửi', 110, 'r'], ['SL đã gửi', 110, 'r'],
-      ['SL chưa gửi', 110, 'r'], ['SL đã trả', 110, 'r'], ['SL đang ký gửi', 130, 'r'], ['Trạng thái', 150, 'c'], ['Ghi chú', 220]], ls,
+    const tLines = () => cardX('Danh mục hàng hoá ký gửi', xlsBtn(`Danh-muc-hang-ky-gui-${x.code}.xlsx`), selTable(x.code, ids, [['Mã hàng', 120], ['Tên hàng', 280], ['ĐVT', 80], ['SL ký gửi', 110, 'r'], ['SL đã giao', 110, 'r'],
+      ['SL chưa giao', 110, 'r'], ['SL đã trả', 110, 'r'], ['SL đang ký gửi', 130, 'r'], ['Trạng thái', 150, 'c'], ['Ghi chú', 220]], ls,
     (l, i) => `<td class="c">${chk(x.code, l.id, ids.includes(l.id))}</td><td class="ord">${i + 1}</td><td>${l.mcode ? esc(l.mcode) : dash}</td><td>${k.clamp(l.name)}</td><td>${esc(l.uom)}</td><td class="r num">${num(l.qty)}</td>
       <td class="r num">${num(l.sent)}</td><td class="r num">${num(l.left)}</td><td class="r num">${num(l.back)}</td><td class="r num">${l.hold > 0 ? `<b>${num(l.hold)}</b>` : 0}</td><td class="c">${badge(...l.st)}</td><td>${l.note ? k.clamp(l.note) : dash}</td>`));
-    const tHist = () => k.card('Lịch sử gửi / trả', k.table([['Mã giao dịch', 140], ['Loại', 120], ['Mã hàng', 120], ['Tên hàng', 260], ['Số lượng', 100, 'r'], ['Ngày', 110], ['Người gửi / trả', 190], ['Người nhận', 190], ['Người cập nhật', 180], ['Thời gian cập nhật', 150], ['Ghi chú', 240]],
+    const tHist = () => k.card('Lịch sử giao / trả', k.table([['Mã giao dịch', 140], ['Loại', 120], ['Mã hàng', 120], ['Tên hàng', 260], ['Số lượng', 100, 'r'], ['Ngày', 110], ['Người giao / trả', 190], ['Người nhận', 190], ['Người cập nhật', 180], ['Thời gian cập nhật', 150], ['Ghi chú', 240]],
       x.tx.slice().sort((a, b) => (a.at < b.at ? 1 : -1)),
       (y) => { const l = x.lines.find((z) => z.id === y.line) || {}; return `<td>${esc(`${x.code}-${String(y.id).padStart(2, '0')}`)}</td><td>${badge(KG_TX[y.type], y.type === 'GUI' ? 'info' : 'success')}</td><td>${l.mcode ? esc(l.mcode) : dash}</td><td>${k.clamp(l.name)}</td>
         <td class="r num">${num(y.qty)}</td><td class="num">${esc(dmy(y.date))}</td><td>${y.giver ? k.clamp(pName(y.giver)) : dash}</td><td>${y.recv ? k.clamp(pName(y.recv)) : dash}</td><td>${esc(pName(y.by))}</td><td class="num">${esc(dmy(y.at))}</td><td>${y.note ? k.clamp(y.note) : dash}</td>`; }));
     return `<div class="pg" data-qlts-kg="${esc(x.code)}">
       ${head({ title: 'Chi tiết phiếu ký gửi kho', back: 'qlts/ky-gui', lg: true, info, right })}${alert}${tInfo}
-      ${k.tabs('qkg:' + x.code, [['lines', 'Danh mục hàng hoá'], ['hist', 'Lịch sử gửi / trả'], ['ap', 'Lịch sử phê duyệt'], ['docs', 'Hồ sơ']], { lines: tLines, hist: tHist, ap: () => apTab(k, x), docs: () => filesCard(x, true, `data-qlts-up="kg:${esc(x.code)}"`) })}</div>`;
+      ${k.tabs('qkg:' + x.code, [['lines', 'Danh mục hàng hoá'], ['hist', 'Lịch sử giao / trả'], ['ap', 'Lịch sử phê duyệt'], ['docs', 'Hồ sơ']], { lines: tLines, hist: tHist, ap: () => apTab(k, x), docs: () => filesCard(x, true, `data-qlts-up="kg:${esc(x.code)}"`) })}</div>`;
   }
   /* Biên bản bàn giao ký gửi theo ngày (mẫu chờ khách — P-QLTS-02); tệp lưu tab Hồ sơ. */
   function kgBb(code, type, date) {
@@ -1340,15 +1498,15 @@
   }
   function kgGui(code) {
     const x = kgOf(code), ls = kgLines(x).filter((l) => l.left > 0), pre = selOf(code).filter((id) => ls.some((l) => l.id === id));
-    qtyDlg({ title: 'Cập nhật gửi hàng', dateLabel: 'Ngày gửi', maxLabel: 'SL chưa gửi', inLabel: 'SL gửi lần này', fillLabel: 'Gửi toàn bộ số còn lại', pre,
-      people: [['giver', 'Người gửi'], ['recv', 'Người nhận (thủ kho)']], pv: { giver: x.creator, recv: isStore() && !D.allAccess(pid()) ? pid() : null },
-      bb: 'Xuất biên bản bàn giao của lần gửi này', colHead: [['SL ký gửi', 100], ['SL đã gửi', 100]],
+    qtyDlg({ title: 'Cập nhật giao hàng', dateLabel: 'Ngày giao', maxLabel: 'SL chưa giao', inLabel: 'SL giao lần này', fillLabel: 'Giao toàn bộ số còn lại', pre,
+      people: [['giver', 'Người giao'], ['recv', 'Người nhận (thủ kho)']], pv: { giver: x.creator, recv: isStore() && !D.allAccess(pid()) ? pid() : null },
+      bb: 'Xuất biên bản bàn giao của lần giao này', colHead: [['SL ký gửi', 100], ['SL đã giao', 100]],
       rows: ls.map((l) => ({ id: l.id, mcode: l.mcode, name: l.name, uom: l.uom, cols: [l.qty, l.sent], max: l.left })),
       onOk: (date, kind, pxk, note, out, files, xf, ex) => {
         let n = Math.max(0, ...x.tx.map((y) => y.id));
         out.forEach((r) => x.tx.push({ id: ++n, type: 'GUI', line: r.id, qty: r.qty, date, giver: ex.people.giver, recv: ex.people.recv, by: pid(), at: now(), note }));
         save(); SEL.clear(); K().setTab('qkg:' + x.code, 'hist');
-        toast(`<b>Thành công</b><br>Đã cập nhật gửi hàng ${out.length} dòng.`); rerender();
+        toast(`<b>Thành công</b><br>Đã cập nhật giao hàng ${out.length} dòng.`); rerender();
         if (ex.bb) kgBb(x.code, 'GUI', date);
       } });
   }
@@ -1356,7 +1514,7 @@
     const x = kgOf(code), ls = kgLines(x).filter((l) => l.hold > 0), pre = selOf(code).filter((id) => ls.some((l) => l.id === id));
     qtyDlg({ title: 'Cập nhật trả hàng', dateLabel: 'Ngày trả', maxLabel: 'SL đang ký gửi', inLabel: 'SL trả lần này', fillLabel: 'Trả toàn bộ số đang ký gửi', pre,
       people: [['recv', 'Người nhận'], ['giver', 'Người trả (thủ kho)', null, false]], pv: { recv: x.creator, giver: isStore() && !D.allAccess(pid()) ? pid() : null },
-      bb: 'Xuất biên bản bàn giao của lần trả này', colHead: [['SL đã gửi', 100], ['SL đã trả', 100]],
+      bb: 'Xuất biên bản bàn giao của lần trả này', colHead: [['SL đã giao', 100], ['SL đã trả', 100]],
       rows: ls.map((l) => ({ id: l.id, mcode: l.mcode, name: l.name, uom: l.uom, cols: [l.sent, l.back], max: l.hold })),
       onOk: (date, kind, pxk, note, out, files, xf, ex) => {
         let n = Math.max(0, ...x.tx.map((y) => y.id));
@@ -1595,7 +1753,7 @@
      ===================================================================== */
   function stockRows() {
     const M = new Map();
-    const get = (kho, mcode, name, uom) => { const key = `${kho}|${mcode}`; if (!M.has(key)) M.set(key, { code: mcode, kho, mcode, name, uom, open: 0, inQ: 0, outQ: 0, lent: 0, mv: [] }); return M.get(key); };
+    const get = (kho, mcode, name, uom) => { const key = `${kho}|${mcode}`; if (!M.has(key)) M.set(key, { code: mcode, kho, mcode, name, uom, open: 0, inQ: 0, outQ: 0, lent: 0, ltIn: 0, ltOut: 0, noIn: 0, noOut: 0, mv: [] }); return M.get(key); };
     db().ton0.forEach((t) => { const r = get(t.kho, t.mcode, t.name, t.uom); r.open += t.qty; r.has0 = true; r.mv.push({ date: t.date || '2026-09-01', kind: 'Số dư đầu kỳ', doc: '', href: '', note: t.note || 'Số dư đầu kỳ', inQ: t.qty, outQ: 0, lend: 0 }); });
     db().po.forEach((x) => {
       x.gr.forEach((g) => g.lines.forEach((y) => { const l = x.lines.find((z) => z.id === y.line); if (!l || !l.mcode || !y.qty) return;
@@ -1608,28 +1766,51 @@
         if (y.type === 'XK') { r.outQ += y.qty; r.mv.push({ date: y.date, kind: 'Xuất kho hàng mượn', doc: y.pxk || x.code, href: mtHref(x), note: `${x.code} · ${x.unit}`, inQ: 0, outQ: y.qty, lend: -y.qty }); } });
       if (!x.closed) mtLines(x).forEach((l) => { if (l.mcode && l.owe > 0) get(lineKho(x, l), l.mcode, l.name, l.uom).lent += l.owe; });
     });
-    return [...M.values()].map((r) => Object.assign(r, { book: r.open + r.inQ - r.outQ, atKho: r.open + r.inQ - r.outQ - r.lent, last: r.mv.map((m) => m.date).sort().pop() || '', price: priceOf(r.mcode) }));
+    /* P-QLTS-18 (người dùng 09/12): không cho tồn âm. Lấy hàng trước — giao cho đơn vị không đổi tồn; nhập kho / xuất kho ghi thẻ kho theo số lượng từng lần (x.mv),
+       xuất không vượt số đã nhập. Cột theo dõi riêng: Giao trước chờ nhập kho = đã giao − đã nhập kho (ngoài sổ); Giao trước chờ xuất kho = đã nhập, đã giao nhưng chưa xuất kho
+       (trong sổ nhưng hàng không còn ở kho → trừ Tồn thực tế tại kho). Dòng không có mã hàng không tính tồn. */
+    db().lt.forEach((x) => {
+      (x.mv || []).forEach((y) => { const l = x.lines.find((z) => z.id === y.line); if (!l || !l.mcode || !y.kho || !y.qty) return; const r = get(y.kho, l.mcode, l.name, l.uom);
+        if (y.type === 'NK') { r.inQ += y.qty; r.mv.push({ date: y.date, kind: 'Nhập kho hàng lấy trước', doc: x.code, href: ltHref(x), note: `${x.unit}${y.note ? ' · ' + y.note : ''}`, inQ: y.qty, outQ: 0, lend: 0 }); }
+        if (y.type === 'XK') { r.outQ += y.qty; r.mv.push({ date: y.date, kind: 'Xuất kho hàng lấy trước', doc: x.code, href: ltHref(x), note: `${x.unit}${y.note ? ' · ' + y.note : ''}`, inQ: 0, outQ: y.qty, lend: 0 }); } });
+      if (!x.closed && approved(x)) ltLines(x).forEach((l) => { const kho = ltKho(x, l); if (!l.mcode || !kho) return;
+        const cn = Math.max(0, l.giao - l.nk), cx = Math.max(0, Math.min(l.giao, l.nk) - l.xk);
+        if (cn || cx) { const r = get(kho, l.mcode, l.name, l.uom); r.ltIn += cn; r.ltOut += cx; } });
+    });
+    /* Nợ hàng NXK: lần giao bổ sung vào kho (Đơn vị nhận là kho) cộng tồn — Nhập kho hàng nợ; lần giao từ kho (Đơn vị giao là kho) trừ tồn — Xuất kho hàng nợ (chặn vượt tồn ở hộp thoại).
+       SL đã giao ban đầu đã nằm trong phiếu NXK trên SAP, không ghi lại. Số còn nợ theo dõi ở cột Nợ chờ nhập / Nợ chờ xuất. */
+    db().nh.forEach((x) => {
+      const inK = x.kind === 'NHAP', side = (l) => (inK ? l.to : l.from);
+      x.tx.forEach((y) => { const l = x.lines.find((z) => z.id === y.line); if (!l || !l.mcode || !isKhoName(side(l))) return; const r = get(side(l), l.mcode, l.name, l.uom);
+        if (inK) { r.inQ += y.qty; r.mv.push({ date: y.date, kind: 'Nhập kho hàng nợ', doc: x.slip, href: nhHref(x), note: `${x.code} · ${l.from}`, inQ: y.qty, outQ: 0, lend: 0 }); }
+        else { r.outQ += y.qty; r.mv.push({ date: y.date, kind: 'Xuất kho hàng nợ', doc: x.slip, href: nhHref(x), note: `${x.code} · ${l.to}`, inQ: 0, outQ: y.qty, lend: 0 }); } });
+      nhLines(x).forEach((l) => { if (l.owe > 0 && l.mcode && isKhoName(side(l))) get(side(l), l.mcode, l.name, l.uom)[inK ? 'noIn' : 'noOut'] += l.owe; });
+    });
+    return [...M.values()].map((r) => Object.assign(r, { book: r.open + r.inQ - r.outQ, atKho: r.open + r.inQ - r.outQ - r.lent - r.ltOut, last: r.mv.map((m) => m.date).sort().pop() || '', price: priceOf(r.mcode) }));
   }
   const tonHref = (r) => 'qlts/ton-kho/' + encodeURIComponent(`${r.kho}|${r.mcode}`);
-  const STOCK_COLS = [['Thao tác', 100, 'c'], ['Kho', 230], ['Mã hàng', 130], ['Tên hàng', 260], ['ĐVT', 80], ['Tồn sổ sách', 110, 'r'], ['Đang cho mượn', 120, 'r'], ['Tồn thực tế tại kho', 150, 'r'], ['Đơn giá (VNĐ)', 150, 'r'], ['Giá trị tồn (VNĐ)', 170, 'r'], ['Phát sinh gần nhất', 140]];
+  const STOCK_COLS = [['Thao tác', 100, 'c'], ['Kho', 230], ['Mã hàng', 130], ['Tên hàng', 260], ['ĐVT', 80], ['Tồn sổ sách', 110, 'r'], ['Đang cho mượn', 120, 'r'], ['Giao trước chờ xuất kho', 170, 'r'], ['Tồn thực tế tại kho', 150, 'r'],
+    ['Giao trước chờ nhập kho', 170, 'r'], ['Nợ chờ nhập', 120, 'r'], ['Nợ chờ xuất', 120, 'r'], ['Đơn giá (VNĐ)', 150, 'r'], ['Giá trị tồn (VNĐ)', 170, 'r'], ['Phát sinh gần nhất', 140]];
   /* #495 / Q3: sửa số dư (chưa có số dư thì tạo), xoá số dư khi chưa phát sinh. */
   const tonActs = (r) => (isStore() ? ibtn('edit', 'Sửa số dư', `data-qlts-${r.has0 ? 'tedit' : 'tadd2'}="${esc(r.kho + '|' + r.mcode)}"`) + (r.has0 ? ibtn('del', 'Xoá số dư', `data-qlts-tdel="${esc(r.kho + '|' + r.mcode)}"`) : '') : '');
   const stockCells = (r) => `<td class="c"><div class="acts">${tonActs(r)}</div></td><td>${K().clamp(r.kho)}</td><td><a class="link" data-go="${tonHref(r)}">${esc(r.mcode)}</a></td><td>${K().clamp(r.name)}</td><td>${esc(r.uom)}</td><td class="r num">${num(r.book)}</td>
-    <td class="r num">${r.lent ? `<b>${num(r.lent)}</b>` : 0}</td><td class="r num">${num(r.atKho)}</td>
+    <td class="r num">${r.lent ? `<b>${num(r.lent)}</b>` : 0}</td><td class="r num">${num(r.ltOut)}</td><td class="r num">${num(r.atKho)}</td>
+    <td class="r num">${num(r.ltIn)}</td><td class="r num">${num(r.noIn)}</td><td class="r num">${num(r.noOut)}</td>
     <td class="r num">${r.price ? money(r.price) : dash}</td><td class="r num">${r.price ? money(r.price * r.book) : dash}</td><td class="num">${r.last ? esc(dmy(r.last)) : dash}</td>`;
   const stockTable = (rows, withKho) => K().table(withKho ? STOCK_COLS : STOCK_COLS.slice(2), rows, (r) => (withKho ? stockCells(r) : stockCells(r).replace(/^<td class="c">.*?<\/td><td>.*?<\/td>/, '')));
   function tonList() {
     const k = K(), all = stockRows();
     const info = { scr: 'SCR-QLTS-20', name: 'Quản lý tồn kho', uc: 'Review 02/12 Phong BA #342 (thêm Module Quản lý tồn kho); BBLV 01/12 mục 3 (tool rà soát tồn kho của VHT)',
-      notes: ['Tồn theo từng <b>kho × mã hàng</b>: <b>Tồn sổ sách</b> = số dư đầu kỳ + nhập kho − xuất kho; <b>Đang cho mượn</b> = số đã giao theo phiếu mượn chưa trả; <b>Tồn thực tế tại kho</b> = sổ sách − đang cho mượn. Review 07/12: bỏ cột Đang về theo PO (bỏ chuỗi PO, P-QLTS-09); hàng ký gửi không tính vào tồn (P-QLTS-17).',
+      notes: ['Tồn theo từng <b>kho × mã hàng</b>: <b>Tồn sổ sách</b> = số dư đầu kỳ + nhập kho − xuất kho; <b>Đang cho mượn</b> = số đã giao theo phiếu mượn chưa trả; <b>Tồn thực tế tại kho</b> = sổ sách − đang cho mượn − giao trước chờ xuất kho.',
+        'P-QLTS-18 (review 08/12 #577, #578): <b>không cho tồn âm</b>, giữ truy vết và khớp SAP. Hàng lấy trước, hàng nợ theo dõi ở <b>cột riêng</b>: <b>Giao trước chờ nhập kho</b> (đã giao cho đơn vị, chưa nhập kho — chưa vào sổ), <b>Giao trước chờ xuất kho</b> (đã nhập kho nhưng hàng đã giao đơn vị, chờ xuất kho), <b>Nợ chờ nhập</b> / <b>Nợ chờ xuất</b> (số còn nợ của giao dịch nợ hàng NXK tại kho). Tồn chỉ tăng khi nhập kho, giảm khi xuất kho theo số lượng từng lần; mượn trả và nợ hàng xuất kho chặn vượt tồn. Review 07/12: bỏ cột Đang về theo PO (bỏ chuỗi PO, P-QLTS-09); hàng ký gửi không tính vào tồn (P-QLTS-17).',
         'Bấm mã hàng mở <b>thẻ kho</b> (từng phát sinh nhập, xuất, cho mượn, nhận trả). Dòng hàng không có mã hàng hoá không tính vào tồn.',
         'Review 04/12 #495 (Q3 D-172): <b>Thêm mới / Sửa / Xoá số dư</b> — một số dư = kho × mã hàng (tồn sổ sách đầu kỳ nhập tay, ngày chốt, ghi chú). Nhập kho, giao / trả / xuất kho vẫn tự tính trên số dư; Đang cho mượn, Tồn thực tế tại kho không sửa tay. Xoá số dư chỉ khi mã hàng chưa có phát sinh ở kho đó.',
         'GIẢ LẬP P-QLTS-10: chưa tích hợp SAP nên số dư nhập tay; thật: đồng bộ tồn SAP MM (khoá sửa tay), phân hệ chỉ cộng phần cho mượn, lấy hàng trước. Đối chiếu tool rà soát tồn kho VHT gửi (BBLV 01/12 mục 3).'],
-      q: ['P-QLTS-10', 'P-QLTS-15'], src: 'task-management + ecat common-catalog (hộp thoại Thêm mới / Chỉnh sửa) · Xuất Excel listPage' };
+      q: ['P-QLTS-10', 'P-QLTS-15', 'P-QLTS-18'], src: 'task-management + ecat common-catalog (hộp thoại Thêm mới / Chỉnh sửa) · Xuất Excel listPage' };
     return k.listPage({
       id: 'qton', exp: 'Ton kho', title: 'Quản lý tồn kho', ph: 'Tìm kiếm theo mã, tên hàng hoá', info,
       right: isStore() ? `<button type="button" class="vbtn primary" data-qlts-tadd>${icon('add')} Thêm mới</button>` : '',
-      top: kpi([['Mã hàng còn tồn', all.filter((r) => r.book > 0).length], ['Mã hàng đang cho mượn', all.filter((r) => r.lent > 0).length],
+      top: kpi([['Mã hàng còn tồn', all.filter((r) => r.book > 0).length], ['Mã hàng đang cho mượn', all.filter((r) => r.lent > 0).length], ['Mã hàng giao trước chờ nhập / xuất kho', all.filter((r) => r.ltIn > 0 || r.ltOut > 0).length],
         ['Tổng giá trị tồn (VNĐ)', sum(all, (r) => Math.max(0, r.book) * r.price)]]),
       rows: () => all.slice().sort((a, b) => (a.kho + a.mcode < b.kho + b.mcode ? -1 : 1)),
       kwText: (r) => `${r.mcode} ${r.name}`,
@@ -1642,13 +1823,14 @@
   function tonDetail(key) {
     const k = K(), [kho, mcode] = key.split('|'), r = stockRows().find((z) => z.kho === kho && z.mcode === mcode);
     if (!r) return `<div class="pg">${head({ title: 'Thẻ kho', back: 'qlts/ton-kho', lg: true })}${k.emptyCard('Thông tin chung', 'Không tìm thấy mã hàng trong kho.')}</div>`;
-    const info = { scr: 'SCR-QLTS-21', name: 'Thẻ kho', uc: 'Review 02/12 Phong BA #342', notes: ['Phát sinh theo ngày: số dư đầu kỳ, nhập kho, giao cho mượn / nhận trả (không đổi tồn sổ sách), xuất kho. Tồn sổ sách cộng dồn sau từng phát sinh.'], q: ['P-QLTS-10'], src: 'task-create (mode detail)' };
+    const info = { scr: 'SCR-QLTS-21', name: 'Thẻ kho', uc: 'Review 02/12 Phong BA #342', notes: ['Phát sinh theo ngày: số dư đầu kỳ, nhập kho, giao cho mượn / nhận trả (không đổi tồn sổ sách), xuất kho. Tồn sổ sách cộng dồn sau từng phát sinh.', 'P-QLTS-18: nhập / xuất kho hàng lấy trước và hàng nợ ghi theo <b>số lượng từng lần</b> (chứng từ = mã phiếu lấy hàng trước / mã phiếu NXK). Giao hàng lấy trước cho đơn vị không phải phát sinh thẻ kho — theo dõi ở Giao trước chờ nhập / xuất kho.'], q: ['P-QLTS-10', 'P-QLTS-18'], src: 'task-create (mode detail)' };
     let bal = 0;
     const mv = r.mv.slice().sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)).map((m) => { bal += m.inQ - m.outQ; return Object.assign({ bal }, m); }).reverse();
     const right = isStore() ? `<button type="button" class="vbtn secondary" data-qlts-${r.has0 ? 'tedit' : 'tadd2'}="${esc(key)}">Sửa số dư</button>${r.has0 ? `<button type="button" class="vbtn secondary red" data-qlts-tdel="${esc(key)}">Xoá số dư</button>` : ''}` : '';
     return `<div class="pg">${head({ title: 'Thẻ kho', back: 'qlts/ton-kho', lg: true, info, right })}
       ${k.card('Thông tin chung', `<div class="ginfo c3">${k.kv('Kho', esc(r.kho))}${k.kv('Mã hàng', esc(r.mcode))}${k.kv('Tên hàng', esc(r.name))}${k.kv('Đơn vị tính', esc(r.uom))}${k.kv('Tồn sổ sách', num(r.book))}
-        ${k.kv('Đang cho mượn', num(r.lent))}${k.kv('Tồn thực tế tại kho', num(r.atKho))}${k.kv('Phát sinh gần nhất', r.last ? esc(dmy(r.last)) : null)}
+        ${k.kv('Đang cho mượn', num(r.lent))}${k.kv('Giao trước chờ xuất kho', num(r.ltOut))}${k.kv('Tồn thực tế tại kho', num(r.atKho))}
+        ${k.kv('Giao trước chờ nhập kho', num(r.ltIn))}${k.kv('Nợ chờ nhập', num(r.noIn))}${k.kv('Nợ chờ xuất', num(r.noOut))}${k.kv('Phát sinh gần nhất', r.last ? esc(dmy(r.last)) : null)}
         ${k.kv('Đơn giá (VNĐ)', r.price ? money(r.price) : null)}${k.kv('Giá trị tồn (VNĐ)', r.price ? money(r.price * r.book) : null)}</div>`)}
       ${cardX('Phát sinh', xlsBtn(`The-kho-${r.mcode}.xlsx`), k.table([['Ngày', 110], ['Loại phát sinh', 180], ['Chứng từ', 150], ['Diễn giải', 300], ['Nhập', 90, 'r'], ['Xuất', 90, 'r'], ['Cho mượn / nhận trả', 160, 'r'], ['Tồn sổ sách', 120, 'r']], mv,
     (m) => `<td class="num">${esc(dmy(m.date))}</td><td>${esc(m.kind)}</td><td>${m.doc ? (m.href ? `<a class="link" data-go="${m.href}">${esc(m.doc)}</a>` : esc(m.doc)) : dash}</td><td>${k.clamp(m.note)}</td>
@@ -1673,20 +1855,21 @@
         if (mtOver(x)) add('Mượn trả tài sản', x, mtHref(x), 'Đôn đốc trả hàng quá hạn', x.unit, x.due);
       });
       db().lt.filter((x) => !x.closed && approved(x)).forEach((x) => add('Lấy hàng trước', x, ltHref(x), 'Cập nhật giao hàng, tiến độ xử lý', x.unit, ''));
-      db().nh.filter((x) => nhStKey(x) !== 'DONE').forEach((x) => add('Nợ hàng theo phiếu NXK', x, nhHref(x), `Giao / trả hàng nợ theo phiếu ${x.slip}`, nhParty(x, 'from'), ''));
+      db().nh.filter((x) => nhStKey(x) !== 'DONG').forEach((x) => add('Nợ hàng theo phiếu NXK', x, nhHref(x), `Giao hàng nợ theo phiếu ${x.slip}`, nhParty(x, 'from'), ''));
       db().kg.filter((x) => approved(x)).forEach((x) => {
         const ls = kgLines(x);
-        if (ls.some((l) => l.left > 0) && !x.tx.length) add('Ký gửi kho', x, kgHref(x), 'Cập nhật gửi hàng ký gửi', x.unit, x.from);
+        if (ls.some((l) => l.left > 0) && !x.tx.length) add('Ký gửi kho', x, kgHref(x), 'Cập nhật giao hàng ký gửi', x.unit, x.from);
         else if (ls.some((l) => l.hold > 0)) add('Ký gửi kho', x, kgHref(x), kgOver(x) ? 'Trả hàng ký gửi quá hạn' : 'Cập nhật trả hàng ký gửi', x.unit, x.to);
       });
     }
     db().mt.filter((x) => apSt(x) === 'TC' && x.creator === me).forEach((x) => add('Mượn trả tài sản', x, mtHref(x) + '/edit', 'Sửa và gửi lại phiếu bị từ chối', x.unit, ''));
     db().lt.filter((x) => apSt(x) === 'TC' && x.creator === me).forEach((x) => add('Lấy hàng trước', x, ltHref(x) + '/edit', 'Sửa và gửi lại phiếu bị từ chối', x.unit, ''));
     db().kg.filter((x) => apSt(x) === 'TC' && x.creator === me).forEach((x) => add('Ký gửi kho', x, kgHref(x) + '/edit', 'Sửa và gửi lại phiếu bị từ chối', x.unit, ''));
+    /* #563, #575: phiếu Dự thảo của người lập — hoàn thiện rồi gửi duyệt. */
+    db().lt.filter((x) => apDraft(x) && x.creator === me).forEach((x) => add('Lấy hàng trước', x, ltHref(x), 'Xuất biên bản và gửi duyệt phiếu dự thảo', x.unit, ''));
+    db().kg.filter((x) => apDraft(x) && x.creator === me).forEach((x) => add('Ký gửi kho', x, kgHref(x), 'Tải tờ trình đã ký và gửi duyệt phiếu dự thảo', x.unit, x.from));
     db().mt.filter((x) => !x.closed && approved(x) && x.creator === me && mtOwe(x) > 0).forEach((x) => add('Mượn trả tài sản', x, mtHref(x), 'Trả hàng đã mượn', x.unit, x.due));
     return T;
-  }
-  function myTaskList() {    return T;
   }
   function myTaskList() {
     // Theo: Việc của tôi (my-task) — danh sách việc chờ xử lý của người dùng
@@ -1694,7 +1877,7 @@
     const info = { scr: 'SCR-QLTS-22', name: 'Việc của tôi', uc: 'Review 02/12 Phong BA #356',
       notes: ['Việc sinh từ trạng thái phiếu và mất đi khi xử lý xong. Hạn xử lý quá ngày hiện tại tô đỏ.',
         'Review 07/12: <b>TTMS</b> thấy việc duyệt phiếu mượn, lấy hàng trước, ký gửi Chờ duyệt (GIẢ LẬP P-QLTS-16 — thật: user task "TTMS duyệt" của quy trình BPMN, hiện ở Việc của tôi chung).',
-        'GIẢ LẬP P-QLTS-11: Thủ kho / Chỉ huy Kho thấy việc giao hàng (phiếu đã duyệt), đôn đốc trả quá hạn, cập nhật giao hàng / tiến độ lấy hàng trước, giao / trả hàng nợ NXK, gửi / trả hàng ký gửi; người lập thấy việc trả hàng và sửa gửi lại phiếu bị từ chối.'],
+        'GIẢ LẬP P-QLTS-11: Thủ kho / Chỉ huy Kho thấy việc giao hàng (phiếu đã duyệt), đôn đốc trả quá hạn, cập nhật giao hàng / tiến độ lấy hàng trước, giao hàng nợ NXK, giao / trả hàng ký gửi; người lập thấy việc trả hàng và sửa gửi lại phiếu bị từ chối.'],
       q: ['P-QLTS-01', 'P-QLTS-11', 'P-QLTS-16'], src: 'my-task (Việc của tôi) · task-management' };
     const kinds = [...new Set(all.map((t) => t.kind))];
     return k.listPage({
@@ -1781,13 +1964,13 @@
   }
   function rpLt() {
     const k = K();
-    const rows = ltAll().flatMap((x) => x.lines.map((l) => ({ x, l, age: days(x.created.slice(0, 10), l.outAt || Q.today) })));
+    const rows = ltAll().flatMap((x) => ltLines(x).map((l) => ({ x, l, age: days(x.created.slice(0, 10), l.outAt || Q.today) })));
     const open = rows.filter((r) => !r.l.outAt);
     const info = { scr: 'SCR-QLTS-15', name: 'Công nợ lấy hàng trước', uc: 'Blueprint F04 SCR15; RP-BR04; BBLV 01/12 §2.3 Output (danh sách phiếu, danh sách hàng chưa hoàn thủ tục)',
       notes: ['Hàng chưa hoàn thủ tục = dòng chưa xuất kho (RP-BR04). Mặc định chỉ hiện các dòng này; bỏ chọn để xem cả dòng đã xuất kho. Danh sách phiếu yêu cầu ở menu Lấy hàng trước.',
         'Số ngày tồn = từ ngày tạo phiếu tới ngày xuất kho (hoặc hôm nay nếu chưa xuất). Cột Hồ sơ ĐTMS mở ĐXMS / hợp đồng liên quan (P-QLTS-06).',
-        'Review 07/12: bỏ bộ lọc Lý do (#534); Tình trạng mua tự suy từ ngày nhập kho, hợp đồng, ĐXMS (P-QLTS-04); cột KCS thành Ngày KCS (#540).'],
-      q: ['P-QLTS-04', 'P-QLTS-06'], src: 'task-management (danh sách chỉ xem) · Xuất Excel listPage' };
+        'Review 07/12: bỏ bộ lọc Lý do (#534); Tình trạng mua tự suy từ ngày nhập kho, hợp đồng, ĐXMS (P-QLTS-04); cột KCS thành Ngày KCS (#540). Review 08/12 #570 (P-QLTS-18): thêm SL đã giao, SL đã nhập kho, SL đã xuất kho; Số lượng = yêu cầu + phụ lục.'],
+      q: ['P-QLTS-04', 'P-QLTS-06', 'P-QLTS-18'], src: 'task-management (danh sách chỉ xem) · Xuất Excel listPage' };
     return k.listPage({
       id: 'qrlt', exp: 'Cong no lay hang truoc', title: 'Công nợ lấy hàng trước', ph: 'Tìm kiếm theo mã phiếu, tên hàng, đơn vị', info,
       top: kpi([['Phiếu chưa hoàn tất', new Set(open.map((r) => r.x.code)).size], ['Dòng hàng chưa xuất kho', open.length], ['Dòng chưa nhập kho', open.filter((r) => !r.l.inAt).length]]) + onlyBox('lt', 'Chỉ hiện hàng hoá chưa hoàn thủ tục (chưa xuất kho)'),
@@ -1797,11 +1980,11 @@
       match: (r, f) => (!f.unit || r.x.unit === f.unit) && (!f.buy || ltBuy(r.x, r.l) === f.buy) && k.inSet(f.st, ltStKey(r.x)),
       adv: (txt, sel) => `${sel('unit', 'Đơn vị yêu cầu', { options: optL(Q.units) })}${sel('buy', 'Tình trạng mua', { options: opt(Q.buySt) })}
         ${sel('st', 'Trạng thái phiếu', { multi: true, searchable: false, options: Object.entries(LT_ST).map(([value, [label]]) => ({ value, label })) })}`,
-      cols: [['Mã phiếu', 120], ['Đơn vị yêu cầu', 200], ['Người nhận hàng', 170], ['Hồ sơ ĐTMS', 150], ['Mã hàng', 120], ['Tên hàng', 240], ['ĐVT', 70], ['Số lượng', 100, 'r'], ['Tình trạng mua', 190, 'c'],
+      cols: [['Mã phiếu', 120], ['Đơn vị yêu cầu', 200], ['Người nhận hàng', 170], ['Hồ sơ ĐTMS', 150], ['Mã hàng', 120], ['Tên hàng', 240], ['ĐVT', 70], ['Số lượng', 100, 'r'], ['SL đã giao', 100, 'r'], ['SL đã nhập kho', 130, 'r'], ['SL đã xuất kho', 130, 'r'], ['Tình trạng mua', 190, 'c'],
         ['Ngày nhập kho', 120], ['Ngày KCS', 110], ['Ngày xuất kho', 120], ['Số ngày tồn', 110, 'r'], ['Trạng thái phiếu', 130, 'c']],
       href: (r) => ltHref(r.x),
       cell: (r) => `<td><a class="link" data-go="${ltHref(r.x)}">${esc(r.x.code)}</a></td><td>${k.clamp(r.x.unit)}</td><td>${k.clamp(pName(r.x.receiver))}</td><td>${ltLinkCell(r.x)}</td><td>${r.l.mcode ? esc(r.l.mcode) : dash}</td>
-        <td>${k.clamp(r.l.name)}</td><td>${esc(r.l.uom)}</td><td class="r num">${num(r.l.qty)}</td><td class="c">${buyBadge(r.x, r.l)}</td><td class="num">${r.l.inAt ? esc(dmy(r.l.inAt)) : dash}</td>
+        <td>${k.clamp(r.l.name)}</td><td>${esc(r.l.uom)}</td><td class="r num">${num(r.l.cap)}</td><td class="r num">${num(r.l.giao)}</td><td class="r num">${num(r.l.nk)}</td><td class="r num">${num(r.l.xk)}</td><td class="c">${buyBadge(r.x, r.l)}</td><td class="num">${r.l.inAt ? esc(dmy(r.l.inAt)) : dash}</td>
         <td class="num">${r.l.kcsAt ? esc(dmy(r.l.kcsAt)) : dash}</td><td class="num">${r.l.outAt ? esc(dmy(r.l.outAt)) : dash}</td><td class="r num">${r.age}</td><td class="c">${badge(...LT_ST[ltStKey(r.x)])}</td>`,
     });
   }
@@ -1811,17 +1994,17 @@
     const rows = nhAll().flatMap((x) => nhLines(x).map((l) => ({ x, l, code: `${x.code}:${l.id}` })));
     const open = rows.filter((r) => r.l.owe > 0);
     const info = { scr: 'SCR-QLTS-16', name: 'Công nợ theo phiếu NXK', uc: 'Blueprint F04 SCR16; RP-BR05; NH-BR13, NH-BR14; review 07/12 #525–529',
-      notes: ['Theo từng dòng hàng của giao dịch nợ hàng: SL yêu cầu, SL đã giao ban đầu, <b>SL nợ ban đầu = yêu cầu − đã giao ban đầu</b>, SL bổ sung (tổng các lần giao / trả bổ sung), <b>SL còn nợ = nợ ban đầu − bổ sung</b>. Mặc định chỉ dòng còn nợ; bỏ chọn để xem cả dòng đã trả đủ.',
+      notes: ['Theo từng dòng hàng của giao dịch nợ hàng: Số lượng theo phiếu, SL đã giao ban đầu, <b>SL nợ ban đầu = số lượng theo phiếu − đã giao ban đầu</b>, SL giao bổ sung (tổng các lần giao bổ sung), <b>SL còn nợ = nợ ban đầu − giao bổ sung</b>. Mặc định chỉ dòng còn nợ; bỏ chọn để xem cả dòng đã giao đủ (review 08/12 #574: nợ hàng chỉ có giao).',
         'Review 07/12: chỉ <b>ô tìm kiếm</b> (mã giao dịch, mã phiếu NXK, nội dung, đơn vị, mã / tên hàng, trạng thái hàng hoá), không có tìm kiếm nâng cao (#525); bỏ cột nhà cung cấp, hợp đồng (#526, #527); thêm mã giao dịch, nội dung phiếu, ngày tạo, ngày cập nhật (#528, #529). Bấm mã giao dịch mở chi tiết.'],
       q: ['P-QLTS-01', 'P-QLTS-05'], src: 'task-management (danh sách chỉ xem) · Xuất Excel listPage' };
     return k.listPage({
       id: 'qrnh', exp: 'Cong no theo phieu NXK', title: 'Công nợ theo phiếu NXK', ph: 'Tìm kiếm theo mã giao dịch, mã phiếu NXK, đơn vị, tên hàng', info,
-      top: '<style>button[data-tl="qrnh:adv"]{display:none}</style>' + kpi([['Giao dịch còn nợ', new Set(open.map((r) => r.x.code)).size], ['Dòng hàng còn nợ', open.length], ['Dòng đã trả một phần', rows.filter((r) => r.l.stK === 'PART').length]]) + onlyBox('nh', 'Chỉ hiện dòng còn nợ'),
+      top: '<style>button[data-tl="qrnh:adv"]{display:none}</style>' + kpi([['Giao dịch còn nợ', new Set(open.map((r) => r.x.code)).size], ['Dòng hàng còn nợ', open.length], ['Dòng đã giao một phần', rows.filter((r) => r.l.stK === 'PART').length]]) + onlyBox('nh', 'Chỉ hiện dòng còn nợ'),
       rows: () => rows.filter((r) => !RPT.nh || r.l.owe > 0),
       kwText: (r) => `${r.x.code} ${r.x.slip} ${r.x.content} ${Q.nhKinds[r.x.kind]} ${r.l.from} ${r.l.to} ${r.l.mcode} ${r.l.name} ${NHL_ST[r.l.stK][0]}`,
       empty: () => ({}), match: () => true, adv: () => '',
       cols: [['Trạng thái hàng hoá', 150, 'c'], ['Mã giao dịch', 130], ['Mã phiếu NXK', 150], ['Nội dung phiếu', 260], ['Loại nợ', 150], ['Ngày tạo', 110], ['Ngày cập nhật', 120], ['Đơn vị giao', 200], ['Đơn vị nhận', 200],
-        ['Mã hàng', 120], ['Tên hàng', 240], ['ĐVT', 70], ['SL yêu cầu', 100, 'r'], ['SL đã giao ban đầu', 150, 'r'], ['SL nợ ban đầu', 120, 'r'], ['SL bổ sung', 100, 'r'], ['SL còn nợ', 100, 'r']],
+        ['Mã hàng', 120], ['Tên hàng', 240], ['ĐVT', 70], ['Số lượng theo phiếu', 150, 'r'], ['SL đã giao ban đầu', 150, 'r'], ['SL nợ ban đầu', 120, 'r'], ['SL giao bổ sung', 130, 'r'], ['SL còn nợ', 100, 'r']],
       href: (r) => nhHref(r.x),
       cell: (r) => `<td class="c">${badge(...NHL_ST[r.l.stK])}</td><td><a class="link" data-go="${nhHref(r.x)}">${esc(r.x.code)}</a></td><td>${esc(r.x.slip)}</td><td>${k.clamp(r.x.content)}</td><td>${esc(Q.nhKinds[r.x.kind] || '')}</td>
         <td class="num">${esc(dmy(r.x.created))}</td><td class="num">${esc(dmy(nhUpd(r.x)))}</td><td>${k.clamp(r.l.from)}</td><td>${k.clamp(r.l.to)}</td><td>${r.l.mcode ? esc(r.l.mcode) : dash}</td><td>${k.clamp(r.l.name)}</td><td>${esc(r.l.uom)}</td>
@@ -1834,15 +2017,15 @@
     const f = e.target.closest && e.target.closest('[data-qlts-form]');
     if (!f) return;
     e.preventDefault();
-    ({ mt: mtSave, lt: ltSave, nh: nhSave, kg: kgSave, kho: khoSave })[f.dataset.qltsForm]();
+    ({ mt: mtSave, lt: ltSave, nh: nhSave, kg: kgSave, kho: khoSave })[f.dataset.qltsForm](e.submitter && e.submitter.dataset.qltsMode);
   });
   const IMP = {
     /* mt: Mã hàng, Tên, ĐVT, Mã Sloc (mã kho SAP), SL yêu cầu, Đơn giá, Đề tài dự án (mã, cách nhau bằng dấu phẩy) — review 03/12. */
     mt: [['TB-DO-0207', 'Máy phân tích phổ Keysight N9020B', 'Bộ', '1100-HL02', '1', '', 'NV-KHCN-2026-014'], ['', 'Bộ suy hao RF 10 dB', 'Cái', '1100-HL02', '4', '1900000', ''],
       ['PK-RF-0105', 'Cáp RF SMA-SMA 1 m', 'Sợi', '1100-HL02', '0', '', ''], ['', '', 'Cái', '', '2', '', '']],
-    /* lt: Mã hàng, Tên, Ký mã hiệu NSX, ĐVT, Số lượng, Đối tác giao, Ngày giao dự kiến — review 07/12 #535–537. */
-    lt: [['', 'Bộ nguồn DC di động 48 V / 20 A', 'MeanWell RSP-1000-48', 'Bộ', '2', 'Công ty CP Điện tử Hưng Phát', '20/12/2026'], ['', 'Ắc quy lithium 48 V 100 Ah', 'Narada 48NPFC100', 'Bộ', 'hai', '', '31/02/2026']],
-    /* nh: Mã hàng, Tên, ĐVT, SL yêu cầu, SL đã giao ban đầu, Đơn vị giao, Đơn vị nhận. */
+    /* lt: Mã hàng, Tên, Ký mã hiệu NSX, ĐVT, Số lượng, Mã Sloc (kho nhập), Đối tác giao, Ngày giao dự kiến — review 07/12 #535–537, P-QLTS-18. */
+    lt: [['', 'Bộ nguồn DC di động 48 V / 20 A', 'MeanWell RSP-1000-48', 'Bộ', '2', '1100-HL01', 'Công ty CP Điện tử Hưng Phát', '20/12/2026'], ['', 'Ắc quy lithium 48 V 100 Ah', 'Narada 48NPFC100', 'Bộ', 'hai', '', '', '31/02/2026']],
+    /* nh: Mã hàng, Tên, ĐVT, Số lượng theo phiếu, SL đã giao ban đầu, Đơn vị giao, Đơn vị nhận. */
     nh: [['TB-DO-0207', 'Máy phân tích phổ Keysight N9020B', 'Bộ', '3', '1', 'Kho Hòa Lạc', 'Trung tâm Vô tuyến'], ['', 'Bộ suy hao RF 10 dB', 'Cái', '10', '12', 'Kho Hòa Lạc', 'Trung tâm Vô tuyến']],
     /* kg: Mã hàng, Tên, ĐVT, Số lượng ký gửi. */
     kg: [['', 'Tủ rack mẫu thử 42U', 'Cái', '2'], ['', 'Bộ anten mẫu đối tác', 'Bộ', '']],
@@ -1859,12 +2042,12 @@
         cols.forEach(([h, , f, req, typ]) => { if (!keys.includes(f)) return; const v = String(data[f] || '').trim();
           if (req && !v) errs.push(`Thiếu ${h}.`); else if (typ === 'num' && v && !(f === 'given0' ? num0(v) >= 0 : num0(v) > 0)) errs.push(`${h} phải là số ${f === 'given0' ? 'không âm' : 'lớn hơn 0'}.`);
           else if (typ === 'date' && v && !fromDmy(v)) errs.push(`${h} phải đúng định dạng DD/MM/YYYY.`); });
-        if (kind === 'nh' && num0(data.given0) > num0(data.req)) errs.push('SL đã giao ban đầu không được lớn hơn SL yêu cầu.');
-        if (kind === 'mt' && String(data.kho || '').trim() && !khoBySloc(String(data.kho).trim())) errs.push('Mã Sloc không có trong danh mục kho.');
+        if (kind === 'nh' && num0(data.given0) > num0(data.req)) errs.push('SL đã giao ban đầu không được lớn hơn Số lượng theo phiếu.');
+        if ((kind === 'mt' || kind === 'lt') && String(data.kho || '').trim() && !khoBySloc(String(data.kho).trim())) errs.push('Mã Sloc không có trong danh mục kho.');
         else if (kind === 'mt' && String(data.mcode || '').trim() && num0(data.qty) > 0) { const st = atKhoOf(khoBySloc(String(data.kho).trim()), data.mcode); if (num0(data.qty) > st) errs.push(`Số lượng yêu cầu vượt tồn tại kho (còn ${num(st)}).`); }
         return { errs, data, cells: keys.map((k2) => data[k2]) };
       }),
-      commit: (ok) => { keep(); F.v.lines = F.v.lines.filter((l) => Object.values(l).some((v) => String(v || '').trim())).concat(ok.map((r) => Object.assign(LINE0[kind](), r.data, kind === 'mt' ? impMt(r.data) : {}))); delete F.err.lines; return ok.length; } });
+      commit: (ok) => { keep(); F.v.lines = F.v.lines.filter((l) => Object.values(l).some((v) => String(v || '').trim())).concat(ok.map((r) => Object.assign(LINE0[kind](), r.data, kind === 'mt' ? impMt(r.data) : kind === 'lt' ? { kho: khoBySloc(String(r.data.kho || '').trim()) || '' } : {}))); delete F.err.lines; return ok.length; } });
   }
   document.addEventListener('click', (e) => {
     const t = e.target;
@@ -1890,9 +2073,11 @@
     const pg = t.closest('[data-qlts-prog]'); if (pg) { ltProgDlg(pg.dataset.qltsProg); return; }
     const ap = t.closest('[data-qlts-ap]'); if (ap) { const [act, kind, code] = ap.dataset.qltsAp.split(':'); apDlg(act, kind, code); return; }
     const gx = t.closest('[data-qlts-ltgx]'); if (gx) { ltGxDlg(gx.dataset.qltsLtgx); return; }
+    const gb = t.closest('[data-qlts-gxbb]'); if (gb) { const [code, lan] = gb.dataset.qltsGxbb.split(':'); ltGxBb(code, lan); return; }
+    const gr = t.closest('[data-qlts-gxrecv]'); if (gr) { const [code, id] = gr.dataset.qltsGxrecv.split(':'); gxRecvDlg(code, id); return; }
     const an = t.closest('[data-qlts-annex]'); if (an) { MORE = null; annexDlg(an.dataset.qltsAnnex); return; }
     const ng = t.closest('[data-qlts-nhgt]'); if (ng) { nhGt(ng.dataset.qltsNhgt); return; }
-    const nb = t.closest('[data-qlts-nhbb]'); if (nb) { MORE = null; nhBb(nb.dataset.qltsNhbb); return; }
+    const nb = t.closest('[data-qlts-nhbb]'); if (nb) { MORE = null; const [code, lan] = nb.dataset.qltsNhbb.split(':'); nhBb(code, lan); return; }
     const kgs = t.closest('[data-qlts-kggui]'); if (kgs) { kgGui(kgs.dataset.qltsKggui); return; }
     const kgt = t.closest('[data-qlts-kgtra]'); if (kgt) { kgTra(kgt.dataset.qltsKgtra); return; }
     const kgb = t.closest('[data-qlts-kgbb]'); if (kgb) { MORE = null; const x = kgOf(kgb.dataset.qltsKgbb), y = x.tx.slice().sort((p, q) => (p.date < q.date ? -1 : 1)).pop(); kgBb(x.code, y ? y.type : 'GUI', y && y.date); }
