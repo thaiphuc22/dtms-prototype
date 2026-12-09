@@ -912,3 +912,47 @@ test('Danh mục dùng chung: Quản lý hàng hóa (giữ lại 08/12), kho, t�
   await expect(page.locator('.vtoast, .toast').last()).toContainText('không xoá được số dư');
   expect(page.errors).toEqual([]);
 });
+
+test('T117 Q2, Q3 (09/12): phiếu chỉ có Hợp đồng liên quan nhập kho được không cần Mã ĐXMS; đóng thủ công còn hàng giao trước chưa nhập kho phải nhập Số chứng từ xử lý', async ({ page }) => {
+  await fresh(page, '#/qlts/lay-truoc/LT-000006');
+  await as(page, 'thukho');
+  const x0 = await page.evaluate(() => { const x = Qlts.db().lt.find((y) => y.code === 'LT-000006'); return { hd: x.hd, dxms: x.dxms, l2: x.lines[1].dxms }; });
+  expect(x0.hd).toBeTruthy(); expect(x0.dxms || x0.l2).toBeFalsy();
+  // Q3: dòng 2 nhập kho 1 / 4 khi phiếu chỉ có Hợp đồng liên quan
+  await page.locator('[data-qlts-prog]').first().click();
+  await page.locator('.vmodal [data-qlts-pgd="inAt"]').fill('01/12/2026');
+  await page.locator('.vmodal [data-qlts-pnk="2"]').fill('1');
+  await page.locator('.vmodal [data-qlts-pon="1"]').uncheck();
+  await page.locator('.vmodal [data-qlts-pg-ok]').click();
+  await expect(page.locator('.vmodal')).toHaveCount(0);
+  // Giao dòng 2 cho đơn vị 3 cái (đã nhập 1) → còn 2 giao trước chưa nhập kho
+  await page.locator('[data-qlts-ltgx]').click();
+  const on1 = page.locator('.vmodal [data-qlts-on="1"]');
+  if (await on1.count()) await on1.uncheck();
+  await page.locator('.vmodal [data-qlts-q="2"]').fill('3');
+  await page.locator('.vmodal [data-qlts-ok]').click();
+  await expect(page.locator('.vmodal')).toHaveCount(0);
+  // Q2: đóng thủ công — bảng giao trước chưa nhập kho, bắt buộc số chứng từ
+  await page.locator('[data-qlts-more]').click();
+  await page.locator('[data-qlts-close]').click();
+  const dlg = page.locator('.vmodal');
+  await expect(dlg).toContainText('Hàng đã giao cho đơn vị nhưng chưa nhập kho');
+  await expect(dlg.locator('[data-qlts-cd]')).toHaveCount(1);
+  await page.locator('.vmodal [data-vsel="qlts-close-r"]').click();
+  await page.locator('.vsel-panel .vsel-opt').first().click();
+  const ok = dlg.locator('[data-qlts-cok]');
+  await ok.click();
+  await expect(dlg.locator('[data-qlts-cde="2"]')).toBeVisible();
+  await dlg.locator('[data-qlts-cd="2"]').fill('PNK-2026-1201');
+  await ok.click();
+  await expect(page.locator('.vmodal')).toHaveCount(0);
+  await expect(info(page)).toContainText('Đóng thủ công');
+  const r = await page.evaluate(() => { const x = Qlts.db().lt.find((y) => y.code === 'LT-000006');
+    return { doc: x.lines[1].closeDoc, log: x.log.some((g) => g.field === 'Xử lý giao trước chưa nhập kho' && /PNK-2026-1201/.test(g.to)), allOut: x.lines.every((l) => l.outAt),
+      xk1: x.mv.filter((y) => y.line === 1 && y.type === 'XK' && y.note === 'Đóng phiếu thủ công').map((y) => y.qty), nk1: x.mv.filter((y) => y.line === 1 && y.type === 'NK').reduce((t, y) => t + y.qty, 0) }; });
+  // Dòng 1 nhập kho 4, đã giao 3: đóng chỉ ghi xuất kho phần đã giao (3); 1 chiếc còn ở kho vẫn trong tồn
+  expect(r).toEqual({ doc: 'PNK-2026-1201', log: true, allOut: true, xk1: [3], nk1: 4 });
+  await page.getByText('Danh mục hàng hoá', { exact: true }).click();
+  await expect(page.locator('main .vcard:has(h3:text-is("Danh mục hàng hoá"))')).toContainText('CT PNK-2026-1201');
+  expect(page.errors).toEqual([]);
+});
