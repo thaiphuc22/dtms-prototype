@@ -140,3 +140,42 @@ test('#589: Lưu nháp hồ sơ điều chỉnh không hiện popup Thầu / H�
   await expect(page.locator('[data-kc-gate]')).toHaveCount(0);
   expect(page.errors).toEqual([]);
 });
+
+// Kho comment 09/12 đợt 2 (người dùng "Đồng ý toàn bộ theo đề xuất"): Nhi #592–#596, huylx4 #279.
+test('#592, #593, #595, #596, #279: hai danh sách không có cột Hồ sơ gốc; Trạng thái không còn Đã chuyển quy trình — hồ sơ chuyển quy trình là Dừng xử lý', async ({ page }) => {
+  for (const list of ['#/ho-so-ct-kdt', '#/ho-so-pd-kdt']) {
+    await fresh(page, list);
+    expect(await heads(page)).not.toContain('Hồ sơ gốc');
+    expect(await page.locator('main').innerText()).not.toContain('Đã chuyển quy trình');
+    await page.locator('[data-hk="adv"]').click();
+    await page.locator('[data-vsel="hkf-st"]').click();
+    const opts = await page.locator('.vsel-panel .vsel-opt').allInnerTexts();
+    expect(opts.map((t) => t.trim())).toEqual(expect.arrayContaining(['Bản nháp', 'Đang xử lý', 'Hoàn thành', 'Dừng xử lý']));
+    expect(opts.join('|')).not.toContain('Đã chuyển quy trình');
+    await page.keyboard.press('Escape');
+  }
+  await fresh(page, '#/ho-so-ct-kdt');
+  expect(await page.evaluate(() => [...new Set(Flow.kdtCases().filter((c) => c.st === 'moved').map((c) => Kdt.CASE_ST[Kdt.caseStKey(c)][0]))])).toEqual(['Dừng xử lý']);
+  expect(page.errors).toEqual([]);
+});
+
+test('#594: Tên khoản đầu tư bắt buộc, nhập khi Thêm mới hồ sơ chủ trương, KĐT mang tên đã nhập; điều chỉnh chỉ xem KĐT của hồ sơ gốc', async ({ page }) => {
+  await fresh(page, '#/ho-so-ct-kdt/create');
+  await expect(page.locator('#kc-kdtname')).toBeEditable();
+  await page.locator('#kc-name').fill('Hồ sơ chủ trương đầu tư phòng đo anten');
+  await page.locator('#kc-draft').click();
+  await expect(page.locator('.vfield.invalid .msg')).toHaveText(['Bạn cần nhập Tên khoản đầu tư.']);
+  await page.locator('#kc-kdtname').fill('Đầu tư phòng đo anten trường gần');
+  await page.locator('#kc-draft').click();
+  await expect(page).toHaveURL(/#\/task\//);
+  expect(await page.evaluate(() => Flow.kdtAll()[0].title)).toBe('Đầu tư phòng đo anten trường gần');
+  await expect(page.locator('#kc-kdtname')).toHaveValue('Đầu tư phòng đo anten trường gần');
+
+  await fresh(page, '#/ho-so-ct-kdt/dieu-chinh');
+  await page.locator('[data-vsel="kc-adj-of"]').click();
+  await page.locator('.vsel-panel .vsel-opt:not(.dis)').first().click();
+  await expect(page.locator('#kc-kdtname')).toHaveCount(0);
+  await expect(page.locator('#kc-kdtcode')).toBeDisabled();
+  await expect(page.locator('#kc-kdtcode')).toHaveValue(/^KĐT-\d{4}-\d{4} - .+/);
+  expect(page.errors).toEqual([]);
+});

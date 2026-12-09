@@ -90,13 +90,15 @@
   /* [Review 27/11 #142] Trạng thái hồ sơ: Bản nháp (hồ sơ đã tạo bằng Lưu nháp, việc lập hồ sơ chưa Gửi — bước 01/04/05 hoặc 50) / Đang xử lý /
      Hoàn thành / Dừng xử lý. [#177, người dùng 27/11: thống nhất theo hồ sơ ĐXMS] hồ sơ kết thúc do tổng mức vốn không thuộc luồng → Đã chuyển quy trình
      (như luong.js CASE_ST của ĐXMS). */
-  const CASE_ST = { draft: ['Bản nháp', 'default'], processing: ['Đang xử lý', 'info'], done: ['Hoàn thành', 'success'], moved: ['Đã chuyển quy trình', 'warning'], stopped: ['Dừng xử lý', 'default'],
+  const CASE_ST = { draft: ['Bản nháp', 'default'], processing: ['Đang xử lý', 'info'], done: ['Hoàn thành', 'success'], stopped: ['Dừng xử lý', 'default'],
     adjusting: ['Đang được điều chỉnh', 'warning'], adjusted: ['Đã được điều chỉnh', 'default'] }; /* T113 §4.1 */
   function caseStKey(c) {
     const a = c.st === 'done' || c.st === 'stopped' ? adjState(c) : null;
     if (a) return a;
     if (c.st === 'done') return 'done';
-    if (c.st === 'moved') return 'moved';
+    /* [Kho comment 09/12 Nhi #595, #596; huylx4 #279] hồ sơ kết thúc do chuyển quy trình hiện Dừng xử lý (thay #177 27/11 "Đã chuyển quy trình");
+       lý do ở cột Bước hiện tại của Chi tiết KĐT ("Kết thúc — đã chuyển quy trình (mã hồ sơ mới)") và màn Thông báo chuyển luồng. */
+    if (c.st === 'moved') return 'stopped';
     if (c.st !== 'processing') return 'stopped';
     const ks = (c.tasks || [c.task]).map(String), lap = LAP[(c.kind || 'CT') === 'KDT' ? 'KDT' : 'CT'];
     return c.flow !== 'MS14' && ks.length && ks.every((k) => lap.includes(k)) ? 'draft' : 'processing';
@@ -331,6 +333,7 @@
       if (d.kcCval) syncSum();
     }
     if (e.target.id === 'kc-name') { C.name = e.target.value; }
+    if (e.target.id === 'kc-kdtname') { C.kdtName = e.target.value; }
     if (e.target.id === 'kc-est') { C.est = vndToTy(e.target.value); delete C.err.est; syncLuong(); }
   });
   document.addEventListener('keydown', (e) => {
@@ -677,7 +680,7 @@
     .sort((a, b) => b.code.localeCompare(a.code));
   function resetCase(code, from) {
     const x = code ? Flow.findKdt(code) : null, ch = x ? Flow.kdtCtChoices(code) : [];
-    Object.assign(C, { kdt: x ? code : null, name: x ? x.title : '', err: {}, parent: ch[0] ? ch[0].code : null, est: ch[0] ? tyIn(ctTotal(ch[0], x)) : '', from: from || null });
+    Object.assign(C, { kdt: x ? code : null, name: x ? x.title : '', kdtName: x ? x.title : '', err: {}, parent: ch[0] ? ch[0].code : null, est: ch[0] ? tyIn(ctTotal(ch[0], x)) : '', from: from || null });
     C.kind = from || (x && blockOf(x, 'CT') && !blockOf(x, 'KDT') ? 'KDT' : 'CT');
     C.edit = null;
     C.adj = null;
@@ -689,7 +692,7 @@
   function resetFresh() {
     resetForm('create');
     XF.mode = 'case';
-    Object.assign(C, { kdt: null, kind: 'CT', name: '', err: {}, parent: null, est: '', from: 'CT', edit: null, adj: null, fresh: true });
+    Object.assign(C, { kdt: null, kind: 'CT', name: '', kdtName: '', err: {}, parent: null, est: '', from: 'CT', edit: null, adj: null, fresh: true });
     C.h = { pl: {}, files: [], rows: [], docs: [], seq: 0, t: {}, ai: {}, aiF: {} };
   }
   /* T45 §1.7: Thêm mới từ Danh sách hồ sơ chủ trương KĐT / hồ sơ phê duyệt KĐT (như Hồ sơ ĐXMS › Thêm mới, profile-form mode create):
@@ -946,7 +949,7 @@
       bpmn: kd ? 'MS13 task 50 (49 là AI) — một màn' : 'MS13 task 01–05 (02, 03 là AI / tích hợp) — một màn',
       notes: [
         kd ? '<b>T113 B1b — KĐT mỏng (D-175, 08/12):</b> không còn Chỉnh sửa KĐT — mọi dữ liệu kế thừa từ hồ sơ chủ trương đã chọn; muốn đổi thì Điều chỉnh hồ sơ chủ trương. Các câu "sửa ở Chỉnh sửa KĐT" dưới đây là lịch sử.'
-          : '<b>T113 B1b — KĐT mỏng (D-175, người dùng 08/12; Q10–Q13):</b> màn <b>không chọn Khoản đầu tư</b> — như Lập ĐXMS, người lập chọn <b>Đề tài / dự án</b> (chọn nhiều, D-104), hệ thống bóc tách theo dự toán (sửa / xóa / thêm dòng được), nhập <b>Đơn vị đề xuất</b>, <b>Lĩnh vực</b>, <b>Tính chất tài sản</b> (Loại khoản đầu tư vẫn tự điền theo đề tài). Ô <b>Khoản đầu tư</b> chỉ xem: "Hệ thống sinh khi Gửi" — KĐT (mã tự sinh, Tên = Tên hồ sơ) sinh khi Gửi hồ sơ chủ trương đầu tiên (Q10); Thêm mới sau hồ sơ Dừng xử lý là KĐT mới (Q12), muốn giữ KĐT thì dùng Điều chỉnh. <b>GIẢ LẬP</b>: prototype tạo bản ghi KĐT từ lúc Lưu nháp (ẩn khỏi Danh sách KĐT tới khi Gửi); thật: hồ sơ nháp giữ dữ liệu, BE tạo KĐT khi Gửi. Các ghi chú dưới về "chọn KĐT đã khai báo", "sửa ở Chỉnh sửa KĐT" là lịch sử.',
+          : '<b>T113 B1b — KĐT mỏng (D-175, người dùng 08/12; Q10–Q13):</b> màn <b>không chọn Khoản đầu tư</b> — như Lập ĐXMS, người lập chọn <b>Đề tài / dự án</b> (chọn nhiều, D-104), hệ thống bóc tách theo dự toán (sửa / xóa / thêm dòng được), nhập <b>Đơn vị đề xuất</b>, <b>Lĩnh vực</b>, <b>Tính chất tài sản</b> (Loại khoản đầu tư vẫn tự điền theo đề tài). Ô <b>Tên khoản đầu tư</b> bắt buộc, người lập nhập khi Thêm mới (kho comment 09/12 Nhi #594, người dùng 09/12 — thay "Tên = Tên hồ sơ" của Q10); hồ sơ điều chỉnh chỉ xem KĐT của hồ sơ gốc. KĐT (mã tự sinh) sinh khi Gửi hồ sơ chủ trương đầu tiên (Q10); Thêm mới sau hồ sơ Dừng xử lý là KĐT mới (Q12), muốn giữ KĐT thì dùng Điều chỉnh. <b>GIẢ LẬP</b>: prototype tạo bản ghi KĐT từ lúc Lưu nháp (ẩn khỏi Danh sách KĐT tới khi Gửi); thật: hồ sơ nháp giữ dữ liệu, BE tạo KĐT khi Gửi. Các ghi chú dưới về "chọn KĐT đã khai báo", "sửa ở Chỉnh sửa KĐT" là lịch sử.',
         kd ? '<b>Kho comment 30/11 (huylx4 #239, #240; người dùng 30/11):</b> thêm <b>Loại khoản đầu tư</b> và <b>Hình thành tài sản cố định</b> như hồ sơ chủ trương — chỉ xem, kế thừa KĐT / hồ sơ chủ trương (Hình thành TSCĐ đã khai báo ở hồ sơ chủ trương, Ban Tài chính xác nhận ở bước 11). <b>Tổng mức vốn KĐT</b> khoá, lấy theo <b>Tờ trình chủ trương đã phê duyệt</b> (tổng mức vốn của hồ sơ chủ trương đã chọn) — không nhập tay nữa, nên luồng KĐT tính theo đúng giá trị chủ trương; luật lệch luồng / Giải trình (D-103) vẫn giữ trong mã cho trường hợp tổng mức vốn chủ trương rơi vào luồng khác.'
           : '<b>Kho comment 30/11 (huylx4 #237):</b> thêm <b>Loại khoản đầu tư</b> chỉ xem, lấy theo KĐT đã chọn (căn cứ đầu vào — Loại khoản đầu tư của KĐT hệ thống điền theo Đề tài / dự án, Q-KDT-06). Thay mục #138 (27/11: hồ sơ không hiện Loại khoản đầu tư).',
         kd ? '<b>Kho comment 27/11 (Nhi #160–#165):</b> đầu card bóc tách chọn <b>Hồ sơ chủ trương</b> đã phê duyệt (KĐT suy theo hồ sơ chủ trương — bỏ ô Khoản đầu tư); bảng bóc tách kế thừa, không sửa; bỏ ô Loại, ô Luồng (luồng hệ thống vẫn tính theo Tổng mức vốn KĐT, lệch luồng vẫn hiện thanh vàng + Giải trình); <b>Tổng mức vốn KĐT nhập theo VNĐ</b>; bỏ dòng Tổng giá trị dự tính dưới bảng. ' +
@@ -1126,7 +1129,10 @@
           ${kd ? field('Tờ trình chủ trương đã phê duyệt', ro('kc-ctdoc', ctDocText(C.parent, x), 'Theo hồ sơ chủ trương đã chọn'))
       + field('Tổng mức vốn KĐT (VNĐ)', `<input class="vctl" id="kc-est" maxlength="25" placeholder="Nhập tổng mức vốn KĐT" value="${esc(estShow)}" ${estErr ? 'aria-invalid="true"' : ''} disabled>`, { req: true, err: estErr }) /* [#240 30/11] khoá — theo Tờ trình chủ trương đã phê duyệt (ctTotal của hồ sơ chủ trương) */
     : field('Quy trình', ro('kc-proc', 'Chưa xác định'))}
-          ${!kd ? field('Khoản đầu tư', ro('kc-kdtcode', x.code && shown(x) ? `${x.code} - ${x.title}` : '', 'Hệ thống sinh khi Gửi')) : ''}
+          ${/* [Kho comment 09/12 Nhi #594, người dùng 09/12] Tên khoản đầu tư bắt buộc, người lập nhập khi Thêm mới (thay Q10 "Tên KĐT = Tên hồ sơ"); Mã KĐT vẫn sinh khi Gửi.
+              Hồ sơ điều chỉnh: chỉ xem KĐT của hồ sơ gốc. */
+    kd ? '' : C.adj ? field('Khoản đầu tư', ro('kc-kdtcode', x.code ? `${x.code} - ${x.title}` : '', 'Theo hồ sơ gốc'))
+      : field('Tên khoản đầu tư', `<input class="vctl" id="kc-kdtname" maxlength="500" placeholder="Nhập tên khoản đầu tư" value="${esc(C.kdtName || '')}" ${err.kdtName ? 'aria-invalid="true"' : ''}>`, { req: true, err: err.kdtName, tip: 'Mã khoản đầu tư hệ thống sinh khi Gửi hồ sơ chủ trương đầu tiên.' })}
           ${!kd && !C.adj ? field('Đơn vị đề xuất', vSelect({ id: 'kc-unit', value: v.unit, searchable: true, placeholder: 'Chọn đơn vị đề xuất', invalid: !!err.unit, options: UNITS.map((u) => ({ value: u, label: u })), onChange: upd('unit') }), { req: true, err: err.unit })
     : field('Đơn vị đề xuất', ro('kc-unit', x.unit))}
           ${field('Người tạo', ro('kc-creator', ed ? Flow.state.creator : persona(Flow.state.persona).name))}
@@ -1172,13 +1178,15 @@
   const pad2 = (k) => (String(k).length < 2 ? '0' + k : String(k));
   async function saveLap(mode) {
     const send = mode === 'send';
-    const t = document.getElementById('kc-name'), ei = document.getElementById('kc-est');
+    const t = document.getElementById('kc-name'), ei = document.getElementById('kc-est'), tk = document.getElementById('kc-kdtname');
     if (t) C.name = t.value;
+    if (tk) C.kdtName = tk.value;
     if (ei && !ei.disabled) C.est = vndToTy(ei.value);
     const x = Flow.findKdt(C.kdt), kd = C.kind === 'KDT', ed = C.edit, v = XF.v, h = C.h, fresh = !!C.fresh && !kd && !x;
     const err = C.err = {};
     XF.err = {};
     if (!C.name.trim()) err.name = 'Bạn cần nhập Tên hồ sơ.';
+    if (!kd && !C.adj && !String(C.kdtName || '').trim()) err.kdtName = 'Bạn cần nhập Tên khoản đầu tư.';
     if (!ed && C.adj) { const g = Flow.kdtCases().find((c) => c.code === C.adj.of), b = g ? adjBlock(g) : 'Bạn cần chọn Hồ sơ cần điều chỉnh.'; if (b) err.adjOf = b; }
     else if (!ed && !fresh) { const b = blockOf(x, C.kind); if (b) err.kind = b; }
     const s = kd && !ed && !err.kind ? luongOf(x) : null;
@@ -1232,7 +1240,7 @@
     if (!kd) Object.assign(patch, { field: v.field, type: v.type, nature: v.nature, est: xest, tscd: v.tscd || null });
     const name = C.name.trim();
     /* T113 B1b (D-175): hồ sơ chủ trương lập mới (không điều chỉnh) — Tên, Đơn vị đề xuất của KĐT theo hồ sơ; lần lưu đầu tạo KĐT (Flow.createKdt — mã tự sinh). */
-    if (!kd && !C.adj) Object.assign(patch, { title: name, unit: v.unit });
+    if (!kd && !C.adj) Object.assign(patch, { title: String(C.kdtName).trim(), unit: v.unit }); /* #594: Tên KĐT nhập riêng */
     if (fresh) { C.kdt = Flow.createKdt(patch); C.fresh = false; XF.code = C.kdt; } else Flow.updateKdt(C.kdt, patch);
     let code = ed ? ed.code : null;
     if (!ed) {
@@ -1349,7 +1357,7 @@
         <div class="banner-bad">Tổng mức vốn thực tế ${old.total != null ? vndT(old.total) + ' ' : ''}không thuộc ngưỡng khoản đầu tư đơn giản (MS13). Hồ sơ ${esc(old.code)} đã kết thúc và chuyển xử lý theo ${esc(GROUP[to] || to)}.</div>
         <div class="ginfo c3">
         ${kvs('Mã hồ sơ', esc(old.code))}${kvs('Tên hồ sơ', esc(old.title || x.title), 'span2')}
-        ${kvs('Mã KĐT', `<a class="link-red" href="#/${href(code)}">${esc(code)}</a>`)}${kvs('Lĩnh vực', esc(catLabel('field', x.field)))}${kvs('Trạng thái', badge(CASE_ST.moved[0], CASE_ST.moved[1]))}
+        ${kvs('Mã KĐT', `<a class="link-red" href="#/${href(code)}">${esc(code)}</a>`)}${kvs('Lĩnh vực', esc(catLabel('field', x.field)))}${kvs('Trạng thái', `${badge(CASE_ST.stopped[0], CASE_ST.stopped[1])} <span class="cap">Chuyển quy trình</span>`)}
         ${kvs('Tổng mức vốn thực tế (gồm VAT)', vndT(old.total))}${kvs('Ngưỡng MS13 áp dụng', th ? esc(th) : null)}${kvs('Mức độ KĐT', esc(GROUP[to] || to))}
         ${kvs('Xác nhận hình thành TSCĐ', by(11))}${kvs('Xác nhận 04 yếu tố', by(12))}${kvs('Ngày chuyển luồng', esc(old.updated))}</div></section>
       <section class="vcard"><h3>Hồ sơ mới</h3>

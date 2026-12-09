@@ -9,7 +9,7 @@ const mainText = (page) => page.evaluate(() => {
   m.querySelectorAll('.info-i').forEach((x) => x.remove());
   return m.innerText;
 });
-// Cột thứ 4 là Mã hồ sơ (STT, Thao tác, Trạng thái, Mã); cột Hồ sơ gốc cũng có link mã nên phải bắt đúng cột.
+// Cột thứ 4 là Mã hồ sơ (STT, Thao tác, Trạng thái, Mã). Cột Hồ sơ gốc đã bỏ (kho comment 09/12 Nhi #592, #593).
 const row = (page, code) => page.locator('.vtable tbody tr', { has: page.locator(`td:nth-child(4) a.link:text-is("${code}")`) }).first();
 const openSel = (page, id) => page.locator(`[data-vsel="${id}"]`).click();
 const opt = (page, text) => page.locator('.vsel-panel .vsel-opt', { hasText: text }).first();
@@ -29,15 +29,15 @@ async function adjPd(page) {
   return page.evaluate(() => (window.Flow.kdtCases().find((c) => c.adj && c.adj.of === 'HS-2026-0012-2') || {}).code);
 }
 
-test('Danh sách hồ sơ: nút Điều chỉnh, cột Hồ sơ gốc, trạng thái gốc Đã được / Đang được điều chỉnh', async ({ page }) => {
+test('Danh sách hồ sơ: nút Điều chỉnh, không có cột Hồ sơ gốc (#592, #593), trạng thái gốc Đã được / Đang được điều chỉnh', async ({ page }) => {
   await fresh(page, '#/ho-so-ct-kdt');
   await expect(page.locator('[data-hk-adj]')).toHaveText('Điều chỉnh');
-  await expect(page.locator('.vtable th', { hasText: 'Hồ sơ gốc' })).toHaveCount(1);
+  await expect(page.locator('.vtable th', { hasText: 'Hồ sơ gốc' })).toHaveCount(0);
   await page.fill('#hk-kw', 'KĐT-2026-0023');
   await page.press('#hk-kw', 'Enter');
   await expect(row(page, 'HS-2026-0023').locator('.vbadge')).toHaveText('Đã được điều chỉnh');
   await expect(row(page, 'HS-2026-0150').locator('.vbadge')).toHaveText('Hoàn thành');
-  await expect(row(page, 'HS-2026-0150')).toContainText('HS-2026-0023 (lần 1)');
+  await expect(row(page, 'HS-2026-0150')).not.toContainText('HS-2026-0023 (lần 1)'); // #592, #593: hồ sơ gốc xem ở Chi tiết hồ sơ
   // 09/12: cột Loại hồ sơ (sau Mã hồ sơ) Tạo mới / Điều chỉnh, như Loại ĐXMS.
   await expect(row(page, 'HS-2026-0150').locator('td').nth(4)).toHaveText('Điều chỉnh');
   await expect(row(page, 'HS-2026-0023').locator('td').nth(4)).toHaveText('Tạo mới');
@@ -47,7 +47,7 @@ test('Danh sách hồ sơ: nút Điều chỉnh, cột Hồ sơ gốc, trạng t
   await page.press('#hk-kw', 'Enter');
   await expect(row(page, 'HS-2026-0012-2').locator('.vbadge')).toHaveText('Đang được điều chỉnh');
   await expect(row(page, code).locator('.vbadge')).toHaveText('Đang xử lý');
-  await expect(row(page, code)).toContainText('HS-2026-0012-2 (lần 1)');
+  await expect(row(page, code)).not.toContainText('HS-2026-0012-2 (lần 1)');
   expect(page.errors).toEqual([]);
 });
 

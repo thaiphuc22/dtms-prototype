@@ -27,6 +27,7 @@ const popup = (page) => page.locator('[data-lf-ai-pop]');
 // T113 B1b (D-175): màn không chọn KĐT — chọn đề tài (KHN-2027-DTPT, như KĐT-2026-0021 trước), Lĩnh vực, Tính chất tài sản; hệ thống bóc tách sẵn.
 const startCt = async (page) => {
   await page.locator('#kc-name').fill('Đầu tư hệ thống in 3D kim loại công nghiệp');
+  await page.locator('#kc-kdtname').fill('Đầu tư hệ thống in 3D kim loại công nghiệp'); // #594: Tên khoản đầu tư bắt buộc
   await pick(page, 'kc-nv', 'KHN-2027-DTPT');
   await pick(page, 'kc-field', 'KHAC');
   await pick(page, 'kc-nature', 'TICH_HOP');

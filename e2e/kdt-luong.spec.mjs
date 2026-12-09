@@ -144,7 +144,8 @@ test('Nhánh phụ SCR-66: KĐT-2026-0033 (lĩnh vực Khác, 96 tỷ) vượt n
   expect(await lastToast(page)).toContain('chuyển luồng MS14');
   await expect(page.locator('.pg-title')).toContainText('Thông báo chuyển luồng');
   await expect(m).toContainText('HS-2026-0033');
-  await expect(m).toContainText('Đã chuyển quy trình'); // review 27/11 #177: thống nhất theo ĐXMS
+  await expect(m).toContainText('Dừng xử lý'); // kho comment 09/12 #595, #596, #279 (thay #177)
+  await expect(m).toContainText('Chuyển quy trình');
   await expect(m.locator('.vtable tbody tr')).toHaveCount(1);
   await expect(m.locator('.vtable tbody tr')).toContainText('HS-2026-0127');
   await expect(m.locator('.vtable tbody tr')).toContainText('Thông thường'); // T56 Q7
