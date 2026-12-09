@@ -120,12 +120,43 @@ test('Mượn trả: thiếu trường báo lỗi; lập phiếu → Thủ kho g
   expect(page.errors).toEqual([]);
 });
 
-test('Mượn trả: phiếu quá hạn có cảnh báo, không có nút Đóng phiếu (#490); lấy hàng trước vẫn đóng thủ công, phải chọn lý do', async ({ page }) => {
+test('Mượn trả: phiếu quá hạn có cảnh báo; D-178 đóng thủ công (TTMS / Thủ kho, phải chọn lý do, dòng Đã trả đủ, giữ số lượng, thôi tính Đang cho mượn); lấy hàng trước vẫn đóng thủ công', async ({ page }) => {
   await fresh(page, '#/qlts/muon-tra/MT-000007');
   await as(page, 'thukho');
   await expect(page.locator('main .hd-alert.error')).toContainText('quá hạn trả');
   await expect(page.locator('[data-qlts-giao], [data-qlts-tra]').first()).toBeVisible();
+  // D-178 (T115): người lập không thấy nút Đóng phiếu
+  const creator = await page.evaluate(() => Qlts.db().mt.find((x) => x.code === 'MT-000007').creator);
+  await as(page, creator);
   await expect(page.locator('[data-qlts-close]')).toHaveCount(0);
+  await as(page, 'thukho');
+  const before = await page.evaluate(() => { const x = Qlts.db().mt.find((y) => y.code === 'MT-000007'); const l = Qlts.mtLines(x).find((z) => z.mcode && z.owe > 0);
+    const r = Qlts.stockRows().find((y) => y.mcode === l.mcode && y.lent > 0); return { owe: l.owe, mcode: l.mcode, lent: r ? r.lent : 0, book: r ? r.book : 0, tx: x.tx.length }; });
+  expect(before.owe).toBeGreaterThan(0);
+  await page.locator('[data-qlts-more]').click();
+  await page.locator('[data-qlts-close="mt:MT-000007"]').click();
+  await expect(page.locator('.vmodal')).toContainText('chưa trả đủ');
+  const okMt = page.locator('.vmodal .vmodal-acts .vbtn').last();
+  await okMt.click();
+  await expect(page.locator('.vmodal [data-qlts-cr-err]')).toBeVisible();
+  await page.locator('.vmodal [data-vsel="qlts-close-r"]').click();
+  await page.locator('.vsel-panel .vsel-opt').first().click();
+  await page.locator('.vmodal [data-qlts-cn]').fill('Đơn vị đã thống nhất với TTMS.');
+  await okMt.click();
+  await expect(page.locator('.vmodal')).toHaveCount(0);
+  await expect(info(page)).toContainText('Thủ công');
+  await expect(info(page)).toContainText('Đóng thủ công bởi');
+  await expect(page.locator('[data-qlts-giao], [data-qlts-tra], [data-qlts-close]')).toHaveCount(0);
+  const after = await page.evaluate((b) => { const x = Qlts.db().mt.find((y) => y.code === 'MT-000007'); const ls = Qlts.mtLines(x);
+    const r = Qlts.stockRows().find((y) => y.mcode === b.mcode && y.book === b.book) || {}; return { st: Qlts.mtStKey(x), allFull: ls.every((l) => l.tSt[0] === 'Đã trả đủ'), owe: ls.find((l) => l.mcode === b.mcode).owe, tx: x.tx.length, lent: r.lent || 0, book: r.book }; }, before);
+  expect(after).toEqual({ st: 'DONG', allFull: true, owe: before.owe, tx: before.tx, lent: before.lent - before.owe, book: before.book });
+  await page.locator('[role="tab"]', { hasText: 'Lịch sử giao trả' }).click();
+  await expect(page.locator('main .vtable').last()).toContainText('Đóng thủ công');
+  // Tab Đóng của danh sách có cột Hình thức đóng
+  await go(page, 'qlts/muon-tra');
+  await page.locator('[data-qlts-mttab="DONG"]').click();
+  await expect(page.locator('main .vtable thead')).toContainText('Hình thức đóng');
+  await expect(page.locator('main .vtable tbody tr', { hasText: 'MT-000007' })).toContainText('Thủ công');
   // Q1 D-172: Lấy hàng trước, PO giữ đóng thủ công
   const lt = await page.evaluate(() => Qlts.db().lt.find((x) => !x.closed && x.appr.st === 'OK').code);
   await go(page, 'qlts/lay-truoc/' + lt);

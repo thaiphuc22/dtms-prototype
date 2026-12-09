@@ -51,7 +51,7 @@
   };
 
   /* ---------- Lưu trữ ---------- */
-  const KEY = 'qlts-proto-v6'; // v6 (09/12): lấy hàng trước nhập / xuất kho theo số lượng từng lần (P-QLTS-18), dự thảo — bỏ dữ liệu cũ lưu trên máy người xem
+  const KEY = 'qlts-proto-v7'; // v7 (09/12): phiếu mượn có lại đóng thủ công (D-178, T115) — dữ liệu mẫu đổi; // v6 (09/12): lấy hàng trước nhập / xuất kho theo số lượng từng lần (P-QLTS-18), dự thảo — bỏ dữ liệu cũ lưu trên máy người xem
   let DB = null;
   function db() {
     if (DB) return DB;
@@ -251,6 +251,9 @@
   const mtHref = (x) => 'qlts/muon-tra/' + encodeURIComponent(x.code);
   /* Review 07/12: sửa khi chưa duyệt (Chờ duyệt / Từ chối) — phiếu đã duyệt giữ nguyên nội dung TTMS đã duyệt. */
   const mtCanEdit = (x) => !x.closed && !x.tx.length && !approved(x) && (isStore() || x.creator === pid());
+  /* D-178 (T115, 09/12, thay D-172 phần phiếu mượn): đóng thủ công khi phiếu Đã duyệt / Đang giao — TTMS, Thủ kho (MT-BR19, CM-BR08/09). Thật: API đóng phiếu kiểm quyền theo vai trò. */
+  const mtCanClose = (x) => !x.closed && approved(x) && (isStore() || isTtms());
+  const MT_CLOSE = (x) => (x.closed ? (x.closed.manual ? ['Thủ công', 'warning'] : ['Tự động', 'success']) : null);
   /* MT-BR18: tất cả dòng Đã trả đủ → hệ thống tự đóng phiếu. */
   function mtAuto(x) { if (!x.closed && mtLines(x).every((l) => l.full)) { x.closed = { by: 'system', at: now(), reason: '', manual: false }; return true; } return false; }
 
@@ -258,7 +261,7 @@
     // Theo: fe/repo-khcn-bpmn-fe task-management (danh sách đối tượng) — khuôn listPage chung (Thau.kit)
     const k = K();
     const info = { scr: 'SCR-QLTS-01', name: 'Danh sách phiếu mượn trả tài sản', uc: 'Blueprint F01 SCR01; BBLV QLTS 01/12/2026 §2.2; review 03/12 #393, #399–#403',
-      notes: ['Phiếu đề xuất mượn tài sản <b>đã có sẵn trong kho</b> (MT-BR01). Trạng thái phiếu: <b>Chờ duyệt</b> (vừa lập, chờ TTMS), <b>Đã duyệt</b> (chưa giao), <b>Đang giao</b> (đã giao ít nhất một dòng), <b>Đóng</b> (mọi dòng trả đủ hoặc đã lập phiếu xuất — hệ thống tự đóng; không đóng thủ công, review 04/12 #490), <b>Từ chối</b>.',
+      notes: ['Phiếu đề xuất mượn tài sản <b>đã có sẵn trong kho</b> (MT-BR01). Trạng thái phiếu: <b>Chờ duyệt</b> (vừa lập, chờ TTMS), <b>Đã duyệt</b> (chưa giao), <b>Đang giao</b> (đã giao ít nhất một dòng), <b>Đóng</b> (mọi dòng trả đủ hoặc đã lập phiếu xuất — hệ thống tự đóng; hoặc TTMS / Thủ kho <b>đóng thủ công</b> — D-178, thay review 04/12 #490; tab Đóng có cột Hình thức đóng Tự động / Thủ công), <b>Từ chối</b>.',
         'Review 07/12 #552: lập phiếu xong là <b>gửi TTMS duyệt</b> trên hệ thống; chỉ phiếu Đã duyệt mới cập nhật giao hàng (GIẢ LẬP P-QLTS-16). Tab theo vòng đời Chờ duyệt → Đã duyệt → Đang giao → Đóng → Từ chối (review 03/12 #393); TTMS mặc định mở tab Chờ duyệt, người khác mở tab Đã duyệt.',
         '<b>Quá hạn</b>: ngày hiện tại sau Hạn trả, phiếu chưa đóng và còn số lượng nợ (MT-BR20) — tô đỏ cả dòng (#403). Bỏ cột Tiến độ giao, Tiến độ trả (#400, #401); <b>Tổng số lượng</b> cộng số lượng yêu cầu mọi dòng, <b>Tổng tiền</b> = Σ số lượng × đơn giá (#399, đơn giá GIẢ LẬP P-QLTS-13).',
         'Kho và Đề tài dự án quản lý theo từng dòng hàng của phiếu (mỗi dòng một Mã Sloc, chọn được nhiều đề tài) nên danh sách không còn cột Kho, Đề tài dự án (review 04/12 #487, #488); Tìm kiếm nâng cao vẫn lọc được theo kho, đề tài của các dòng.',
@@ -279,12 +282,12 @@
         ${sel('kho', 'Kho', { options: optL(khoNames(true)) })}${sel('project', 'Đề tài dự án', { options: projOpts() })}
         ${sel('over', 'Tình trạng quá hạn', { searchable: false, options: [{ value: 'Y', label: 'Quá hạn' }, { value: 'N', label: 'Chưa quá hạn' }] })}${range('from', 'to', 'Ngày tạo')}`,
       cols: [['Thao tác', 90, 'c'], ['Trạng thái', 120, 'c'], ['Mã phiếu', 120], ['Ngày tạo', 150], ['Người nhận quản lý tài sản', 200], ['Đơn vị', 190], ['Loại mượn', 240],
-        ['Ngày bắt đầu mượn', 140], ['Hạn trả', 120], ['Tổng số lượng', 120, 'r'], ['Tổng tiền (VNĐ)', 160, 'r'], ['Quá hạn', 110, 'c'], ['Người tạo', 170]],
+        ['Ngày bắt đầu mượn', 140], ['Hạn trả', 120], ['Tổng số lượng', 120, 'r'], ['Tổng tiền (VNĐ)', 160, 'r'], ['Quá hạn', 110, 'c'], ['Người tạo', 170]].concat(tab === 'DONG' ? [['Hình thức đóng', 130, 'c']] : []),
       href: mtHref,
       cell: (x) => { const over = mtOver(x); return `<td class="c"><div class="acts">${over ? '<span class="qlts-over-row" hidden></span>' : ''}${mtCanEdit(x) ? ibtn('edit', 'Sửa', `data-go="${mtHref(x)}/edit"`) : ''}</div></td>
         <td class="c">${badge(...MT_ST[mtStKey(x)])}</td><td><a class="link" data-go="${mtHref(x)}">${esc(x.code)}</a></td><td class="num">${esc(dmy(x.created))}</td><td>${k.clamp(pName(x.receiver))}</td><td>${k.clamp(x.unit)}</td>
         <td>${k.clamp(Q.purposes[x.purpose])}</td><td class="num">${esc(dmy(x.start))}</td><td class="num${over ? ' due-over' : ''}">${esc(dmy(x.due))}</td>
-        <td class="r num">${num(mtQty(x))}</td><td class="r num">${money(mtMoney(x))}</td><td class="c">${over ? badge('Quá hạn', 'error') : dash}</td><td>${k.clamp(pName(x.creator))}</td>`; },
+        <td class="r num">${num(mtQty(x))}</td><td class="r num">${money(mtMoney(x))}</td><td class="c">${over ? badge('Quá hạn', 'error') : dash}</td><td>${k.clamp(pName(x.creator))}</td>${tab === 'DONG' ? `<td class="c">${x.closed ? badge(...MT_CLOSE(x)) : dash}</td>` : ''}`; },
     });
   }
   /* #393: tab trạng thái của danh sách phiếu mượn; đổi tab về trang 1. #403: dòng quá hạn tô nền đỏ nhạt (đánh dấu bằng span ẩn trong ô đầu). */
@@ -501,7 +504,7 @@
     const info = { scr: 'SCR-QLTS-03', name: 'Chi tiết phiếu mượn trả tài sản', uc: 'Blueprint F01 SCR03–SCR05; MT-BR08…24; BBLV 01/12 §2.2',
       notes: ['Mỗi dòng theo dõi riêng <b>trạng thái giao</b> (Chưa giao / Đã giao một phần / Đã giao đủ) và <b>trạng thái trả</b> (Chưa trả / Đã trả một phần / Đã trả đủ) — tách hai trường để một dòng vừa giao một phần vừa trả một phần.',
         'Số lượng: chưa giao = yêu cầu − đã giao; đã trả = trả hàng vật lý + lập phiếu xuất; còn nợ = đã giao − đã trả (MT-BR13, MT-BR16). <b>Cập nhật giao / trả hàng</b> cho một, nhiều hoặc toàn bộ dòng (chọn dòng ở bảng, không chọn thì lấy mọi dòng còn hàng) — BBLV yêu cầu cập nhật nhiều / tất cả một lúc.',
-        'Mọi dòng Đã trả đủ → hệ thống <b>tự đóng phiếu</b> (MT-BR18). Review 04/12 #490: <b>không đóng phiếu thủ công</b> — phần đơn vị giữ lại / không trả về ghi bằng loại trả <b>Lập phiếu xuất</b> (kèm mã phiếu xuất) nên phiếu vẫn tự đóng theo số thực tế. Phiếu đã đóng chỉ xem (MT-BR21).',
+        'Mọi dòng Đã trả đủ → hệ thống <b>tự đóng phiếu</b> (MT-BR18). <b>D-178 (09/12, thay review 04/12 #490):</b> có lại <b>Đóng phiếu</b> thủ công (BBLV 01/12 §2.2, MT-BR19) ở Thao tác khác khi phiếu Đã duyệt / Đang giao, chỉ <b>TTMS, Thủ kho</b>: chọn lý do (bắt buộc) + ghi chú; mọi dòng chuyển trạng thái trả <b>Đã trả đủ</b> nhưng <b>giữ nguyên số lượng thực tế</b>, không sinh giao dịch trả; phần còn nợ thôi tính Đang cho mượn ở tồn kho, tồn sổ sách không đổi (muốn trừ tồn thì ghi loại trả Lập phiếu xuất trước khi đóng). Thông tin chung ghi <b>Hình thức đóng</b> Tự động / Thủ công, người, thời điểm, lý do; tab Lịch sử giao trả có dòng Đóng thủ công. Phiếu đã đóng chỉ xem, không mở lại (MT-BR21).',
         'Kho (Mã Sloc) và Đề tài dự án theo từng dòng ở tab Danh mục hàng hoá; Thông tin chung không còn ô Kho (#489).',
         '<b>Xuất tờ trình</b> (đề xuất mượn) ở hàng nút chính (review 02/12 #333); trình ký ngoài hệ thống, tải bản đã ký lên tab Hồ sơ (không bắt buộc). Lần giao / trả đính kèm được tệp (#357); tab Danh mục hàng hoá có Xuất Excel (#332).',
         'Review 03/12: Cập nhật giao hàng ghi <b>Người giao</b>, <b>Vị trí giao</b> và <b>Chất lượng tài sản</b> từng dòng (#420); Cập nhật trả hàng ghi <b>Người trả</b>, <b>Tình trạng lúc trả</b> và <b>Loại trả</b> từng dòng — Trả hàng vật lý / Lập phiếu xuất (kèm Mã phiếu xuất) (#423, #425).',
@@ -513,12 +516,13 @@
       mtCanEdit(x) ? `<button type="button" class="vbtn ghost" data-go="${mtHref(x)}/edit">Chỉnh sửa</button>` : '',
       x.tx.some((y) => y.type === 'GIAO') ? `<button type="button" class="vbtn ghost" data-qlts-bb="GIAO:${esc(x.code)}">Xuất biên bản bàn giao theo ngày</button>` : '',
       x.tx.some((y) => y.type !== 'GIAO') ? `<button type="button" class="vbtn ghost" data-qlts-bb="TRA:${esc(x.code)}">Xuất biên bản trả hàng theo ngày</button>` : '',
-      `<button type="button" class="vbtn ghost" data-qlts-up="mt:${esc(x.code)}">Tải hồ sơ lên</button>`].filter(Boolean);
+      `<button type="button" class="vbtn ghost" data-qlts-up="mt:${esc(x.code)}">Tải hồ sơ lên</button>`,
+      mtCanClose(x) ? `<button type="button" class="vbtn ghost" data-qlts-close="mt:${esc(x.code)}">Đóng phiếu</button>` : ''].filter(Boolean);
     /* Review 02/12 #333: nút Xuất tờ trình (đề xuất mượn theo mẫu, trình ký ngoài hệ thống) đưa ra hàng nút chính thay vì nằm trong Thao tác khác. */
     const right = `<button type="button" class="vbtn secondary" data-qlts-exp="To-trinh-de-xuat-muon-${esc(x.code)}.docx">${icon('download')} Xuất tờ trình</button>` + apBtns('mt', x)
       + (canGiao ? `<button type="button" class="vbtn ${canTra ? 'secondary red' : 'primary'}" data-qlts-giao="${esc(x.code)}">Cập nhật giao hàng</button>` : '')
       + (canTra ? `<button type="button" class="vbtn primary" data-qlts-tra="${esc(x.code)}">Cập nhật trả hàng</button>` : '')
-      + more('mt:' + x.code, items); // #490: không còn nút Đóng phiếu (đóng tự động theo số thực tế)
+      + more('mt:' + x.code, items); // D-178: Đóng phiếu thủ công nằm trong Thao tác khác
     const alert = apAlert(x, 'Phiếu mượn') || (over ? `<div class="hd-alerts"><div class="hd-alert error">${icon('info')}<span>Phiếu đã quá hạn trả ${days(x.due, Q.today)} ngày (hạn ${esc(dmy(x.due))}), còn ${num(mtOwe(x))} đơn vị hàng chưa trả.</span></div></div>` : '');
     const closedTxt = x.closed ? (x.closed.manual ? `Đóng thủ công bởi ${esc(pName(x.closed.by))} lúc ${esc(dmy(x.closed.at))} — ${esc(x.closed.reason)}` : `Tự động đóng lúc ${esc(dmy(x.closed.at))} (mọi dòng đã trả đủ)`) : null;
     const tInfo = k.card('Thông tin chung', `<div class="ginfo c3">
@@ -527,7 +531,7 @@
         ${k.kv('Ngày bắt đầu mượn', esc(dmy(x.start)))}${k.kv('Hạn trả', over ? `<span class="t-err">${esc(dmy(x.due))}</span>` : esc(dmy(x.due)))}${k.kv('Số lượng còn nợ', num(mtOwe(x)))}
         ${k.kv('Tổng số lượng', num(mtQty(x)))}${k.kv('Tổng tiền (VNĐ)', money(mtMoney(x)))}${k.kv('Ngày tạo', esc(dmy(x.created)))}
         ${k.kv('Tiến độ giao', `${ls.filter((l) => l.giao >= l.qty).length}/${ls.length} dòng giao đủ`)}${k.kv('Tiến độ trả', `${ls.filter((l) => l.full || l.manual).length}/${ls.length} dòng trả đủ`)}${k.kv('Người tạo', esc(pName(x.creator)))}
-        ${apKv(k, x)}${k.kv('Đóng phiếu', closedTxt, 'span2')}
+        ${apKv(k, x)}${k.kv('Hình thức đóng', x.closed ? badge(...MT_CLOSE(x)) : null)}${k.kv('Đóng phiếu', closedTxt)}
         ${k.kv('Trích yếu nội dung mượn', x.note ? esc(x.note) : null, 'span3')}</div>`);
     const ids = ok ? ls.filter((l) => (l.chua > 0 || l.owe > 0)).map((l) => l.id) : [];
     /* Review 02/12 #332: Xuất Excel danh mục hàng hoá của phiếu. */
@@ -541,8 +545,9 @@
       <td class="c">${badge(...l.tSt)}${l.manual ? '<div class="cap">Đóng thủ công</div>' : ''}</td><td class="c">${over && l.owe > 0 ? badge('Quá hạn', 'error') : dash}</td>`)}`);
     const tHist = () => k.card('Lịch sử giao trả', k.table([['Mã giao dịch', 140], ['Loại giao dịch', 150], ['Mã hàng', 120], ['Tên hàng', 260], ['Số lượng', 100, 'r'], ['Ngày thực tế', 120], ['Người giao / người trả', 180], ['Vị trí giao', 200],
       ['Chất lượng / tình trạng', 220], ['Mã phiếu xuất', 150], ['Tệp đính kèm', 240], ['Người cập nhật', 180], ['Thời gian cập nhật', 150], ['Ghi chú', 260]],
-      x.tx.slice().sort((a, b) => (a.at < b.at ? 1 : -1)),
-      (y) => { const l = x.lines.find((z) => z.id === y.line) || {}; return `<td>${esc(`${x.code}-${String(y.id).padStart(2, '0')}`)}</td><td>${badge(MT_TX[y.type], y.type === 'GIAO' ? 'info' : 'success')}</td><td>${l.mcode ? esc(l.mcode) : dash}</td><td>${k.clamp(l.name)}</td>
+      (x.closed && x.closed.manual ? [{ id: 0, type: 'DONG', at: x.closed.at, date: x.closed.at.slice(0, 10), by: x.closed.by, note: x.closed.reason }] : []).concat(x.tx.slice().sort((a, b) => (a.at < b.at ? 1 : -1))),
+      (y) => { if (y.type === 'DONG') return `<td>${dash}</td><td>${badge('Đóng thủ công', 'warning')}</td><td>${dash}</td><td>Toàn bộ phiếu</td><td class="r num">${dash}</td><td class="num">${esc(dmy(y.date))}</td>${`<td>${dash}</td>`.repeat(5)}<td>${esc(pName(y.by))}</td><td class="num">${esc(dmy(y.at))}</td><td>${k.clamp(y.note)}</td>`;
+        const l = x.lines.find((z) => z.id === y.line) || {}; return `<td>${esc(`${x.code}-${String(y.id).padStart(2, '0')}`)}</td><td>${badge(MT_TX[y.type], y.type === 'GIAO' ? 'info' : 'success')}</td><td>${l.mcode ? esc(l.mcode) : dash}</td><td>${k.clamp(l.name)}</td>
         <td class="r num">${num(y.qty)}</td><td class="num">${esc(dmy(y.date))}</td><td>${y.person ? k.clamp(pName(y.person)) : dash}</td><td>${y.place ? k.clamp(y.place) : dash}</td><td>${y.cond ? k.clamp(y.cond) : dash}</td>
         <td>${y.pxk ? esc(y.pxk) : dash}</td><td>${(y.files || []).length ? y.files.map((f) => `<a class="link" data-qlts-dl="${esc(f)}">${esc(f)}</a>`).join('<br>') : dash}</td>
         <td>${esc(pName(y.by))}</td><td class="num">${esc(dmy(y.at))}</td><td>${y.note ? k.clamp(y.note) : dash}</td>`; }));
@@ -745,8 +750,26 @@
       } });
   }
 
-  /* ---------- Đóng phiếu thủ công (CM-BR08, CM-BR09) — còn dùng cho Lấy hàng trước (phiếu mượn bỏ đóng thủ công #490, PO bỏ 07/12) ---------- */
+  /* ---------- Đóng phiếu thủ công (CM-BR08, CM-BR09) — Lấy hàng trước và phiếu mượn trả (D-178 có lại, 09/12; PO bỏ 07/12) ---------- */
+  function mtCloseDlg(code) {
+    const x = mtOf(code); if (!x || !mtCanClose(x)) return;
+    const ls = mtLines(x), notFull = ls.filter((l) => !l.full), chua = sum(ls, (l) => Math.max(0, l.chua)), owe = mtOwe(x);
+    let reason = null;
+    const selO = () => ({ id: 'qlts-close-r', value: reason, options: optL(Q.mtCloseReasons), placeholder: 'Chọn lý do đóng', onChange: (v) => { reason = v; m.el.querySelector('[data-qlts-cr]').innerHTML = vSelect(selO()); } });
+    const m = vModal({ title: 'Đóng phiếu', size: 'md', body: `<div><p>Bạn chắc chắn muốn đóng thủ công phiếu <b>${esc(x.code)}</b>? Phiếu còn <b>${notFull.length}</b> dòng chưa trả đủ: <b>${num(chua)}</b> chưa giao, <b>${num(owe)}</b> còn nợ. Sau khi đóng, mọi dòng chuyển trạng thái trả <b>Đã trả đủ</b>; số lượng giao / trả thực tế giữ nguyên, không ghi thêm giao dịch trả; phần còn nợ thôi tính Đang cho mượn ở tồn kho. Phiếu đã đóng không cập nhật được nữa.</p>
+        <div class="vfield"><div class="lr"><label>Lý do đóng</label><span class="req">*</span></div><div data-qlts-cr>${vSelect(selO())}</div><p class="msg" data-qlts-cr-err hidden>Bạn cần chọn Lý do đóng.</p></div>
+        <div class="vfield"><div class="lr"><label>Ghi chú</label></div><textarea class="vctl" rows="2" maxlength="1000" data-qlts-cn placeholder="Nhập ghi chú"></textarea></div></div>`,
+    actions: '<button type="button" class="vbtn secondary" data-close>Hủy</button><button type="button" class="vbtn primary" data-qlts-cok>Đóng phiếu</button>' });
+    m.el.querySelector('[data-qlts-cok]').onclick = () => {
+      if (!reason) { m.el.querySelector('[data-qlts-cr-err]').hidden = false; return; }
+      const note = m.el.querySelector('[data-qlts-cn]').value.trim();
+      x.closed = { by: pid(), at: now(), reason: reason + (note ? ` — ${note}` : ''), manual: true };
+      save(); m.close(); SEL.clear();
+      toast('<b>Thành công</b><br>Đóng phiếu thành công!'); rerender();
+    };
+  }
   function closeDlg(kind, code) {
+    if (kind === 'mt') { mtCloseDlg(code); return; }
     const x = ltOf(code);
     let reason = null;
     const selO = () => ({ id: 'qlts-close-r', value: reason, options: optL(Q.closeReasons), placeholder: 'Chọn lý do đóng', onChange: (v) => { reason = v; m.el.querySelector('[data-qlts-cr]').innerHTML = vSelect(selO()); } });
