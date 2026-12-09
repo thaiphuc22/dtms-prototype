@@ -2,6 +2,13 @@
 
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 
+## 2026-12-09 — Phiếu mượn trả có lại đóng thủ công (D-178, T115 B0b) (#PR)
+
+- Người dùng chốt 09/12 (T115 Q5): phiếu mượn trả **vừa tự đóng vừa đóng thủ công** (BBLV 01/12 §2.2, MT-BR19, CM-BR08/09) — thay review 04/12 #490 / D-172 phần phiếu mượn.
+- SCR-QLTS-03: **Đóng phiếu** ở Thao tác khác khi phiếu Đã duyệt / Đang giao, chỉ TTMS + Thủ kho; popup nêu số dòng chưa trả đủ, SL chưa giao / còn nợ, lý do bắt buộc (danh sách mới `mtCloseReasons`) + ghi chú. Sau đóng: dòng **Đã trả đủ**, số lượng thực tế giữ nguyên, không sinh giao dịch trả; phần còn nợ thôi tính **Đang cho mượn** (tồn sổ sách không đổi). Thông tin chung thêm **Hình thức đóng** Tự động / Thủ công; tab Lịch sử giao trả có dòng Đóng thủ công.
+- SCR-QLTS-01: tab Đóng thêm cột **Hình thức đóng**. Dữ liệu mẫu: phiếu bàn đo ESD đổi thành đóng thủ công. P-QLTS-03 sửa câu. Khoá lưu máy `qlts-proto-v7`.
+- e2e `qlts.spec.mjs` viết lại ca #490 thành ca đóng thủ công (người lập không thấy nút, lý do bắt buộc, trạng thái dòng, số lượng, tồn kho, lịch sử, cột danh sách); `qlts-tour.spec.mjs` khoá v7. File dùng chung: `js/tour.js` (khoá v7).
+
 ## 2026-12-09 — Kho comment review 08/12: không cho tồn kho âm, lấy hàng trước nhập / xuất theo số lượng, 3 tab, dự thảo (#40)
 
 - **Tồn kho không âm** (#577, #578 → **P-QLTS-18** mới, người dùng 09/12): giao hàng lấy trước cho đơn vị không trừ tồn; tồn chỉ tăng khi nhập kho, giảm khi xuất kho. Quản lý tồn kho thêm cột **Giao trước chờ xuất kho** (trừ Tồn thực tế tại kho), **Giao trước chờ nhập kho**, **Nợ chờ nhập**, **Nợ chờ xuất**; thẻ kho ghi Nhập / Xuất kho hàng lấy trước, Nhập / Xuất kho hàng nợ theo số lượng từng lần. Nợ hàng xuất kho chặn giao vượt tồn tại kho; mượn trả giữ chặn vượt tồn.

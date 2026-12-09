@@ -9,6 +9,8 @@
 
 ## Now
 
+2026-12-09 — `qlts/dong-thu-cong` (T115 B0b, D-178 — người dùng chốt phiếu mượn có **cả đóng thủ công và tự đóng**, thay D-172 phần phiếu mượn): nút Đóng phiếu ở Thao tác khác (Đã duyệt / Đang giao, TTMS + Thủ kho), lý do bắt buộc + ghi chú; dòng Đã trả đủ, giữ số lượng thực tế, không sinh giao dịch trả; thôi tính Đang cho mượn; Hình thức đóng Tự động / Thủ công (chi tiết + cột tab Đóng), dòng Đóng thủ công ở Lịch sử giao trả. Mẫu MT bàn đo ESD đổi thành đóng thủ công. Khoá `qlts-proto-v7`. **BUILD xong, VERIFY:** npm test 784 đạt (2 ca KĐT / #34 chập chờn, chạy riêng đạt).
+
 2026-12-09 — `qlts/comment-0812`: kho comment 08/12 (29 comment #554–#586). PLAN (người dùng 09/12: **không cho tồn kho âm**, thẻ kho ghi
 theo số lượng từng lần nhập / xuất, được thêm trường ghi nhận rồi kết số). **BUILD xong, VERIFY:** `npm test` 771 xanh (1 ca eForm KĐT chập chờn khi chạy cả bộ, chạy riêng xanh); PR #40 (chưa merge main), deploy dtms-prototype-v2 bản 2026-12-09 (gộp tạm với PR #39 KĐT, bản đăng kiểm 0 lỗi console); đã trả lời + đóng 29 comment (#577 theo câu P-QLTS-18). Còn: người tích hợp merge #40:
 - **Tồn kho (#577, #578 → P-QLTS-18):** tồn thực tế luôn ≥ 0. Mượn trả giữ chặn vượt tồn. Lấy hàng trước: giao cho đơn vị **không trừ tồn**;
@@ -30,8 +32,7 @@ theo số lượng từng lần nhập / xuất, được thêm trường ghi nh
 
 | Nhánh | Việc | Pha | PR |
 |---|---|---|---|
-| `qlts/comment-0712` | Kho comment 07/12 (#523–#553) | VERIFY | #37 |
-| `qlts/comment-0812` | Kho comment 08/12 (#554–#586), tồn không âm P-QLTS-18 | VERIFY — đã deploy, chờ merge | #40 |
+| `qlts/dong-thu-cong` | Đóng phiếu mượn thủ công (D-178, T115 B0b) | VERIFY | — |
 
 ## Màn
 
@@ -54,6 +55,8 @@ P-QLTS-01 vai trò / phạm vi · 02 mẫu export · 03 đóng thủ công · 04
 
 ## Đã xong
 
+- 2026-12-09 `qlts/comment-0812` (PR #40, đã merge): kho comment 08/12 #554–#586, tồn không âm P-QLTS-18.
+- 2026-12-08 `qlts/comment-0712` (PR #37, đã merge): kho comment 07/12 #523–#553.
 - 2026-12-04 `qlts/comment-0412` (PR #35, đã merge): kho comment 04/12 #485, #487–#495.
 - 2026-12-03 `qlts/comment-0312` (PR #20, đã merge): kho comment 03/12 #393–#426.
 - 2026-12-02 `qlts/seed-huong-dan` (PR #16, đã merge): dữ liệu mẫu thêm, tour QLTS, menu "Nợ hàng theo phiếu NXK", comment #387 — còn trả lời comment #387 sau deploy.
