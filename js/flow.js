@@ -31,7 +31,7 @@
   function fresh(process) {
     return {
       persona: 'minh', tokens: [], clock: 0, seq: 0, code: null, dxms: null, kdt: null, creator: null, name: null, replaces: null, movedTo: null, archived: [],
-      dxmsUser: [], dxmsEdit: {}, dxmsDel: [], adj: [], kdtUser: [], kdtEdit: {}, kdtDel: [], kdtCases: [],
+      dxmsUser: [], dxmsEdit: {}, dxmsDel: [], adj: [], kdtUser: [], kdtEdit: {}, kdtDel: [], kdtCases: [], kdtCaseDel: [],
       vars: { round: 0, reportTD: null, process: process || null, big: process !== 'MS01.03', basisOk: true, checks: [], basisTD: process === 'MS01.02',
         th: process ? (D.familyOf(process) === 'MS13' ? D.kdtRules() : D.dxmsRules()) : null },
       history: [], status: 'new', kpiStart: null, kpiEnd: null, qNotes: {}, lastScene: 1, ui: {},
@@ -43,7 +43,7 @@
   }
 
   /* Dữ liệu không thuộc riêng hồ sơ chạy luồng — giữ qua các lần tạo hồ sơ mới (ĐXMS, KĐT, hồ sơ Điều chỉnh / KĐT đã tạo, ý kiến ❓). */
-  const CARRY = ['qNotes', 'ycbgUser', 'dxmsUser', 'dxmsEdit', 'dxmsDel', 'adj', 'kdtUser', 'kdtEdit', 'kdtDel', 'kdtCases'];
+  const CARRY = ['qNotes', 'ycbgUser', 'dxmsUser', 'dxmsEdit', 'dxmsDel', 'adj', 'kdtUser', 'kdtEdit', 'kdtDel', 'kdtCases', 'kdtCaseDel'];
   const carry = (from, to) => { CARRY.forEach((k) => { if (from && from[k] != null) to[k] = from[k]; }); return to; };
 
   /* ĐXMS của luồng demo khi nhảy cảnh (dữ liệu hồ sơ mẫu §2.3). */
@@ -859,7 +859,7 @@
       S = load();
       if (!S || !S.tokens) { S = fresh(); save(); }
       /* Trạng thái lưu từ bản trước khi có KĐT. */
-      ['kdtUser', 'kdtDel', 'kdtCases'].forEach((k) => { if (!S[k]) S[k] = []; });
+      ['kdtUser', 'kdtDel', 'kdtCases', 'kdtCaseDel'].forEach((k) => { if (!S[k]) S[k] = []; });
       if (!S.kdtEdit) S.kdtEdit = {};
       CASES = loadCases();
       useMainCase();
@@ -1136,8 +1136,20 @@
     findKdt(code) { return Flow.kdtAll().find((x) => x.code === code) || null; },
     /* Hồ sơ KĐT tạo trên prototype + hồ sơ mẫu. */
     kdtCases() {
-      const own = liveKdt().concat(S.kdtCases), codes = new Set(own.map((c) => c.code));
-      return own.concat(D.kdtCases.filter((c) => !codes.has(c.code)));
+      const own = liveKdt().concat(S.kdtCases), codes = new Set(own.map((c) => c.code)), del = new Set(S.kdtCaseDel || []);
+      return own.concat(D.kdtCases.filter((c) => !codes.has(c.code))).filter((c) => !del.has(c.code));
+    },
+    /* [Kho comment 02/12 #330, #362] Xoá hồ sơ KĐT Bản nháp từ danh sách — xoá mềm như deleteLuong (mã không dùng lại: usedCodes vẫn giữ).
+       Hồ sơ đang chạy bị huỷ cùng việc mở (luồng chính về chưa có hồ sơ). KĐT chưa hiện (D-175: sinh khi Gửi) không còn hồ sơ nào thì xoá theo. */
+    deleteKdtCase(code) {
+      const c = Flow.kdtCases().find((x) => x.code === code);
+      if (!c) return;
+      toMain();
+      S.kdtCaseDel = (S.kdtCaseDel || []).concat([code]);
+      if (S.code === code) { const p = S.persona; S = carry(S, fresh()); S.persona = p; D.useCase(D.dxmsCode0); }
+      const k = Flow.findKdt(c.kdt);
+      if (k && window.Kdt && !window.Kdt.shown(k) && !Flow.kdtCases().some((x) => x.kdt === c.kdt)) Flow.deleteKdt(c.kdt);
+      emit();
     },
     kdtDocs,
     /* Thêm mới hồ sơ Phê duyệt KĐT: Lưu = khởi tạo instance MS13 (bước 1 giao người tạo); nhóm MS13/14/15 chưa xác định tới cổng phân luồng
@@ -1259,7 +1271,7 @@
         const k = Flow.findKdt(S.kdt) || {};
         const kd = kindOf() === 'KDT' ? { parent: S.ctParent, luongCt: S.luongCt || 'MS13', est: S.est, lech: S.lech || null } : { scope: scopeOf() };
         return Object.assign({}, D.caseInfo, kd, { code: S.code || '—', dxms: S.kdt, kdt: S.kdt, isKdt: true, kind: kindOf(), nvs: k.nvs, title: k.title || D.caseInfo.title,
-          name: S.name || k.title || D.caseInfo.title, flow: S.vars.group || 'Chưa xác định nhóm', group: S.vars.group || null, branch: S.vars.branch || null,
+          name: S.name || k.title || D.caseInfo.title, flow: S.vars.group || 'Chưa xác định', group: S.vars.group || null, branch: S.vars.branch || null,
           unit: k.unit || D.caseInfo.unit, secret: isMat(), period: k.period || D.caseInfo.period, est: kindOf() === 'KDT' && S.est != null ? S.est : k.est });
       }
       const x = (S.dxms && Flow.findDxms(S.dxms)) || {};

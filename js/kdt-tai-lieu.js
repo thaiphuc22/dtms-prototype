@@ -59,7 +59,7 @@
     const L = st0(K), list = rows(), pages = Math.max(1, Math.ceil(list.length / L.size));
     if (L.page > pages) L.page = pages;
     const from = (L.page - 1) * L.size;
-    const cols = [['Thao tác', 90, 'c'], ['Mã biểu mẫu', 120], ['Tên văn bản', 300], [K === 'KDT' ? 'Mã phê duyệt KĐT' : 'Mã hồ sơ', 160] /* [Review 27/11 Nhi #182] */, ['Mã KĐT', 160], ['Tên khoản đầu tư', 280], ['Trạng thái', 150, 'c'], ['Ngày cập nhật', 130, 'c']];
+    const cols = [['Thao tác', 90, 'c'], ['Mã biểu mẫu', 120], ['Tên văn bản', 300], [K === 'KDT' ? 'Mã HS phê duyệt' : 'Mã hồ sơ', 160] /* [Review 27/11 Nhi #182] */, ['Mã KĐT', 160], ['Tên khoản đầu tư', 280], ['Trạng thái', 150, 'c'], ['Ngày cập nhật', 130, 'c']];
     const body = list.slice(from, from + L.size).map((r, i) => `<tr>
         <td class="ord">${from + i + 1}</td><td class="c"><div class="acts"><button type="button" class="vbtn icon ghost" aria-label="Tải xuống" title="Tải xuống" data-ktl-dl="${esc(`${r.code}-${r.kdt}.pdf`)}">${icon('download')}</button></div></td>
         <td>${esc(r.code)}</td><td>${clamp(r.name)}</td>

@@ -9,8 +9,8 @@ const mainText = (page) => page.evaluate(() => {
   m.querySelectorAll('.info-i').forEach((x) => x.remove());
   return m.innerText;
 });
-// Cột thứ 3 là Mã hồ sơ (STT, Trạng thái, Mã); cột Hồ sơ gốc cũng có link mã nên phải bắt đúng cột.
-const row = (page, code) => page.locator('.vtable tbody tr', { has: page.locator(`td:nth-child(3) a.link:text-is("${code}")`) }).first();
+// Cột thứ 4 là Mã hồ sơ (STT, Thao tác, Trạng thái, Mã); cột Hồ sơ gốc cũng có link mã nên phải bắt đúng cột.
+const row = (page, code) => page.locator('.vtable tbody tr', { has: page.locator(`td:nth-child(4) a.link:text-is("${code}")`) }).first();
 const openSel = (page, id) => page.locator(`[data-vsel="${id}"]`).click();
 const opt = (page, text) => page.locator('.vsel-panel .vsel-opt', { hasText: text }).first();
 // Điều chỉnh phê duyệt HS-2026-0012-2 (KĐT-2026-0012, KĐT đã duyệt duy nhất của dữ liệu mẫu) qua màn Thêm mới điều chỉnh — không để sẵn trong dữ liệu mẫu
@@ -36,8 +36,8 @@ test('Danh sách hồ sơ: nút Điều chỉnh, cột Hồ sơ gốc, trạng t
   await expect(row(page, 'HS-2026-0150').locator('.vbadge')).toHaveText('Hoàn thành');
   await expect(row(page, 'HS-2026-0150')).toContainText('HS-2026-0023 (lần 1)');
   // 09/12: cột Loại hồ sơ (sau Mã hồ sơ) Tạo mới / Điều chỉnh, như Loại ĐXMS.
-  await expect(row(page, 'HS-2026-0150').locator('td').nth(3)).toHaveText('Điều chỉnh');
-  await expect(row(page, 'HS-2026-0023').locator('td').nth(3)).toHaveText('Tạo mới');
+  await expect(row(page, 'HS-2026-0150').locator('td').nth(4)).toHaveText('Điều chỉnh');
+  await expect(row(page, 'HS-2026-0023').locator('td').nth(4)).toHaveText('Tạo mới');
   const code = await adjPd(page);
   await page.goto(page.url().replace(/#.*$/, '#/ho-so-pd-kdt'));
   await page.fill('#hk-kw', 'KĐT-2026-0012');
@@ -137,7 +137,7 @@ test('Tìm kiếm nâng cao: lọc Loại hồ sơ Tạo mới / Điều chỉnh
   await openSel(page, 'hkf-type');
   await opt(page, 'Điều chỉnh').click();
   await page.locator('[data-hk-adv] button[type="submit"]').click();
-  const types = await page.locator('.vtable tbody tr td:nth-child(4)').allInnerTexts();
+  const types = await page.locator('.vtable tbody tr td:nth-child(5)').allInnerTexts();
   expect(types.length).toBeGreaterThan(0);
   expect(new Set(types)).toEqual(new Set(['Điều chỉnh']));
   await expect(row(page, 'HS-2026-0150')).toHaveCount(1);

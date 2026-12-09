@@ -99,13 +99,13 @@ test('#142, #145: Danh sách hồ sơ chủ trương — cột Mức độ KĐT;
   expect(page.errors).toEqual([]);
 });
 
-test('Nhi #166, #174, #182: Mã phê duyệt KĐT ở Danh sách hồ sơ phê duyệt (cột, bộ lọc) và Tài liệu phê duyệt KĐT; bỏ bộ lọc Luồng khác chủ trương', async ({ page }) => {
+test('Nhi #166, #174, #182 + huylx4 #361 (09/12): Mã HS phê duyệt ở Danh sách hồ sơ phê duyệt (cột, bộ lọc) và Tài liệu phê duyệt KĐT; bỏ bộ lọc Luồng khác chủ trương', async ({ page }) => {
   await fresh(page, '#/ho-so-pd-kdt');
   await page.locator('[data-hk="adv"]').click();
-  await expect(page.locator('.adv label', { hasText: /^Mã phê duyệt KĐT$/ })).toHaveCount(1);
+  await expect(page.locator('.adv label', { hasText: /^Mã HS phê duyệt$/ })).toHaveCount(1);
   await expect(page.locator('[data-vsel="hkf-lech"]')).toHaveCount(0);
   await go(page, '#/tai-lieu-pd-kdt');
-  await expect(page.locator('main .vtable thead th', { hasText: /^Mã phê duyệt KĐT$/ })).toHaveCount(1);
+  await expect(page.locator('main .vtable thead th', { hasText: /^Mã HS phê duyệt$/ })).toHaveCount(1);
   await go(page, '#/tai-lieu-ct-kdt');
   await expect(page.locator('main .vtable thead th', { hasText: /^Mã hồ sơ$/ })).toHaveCount(1);
   expect(page.errors).toEqual([]);

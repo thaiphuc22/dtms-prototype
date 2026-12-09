@@ -61,9 +61,9 @@ test('Menu tách hai mục: Danh sách hồ sơ chủ trương KĐT / phê duy�
   await expect(page.locator('.pg-title')).toHaveText('Danh sách hồ sơ phê duyệt KĐT');
   await expect(page.locator('.sb-nav [data-go="ho-so-pd-kdt"]')).toHaveClass(/active/);
   // Review 27/11 Nhi #166–#171: Mã phê duyệt KĐT; bỏ Loại hồ sơ, Luồng khác chủ trương, Nhánh hồ sơ, Ngày gửi thẩm định; Tổng mức vốn KĐT theo VNĐ.
-  expect(await heads(page)).toEqual(expect.arrayContaining(['Mã phê duyệt KĐT', 'Hồ sơ chủ trương', 'Tổng mức vốn KĐT (VNĐ)']));
+  expect(await heads(page)).toEqual(expect.arrayContaining(['Mã HS phê duyệt', 'Hồ sơ chủ trương', 'Tổng mức vốn KĐT (VNĐ)']));
   for (const h of ['Mã hồ sơ', 'Luồng khác chủ trương', 'Nhánh hồ sơ', 'Ngày gửi thẩm định']) expect(await heads(page)).not.toContain(h);
-  { const hp = await heads(page); expect(hp.indexOf('Loại hồ sơ')).toBe(hp.indexOf('Mã phê duyệt KĐT') + 1); } // 09/12 Tạo mới / Điều chỉnh
+  { const hp = await heads(page); expect(hp.indexOf('Loại hồ sơ')).toBe(hp.indexOf('Mã HS phê duyệt') + 1); } // 09/12 Tạo mới / Điều chỉnh
   expect(await rowCodes(page)).toEqual(['HS-2026-0039-2', 'HS-2026-0028-2', 'HS-2026-0027-2', 'HS-2026-0026-2', 'HS-2026-0012-2']);
   const lech = page.locator('tr[data-code="HS-2026-0026-2"]');
   await expect(lech).toContainText('HS-2026-0026');
@@ -348,7 +348,7 @@ test('Thêm mới hồ sơ chủ trương KĐT (khuôn SCR-96, T113 B1b): chọn
   await fresh(page, '#/ho-so-ct-kdt/create');
   await expect(page.locator('.pg-title')).toHaveText('Thêm mới hồ sơ chủ trương KĐT');
   await expect(page.locator('.pg-head .vbtn:not(.back)')).toHaveText(['Huỷ', 'Lưu nháp', 'Gửi']);
-  await expect(page.locator('#kc-proc')).toHaveValue(/MS13 · MS14 · MS15/);
+  await expect(page.locator('#kc-proc')).toHaveValue('Chưa xác định'); // kho comment #291, #580
   // Đề tài / dự án ở đầu card bóc tách (như Lập ĐXMS); không còn ô Khoản đầu tư để chọn.
   await expect(page.locator('[data-kc-cost] [data-vsel="kc-nv"]')).toHaveCount(1);
   await expect(page.locator('[data-vsel="kc-kdt"]')).toHaveCount(0);

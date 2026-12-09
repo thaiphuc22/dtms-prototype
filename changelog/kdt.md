@@ -3,6 +3,14 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-12-09 — Kho comment KĐT: cột Thao tác, Mã HS phê duyệt, "Chưa xác định", khung màn điều chỉnh (nhánh `kdt/dieu-chinh`)
+
+- **#330, #362 (Chint29, huylx4) — người dùng 09/12, thay D-43 ở hai danh sách hồ sơ KĐT:** cột **Thao tác** đầu bảng như profile-list nguồn — **Sửa** (mở lại việc lập hồ sơ; hồ sơ mẫu nạp vào luồng bằng `Flow.runSample`) và **Xóa** (hộp xác nhận, xóa mềm) chỉ hồ sơ **Bản nháp**. File dùng chung `js/flow.js`: `kdtCaseDel` + `Flow.deleteKdtCase` (như `deleteLuong`; hồ sơ đang chạy bị huỷ; KĐT chưa hiện mất hồ sơ cuối thì xoá theo). Xuất Excel bỏ cột Thao tác.
+- **#361 (huylx4):** "Mã phê duyệt KĐT" đổi **Mã HS phê duyệt** (cột, bộ lọc, ô tìm kiếm; cả Tài liệu phê duyệt KĐT).
+- **#291, #580 (Nhi):** trường do luồng xác định chỉ ghi **Chưa xác định** — bỏ "— hệ thống xác định sau bước 12" (Quy trình, Loại biểu mẫu, Mức độ KĐT) và "Chưa xác định nhóm (MS13 · MS14 · MS15)" (Chi tiết hồ sơ, Việc của tôi). File dùng chung `js/screens.js`, `js/flow.js` (chuỗi nhãn).
+- **#275:** Thêm mới hồ sơ phê duyệt — Hình thành gói thầu chỉ xem (kế thừa hồ sơ chủ trương). **#364:** ⓘ tooltip cạnh Loại hồ sơ (`field` thêm `o.tip`, CSS `.ftip` trong `assets/app.css`). **#587:** Thêm mới điều chỉnh chưa chọn hồ sơ đã hiện đủ đầu mục (trống), chọn hồ sơ mới điền.
+- E2E mới `kdt-comment-0912`; sửa theo cột / tên mới: kdt, kdt-dieu-chinh, kdt-luong, kdt-review-2711, t45, ui-rules (ca D-43 chỉ còn Hợp đồng). Còn treo: #579 / #588 / #589 / #590 (card Kết quả đã thực hiện, cảnh báo Thầu / HĐ khi Gửi điều chỉnh) — đang đánh giá; #279, #206.
+
 ## 2026-12-09 — Cột Loại hồ sơ Tạo mới / Điều chỉnh ở hai danh sách hồ sơ KĐT (nhánh `kdt/dieu-chinh`)
 
 - **Danh sách hồ sơ chủ trương / phê duyệt KĐT** (người dùng 09/12, như Loại ĐXMS T37): cột **Loại hồ sơ** sau Mã hồ sơ / Mã phê duyệt KĐT, giá trị **Tạo mới** / **Điều chỉnh** (Điều chỉnh = hồ sơ có Hồ sơ gốc, T113); bộ lọc cùng tên ở Tìm kiếm nâng cao; Xuất Excel có cột. Suy từ trường có sẵn, không lưu thêm.

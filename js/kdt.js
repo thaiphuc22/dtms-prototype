@@ -12,7 +12,8 @@
   const dash = '<span class="dash">-</span>';
   const clamp = (v) => (v ? `<span class="clamp">${esc(v)}</span>` : dash);
   const iconBtn = (ic, label, attrs) => `<button type="button" class="vbtn icon ghost" aria-label="${label}" ${attrs}>${icon(ic)}</button>`;
-  const field = (label, ctl, o) => `<div class="vfield ${o && o.err ? 'invalid' : ''} ${o && o.cls ? o.cls : ''}"><div class="lr"><label>${label}</label>${o && o.req ? '<span class="req" aria-hidden="true">*</span>' : ''}</div>${ctl}${o && o.err ? `<p class="msg" role="alert">${esc(o.err)}</p>` : ''}</div>`;
+  /* o.tip: ⓘ cạnh nhãn, rê chuột hiện giải thích (kho comment 02/12 Chint29 #364). */
+  const field = (label, ctl, o) => `<div class="vfield ${o && o.err ? 'invalid' : ''} ${o && o.cls ? o.cls : ''}"><div class="lr"><label>${label}</label>${o && o.req ? '<span class="req" aria-hidden="true">*</span>' : ''}${o && o.tip ? `<span class="ftip" role="img" tabindex="0" title="${esc(o.tip)}" aria-label="${esc(o.tip)}">${icon('info')}</span>` : ''}</div>${ctl}${o && o.err ? `<p class="msg" role="alert">${esc(o.err)}</p>` : ''}</div>`;
   const kv = (k, v, cls) => `<div class="${cls || ''}"><div class="k">${k}</div><div class="v clamp">${v || '-'}</div></div>`;
   const table = (cols, rows, cell, empty) => `<div class="vtable-vp"><table class="vtable"><thead><tr><th class="ord">STT</th>${cols.map(([h, w, a]) => `<th class="${a || ''}" style="width:${w}px;min-width:${w}px">${h}</th>`).join('')}</tr></thead>
     <tbody>${rows.length ? rows.map((r, i) => `<tr><td class="ord">${i + 1}</td>${cell(r)}</tr>`).join('') : `<tr><td class="vtable-empty" colspan="${cols.length + 1}"><img src="assets/empty-table.svg" alt="">${empty || 'Chưa có dữ liệu'}</td></tr>`}</tbody></table></div>`;
@@ -116,7 +117,7 @@
     const T = window.BPMN_FLOWS.MS13.tasks;
     return ks.map((k) => (T[k] || {}).name).filter(Boolean).join(', ');
   }
-  const flowLabel = (c) => (c.flow ? GROUP[c.flow] : 'Chưa xác định nhóm');
+  const flowLabel = (c) => (c.flow ? GROUP[c.flow] : 'Chưa xác định');
 
   /* T45 (D-103): ct = hồ sơ chủ trương hiệu lực (đang xử lý, nếu không thì đã duyệt); kdt = hồ sơ phê duyệt KĐT (đang xử lý / đã duyệt, nếu không thì bản ghi gần nhất);
      approved = hồ sơ KĐT Hoàn thành hoặc hồ sơ CT gộp (scope CT_KDT) Hoàn thành; main = hồ sơ KĐT còn hiệu lực, không có thì hồ sơ CT. */
@@ -481,7 +482,7 @@
     return `${inh ? '' : `<td class="c">${iconBtn('del', 'Xóa dòng', `data-kc-cdel="${r.id}"`)}</td>`}${nvTd(l)}<td>${clamp(l.fund)}</td>
         <td>${clamp(typeName(l.type))}</td><td>${clamp(l.item)}${warn ? `<div class="t-err" data-kc-cwarn>${esc(warn)}</div>` : ''}</td><td>${esc(l.uom || '')}</td><td class="r num">${vndT(a.value)}</td><td class="r num" data-kc-cqleft="${r.id}">${a.qty == null ? dash : `${a.qty} ${esc(l.uom || '')}`}</td>
         <td>${inp('qty', 'Nhập số lượng', 10)}</td><td>${inp('val', 'Nhập giá trị (VNĐ)', 19)}</td>
-        <td data-kc-cpkg-cell="${r.id}">${pkgSel(r)}</td>`;
+        <td data-kc-cpkg-cell="${r.id}">${inh ? clamp(pkgOf(r.pkg)) /* [Kho comment 30/11 huylx4 #275] hồ sơ phê duyệt: kế thừa hồ sơ chủ trương, không sửa */ : pkgSel(r)}</td>`;
   }, inh ? 'KĐT chưa có dòng bóc tách — bổ sung ở Chỉnh sửa KĐT' : 'Chưa bóc tách chi phí — chọn Loại chi phí, Khoản mục chi phí rồi Thêm vào KĐT')}${inh ? '' : picker}${foot}</section>`;
   }
   /* Trường chỉ đọc (IA dòng 13): hệ thống suy, không chọn (D-7). Cấp phê duyệt dự kiến theo phân cấp thẩm quyền (D-33, GIẢ LẬP P-90) với Tổng mức vốn dự kiến; chốt ở bước 13. */
@@ -490,8 +491,8 @@
     const e = estNum(v.est), r = e != null && !Number.isNaN(e) ? D.kdtAuthOf({ type: v.type, field: v.field }, e) : null;
     return {
       /* [Review 27/11 #102] hai trường khác nhau: Loại biểu mẫu = nhánh hồ sơ (BM00 gộp / BM01→BM03 hai giai đoạn), Mức độ KĐT (trước: Nhóm KĐT) = Đơn giản / Thông thường / Phức tạp. */
-      tpl: m && m.branch ? BRANCH[m.branch] : 'Chưa xác định — hệ thống xác định sau bước 12',
-      form: m && m.group ? GROUP[m.group] : 'Chưa xác định — hệ thống xác định sau bước 12',
+      tpl: m && m.branch ? BRANCH[m.branch] : 'Chưa xác định',
+      form: m && m.group ? GROUP[m.group] : 'Chưa xác định',
       level: r ? `Chủ trương: ${LEVEL[r.ct]} · KĐT: ${LEVEL[r.kdt]} — dự kiến, chốt ở bước 13` : 'Theo tổng mức vốn sau báo giá — chốt ở bước 13',
       sign: v.secret === 'Có' ? 'Ký ngoài hệ thống — Ký tay (hồ sơ Mật)' : 'VOffice — đổi được khi trình ký',
     };
@@ -1018,14 +1019,17 @@
         ${table(cols, th.rows, (r) => `<td>${esc(r.type)}</td><td><a class="link" data-go="${r.go}">${esc(r.code)}</a></td><td>${clamp(r.name)}</td><td class="r num">${r.value != null ? vnd(r.value) : dash}</td><td class="c">${r.st ? badge(r.st[0], r.st[1]) : dash}</td>`,
     'Chưa có kế hoạch lựa chọn nhà thầu, gói thầu, hợp đồng từ khoản đầu tư')}</section>`;
   }
-  /* Màn chưa chọn hồ sơ gốc: chỉ card Thông tin điều chỉnh (chọn hồ sơ). */
+  /* Màn chưa chọn hồ sơ gốc: card Thông tin điều chỉnh (chọn hồ sơ) + các đầu mục của form để trống; chọn hồ sơ xong mới điền
+     (kho comment 08/12 Nhi #587). */
+  const ADJ_SKEL = ['Căn cứ và nội dung KĐT — Bóc tách hạng mục', 'Thông tin chung', 'Căn cứ pháp lý', 'Thành phần tham gia', 'Danh sách tài liệu'];
+  const adjSkeleton = () => ADJ_SKEL.map((t) => `<section class="vcard" data-kc-adj-skel><div class="vcard-h"><h3>${t}</h3></div><div class="lf-empty">Chọn hồ sơ cần điều chỉnh — dữ liệu điền theo hồ sơ gốc.</div></section>`).join('');
   function adjScreen(kind) {
     if (!C.adj || C.adj.kind !== kind || adjR !== location.hash) { adjEnter(kind); adjR = location.hash; }
     if (C.adj.of && C.kdt) return lapForm(C.kdt);
     const back = listHref(kind);
     return `<form class="pg" data-kdt-case-form>${head({ title: ADJ_TITLE[kind], back, lg: true, info: adjInfo(),
       right: `<button type="button" class="vbtn secondary grey" data-go="${back}">Huỷ</button><button type="button" class="vbtn secondary" disabled>Lưu nháp</button><button type="submit" class="vbtn primary" disabled>Gửi</button>` })}
-      ${adjCards(null)}</form>`;
+      ${adjCards(null)}${adjSkeleton()}</form>`;
   }
   let adjR = null;
   if (window.addEventListener) window.addEventListener('hashchange', () => { if (!/\/dieu-chinh$/.test(location.hash)) adjR = null; }); /* unit test nạp kdt.js không có window thật */
@@ -1086,10 +1090,11 @@
           ${field('Mã hồ sơ', `<input class="vctl" placeholder="Hệ thống tự sinh" value="${esc(ed ? ed.code : '')}" disabled>`)}
           ${field('Tên hồ sơ', `<input class="vctl" id="kc-name" maxlength="500" placeholder="Nhập tên hồ sơ" value="${esc(C.name)}" ${err.name ? 'aria-invalid="true"' : ''}>`, { req: true, err: err.name, cls: 'span2' })}
           ${field('Loại hồ sơ', vSelect({ id: 'kc-kind', value: C.kind, disabled: !!C.from || !!ed, invalid: !!err.kind, options: kindOpts,
-    onChange: (val) => { C.kind = val; C.err = {}; const b = blockOf(x, val); if (b) C.err.kind = b; rerender(); } }), { req: true, err: err.kind })}
+    onChange: (val) => { C.kind = val; C.err = {}; const b = blockOf(x, val); if (b) C.err.kind = b; rerender(); } }), { req: true, err: err.kind,
+    tip: C.adj ? 'Hồ sơ điều chỉnh: cùng loại với hồ sơ gốc đã chọn, không đổi được.' : 'Cố định theo danh sách đang mở: Thêm mới từ Danh sách hồ sơ chủ trương KĐT là hồ sơ Chủ trương KĐT, từ Danh sách hồ sơ phê duyệt KĐT là hồ sơ Phê duyệt KĐT.' })}
           ${kd ? field('Tờ trình chủ trương đã phê duyệt', ro('kc-ctdoc', ctDocText(C.parent, x), 'Theo hồ sơ chủ trương đã chọn'))
       + field('Tổng mức vốn KĐT (VNĐ)', `<input class="vctl" id="kc-est" maxlength="25" placeholder="Nhập tổng mức vốn KĐT" value="${esc(estShow)}" ${estErr ? 'aria-invalid="true"' : ''} disabled>`, { req: true, err: estErr }) /* [#240 30/11] khoá — theo Tờ trình chủ trương đã phê duyệt (ctTotal của hồ sơ chủ trương) */
-    : field('Quy trình', ro('kc-proc', 'MS13 · MS14 · MS15 — hệ thống xác định sau bước 12'))}
+    : field('Quy trình', ro('kc-proc', 'Chưa xác định'))}
           ${!kd ? field('Khoản đầu tư', ro('kc-kdtcode', x.code && shown(x) ? `${x.code} - ${x.title}` : '', 'Hệ thống sinh khi Gửi')) : ''}
           ${!kd && !C.adj ? field('Đơn vị đề xuất', vSelect({ id: 'kc-unit', value: v.unit, searchable: true, placeholder: 'Chọn đơn vị đề xuất', invalid: !!err.unit, options: UNITS.map((u) => ({ value: u, label: u })), onChange: upd('unit') }), { req: true, err: err.unit })
     : field('Đơn vị đề xuất', ro('kc-unit', x.unit))}
