@@ -35,6 +35,9 @@ test('Danh sách hồ sơ: nút Điều chỉnh, cột Hồ sơ gốc, trạng t
   await expect(row(page, 'HS-2026-0023').locator('.vbadge')).toHaveText('Đã được điều chỉnh');
   await expect(row(page, 'HS-2026-0150').locator('.vbadge')).toHaveText('Hoàn thành');
   await expect(row(page, 'HS-2026-0150')).toContainText('HS-2026-0023 (lần 1)');
+  // 09/12: cột Loại hồ sơ (sau Mã hồ sơ) Tạo mới / Điều chỉnh, như Loại ĐXMS.
+  await expect(row(page, 'HS-2026-0150').locator('td').nth(3)).toHaveText('Điều chỉnh');
+  await expect(row(page, 'HS-2026-0023').locator('td').nth(3)).toHaveText('Tạo mới');
   const code = await adjPd(page);
   await page.goto(page.url().replace(/#.*$/, '#/ho-so-pd-kdt'));
   await page.fill('#hk-kw', 'KĐT-2026-0012');
@@ -125,5 +128,19 @@ test('Điều chỉnh chủ trương Dừng xử lý: chọn gốc → form đi�
   });
   expect(r).toEqual({ n: true, no: 1, reason: 'Bổ sung đầu in thứ hai theo kết luận họp giao ban, mở rộng phạm vi sử dụng cho dây chuyền SMT.', diff: undefined, st: 'processing',
     g: 'Đang được điều chỉnh', kdt: 'Đang thực hiện chủ trương' });
+  expect(page.errors).toEqual([]);
+});
+
+test('Tìm kiếm nâng cao: lọc Loại hồ sơ Tạo mới / Điều chỉnh (09/12)', async ({ page }) => {
+  await fresh(page, '#/ho-so-ct-kdt');
+  await page.locator('[data-hk="adv"]').click();
+  await openSel(page, 'hkf-type');
+  await opt(page, 'Điều chỉnh').click();
+  await page.locator('[data-hk-adv] button[type="submit"]').click();
+  const types = await page.locator('.vtable tbody tr td:nth-child(4)').allInnerTexts();
+  expect(types.length).toBeGreaterThan(0);
+  expect(new Set(types)).toEqual(new Set(['Điều chỉnh']));
+  await expect(row(page, 'HS-2026-0150')).toHaveCount(1);
+  await expect(row(page, 'HS-2026-0023')).toHaveCount(0);
   expect(page.errors).toEqual([]);
 });

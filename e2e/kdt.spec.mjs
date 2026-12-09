@@ -120,7 +120,7 @@ test('T113 B1b (D-175): Thêm mới hồ sơ chủ trương không chọn KĐT �
   await page.evaluate(() => { location.hash = '#/kdt'; });
   await expect(row(page, 'KĐT-2026-0032')).toHaveCount(0);
   await page.evaluate(() => { location.hash = '#/ho-so-ct-kdt'; });
-  await expect(row(page, 'HS-2026-0032').locator('td').nth(3)).toHaveText('-');
+  await expect(row(page, 'HS-2026-0032').locator('td').nth(4)).toHaveText('-'); // cột Mã KĐT (sau Loại hồ sơ)
   // Gửi: KĐT sinh, hiện ở danh sách KĐT.
   await page.goto(task);
   await page.locator('#kc-save').click();

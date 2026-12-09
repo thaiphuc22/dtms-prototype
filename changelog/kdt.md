@@ -3,6 +3,12 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-12-09 — Cột Loại hồ sơ Tạo mới / Điều chỉnh ở hai danh sách hồ sơ KĐT (nhánh `kdt/dieu-chinh`)
+
+- **Danh sách hồ sơ chủ trương / phê duyệt KĐT** (người dùng 09/12, như Loại ĐXMS T37): cột **Loại hồ sơ** sau Mã hồ sơ / Mã phê duyệt KĐT, giá trị **Tạo mới** / **Điều chỉnh** (Điều chỉnh = hồ sơ có Hồ sơ gốc, T113); bộ lọc cùng tên ở Tìm kiếm nâng cao; Xuất Excel có cột. Suy từ trường có sẵn, không lưu thêm.
+- Khác cột Loại hồ sơ đã bỏ ở review 27/11 #167 (chủ trương / phê duyệt — mỗi danh sách một loại); ghi ở (i).
+- E2E: t45 (vị trí cột), kdt (Mã KĐT dời sang cột 5), kdt-dieu-chinh (giá trị cột + ca lọc mới).
+
 ## 2026-12-08 — KĐT mỏng: KĐT sinh từ hồ sơ chủ trương (nhánh `kdt/dieu-chinh`, T113 B1b, D-175)
 
 - **Bỏ card Nội dung điều chỉnh** (người dùng 08/12, "ĐXMS cũng không có khối này"): màn Thêm mới điều chỉnh hồ sơ chủ trương / phê duyệt KĐT không còn bảng so trước / sau; Chi tiết hồ sơ KĐT bỏ bảng này trong card Thông tin điều chỉnh (còn Hồ sơ gốc, Lần, Loại hồ sơ, Lý do). Hồ sơ điều chỉnh không lưu `adj.before` / `adj.diff` (mẫu HS-2026-0150 bỏ theo).

@@ -50,7 +50,11 @@ test('Menu tách hai mục: Danh sách hồ sơ chủ trương KĐT / phê duy�
   expect(ct).toEqual(expect.arrayContaining(['HS-2026-0012', 'HS-2026-0015', 'HS-2026-0031']));
   expect(ct.some((c) => /-2$/.test(c))).toBe(false);
   await expect(page.locator('tr[data-code="HS-2026-0031"]')).toContainText('Chủ trương và KĐT');
-  expect(await heads(page)).not.toContain('Loại hồ sơ'); // review 27/11 #167
+  // review 27/11 #167 bỏ Loại hồ sơ chủ trương / phê duyệt; 09/12 Loại hồ sơ = Tạo mới / Điều chỉnh (như Loại ĐXMS).
+  const hs = await heads(page);
+  expect(hs.indexOf('Loại hồ sơ')).toBe(hs.indexOf('Mã hồ sơ') + 1);
+  await expect(page.locator('tr[data-code="HS-2026-0031"]')).toContainText('Tạo mới');
+  expect(await page.locator('tbody').innerText()).not.toMatch(/Chủ trương KĐT|Phê duyệt KĐT/);
   expect(await mainText(page)).not.toMatch(BA);
 
   await go(page, '#/ho-so-pd-kdt');
@@ -58,7 +62,8 @@ test('Menu tách hai mục: Danh sách hồ sơ chủ trương KĐT / phê duy�
   await expect(page.locator('.sb-nav [data-go="ho-so-pd-kdt"]')).toHaveClass(/active/);
   // Review 27/11 Nhi #166–#171: Mã phê duyệt KĐT; bỏ Loại hồ sơ, Luồng khác chủ trương, Nhánh hồ sơ, Ngày gửi thẩm định; Tổng mức vốn KĐT theo VNĐ.
   expect(await heads(page)).toEqual(expect.arrayContaining(['Mã phê duyệt KĐT', 'Hồ sơ chủ trương', 'Tổng mức vốn KĐT (VNĐ)']));
-  for (const h of ['Mã hồ sơ', 'Loại hồ sơ', 'Luồng khác chủ trương', 'Nhánh hồ sơ', 'Ngày gửi thẩm định']) expect(await heads(page)).not.toContain(h);
+  for (const h of ['Mã hồ sơ', 'Luồng khác chủ trương', 'Nhánh hồ sơ', 'Ngày gửi thẩm định']) expect(await heads(page)).not.toContain(h);
+  { const hp = await heads(page); expect(hp.indexOf('Loại hồ sơ')).toBe(hp.indexOf('Mã phê duyệt KĐT') + 1); } // 09/12 Tạo mới / Điều chỉnh
   expect(await rowCodes(page)).toEqual(['HS-2026-0039-2', 'HS-2026-0028-2', 'HS-2026-0027-2', 'HS-2026-0026-2', 'HS-2026-0012-2']);
   const lech = page.locator('tr[data-code="HS-2026-0026-2"]');
   await expect(lech).toContainText('HS-2026-0026');
