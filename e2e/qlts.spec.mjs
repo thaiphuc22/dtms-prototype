@@ -120,7 +120,7 @@ test('Mượn trả: thiếu trường báo lỗi; lập phiếu → Thủ kho g
   expect(page.errors).toEqual([]);
 });
 
-test('Mượn trả: phiếu quá hạn có cảnh báo; D-178 đóng thủ công (TTMS / Thủ kho, phải chọn lý do, dòng Đã trả đủ, giữ số lượng, thôi tính Đang cho mượn); lấy hàng trước vẫn đóng thủ công', async ({ page }) => {
+test('Mượn trả: phiếu quá hạn có cảnh báo; D-178/D-179 đóng thủ công (TTMS / Thủ kho, phải chọn lý do, phần còn nợ xử lý bằng chứng từ — giảm tồn sổ sách, hết Đang cho mượn); lấy hàng trước vẫn đóng thủ công', async ({ page }) => {
   await fresh(page, '#/qlts/muon-tra/MT-000007');
   await as(page, 'thukho');
   await expect(page.locator('main .hd-alert.error')).toContainText('quá hạn trả');
@@ -142,14 +142,19 @@ test('Mượn trả: phiếu quá hạn có cảnh báo; D-178 đóng thủ côn
   await page.locator('.vmodal [data-vsel="qlts-close-r"]').click();
   await page.locator('.vsel-panel .vsel-opt').first().click();
   await page.locator('.vmodal [data-qlts-cn]').fill('Đơn vị đã thống nhất với TTMS.');
+  // D-179: dòng còn nợ chưa có chứng từ thì chặn
+  await okMt.click();
+  await expect(page.locator('.vmodal [data-qlts-cde]').first()).toContainText('Bạn cần nhập Mã phiếu xuất.');
+  const nOwe = await page.locator('.vmodal [data-qlts-cd]').count();
+  for (let i = 0; i < nOwe; i++) await page.locator('.vmodal [data-qlts-cd]').nth(i).fill(`PXK-TEST-${i + 1}`);
   await okMt.click();
   await expect(page.locator('.vmodal')).toHaveCount(0);
   await expect(info(page)).toContainText('Thủ công');
   await expect(info(page)).toContainText('Đóng thủ công bởi');
   await expect(page.locator('[data-qlts-giao], [data-qlts-tra], [data-qlts-close]')).toHaveCount(0);
   const after = await page.evaluate((b) => { const x = Qlts.db().mt.find((y) => y.code === 'MT-000007'); const ls = Qlts.mtLines(x);
-    const r = Qlts.stockRows().find((y) => y.mcode === b.mcode && y.book === b.book) || {}; return { st: Qlts.mtStKey(x), allFull: ls.every((l) => l.tSt[0] === 'Đã trả đủ'), owe: ls.find((l) => l.mcode === b.mcode).owe, tx: x.tx.length, lent: r.lent || 0, book: r.book }; }, before);
-  expect(after).toEqual({ st: 'DONG', allFull: true, owe: before.owe, tx: before.tx, lent: before.lent - before.owe, book: before.book });
+    const r = Qlts.stockRows().find((y) => y.mcode === b.mcode && y.book === b.book - b.owe) || {}; return { st: Qlts.mtStKey(x), allFull: ls.every((l) => l.tSt[0] === 'Đã trả đủ'), owe: ls.find((l) => l.mcode === b.mcode).owe, xk: x.tx.filter((y) => y.type === 'XK' && y.note === 'Đóng phiếu thủ công').length, lent: r.lent || 0, book: r.book }; }, before);
+  expect(after).toEqual({ st: 'DONG', allFull: true, owe: 0, xk: nOwe, lent: before.lent - before.owe, book: before.book - before.owe });
   await page.locator('[role="tab"]', { hasText: 'Lịch sử giao trả' }).click();
   await expect(page.locator('main .vtable').last()).toContainText('Đóng thủ công');
   // Tab Đóng của danh sách có cột Hình thức đóng
