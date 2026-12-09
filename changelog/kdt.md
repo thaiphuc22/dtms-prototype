@@ -3,6 +3,48 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-12-09 — Điều chỉnh KĐT: bỏ card Kết quả đã thực hiện, popup Thầu / Hợp đồng khi Gửi (nhánh `kdt/dieu-chinh`)
+
+- **Kho comment Nhi #579, #588–#590, người dùng 09/12 đồng ý toàn bộ đề xuất** (thay plan T113 §4.2 T1): màn Thêm mới điều chỉnh hồ sơ chủ trương / phê duyệt KĐT **bỏ card Kết quả đã thực hiện**.
+- "Đã vào luồng Thầu / Hợp đồng" = KĐT có **KHLCNT đã khởi tạo trở đi** (không Nháp, Chưa khởi tạo, Đã hủy); KHLCNT Nháp / Chưa khởi tạo tự cập nhật theo giá trị mới (T5), không tính. `thucHien` thêm `act`, `actCommitted`.
+- Chọn hồ sơ gốc → **dòng nhắc** dưới Thông tin điều chỉnh ("đã sang Thầu / Hợp đồng: n KHLCNT, m gói thầu, k hợp đồng").
+- **Gửi** → popup liệt kê KHLCNT / gói thầu / hợp đồng (mã mở hồ sơ): Tổng mức vốn sau điều chỉnh < giá trị đã cam kết → **chặn**, chỉ Đóng (T3, thay lỗi đỏ trong card cũ); còn lại → **cảnh báo**, Tiếp tục gửi / Hủy. Lưu nháp không hiện popup.
+- E2E: kdt-comment-0912 thêm 3 ca (cảnh báo, chặn, Lưu nháp); kdt-dieu-chinh (`adjPd` qua popup, không còn card).
+
+## 2026-12-09 — Kho comment KĐT: cột Thao tác, Mã HS phê duyệt, "Chưa xác định", khung màn điều chỉnh (nhánh `kdt/dieu-chinh`)
+
+- **#330, #362 (Chint29, huylx4) — người dùng 09/12, thay D-43 ở hai danh sách hồ sơ KĐT:** cột **Thao tác** đầu bảng như profile-list nguồn — **Sửa** (mở lại việc lập hồ sơ; hồ sơ mẫu nạp vào luồng bằng `Flow.runSample`) và **Xóa** (hộp xác nhận, xóa mềm) chỉ hồ sơ **Bản nháp**. File dùng chung `js/flow.js`: `kdtCaseDel` + `Flow.deleteKdtCase` (như `deleteLuong`; hồ sơ đang chạy bị huỷ; KĐT chưa hiện mất hồ sơ cuối thì xoá theo). Xuất Excel bỏ cột Thao tác.
+- **#361 (huylx4):** "Mã phê duyệt KĐT" đổi **Mã HS phê duyệt** (cột, bộ lọc, ô tìm kiếm; cả Tài liệu phê duyệt KĐT).
+- **#291, #580 (Nhi):** trường do luồng xác định chỉ ghi **Chưa xác định** — bỏ "— hệ thống xác định sau bước 12" (Quy trình, Loại biểu mẫu, Mức độ KĐT) và "Chưa xác định nhóm (MS13 · MS14 · MS15)" (Chi tiết hồ sơ, Việc của tôi). File dùng chung `js/screens.js`, `js/flow.js` (chuỗi nhãn).
+- **#275:** Thêm mới hồ sơ phê duyệt — Hình thành gói thầu chỉ xem (kế thừa hồ sơ chủ trương). **#364:** ⓘ tooltip cạnh Loại hồ sơ (`field` thêm `o.tip`, CSS `.ftip` trong `assets/app.css`). **#587:** Thêm mới điều chỉnh chưa chọn hồ sơ đã hiện đủ đầu mục (trống), chọn hồ sơ mới điền.
+- E2E mới `kdt-comment-0912`; sửa theo cột / tên mới: kdt, kdt-dieu-chinh, kdt-luong, kdt-review-2711, t45, ui-rules (ca D-43 chỉ còn Hợp đồng). Còn treo: #579 / #588 / #589 / #590 (card Kết quả đã thực hiện, cảnh báo Thầu / HĐ khi Gửi điều chỉnh) — đang đánh giá; #279, #206.
+
+## 2026-12-09 — Cột Loại hồ sơ Tạo mới / Điều chỉnh ở hai danh sách hồ sơ KĐT (nhánh `kdt/dieu-chinh`)
+
+- **Danh sách hồ sơ chủ trương / phê duyệt KĐT** (người dùng 09/12, như Loại ĐXMS T37): cột **Loại hồ sơ** sau Mã hồ sơ / Mã phê duyệt KĐT, giá trị **Tạo mới** / **Điều chỉnh** (Điều chỉnh = hồ sơ có Hồ sơ gốc, T113); bộ lọc cùng tên ở Tìm kiếm nâng cao; Xuất Excel có cột. Suy từ trường có sẵn, không lưu thêm.
+- Khác cột Loại hồ sơ đã bỏ ở review 27/11 #167 (chủ trương / phê duyệt — mỗi danh sách một loại); ghi ở (i).
+- E2E: t45 (vị trí cột), kdt (Mã KĐT dời sang cột 5), kdt-dieu-chinh (giá trị cột + ca lọc mới).
+
+## 2026-12-08 — KĐT mỏng: KĐT sinh từ hồ sơ chủ trương (nhánh `kdt/dieu-chinh`, T113 B1b, D-175)
+
+- **Bỏ card Nội dung điều chỉnh** (người dùng 08/12, "ĐXMS cũng không có khối này"): màn Thêm mới điều chỉnh hồ sơ chủ trương / phê duyệt KĐT không còn bảng so trước / sau; Chi tiết hồ sơ KĐT bỏ bảng này trong card Thông tin điều chỉnh (còn Hồ sơ gốc, Lần, Loại hồ sơ, Lý do). Hồ sơ điều chỉnh không lưu `adj.before` / `adj.diff` (mẫu HS-2026-0150 bỏ theo).
+- **Quyết định D-175 (cds-vht, người dùng 08/12):** KĐT là đối tượng nguồn, không thao tác trực tiếp; KĐT **sinh khi Gửi** hồ sơ chủ trương đầu tiên (Q10). Thay D-7 "Thêm mới chỉ tạo KĐT", comment 27/11 #129–#140 (chọn KĐT đã khai báo), #214 / #215 (Lĩnh vực, Tính chất tài sản chỉ xem ở hồ sơ).
+- **Danh sách KĐT** (Q13): chỉ xem — bỏ nút Thêm mới, cột Thao tác (Sửa / Xoá); chỉ hiện KĐT có hồ sơ đã gửi; bỏ trạng thái Bản nháp / Chưa khởi tạo ở bộ lọc. **Chi tiết KĐT:** bỏ Chỉnh sửa, bỏ Tạo hồ sơ. Màn SCR-55 Thêm mới / Chỉnh sửa KĐT bỏ — `#/kdt/create` chuyển sang Thêm mới hồ sơ chủ trương, `#/kdt/<mã>/edit` sang Chi tiết KĐT.
+- **Thêm mới hồ sơ chủ trương KĐT:** không chọn KĐT nữa — nhập thẳng Đề tài / dự án (chọn nhiều), bóc tách hạng mục (sửa được), Đơn vị đề xuất, Lĩnh vực, Tính chất tài sản, Loại khoản đầu tư (theo đề tài, Q-KDT-06); ô **Khoản đầu tư** chỉ xem "Hệ thống sinh khi Gửi". Hồ sơ phê duyệt giữ chọn hồ sơ chủ trương làm căn cứ. Dừng xử lý rồi Thêm mới → KĐT mới (Q12).
+- **GIẢ LẬP:** prototype tạo bản ghi KĐT ngay khi Lưu nháp nhưng ẩn tới khi Gửi (khi phát triển: BE tạo KĐT lúc Gửi). Danh sách hồ sơ chủ trương: Mã KĐT "-" khi KĐT chưa hiện. KĐT ẩn có thể vẫn hiện ở Báo cáo / Đề tài (đọc `D.kdts` trực tiếp) — để B4.
+- Dữ liệu mẫu (Q11): KĐT-2026-0040 (chưa có hồ sơ) thành KĐT của hồ sơ chủ trương Bản nháp **HS-2026-0040**; KĐT-2026-0033 giữ không hồ sơ (điểm bắt đầu nhánh "vượt ngưỡng MS13 → MS14" của Công cụ demo) nên ẩn. File dùng chung: `js/app.js` (Bắt đầu quy trình KĐT mở Thêm mới hồ sơ chủ trương), `js/tour.js` (bước tour KĐT theo form hồ sơ).
+- E2E sửa theo hành vi mới: kdt (viết lại; ca mới Lưu nháp ẩn / Gửi sinh KĐT-2026-0032), kdt-luong, kdt-review-2711, kdt-review-2811, t45, t63, t72, t29-b8, t31-b1, t31-b2, t56, b2-backlog (22 hồ sơ chủ trương), quy-trinh (giám sát có hồ sơ Bản nháp — bước 01 là việc Camunda; ca chọn dòng hồ sơ KĐT). npm test: unit 132, e2e 770 đạt.
+
+## 2026-12-08 — Điều chỉnh hồ sơ chủ trương / phê duyệt KĐT (nhánh `kdt/dieu-chinh`, T113 B1)
+
+- **Tài liệu:** YC-DC-KDT (BA Nhi, 08/12) + QT-8.6.5 "Điều chỉnh KĐT"; quyết định D-174 (cds-vht), plan T113 §4.1 trạng thái, §4.2 Thầu / Hợp đồng.
+- **Danh sách hồ sơ chủ trương / phê duyệt KĐT:** nút **Điều chỉnh** (cạnh Thêm mới), cột **Hồ sơ gốc** (mã + lần); trạng thái hồ sơ thêm **Đang được điều chỉnh** / **Đã được điều chỉnh** (cả bộ lọc).
+- **Màn mới Thêm mới điều chỉnh** `#/ho-so-ct-kdt/dieu-chinh`, `#/ho-so-pd-kdt/dieu-chinh` (SCR-KDT-01, 02): chọn hồ sơ gốc (không đủ điều kiện hiện mờ kèm lý do), form như Tạo mới điền sẵn, card Thông tin điều chỉnh (Lần, Lý do *), Nội dung điều chỉnh (trước / sau, tự so), Kết quả đã thực hiện (KHLCNT, gói thầu, hợp đồng của KĐT; chặn Gửi khi tổng mức vốn < giá trị đã cam kết). Gửi = khởi tạo cùng quy trình, hồ sơ mang `adj`.
+- **Trạng thái suy từ hồ sơ hiệu lực:** hồ sơ đã được điều chỉnh không còn hiệu lực; chủ trương điều chỉnh sau phê duyệt → KĐT về Hoàn thành chủ trương, phải điều chỉnh phê duyệt; KĐT đang điều chỉnh không làm nguồn KHLCNT mới. Chi tiết hồ sơ KĐT: card Thông tin điều chỉnh / Lịch sử điều chỉnh. Chi tiết KĐT: Loại hồ sơ "Điều chỉnh …".
+- File dùng chung: `js/flow.js` (adj trên hồ sơ đang chạy, căn cứ chủ trương hiệu lực khi điều chỉnh phê duyệt; hậu tố `-n` của hồ sơ phê duyệt không đếm hồ sơ điều chỉnh chủ trương), `js/screens.js` (một dòng ở `kdtCaseTabs`), `js/thau.js` (T4: `srcInfo.adjusting`; Lập KHLCNT hiện mờ KĐT đang điều chỉnh, kèm lý do — như ĐXMS đã điều chỉnh). `Kdt.meta`: `approved` giữ nghĩa "đã có phê duyệt" (KHLCNT đã lập vẫn hợp lệ), thêm cờ `adjusting`.
+- Dữ liệu mẫu: HS-2026-0150 (điều chỉnh chủ trương HS-2026-0023, Hoàn thành; lấy số trống như hồ sơ điều chỉnh khi chạy). Điều chỉnh phê duyệt không để mẫu — KĐT-2026-0012 là KĐT đã duyệt duy nhất, căn cứ của nhiều test Thầu; e2e tự tạo qua màn.
+- Test cũ cập nhật theo hành vi mới: `b2-backlog` (21 hồ sơ chủ trương), `t45` (câu báo Điều chỉnh; phê duyệt KĐT-2026-0023 kế thừa chủ trương hiệu lực HS-2026-0150), `kdt-ho-so` (card điều chỉnh; giới hạn 60 giây); điểm treo mới **P-KDT-01** (GIẢ LẬP: KĐT nhận giá trị ngay khi Gửi). E2E mới `kdt-dieu-chinh`.
+
 ## 2026-11-30 — Sửa theo kho comment review 30/11 huylx4, phuctd7 (nhánh `kdt/review-30-11`)
 
 - **Danh sách KĐT** (#247, #248): ô Hồ sơ chủ trương / Hồ sơ phê duyệt có dòng 2 là trạng thái hồ sơ (Bản nháp / Đang xử lý / Hoàn thành / Đã chuyển quy trình / Dừng xử lý); "+n" và di chuột xem đủ giữ nguyên. #205 (placeholder): không sửa (người dùng 30/11).

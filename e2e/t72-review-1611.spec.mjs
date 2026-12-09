@@ -23,23 +23,15 @@ const tableBeforePicker = (card, pickSel) => card.evaluate((c, s) => {
   return !!t && !!p && !!(t.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_FOLLOWING);
 }, pickSel);
 
+// T113 B1b (D-175): bỏ Thêm mới KĐT (SCR-55) — bóc tách nhập ở Thêm mới hồ sơ chủ trương (ô kc-*), kiểm tại đó.
 test('#75, #76, #82: KĐT — tên Bóc tách hạng mục, bảng trên hàng chọn; "0.001" là 0,001 tỷ, không báo Vượt giá trị dự toán', async ({ page }) => {
-  await fresh(page, '#/kdt/create');
-  // #93 (17/11): như Lập ĐXMS — card bóc tách đứng đầu, ô Đề tài / dự án ở đầu card, Thông tin chung KĐT sau.
-  await expect(page.locator('[data-kc-cost] h3')).toHaveText('Căn cứ và nội dung KĐT — Bóc tách hạng mục');
-  expect(await page.locator('form.pg > section.vcard').first().getAttribute('data-kc-cost')).not.toBeNull();
-  await expect(page.locator('[data-kc-cost] [data-vsel="k-nv"]')).toBeAttached();
   await fresh(page, '#/ho-so-ct-kdt/create');
+  // #93 (17/11): như Lập ĐXMS — card bóc tách đứng đầu, ô Đề tài / dự án ở đầu card, Thông tin chung sau.
   expect(await page.locator('form.pg > section.vcard').first().getAttribute('data-kc-cost')).not.toBeNull();
-  await pick(page, 'kc-kdt', 'KĐT-2026-0021');
-  const ct = page.locator('[data-kc-cost]');
-  await expect(ct.locator('h3')).toHaveText('Căn cứ và nội dung KĐT — Bóc tách hạng mục');
-  // Review 27/11 #133–#135: hồ sơ chủ trương kế thừa bóc tách của KĐT — không còn hàng chọn Loại chi phí / Khoản mục / Thêm vào KĐT.
-  await expect(ct.locator('[data-kc-pick]')).toHaveCount(0);
-  // Ô số kiểm ở Thêm mới KĐT (nơi nhập bóc tách): bảng trên hàng chọn.
-  await fresh(page, '#/kdt/create');
-  await first(page, 'k-nv');
   const card = page.locator('[data-kc-cost]');
+  await expect(card.locator('h3')).toHaveText('Căn cứ và nội dung KĐT — Bóc tách hạng mục');
+  await expect(card.locator('[data-vsel="kc-nv"]')).toBeAttached();
+  await first(page, 'kc-nv');
   expect(await tableBeforePicker(card, '[data-kc-pick]')).toBe(true);
   // T72b (D-123): hệ thống đã bóc tách sẵn khi chọn đề tài — xoá các dòng đó để test tự thêm.
   while (await page.locator('[data-kc-cdel]').count()) await page.locator('[data-kc-cdel]').first().click();
@@ -55,18 +47,16 @@ test('#75, #76, #82: KĐT — tên Bóc tách hạng mục, bảng trên hàng c
     await expect(val()).toHaveValue(out);
   }
   // 1.000.000 đồng nhỏ hơn dự toán dòng → không báo Vượt giá trị dự toán (T72 #82: trước đọc "0.001" tỷ thành 1 tỷ); Tổng mức vốn dự kiến (VNĐ) = 1.000.000 đồng.
-  await expect(page.locator('#k-est')).toHaveValue('1.000.000');
-  await page.locator('#k-save').click();
+  await expect(page.locator('#kc-xest')).toHaveValue('1.000.000');
+  await page.locator('#kc-draft').click();
   await expect(page.locator('main')).not.toContainText('Vượt giá trị dự toán');
   expect(page.errors).toEqual([]);
 });
 
 test('T72b (D-123): KĐT — chọn đề tài thì hệ thống bóc tách, cột SL còn được mua, vượt chỉ cảnh báo', async ({ page }) => {
-  await fresh(page, '#/kdt/create');
+  await fresh(page, '#/ho-so-ct-kdt/create');
   const card = page.locator('[data-kc-cost]');
-  await page.locator('[data-vsel="k-nv"]').click();
-  await page.locator('.vsel-panel .vsel-opt').first().click();
-  if (await page.locator('.vsel-panel').count()) await page.keyboard.press('Escape');
+  await first(page, 'kc-nv');
   await expect(card.locator('[data-kc-cqty]').first()).toBeVisible();
   await expect(card.locator('[data-kc-cqty]').first()).not.toHaveValue('');
   await expect(card.locator('[data-kc-cval]').first()).not.toHaveValue('');
@@ -76,8 +66,8 @@ test('T72b (D-123): KĐT — chọn đề tài thì hệ thống bóc tách, c�
   const left = Number((await card.locator('[data-kc-cqleft]').first().innerText()).split(' ')[0]);
   await card.locator('[data-kc-cqty]').first().fill(String(left + 5));
   await card.locator('[data-kc-cqty]').first().press('Tab');
-  await page.locator('#k-title').fill('KĐT thử bóc tách hệ thống').catch(() => {});
-  await page.locator('#k-save').click();
+  await page.locator('#kc-name').fill('KĐT thử bóc tách hệ thống');
+  await page.locator('#kc-draft').click();
   await expect(page.locator('main')).not.toContainText('Vượt giá trị dự toán');
   expect(page.errors).toEqual([]);
 });

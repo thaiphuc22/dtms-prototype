@@ -252,8 +252,8 @@
     if (set.hd) { window.HopDong.openTab(set.hd, set.tab || 'tt'); return; }
     if (set.dxms === D.dxmsCode0) { openCreate('dxms'); return; }
     /* T34 (D-90, D-91): ĐXMS mẫu chưa có hồ sơ → Lập ĐXMS trên chính ĐXMS đó; bộ MS02 → Thêm mới điều chỉnh ĐXMS. */
-    /* Bộ KĐT: cảnh 1 bắt đầu từ Thêm mới KĐT (SCR-55). */
-    if (set.kdt) { if (location.hash === '#/kdt/create') { window.Kdt.enter(['create']); render(); } else location.hash = '#/kdt/create'; return; }
+    /* Bộ KĐT: cảnh 1 bắt đầu từ Thêm mới hồ sơ chủ trương KĐT (T113 B1b, D-175: bỏ Thêm mới KĐT SCR-55 — KĐT sinh từ hồ sơ). */
+    if (set.kdt) { if (location.hash === '#/ho-so-ct-kdt/create') { window.Kdt.enterFrom('CT'); render(); } else location.hash = '#/ho-so-ct-kdt/create'; return; }
     // [T34 bỏ Tách] const h = '#/ho-so-dxms/create/' + encodeURIComponent(set.dxms);
     const h = (set.key === 'MS02' ? '#/dieu-chinh-dxms/create/' : '#/luong/create/') + encodeURIComponent(set.dxms);
     if (location.hash === h) { window.Luong.enter(h.slice(2).split('/')); render(); } else location.hash = h;

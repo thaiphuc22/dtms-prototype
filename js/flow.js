@@ -31,7 +31,7 @@
   function fresh(process) {
     return {
       persona: 'minh', tokens: [], clock: 0, seq: 0, code: null, dxms: null, kdt: null, creator: null, name: null, replaces: null, movedTo: null, archived: [],
-      dxmsUser: [], dxmsEdit: {}, dxmsDel: [], adj: [], kdtUser: [], kdtEdit: {}, kdtDel: [], kdtCases: [],
+      dxmsUser: [], dxmsEdit: {}, dxmsDel: [], adj: [], kdtUser: [], kdtEdit: {}, kdtDel: [], kdtCases: [], kdtCaseDel: [],
       vars: { round: 0, reportTD: null, process: process || null, big: process !== 'MS01.03', basisOk: true, checks: [], basisTD: process === 'MS01.02',
         th: process ? (D.familyOf(process) === 'MS13' ? D.kdtRules() : D.dxmsRules()) : null },
       history: [], status: 'new', kpiStart: null, kpiEnd: null, qNotes: {}, lastScene: 1, ui: {},
@@ -43,7 +43,7 @@
   }
 
   /* Dữ liệu không thuộc riêng hồ sơ chạy luồng — giữ qua các lần tạo hồ sơ mới (ĐXMS, KĐT, hồ sơ Điều chỉnh / KĐT đã tạo, ý kiến ❓). */
-  const CARRY = ['qNotes', 'ycbgUser', 'dxmsUser', 'dxmsEdit', 'dxmsDel', 'adj', 'kdtUser', 'kdtEdit', 'kdtDel', 'kdtCases'];
+  const CARRY = ['qNotes', 'ycbgUser', 'dxmsUser', 'dxmsEdit', 'dxmsDel', 'adj', 'kdtUser', 'kdtEdit', 'kdtDel', 'kdtCases', 'kdtCaseDel'];
   const carry = (from, to) => { CARRY.forEach((k) => { if (from && from[k] != null) to[k] = from[k]; }); return to; };
 
   /* ĐXMS của luồng demo khi nhảy cảnh (dữ liệu hồ sơ mẫu §2.3). */
@@ -167,14 +167,16 @@
     S.vars.factors = { field: k.field, type: k.type, nature: k.nature, est: k.est };
     S.creator = (D.personas.find((p) => p.id === S.persona) || D.personas[0]).name;
     /* KĐT mẫu đang có hồ sơ xử lý (KĐT-2026-0031, cảnh K9): chạy lại đúng hồ sơ đó — danh sách hồ sơ bỏ bản ghi mẫu trùng mã. */
-    const sample = D.kdtCases.find((c) => c.kdt === S.kdt && c.st === 'processing' && (c.kind || 'CT') === 'CT');
+    /* T113 (D-174): hồ sơ điều chỉnh chủ trương (opts.adj) luôn là hồ sơ mới, không chạy lại hồ sơ mẫu. */
+    const sample = !opts.adj && D.kdtCases.find((c) => c.kdt === S.kdt && c.st === 'processing' && (c.kind || 'CT') === 'CT');
     /* T45 (D-103): hồ sơ chạy từ bước 1 là Hồ sơ phê duyệt chủ trương KĐT (kind CT); phạm vi (scope) theo cổng gộp — gộp BM-00 = CT_KDT. */
     S.kdtKind = 'CT';
+    S.kdtAdj = opts.adj || null;
     S.code = opts.code || (sample ? sample.code : nextCaseCode(S.kdt));
     S.name = opts.name || k.title || D.caseInfo.title;
     S.status = 'running';
     S.persona = 'minh';
-    log('START', { system: true, action: `Khởi tạo ${S.code} — Phê duyệt chủ trương KĐT` });
+    log('START', { system: true, action: `Khởi tạo ${S.code} — ${S.kdtAdj ? `Điều chỉnh chủ trương KĐT (hồ sơ gốc ${S.kdtAdj.of}, lần ${S.kdtAdj.no})` : 'Phê duyệt chủ trương KĐT'}` });
     enter(1, {});
   }
 
@@ -204,20 +206,23 @@
   }
   /* Mã hồ sơ KĐT: HS-2026-<4 số cuối KĐT>-<số thứ tự hồ sơ trong KĐT> (hồ sơ CT là hồ sơ thứ nhất). */
   function nextKdtHsCode(kdt) {
-    const used = usedCodes(), n0 = new Set(Flow.kdtCases().filter((c) => c.kdt === kdt).map((c) => c.code)).size + 1;
+    const used = usedCodes(), n0 = new Set(Flow.kdtCases().filter((c) => c.kdt === kdt && !(c.adj && (c.kind || 'CT') === 'CT')).map((c) => c.code)).size + 1; /* T113: hồ sơ điều chỉnh chủ trương lấy số trống, không tính vào hậu tố */
     for (let n = Math.max(2, n0); ; n++) { const c = `HS-2026-${kdt.slice(-4)}-${n}`; if (!used.has(c)) return c; }
   }
   /* Hồ sơ CT hợp lệ để tạo hồ sơ KĐT: đã duyệt (done), phạm vi Chủ trương, chưa có hồ sơ KĐT (không dừng) nào trỏ tới. */
   function kdtCtChoices(kdt) {
     const hs = Flow.kdtCases().filter((c) => c.kdt === kdt);
     return hs.filter((c) => (c.kind || 'CT') === 'CT' && c.st === 'done' && (c.scope || 'CT') === 'CT'
+      && !hs.some((x) => x.adj && x.adj.of === c.code && x.st !== 'stopped') /* T113: hồ sơ đã / đang được điều chỉnh không làm căn cứ */
       && !hs.some((x) => x.kind === 'KDT' && x.parent === c.code && x.st !== 'stopped' && !(S.over && S.over.kdtCode === x.code)));
   }
   const deep = (x) => (x == null ? x : JSON.parse(JSON.stringify(x)));
   /* Tạo hồ sơ KĐT (opts: kdt, parent, est, reason, name). Hồ sơ đang chạy được đóng băng (kèm bản chụp biến) trước. Trả về mã hồ sơ. Không emit. */
   function startKdtHs(opts) {
     const kdt = opts.kdt, k = Flow.findKdt(kdt) || {};
-    const ct = kdtCtChoices(kdt).find((c) => c.code === opts.parent);
+    /* T113 (D-174): điều chỉnh phê duyệt KĐT lấy căn cứ là hồ sơ chủ trương hiệu lực (Hoàn thành), kể cả khi đã có hồ sơ phê duyệt trỏ tới. */
+    const ct = opts.adj ? Flow.kdtCases().find((c) => c.kdt === kdt && c.code === opts.parent && (c.kind || 'CT') === 'CT' && c.st === 'done') || null
+      : kdtCtChoices(kdt).find((c) => c.code === opts.parent);
     if (!ct) throw new Error(`Hồ sơ chủ trương ${opts.parent || '(trống)'} không hợp lệ để tạo hồ sơ KĐT của ${kdt}`);
     const est = opts.est != null ? Number(opts.est) : ct.total != null ? ct.total : k.est;
     const luong = kdtLuong(k, est), luongCt = ct.flow || 'MS13';
@@ -230,8 +235,8 @@
     const code = opts.code || nextKdtHsCode(kdt);
     if (luong !== 'MS13' || luongCt !== 'MS13') {
       const at = Flow.dateOf(S.clock);
-      S.kdtCases.unshift({ code, kdt, kind: 'KDT', parent: ct.code, luongCt, est, lech, title: opts.name || ct.title || k.title, flow: luong, stage: 'HS', st: 'processing',
-        task: luong === 'MS14' ? 46 : 49, total: est, created: at, updated: at, creator });
+      S.kdtCases.unshift(Object.assign({ code, kdt, kind: 'KDT', parent: ct.code, luongCt, est, lech, title: opts.name || ct.title || k.title, flow: luong, stage: 'HS', st: 'processing',
+        task: luong === 'MS14' ? 46 : 49, total: est, created: at, updated: at, creator }, opts.adj ? { adj: opts.adj } : {}));
       S = carry(S, fresh());
       S.persona = who;
       D.useCase(kdt);
@@ -250,11 +255,11 @@
       Object.assign(S.vars, { factors: { field: k.field, type: k.type, nature: k.nature, est: k.est }, group: 'MS13', branch: '2GD', td: 'CT' });
       S.clock = Flow.clockOf(ct.updated || Flow.dateOf(0));
     }
-    Object.assign(S, { kdt, kdtKind: 'KDT', ctParent: ct.code, luongCt, est, lech, code, name: opts.name || ct.title || k.title || null, creator, status: 'running' });
+    Object.assign(S, { kdt, kdtKind: 'KDT', ctParent: ct.code, luongCt, est, lech, code, name: opts.name || ct.title || k.title || null, creator, status: 'running', kdtAdj: opts.adj || null });
     D.useCase(kdt);
     useKdt();
     useOver();
-    log('START', { system: true, action: `Khởi tạo ${code} — Phê duyệt KĐT (kế thừa hồ sơ chủ trương ${ct.code})` });
+    log('START', { system: true, action: `Khởi tạo ${code} — ${opts.adj ? `Điều chỉnh phê duyệt KĐT (hồ sơ gốc ${opts.adj.of}, lần ${opts.adj.no}; ` : 'Phê duyệt KĐT ('}kế thừa hồ sơ chủ trương ${ct.code})` });
     enter(49, {});
     return code;
   }
@@ -313,7 +318,8 @@
     const ns = [...new Set(S.tokens.map(stepOf).filter(isTask).map(Number))].sort((a, b) => a - b);
     const priced = S.history.some((h) => String(h.task) === '10' && h.who);
     /* Hồ sơ đã chuyển luồng vẫn là hồ sơ chạy MS13 (như hồ sơ mẫu HS-2026-0018); nhóm đúng nằm ở hồ sơ mới. */
-    const kd = kindOf() === 'KDT' ? { kind: 'KDT', parent: S.ctParent, luongCt: S.luongCt || 'MS13', est: S.est, lech: S.lech || null } : { kind: 'CT', scope: scopeOf() };
+    const kd = Object.assign(kindOf() === 'KDT' ? { kind: 'KDT', parent: S.ctParent, luongCt: S.luongCt || 'MS13', est: S.est, lech: S.lech || null } : { kind: 'CT', scope: scopeOf() },
+      S.kdtAdj ? { adj: S.kdtAdj } : {}); /* T113: hồ sơ điều chỉnh mang adj = { of, no, reason, diff } */
     const rec = Object.assign({ code: S.code, kdt: S.kdt, title: S.name, flow: S.status === 'moved' ? 'MS13' : S.vars.group || null, branch: S.vars.branch || null, stage: kdtStage(),
       st: { running: 'processing', approved: 'done', moved: 'moved', stopped: 'stopped' }[S.status], task: ns.length ? ns[0] : null, tasks: ns.length > 1 ? ns : undefined,
       total: priced ? D.caseInfo.total : undefined, created: Flow.dateOf(0), updated: Flow.dateOf(S.clock), creator: S.creator, live: true,
@@ -853,7 +859,7 @@
       S = load();
       if (!S || !S.tokens) { S = fresh(); save(); }
       /* Trạng thái lưu từ bản trước khi có KĐT. */
-      ['kdtUser', 'kdtDel', 'kdtCases'].forEach((k) => { if (!S[k]) S[k] = []; });
+      ['kdtUser', 'kdtDel', 'kdtCases', 'kdtCaseDel'].forEach((k) => { if (!S[k]) S[k] = []; });
       if (!S.kdtEdit) S.kdtEdit = {};
       CASES = loadCases();
       useMainCase();
@@ -1130,8 +1136,20 @@
     findKdt(code) { return Flow.kdtAll().find((x) => x.code === code) || null; },
     /* Hồ sơ KĐT tạo trên prototype + hồ sơ mẫu. */
     kdtCases() {
-      const own = liveKdt().concat(S.kdtCases), codes = new Set(own.map((c) => c.code));
-      return own.concat(D.kdtCases.filter((c) => !codes.has(c.code)));
+      const own = liveKdt().concat(S.kdtCases), codes = new Set(own.map((c) => c.code)), del = new Set(S.kdtCaseDel || []);
+      return own.concat(D.kdtCases.filter((c) => !codes.has(c.code))).filter((c) => !del.has(c.code));
+    },
+    /* [Kho comment 02/12 #330, #362] Xoá hồ sơ KĐT Bản nháp từ danh sách — xoá mềm như deleteLuong (mã không dùng lại: usedCodes vẫn giữ).
+       Hồ sơ đang chạy bị huỷ cùng việc mở (luồng chính về chưa có hồ sơ). KĐT chưa hiện (D-175: sinh khi Gửi) không còn hồ sơ nào thì xoá theo. */
+    deleteKdtCase(code) {
+      const c = Flow.kdtCases().find((x) => x.code === code);
+      if (!c) return;
+      toMain();
+      S.kdtCaseDel = (S.kdtCaseDel || []).concat([code]);
+      if (S.code === code) { const p = S.persona; S = carry(S, fresh()); S.persona = p; D.useCase(D.dxmsCode0); }
+      const k = Flow.findKdt(c.kdt);
+      if (k && window.Kdt && !window.Kdt.shown(k) && !Flow.kdtCases().some((x) => x.kdt === c.kdt)) Flow.deleteKdt(c.kdt);
+      emit();
     },
     kdtDocs,
     /* Thêm mới hồ sơ Phê duyệt KĐT: Lưu = khởi tạo instance MS13 (bước 1 giao người tạo); nhóm MS13/14/15 chưa xác định tới cổng phân luồng
@@ -1150,7 +1168,7 @@
       freezeKdt();
       S = carry(S, fresh('MS13'));
       S.persona = who;
-      startKdt({ kdt: opts.kdt, name: opts.name });
+      startKdt({ kdt: opts.kdt, name: opts.name, adj: opts.adj });
       emit();
       return S.code;
     },
@@ -1253,7 +1271,7 @@
         const k = Flow.findKdt(S.kdt) || {};
         const kd = kindOf() === 'KDT' ? { parent: S.ctParent, luongCt: S.luongCt || 'MS13', est: S.est, lech: S.lech || null } : { scope: scopeOf() };
         return Object.assign({}, D.caseInfo, kd, { code: S.code || '—', dxms: S.kdt, kdt: S.kdt, isKdt: true, kind: kindOf(), nvs: k.nvs, title: k.title || D.caseInfo.title,
-          name: S.name || k.title || D.caseInfo.title, flow: S.vars.group || 'Chưa xác định nhóm', group: S.vars.group || null, branch: S.vars.branch || null,
+          name: S.name || k.title || D.caseInfo.title, flow: S.vars.group || 'Chưa xác định', group: S.vars.group || null, branch: S.vars.branch || null,
           unit: k.unit || D.caseInfo.unit, secret: isMat(), period: k.period || D.caseInfo.period, est: kindOf() === 'KDT' && S.est != null ? S.est : k.est });
       }
       const x = (S.dxms && Flow.findDxms(S.dxms)) || {};

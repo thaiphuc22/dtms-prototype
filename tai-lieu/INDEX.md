@@ -54,6 +54,7 @@
 | BG-0411 | Bản ghi nhận và mô tả nghiệp vụ ĐTMS và Khoản đầu tư do BA VTIT tóm tắt từ GA-DXMS-0411, GA-KDT-0411: bóc nhu cầu từ dự toán COP1/2/3; rà soát tồn kho khả dụng (WMS) trước ĐXMS, cô | [`_md/BG-0411.md`](_md/BG-0411.md) |
 | BB-2409 | Biên bản làm việc 24/09/2026 | [`_md/BB-2409.md`](_md/BB-2409.md) |
 | BB-2909 | Biên bản làm việc 29/09/2026: MS13, MS14, MS18, MS19, MS22, MS23, MS24, KĐT KHCN | [`_md/BB-2909.md`](_md/BB-2909.md) |
+| YC-DC-KDT | Yêu cầu tính năng Điều chỉnh chủ trương KĐT + Điều chỉnh phê duyệt KĐT (Google Doc "Điều chỉnh Chủ trương & Phê duyệt KĐT", BA Nhi soạn, sửa lần cuối 08/12/2026): 2 bảng mục đích / | [`_md/YC-DC-KDT.md`](_md/YC-DC-KDT.md) |
 
 ## Thầu (MS18, MS19) (`thau`)
 

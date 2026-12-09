@@ -62,7 +62,7 @@
       go(mine ? '#/task/' + mine.id : sc.go ? '#/' + sc.go : hdh);
       return;
     }
-    if (sc.start === 'NEW') { go(ds.kdt ? '#/kdt/create' : (set === 'MS02' ? '#/dieu-chinh-dxms/create/' : '#/luong/create/') + encodeURIComponent(ds.dxms)); return; }
+    if (sc.start === 'NEW') { go(ds.kdt ? '#/ho-so-ct-kdt/create' : (set === 'MS02' ? '#/dieu-chinh-dxms/create/' : '#/luong/create/') + encodeURIComponent(ds.dxms)); return; }
     if (sc.start === 'END') { go(sc.go ? '#/' + sc.go : '#/luong/' + encodeURIComponent(sc.dxms || ds.dxms)); return; }
     const t = Flow.state.tokens.find((k) => String(k.task) === String(sc.start)) || Flow.state.tokens[0];
     if (!t) return;
@@ -174,10 +174,10 @@
   /* ---------- Tour — tab Khoản đầu tư (T83; bộ demo MS13, KĐT-2026-0032 / 0031) ---------- */
   const TOURS_KDT = [
     { n: 1, name: 'Khởi tạo khoản đầu tư, phân luồng', who: 'Chuyên quản ĐVĐX, Ban Tài chính, TTMS', doc: 'KĐT-2026-0032', steps: [
-      { enter: () => scene('MS13', 'K1'), sel: '[data-vsel="k-nv"]', title: 'Thêm mới khoản đầu tư',
-        text: 'Menu <b>Quản lý khoản đầu tư &gt; Khoản đầu tư</b>, Thêm mới: chọn đề tài / dự án căn cứ, hệ thống bóc tách hạng mục như ĐXMS.' },
-      { sel: '#k-est', title: 'Thông tin chung KĐT', text: 'Tổng mức vốn sơ bộ, thời gian, hình thức đầu tư… quyết định cấp thẩm quyền và quy trình của KĐT.' },
-      { sel: '#k-save', title: 'Lưu', text: '<b>Lưu</b> để tạo KĐT và hồ sơ chủ trương (quy trình MS13).' },
+      { enter: () => scene('MS13', 'K1'), sel: '[data-vsel="kc-nv"]', title: 'Thêm mới hồ sơ chủ trương KĐT',
+        text: 'Menu <b>Quản lý khoản đầu tư &gt; Hồ sơ chủ trương KĐT</b>, Thêm mới: chọn đề tài / dự án căn cứ, hệ thống bóc tách hạng mục như ĐXMS. Không tạo KĐT riêng — KĐT do hệ thống sinh khi Gửi.' },
+      { sel: '#kc-xest', title: 'Thông tin chung', text: 'Tổng mức vốn dự kiến (theo bóc tách), thời gian, lĩnh vực, tính chất tài sản… quyết định cấp thẩm quyền và quy trình của KĐT.' },
+      { sel: '#kc-save', title: 'Gửi', text: '<b>Gửi</b> để khởi tạo hồ sơ chủ trương (quy trình MS13); hệ thống sinh mã KĐT.' },
       { enter: () => scene('MS13', 'K2'), sel: actPrimary, title: 'Bước 7 — Tồn kho, báo giá',
         text: `Vai <b>${pname('minh')}</b>. Kết quả rà soát tồn kho và báo giá đi như ĐXMS (tour 2, 3 mục Đề xuất mua sắm).` },
       { enter: () => scene('MS13', 'K3'), sel: act('Xác nhận OK'), title: 'Bước 11 — Xác nhận song song',

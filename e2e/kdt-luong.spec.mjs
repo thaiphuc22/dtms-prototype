@@ -38,33 +38,28 @@ async function openMine(page, task) {
 async function branch(page, i) {
   await page.locator('#demo').click();
   await page.locator('[data-demo-set="MS13"]').click();
-  await expect(page).toHaveURL(/#\/kdt\/create$/);
+  await expect(page).toHaveURL(/#\/ho-so-ct-kdt\/create$/); // T113 B1b (D-175): cảnh 1 mở Thêm mới hồ sơ chủ trương, không còn Thêm mới KĐT
   await page.locator('#demo').click();
   await page.locator(`.demo-panel [data-branch="${i}"]`).click();
   await expect(page).toHaveURL(/#\/task\//);
 }
 
 test('Cảnh 1–3: tạo KĐT, tạo hồ sơ start MS13; task 1–10; Ban Tài chính ‖ TTMS xác nhận → MS13 hai giai đoạn, sang dự thảo', async ({ page }) => {
-  await fresh(page, '#/kdt/create');
-  await page.locator('#k-title').fill('Đầu tư hệ thống đo kiểm OTA tích hợp phục vụ nhiệm vụ KHCN 5G-A');
-  await pick(page, 'k-nv', 'DT-KHCN-2027-002');
-  await pick(page, 'k-field', 'Viễn thông - CNTT');
-  await expect(page.locator('[data-vsel="k-type"]')).toContainText('Khoa học công nghệ'); // #206 (Q-KDT-06): tự điền theo Loại đề tài KHCN
-  await pick(page, 'k-nature', 'Cần tích hợp');
-  await page.locator('#k-save').click();
-  await expect(page).toHaveURL(/#\/kdt$/);
-  // Review 27/11 #128: Tổng mức vốn dự kiến tự tính theo bóc tách (không nhập tay) — cảnh luồng này cần 120 tỷ nên đặt thẳng vào KĐT.
-  await page.evaluate(() => Flow.updateKdt('KĐT-2026-0032', { est: 120 }));
-  // Chỉnh sửa › Tạo hồ sơ › Lưu = start quy trình, mở ngay bước 01.
-  await page.evaluate(() => { location.hash = '#/kdt/' + encodeURIComponent('KĐT-2026-0032') + '/edit'; });
-  // Màn Thêm mới hồ sơ chủ trương KĐT (khuôn SCR-96) gộp bước 1–5; cảnh này đi từng bước qua eForm → tạo hồ sơ bằng engine (như Lưu nháp).
-  await page.evaluate(() => { Flow.createKdtCase('KĐT-2026-0032', { kind: 'CT' }); location.hash = '#/task/' + Flow.state.tokens[0].id; });
+  // T113 B1b (D-175): không còn Thêm mới KĐT (SCR-55) — dựng KĐT-2026-0032 bằng engine như hồ sơ chủ trương đầu tiên đã ghi (đề tài, bóc tách theo dự toán,
+  // 3 yếu tố). Màn Thêm mới hồ sơ chủ trương gộp bước 1–5; cảnh này đi từng bước qua eForm → tạo hồ sơ bằng engine (như Lưu nháp). Tổng mức vốn 120 tỷ cho cảnh luồng.
+  await fresh(page, '#/kdt');
+  await page.evaluate(() => {
+    const cost = D.duToanOf('DT-KHCN-2027-002').filter((l) => l.buy).map((l) => Object.assign({}, l, { line: l.id, nv: l.code, qty: l.qty, value: l.value, budget: l.value, pkg: '' }));
+    const k = Flow.createKdt({ title: 'Đầu tư hệ thống đo kiểm OTA tích hợp phục vụ nhiệm vụ KHCN 5G-A', nvs: ['DT-KHCN-2027-002'], unit: D.personas[0].unit, field: 'VTCNTT', type: 'KHCN', nature: 'TICH_HOP', est: 120, secret: false, cost });
+    Flow.createKdtCase(k, { kind: 'CT' });
+    location.hash = '#/task/' + Flow.state.tokens[0].id;
+  });
   await expect(page).toHaveURL(/#\/task\//);
   const gi = page.locator('.tmain .ginfo').first();
   await expect(gi).toContainText('Mã KĐTKĐT-2026-0032');
   // T45 (D-103): hồ sơ chạy từ bước 1 là hồ sơ phê duyệt chủ trương KĐT.
   await expect(gi).toContainText('Loại hồ sơChủ trương KĐT');
-  await expect(gi).toContainText('Chưa xác định nhóm (MS13 · MS14 · MS15)');
+  await expect(gi).toContainText('Quy trìnhChưa xác định');
   await expect(gi).toContainText('Tổng mức vốn dự kiến120.000.000.000 VNĐ');
   expect(await formText(page)).toContain('2318/QĐ-VHT');
   expect(await mainText(page)).not.toMatch(BA);
@@ -339,8 +334,11 @@ test('Cảnh 4–6: chủ trương BM-01, thẩm định vòng BM-01 ở khối 
   await expect(page.locator('.vtable tbody tr', { hasText: 'KĐT-2026-0032' }).locator('.vbadge')).toHaveText('Hoàn thành chủ trương'); // review 27/11 #147
   // ĐVĐX tạo hồ sơ phê duyệt KĐT chọn hồ sơ chủ trương → 49 AI → 50 lập hồ sơ KĐT: kế thừa bộ đếm vòng BM-01 2/2 vòng check, 1/2 lần họp (P-54).
   await as(page, 'minh');
-  await page.evaluate(() => { location.hash = '#/kdt/' + encodeURIComponent('KĐT-2026-0032') + '/tao-ho-so'; });
-  await expect(page.locator('[data-vsel="kc-parent"]')).toContainText(ctCode);
+  // T113 B1b (D-175): hồ sơ phê duyệt tạo ở Danh sách hồ sơ phê duyệt KĐT › Thêm mới (không còn Chỉnh sửa KĐT › Tạo hồ sơ) — ô Hồ sơ chủ trương có hồ sơ vừa duyệt.
+  await page.evaluate(() => { location.hash = '#/ho-so-pd-kdt/create'; });
+  await page.locator('[data-vsel="kc-parent"]').click();
+  await expect(page.locator('.vsel-panel')).toContainText(ctCode);
+  await page.keyboard.press('Escape');
   // Bước 50 đi qua eForm ở dưới → tạo hồ sơ KĐT bằng engine (như Lưu nháp của màn).
   await page.evaluate((p) => { Flow.createKdtCase('KĐT-2026-0032', { kind: 'KDT', parent: p }); location.hash = '#/task/' + Flow.state.tokens[0].id; }, ctCode);
   await expect(page).toHaveURL(/#\/task\//);

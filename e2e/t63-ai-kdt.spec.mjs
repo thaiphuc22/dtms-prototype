@@ -24,12 +24,18 @@ const pick = async (page, id, value) => {
 // Review 27/11 (#131–#136): hồ sơ chủ trương kế thừa bảng bóc tách của KĐT (hệ thống bóc tách sẵn khi KĐT chưa có dòng) — không thêm / xoá dòng trên màn.
 const hasCost = async (page) => { await expect(page.locator('[data-kc-cost] tbody tr [data-kc-cval]')).not.toHaveCount(0); };
 const popup = (page) => page.locator('[data-lf-ai-pop]');
+// T113 B1b (D-175): màn không chọn KĐT — chọn đề tài (KHN-2027-DTPT, như KĐT-2026-0021 trước), Lĩnh vực, Tính chất tài sản; hệ thống bóc tách sẵn.
+const startCt = async (page) => {
+  await page.locator('#kc-name').fill('Đầu tư hệ thống in 3D kim loại công nghiệp');
+  await pick(page, 'kc-nv', 'KHN-2027-DTPT');
+  await pick(page, 'kc-field', 'KHAC');
+  await pick(page, 'kc-nature', 'TICH_HOP');
+};
 const enc = encodeURIComponent;
 
 test('Hồ sơ chủ trương: ✦ Gợi ý từ AI ở Thông tin chung — Hủy giữ màn; Áp dụng điền Mục tiêu / Tổng mức vốn / Thời gian có nhãn ✦ AI; Gửi ghi aiGoiY', async ({ page }) => {
-  const k = 'KĐT-2026-0021';
   await fresh(page, '#/ho-so-ct-kdt/create');
-  await pick(page, 'kc-kdt', k);
+  await startCt(page);
   const chung = page.locator('[data-kc-chung]');
   const btn = chung.locator('[data-kc-ai="chung"]');
   await expect(btn).toHaveText('✦ Gợi ý từ AI');
@@ -70,13 +76,13 @@ test('Hồ sơ chủ trương: ✦ Gợi ý từ AI ở Thông tin chung — H�
   const r = await page.evaluate(() => ({ tok: Flow.state.tokens.map((t) => String(t.task)), ai: (Flow.ui.aiGoiY || []).map((x) => `${x.key}:${x.quyetDinh}`) }));
   expect(r.tok).toEqual(['7']);
   expect(r.ai).toEqual(expect.arrayContaining(['purposeText:Sửa', 'period:Bỏ', 'scope:Chấp nhận', 'bienPhap:Chấp nhận']));
-  expect(await page.evaluate((c) => Flow.findKdt(c).purpose, k)).toBe('Mục tiêu sửa lại trên màn');
+  expect(await page.evaluate(() => Flow.findKdt(Flow.state.kdt).purpose)).toBe('Mục tiêu sửa lại trên màn');
   expect(page.errors).toEqual([]);
 });
 
 test('Hồ sơ chủ trương: Căn cứ pháp lý — AI gợi ý loại căn cứ theo tên tệp và nội dung căn cứ pháp lý; Gửi khi chưa bấm AI vẫn được', async ({ page }) => {
   await fresh(page, '#/ho-so-ct-kdt/create');
-  await pick(page, 'kc-kdt', 'KĐT-2026-0021');
+  await startCt(page);
   const basis = page.locator('[data-kc-basis]');
   await page.locator('#kc-bfile').setInputFiles([{ name: 'QD-phe-duyet-de-tai.pdf', mimeType: 'application/pdf', buffer: Buffer.from('x') },
     { name: 'Hop-dong-hop-tac.pdf', mimeType: 'application/pdf', buffer: Buffer.from('x') }]);
@@ -102,7 +108,8 @@ test('Hồ sơ phê duyệt: không còn card Nội dung tờ trình KĐT / Ph�
   const K = 'KĐT-2026-0032';
   await fresh(page, '#/viec-cua-toi');
   await page.evaluate((k) => Flow.jumpTo('CT_END', 'minh', null, 'MS13', k), K);
-  await go(page, '#/kdt/' + enc(K) + '/tao-ho-so');
+  await go(page, '#/ho-so-pd-kdt/create'); // T113 B1b: không còn Chỉnh sửa KĐT › Tạo hồ sơ
+  await pick(page, 'kc-parent', 'HS-2026-0032');
   await expect(page.locator('.pg-title')).toHaveText('Thêm mới hồ sơ phê duyệt KĐT');
   await expect(page.locator('[data-kc-bm03], [data-kc-plcard], #kc-t-hienTrang')).toHaveCount(0);
   await expect(page.locator('main [data-kc-ai]')).toHaveCount(0);

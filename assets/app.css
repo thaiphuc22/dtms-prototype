@@ -412,6 +412,8 @@ body.cap .actionbar { position: relative; }
 /* vht-form-field: nhãn 600 14/20 #1A1C1E, pb 4, gap 4 trước dấu *; thông điệp 12/20, lỗi #EE0033. */
 .vfield { display: flex; flex-direction: column; min-width: 0; }
 .vfield .lr { display: flex; align-items: center; gap: 4px; padding-bottom: 4px; }
+.vfield .lr .ftip { display: inline-flex; color: #8c8f94; cursor: help; }
+.vfield .lr .ftip svg { width: 16px; height: 16px; }
 .vfield label { font-size: 14px; font-weight: 600; line-height: 20px; color: #1A1C1E; }
 .vfield .req { font-size: 14px; font-weight: 500; line-height: 20px; color: #EE0033; }
 .vfield .msg { margin: 4px 0 0; font-size: 12px; line-height: 20px; color: #5D5E61; }

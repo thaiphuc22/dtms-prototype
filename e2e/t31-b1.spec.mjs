@@ -29,7 +29,7 @@ test('K1, K2: Danh sách KĐT — Khối → Đơn vị, Trạng thái, Ngày t�
   await pick(page, 'kf-unit', 'Nhà máy sản xuất thử nghiệm');
   await submit(page);
   const k3 = await rowCodes(page);
-  expect(k3).toContain('KĐT-2026-0033');
+  expect(k3).toContain('KĐT-2026-0028'); // T113 B1b: KĐT-2026-0033 chưa có hồ sơ đã gửi nên không hiện
   const units = await page.evaluate((cs) => cs.map((c) => D.blockOf(Flow.findKdt(c).unit)), k3);
   expect(new Set(units)).toEqual(new Set(['Khối 3']));
 

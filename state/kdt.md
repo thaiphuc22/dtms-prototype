@@ -8,13 +8,15 @@
 
 ## Now
 
-2026-11-30 — `kdt/review-30-11`: sửa 14 comment 30/11 (huylx4 #205–#206, #237–#248; phuctd7 #250) + bộ lọc thống nhất với bảng; VERIFY — chờ người tích hợp merge / deploy. (`kdt/review-28-11`, `kdt/tien-trinh-ho-so` đã merge df12039.)
+2026-12-09 — `kdt/dieu-chinh` mở PR (T113 B1, B1b + kho comment KĐT 09/12): cột Loại hồ sơ, cột Thao tác (D-176), Mã HS phê duyệt, "Chưa xác định", popup Thầu / Hợp đồng khi Gửi điều chỉnh (thay card Kết quả đã thực hiện). npm test 783 đạt. Còn treo comment #279 (4 trạng thái), #206 (ẩn Loại khoản đầu tư); tiếp B2 (P6 Việc của tôi, eForm trước / sau).
+
+2026-12-08 — `kdt/dieu-chinh` (T113 B1, D-174): Điều chỉnh hồ sơ chủ trương / phê duyệt KĐT — danh sách, màn Thêm mới điều chỉnh, trạng thái gốc, Thông tin / Lịch sử điều chỉnh ở Chi tiết hồ sơ. B1 xong (9a62fa3). **B1b xong** (D-175 KĐT mỏng: KĐT sinh khi Gửi hồ sơ chủ trương đầu tiên, Danh sách / Chi tiết KĐT chỉ xem, bỏ SCR-55; npm test: unit 132, e2e 770 đạt). Còn B2: eForm bước đầu / thẩm định hiện khối trước / sau (P6). (`kdt/review-30-11` đã merge 0c1d788.)
 
 ## Việc đang làm
 
 | Nhánh | Việc | Pha | PR |
 |---|---|---|---|
-| `kdt/review-30-11` | Kho comment 30/11: trạng thái dòng 2 cột hồ sơ, Loại khoản đầu tư khoá, Tổng mức vốn KĐT theo chủ trương, bỏ tab Kết quả & triển khai, bỏ tài liệu ở Thông tin chung hồ sơ, lọc = bảng | VERIFY | (chưa mở) |
+| `kdt/dieu-chinh` | T113 Điều chỉnh chủ trương / phê duyệt KĐT (YC-DC-KDT, D-174) + kho comment KĐT 09/12 | B1, B1b xong, PR mở; B2 sau | (PR mở 09/12) |
 
 ## Quyết định chờ người tích hợp chốt
 

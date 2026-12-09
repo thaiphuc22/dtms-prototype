@@ -84,7 +84,7 @@
     const kc = Flow.kdtCases(), T13 = window.BPMN_FLOWS.MS13.tasks;
     const kdtSample = D.sampleKdtTasks.filter((s) => (all || s.who === pid) && s.code !== lcode).map((s) => {
       const c = kc.find((x) => x.code === s.code), x = Flow.findKdt(c.kdt) || {};
-      return { code: c.code, dxms: c.kdt, title: c.title || x.title, flow: c.flow || 'Chưa xác định nhóm', priority: '', type: kdtKindText(c.kind), name: T13[s.task].name,
+      return { code: c.code, dxms: c.kdt, title: c.title || x.title, flow: c.flow || 'Chưa xác định', priority: '', type: kdtKindText(c.kind), name: T13[s.task].name,
         st: 'HOAN_THANH', created: s.created, due: s.due, go: kdtCaseHref(c.code), who: s.who };
     });
     /* T29 B3a: việc Rà soát tồn kho của Kho (ngoài sơ đồ) khi hồ sơ ở bước 7. */
@@ -99,7 +99,7 @@
     /* Hồ sơ KĐT mẫu đã chạy rồi bị thay (bản ghi đóng băng trong Flow.state.kdtCases) không còn việc chờ. */
     const kdtPend = D.kdtCases.filter((c) => Flow.canRunSample(c) && !Flow.state.kdtCases.some((o) => o.code === c.code))
       .flatMap((c) => sampleTodo(c).filter((x) => all || x.who === pid).map((x) => pendRow(c, x, { dxms: c.kdt, title: c.title || (Flow.findKdt(c.kdt) || {}).title,
-        flow: c.flow || 'Chưa xác định nhóm', priority: '', type: kdtKindText(c.kind) })));
+        flow: c.flow || 'Chưa xác định', priority: '', type: kdtKindText(c.kind) })));
     /* SRS 32 V0.4: công việc nền tảng Xử lý trình ký / Nhập kết quả ký (trinh-ky.js). */
     const tk = window.TrinhKy ? window.TrinhKy.taskRows(pid, all) : [];
     return hdTasks(pid, all).concat(tk, kho, todo, samplePend, kdtPend, done, sample, kdtSample);
@@ -192,7 +192,7 @@
         'Bố cục theo màn /my-tasks của ĐTMS (repo-khcn-dtms-fe): tiêu đề trang <b>Việc của tôi</b>; trong khung trắng tiêu đề khối <b>Danh sách việc của tôi</b> (vạch đỏ) bên trái, ô tìm kiếm 320px bên phải; hàng tab + Sắp xếp; bảng.',
         'Thứ tự cột theo my-task-columns.utils: STT, Trạng thái, Mã, Tên, Cấp, Quy trình, Bước, Hạn xử lý (tab Đã hoàn thành: Bước bạn đã xử lý, Ngày xử lý). <b>Mã / Tên nhiệm vụ</b> (KHCN) thay bằng <b>Mã / Tên ĐXMS / KĐT</b> — đối tượng cha của hồ sơ; <b>Cấp</b> thay bằng <b>Mức ưu tiên</b> (KĐT không có → "-"). Không có cột <b>Mã hồ sơ</b> vì giao diện ĐXMS không hiện hồ sơ (D-92). Hạn xử lý quá hạn tô đỏ. Không có cột Thao tác: bấm dòng hoặc mã để mở màn xử lý việc.',
         'Nút <b>Tìm kiếm nâng cao</b> giữ theo DT-GOI DTMS_CN_0109 dù màn /my-tasks trên dev chưa có (người dùng chốt giữ 09/11). Ngày xử lý của việc trên hồ sơ mẫu lấy theo Hạn xử lý (GIẢ LẬP: dữ liệu mẫu chưa có ngày hoàn thành).',
-        'Việc của hồ sơ KĐT: Quy trình = mã nhóm KĐT (MS13 / MS14), "Chưa xác định nhóm" trước khi TTMS xác nhận 04 yếu tố (D-7); việc đã xử lý mở Chi tiết hồ sơ KĐT.',
+        'Việc của hồ sơ KĐT: Quy trình = mã nhóm KĐT (MS13 / MS14), "Chưa xác định" trước khi TTMS xác nhận 04 yếu tố (D-7); việc đã xử lý mở Chi tiết hồ sơ KĐT.',
         'Việc Chưa xử lý / Quá hạn chỉ có trên hồ sơ đang chạy luồng; hồ sơ mẫu chỉ có việc Hoàn thành, mở ra chi tiết hồ sơ ở chế độ xem.',
         'Hạn xử lý tính theo định mức ngày làm việc của từng bước; quá hạn khi hạn trước ngày hiện tại của luồng.',
         'Không có nút Thêm mới (my-tasks không có): tạo ĐXMS ở Danh sách ĐXMS, tạo hồ sơ ở Chỉnh sửa ĐXMS hoặc Hồ sơ ĐXMS.',
@@ -1163,7 +1163,7 @@
     const CS = { processing: ['Đang xử lý', 'info'], done: ['Hoàn thành', 'success'], moved: ['Đã chuyển quy trình', 'warning'], stopped: ['Dừng xử lý', 'default'] };
     return `<section class="vcard pad24 gen">${kdtGenHead(vm)}<div class="ginfo ${cols === 3 ? 'c3' : ''}">
       ${kv('Mã hồ sơ', esc(vm.code))}${kv('Tên hồ sơ', esc(vm.title))}${kv('Loại hồ sơ', esc(kdtKindText(vm.kind)))}
-      ${kv('Quy trình', esc(vm.flow ? D.kdtProcs[vm.flow] : 'Chưa xác định nhóm (MS13 · MS14 · MS15)'))}
+      ${kv('Quy trình', esc(vm.flow ? D.kdtProcs[vm.flow] : 'Chưa xác định'))}
       ${kv('Trạng thái', badge(CS[vm.st][0], CS[vm.st][1]))}${kv('Bước hiện tại', esc(vm.step))}${kv('Đơn vị đề xuất', esc(vm.unit))}${kv('Người tạo', esc(vm.lead))}
       ${vm.kind === 'KDT' ? kv('Tổng mức vốn KĐT (gồm VAT)', window.Kdt.vndT(vm.est != null ? vm.est : vm.total)) : kv('Tổng mức vốn dự kiến', window.Kdt.vndT(vm.est != null ? vm.est : vm.total))}
       ${((x) => (x ? kv('Lĩnh vực', esc(window.Kdt.catText('field', x.field))) + kv('Tính chất tài sản', esc(window.Kdt.catText('nature', x.nature))) + kv('Hình thành TSCĐ', esc(x.tscd || '')) : ''))(Flow.findKdt(vm.kdt))}
@@ -1315,7 +1315,7 @@
     const list = o.list.filter(([k]) => !keep || keep.includes(k));
     list.splice(1, 0, ['tien-trinh', 'Tiến trình']);
     const prog = `<div class="dgrid"><div class="dmain">${kdtStepsCard(vm, vm.steps)}</div>${historyCard(vm.history, 'drail')}</div>`;
-    return window.Ycbg.tabs(vm.kdt, generalInfo(vm, 3) + compareCard(vm), Object.assign({}, o, { list, bodies: Object.assign({}, o.bodies, { 'tien-trinh': () => prog }) }));
+    return window.Ycbg.tabs(vm.kdt, generalInfo(vm, 3) + compareCard(vm) + window.Kdt.adjCard(vm.code) /* T113 */, Object.assign({}, o, { list, bodies: Object.assign({}, o.bodies, { 'tien-trinh': () => prog }) }));
   }
 
   /* Chi tiết BPMN (profile-bpmn): Thông tin chung 3 cột + card "Bước hiện tại" với sơ đồ 520px; "Xem quy trình" quay về chi tiết. */
@@ -1384,7 +1384,7 @@
     page === 'MS14' ? 'Hồ sơ sau chuyển luồng theo MS14: luồng MS14 chưa dựng (đợt 2), bước hiện tại lấy theo dữ liệu hồ sơ mẫu.' : 'Tuyến Tập đoàn 63–74 (T18 B4): cổng cấp duyệt ra Tập đoàn → công văn trình (63–66), các Ban Tập đoàn nhận xét, VHT tiếp thu và ký trình lại (67–69), Ban ĐTXD kiểm tra, TGĐ Tập đoàn ký (70–73), lưu kết quả (74). Khối ký chung 75–78 (D-34): bước ký đi qua khối thì tô bước 75–78 đang chạy, tiêu đề ghi văn bản và bước ký.'];
   /* Ghi chú (i) của Chi tiết hồ sơ KĐT. */
   const KDT_DETAIL_NOTES = (vm) => ['Dùng lại khuôn Chi tiết hồ sơ (profile-detail) cho hồ sơ <b>Phê duyệt KĐT</b> (D-12: KĐT là đối tượng cha): nút Xem BPMN trên hàng tiêu đề; Thông tin chung · Quy trình · Danh sách tài liệu · Văn bản đầu ra; Lịch sử hồ sơ bên phải.',
-    'Thông tin chung: <b>Mã KĐT</b> thay Mã nhiệm vụ (bấm mở Chi tiết KĐT); <b>Quy trình</b> = nhóm KĐT do hệ thống xác định sau bước 12 (D-7), trước đó "Chưa xác định nhóm"; <b>Nhánh hồ sơ</b> gộp BM-00 / hai giai đoạn; <b>Thẩm quyền</b> = kết quả bước 13 (cấp duyệt chủ trương / KĐT, D-33); Tổng mức vốn thực tế sau khi chốt ở bước 10 (trước đó là dự kiến của KĐT); <b>Thẩm định</b> = bộ đếm vòng check / lần họp theo từng vòng (P-54, đếm riêng mỗi vòng). Không có Mức ưu tiên (KĐT không có trường này), không có KPI thẩm định (MS13 chưa có mốc tính — UR-KPI-04 ≤ 10 NLV, P-95).',
+    'Thông tin chung: <b>Mã KĐT</b> thay Mã nhiệm vụ (bấm mở Chi tiết KĐT); <b>Quy trình</b> = nhóm KĐT do hệ thống xác định sau bước 12 (D-7), trước đó "Chưa xác định"; <b>Nhánh hồ sơ</b> gộp BM-00 / hai giai đoạn; <b>Thẩm quyền</b> = kết quả bước 13 (cấp duyệt chủ trương / KĐT, D-33); Tổng mức vốn thực tế sau khi chốt ở bước 10 (trước đó là dự kiến của KĐT); <b>Thẩm định</b> = bộ đếm vòng check / lần họp theo từng vòng (P-54, đếm riêng mỗi vòng). Không có Mức ưu tiên (KĐT không có trường này), không có KPI thẩm định (MS13 chưa có mốc tính — UR-KPI-04 ≤ 10 NLV, P-95).',
     'Quy trình: bước người dùng của MS13 (BPMN 12/10, 78 bước) mà hồ sơ đi qua — bỏ tuyến Tập đoàn 63–74 khi hồ sơ không rẽ Tập đoàn (đã rẽ thì bỏ bước ký VHT được thay thế và 71 / 72 không thuộc loại hồ sơ đã trình), ký bản cứng 77–78 khi hồ sơ không Mật và chưa chọn bản cứng (hồ sơ Mật bỏ 75 — D-34) và nhánh còn lại sau cổng gộp (hai giai đoạn không có 18–24, 61–62; gộp BM-00 không có 39–60). Khối chung 25–38 hiện một lần.',
     'Văn bản đầu ra: BM-01 (TGĐ VHT ký duyệt chủ trương, bước 48), BM-14 (TTMS ký báo cáo thẩm định, bước 57 / 61), BM-18 (TGĐ VHT ký Quyết định, bước 60) hoặc BM-00 + BM-18 (ký hồ sơ gộp, bước 62). Tuyến Tập đoàn: Công văn trình (65), BM-06 giải trình (69), văn bản TGĐ Tập đoàn ký nhận ở bước 74 (chủ trương BM-01; KĐT / gộp BM-14 + BM-18).',
     'Nút quay lại về màn đã mở (Chi tiết / Chỉnh sửa KĐT, Giám sát tiến trình, Việc của tôi, Thông báo chuyển luồng); mở trực tiếp thì về Chi tiết KĐT.']
@@ -1524,7 +1524,7 @@
   const isUserTask = (k) => Flow.isTask(k) && TT()[k].type !== 'service';
   /* Hồ sơ KĐT: mã KĐT mở Chi tiết KĐT; nhóm KĐT do hệ thống xác định ở cổng phân luồng (D-7). */
   const kdtRef = (code) => `<a class="link-red" href="#/kdt/${encodeURIComponent(code)}">${esc(code)}</a>`;
-  const kdtGroupText = (ci) => (ci.group ? D.kdtGroups[ci.group] : 'Chưa xác định nhóm');
+  const kdtGroupText = (ci) => (ci.group ? D.kdtGroups[ci.group] : 'Chưa xác định');
   /* Vòng thẩm định của việc trong khối chung 25–38 (D-32) — ghi kèm tên bước. */
   const KDT_ROUND = { GOP: 'Thẩm định hồ sơ gộp BM-00', CT: 'Thẩm định chủ trương BM-01', KDT: 'Thẩm định KĐT BM-03' };
   /* Khối chung 25–38: vòng thẩm định; khối ký chung 76–78: văn bản và bước ký đã gọi khối (vars.ky). */
@@ -1771,7 +1771,7 @@
       ${kv('Quy trình', `${esc(ci.flow)} — ${esc(D.hdProcesses[ci.flow].name)}`)}${kv('Công việc', esc(t.name))}${kv('Hạn xử lý', due)}${kv('Đơn vị quản lý', esc(ci.unit))}
       ${kv('Đầu mối theo dõi', esc(ci.owner))}${objTail(ci.flow, ci).map(([k, v]) => kv(k, v)).join('')}`
       : ci.isKdt ? `${kv('Mã hồ sơ', esc(ci.code))}${kv('Tên hồ sơ', esc(ci.name))}${kv('Mã KĐT', kdtRef(ci.kdt))}${kv('Loại hồ sơ', esc(kdtKindText(ci.kind)))}
-      ${kv('Quy trình', esc(ci.group ? D.kdtProcs[ci.group] : 'Chưa xác định nhóm (MS13 · MS14 · MS15)'))}${kv('Công việc', esc(t.name + (tok.cqcm ? ' — ' + cqcmUnit(tok.cqcm) : '') + (ci.isKdt && kdtRoundOf(tok.task) ? ` · ${kdtRoundOf(tok.task)}` : '')))}
+      ${kv('Quy trình', esc(ci.group ? D.kdtProcs[ci.group] : 'Chưa xác định'))}${kv('Công việc', esc(t.name + (tok.cqcm ? ' — ' + cqcmUnit(tok.cqcm) : '') + (ci.isKdt && kdtRoundOf(tok.task) ? ` · ${kdtRoundOf(tok.task)}` : '')))}
       ${kv('Hạn xử lý', due)}${kv('Đơn vị đề xuất', esc(ci.unit))}${kv('Người phụ trách', esc(persona('minh').name))}
       ${kdtFactors(ci)}
       ${ci.kind === 'KDT' ? kv('Tổng mức vốn KĐT (gồm VAT)', window.Kdt.vndT(ci.total)) : priced ? kv('Tổng mức vốn thực tế (gồm VAT)', window.Kdt.vndT(ci.total)) : kv('Tổng mức vốn dự kiến', window.Kdt.vndT(ci.est))}${kv('Nguồn vốn', esc(ci.fund))}${kv('Thời gian thực hiện', esc(ci.period))}

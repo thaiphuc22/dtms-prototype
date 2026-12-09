@@ -100,7 +100,8 @@ test('D #28, #35, #38, #29: Nhóm KĐT ghi Đơn giản / Thông thường, nhá
   await expect(main.locator('tbody')).not.toContainText('BM01→BM03'); // Review 28/11 #212: bỏ cột Nhánh hồ sơ
   await page.evaluate(() => { location.hash = '#/kdt'; });
   // [30/11 người dùng: giá trị bảng thống nhất với bộ lọc] Mức độ KĐT chưa xác định ghi "Chưa xác định" như bộ lọc / Excel (thay "-" của T56 Q9).
-  await expect(main.locator('tbody tr', { hasText: 'KĐT-2026-0033' }).locator('td').nth(10)).toHaveText('Chưa xác định');
+  // T113 B1b: KĐT-2026-0033 (không hồ sơ) ẩn → kiểm KĐT-2026-0030; cột Thao tác bỏ.
+  await expect(main.locator('tbody tr', { hasText: 'KĐT-2026-0030' }).locator('td').nth(9)).toHaveText('Chưa xác định');
   const kdtMenu = page.locator('.sb-nav [data-go="kdt"]').locator('xpath=following-sibling::button');
   await expect(page.locator('.sb-nav')).toContainText('Chủ trương KĐT');
   const labels = await page.locator('.sb-nav .nav.child').allInnerTexts();
