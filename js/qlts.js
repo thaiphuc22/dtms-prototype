@@ -790,6 +790,7 @@
   function closeDlg(kind, code) {
     if (kind === 'mt') { mtCloseDlg(code); return; }
     if (kind === 'nh') { nhCloseDlg(code); return; }
+    if (kind === 'kg') { kgCloseDlg(code); return; }
     const x = ltOf(code);
     /* T117 Q2 (người dùng 09/12, cùng hướng D-179): hàng đã giao cho đơn vị mà chưa nhập kho (Giao trước chờ nhập kho) phải có số chứng từ xử lý khi đóng —
        nếu không, phần này không bao giờ vào sổ kho và mất theo dõi. Số đã nhập kho chưa xuất vẫn ghi một lần xuất kho (P-QLTS-18). */
@@ -1446,31 +1447,36 @@
      Không cộng tồn kho, không vào báo cáo công nợ (GIẢ LẬP P-QLTS-17).
      ===================================================================== */
   /* Review 08/12 #576: "gửi hàng" đổi thành "giao hàng" (đơn vị giao hàng cho kho giữ). #575: thêm Dự thảo. */
-  const KG_ST = { NHAP: ['Dự thảo', 'default'], CHO: ['Chờ duyệt', 'warning'], OK: ['Đã duyệt', 'default'], GUI: ['Đã giao hàng', 'info'], TRA1: ['Trả một phần', 'warning'], TRA: ['Trả hết', 'success'], TC: ['Từ chối', 'error'] };
+  const KG_ST = { NHAP: ['Dự thảo', 'default'], CHO: ['Chờ duyệt', 'warning'], OK: ['Đã duyệt', 'default'], GUI: ['Đã giao hàng', 'info'], TRA1: ['Trả một phần', 'warning'], TRA: ['Trả hết', 'success'], DTC: ['Đóng thủ công', 'default'], TC: ['Từ chối', 'error'] };
   const KG_TX = { GUI: 'Giao hàng', TRA: 'Trả hàng' };
   /* #557: 3 tab Mở (Dự thảo, Chờ duyệt, Đã duyệt, Từ chối) / Đang giao (đã giao, trả một phần) / Đóng (trả hết). */
-  const kgGrp = (x) => ({ GUI: 'GIAO', TRA1: 'GIAO', TRA: 'DONG' })[kgStKey(x)] || 'MO';
+  const kgGrp = (x) => ({ GUI: 'GIAO', TRA1: 'GIAO', TRA: 'DONG', DTC: 'DONG' })[kgStKey(x)] || 'MO';
   const kgTtName = (code) => `To-trinh-ky-gui-kho-${code}.docx`;
   const kgOf = (code) => db().kg.find((x) => x.code === code) || null;
   const kgHref = (x) => 'qlts/ky-gui/' + encodeURIComponent(x.code);
   const kgAll = () => db().kg.filter(canSee);
   function kgLine(x, l) {
     const t = (type) => sum(x.tx.filter((y) => y.line === l.id && y.type === type), (y) => y.qty), sent = t('GUI'), back = t('TRA');
-    return Object.assign({}, l, { sent, back, left: Math.max(0, l.qty - sent), hold: sent - back,
-      st: sent <= 0 ? ['Chưa giao', 'default'] : back >= sent && sent >= l.qty ? ['Đã trả hết', 'success'] : back > 0 ? ['Trả một phần', 'warning'] : ['Đang ký gửi', 'info'] });
+    /* T122 (D-186): đóng thủ công — hàng còn tại kho (xh) đã xử lý theo chứng từ, không còn đang ký gửi; phần chưa giao không giao nữa. */
+    const cut = !!(x.closed && x.closed.manual), left = Math.max(0, l.qty - sent), xh = cut ? sent - back : 0;
+    return Object.assign({}, l, { sent, back, left, hold: cut ? 0 : sent - back, xh,
+      st: cut && (left > 0 || xh > 0) ? ['Đóng thủ công', 'default'] : sent <= 0 ? ['Chưa giao', 'default'] : back >= sent && sent >= l.qty ? ['Đã trả hết', 'success'] : back > 0 ? ['Trả một phần', 'warning'] : ['Đang ký gửi', 'info'] });
   }
   const kgLines = (x) => x.lines.map((l) => kgLine(x, l));
   /* Luồng trạng thái theo #553, #575: Dự thảo → Chờ duyệt → Đã duyệt → Đã giao hàng → Trả một phần → Trả hết; Từ chối. */
   function kgStKey(x) {
     if (!approved(x)) return apSt(x);
+    if (x.closed && x.closed.manual) return 'DTC';
     const ls = kgLines(x);
     if (!x.tx.length) return 'OK';
     if (ls.every((l) => l.left <= 0 && l.hold <= 0)) return 'TRA';
     return ls.some((l) => l.back > 0) ? 'TRA1' : 'GUI';
   }
   const kgHold = (x) => kgLines(x).filter((l) => l.hold > 0).length;
-  const kgOver = (x) => approved(x) && kgStKey(x) !== 'TRA' && x.to && Q.today > x.to && (kgHold(x) > 0 || !x.tx.length);
+  const kgOver = (x) => approved(x) && !['TRA', 'DTC'].includes(kgStKey(x)) && x.to && Q.today > x.to && (kgHold(x) > 0 || !x.tx.length);
   const kgCanEdit = (x) => !x.tx.length && !approved(x) && (isStore() || x.creator === pid());
+  /* T122 (D-186): Thủ kho đóng thủ công phiếu đã duyệt chưa trả hết. */
+  const kgCanClose = (x) => isStore() && approved(x) && !['TRA', 'DTC'].includes(kgStKey(x));
   function kgList() {
     // Theo: task-management (danh sách đối tượng) — khuôn listPage chung (Thau.kit)
     const k = K();
@@ -1554,30 +1560,35 @@
     const k = K(), x = kgOf(code);
     if (!x || !canSee(x)) return `<div class="pg">${head({ title: 'Chi tiết phiếu ký gửi kho', back: 'qlts/ky-gui', lg: true })}${k.emptyCard('Thông tin chung', 'Không tìm thấy phiếu hoặc bạn không có quyền xem.')}</div>`;
     const ls = kgLines(x), store = isStore(), ok = approved(x), over = kgOver(x);
-    const canGui = ok && store && ls.some((l) => l.left > 0), canTra = ok && store && ls.some((l) => l.hold > 0);
+    const open = ok && store && !x.closed, canGui = open && ls.some((l) => l.left > 0), canTra = open && ls.some((l) => l.hold > 0);
     const info = { scr: 'SCR-QLTS-27', name: 'Chi tiết phiếu ký gửi kho', uc: 'Review 07/12 #553',
       notes: ['Review 08/12 #575: phiếu <b>Dự thảo</b> — Xuất tờ trình, trình ký, tải bản đã ký (Thao tác khác → Tải hồ sơ lên) rồi <b>Gửi duyệt</b>. TTMS <b>Duyệt</b> / <b>Từ chối</b> phiếu Chờ duyệt (từ chối bắt buộc lý do). Phiếu Đã duyệt: thủ kho <b>Cập nhật giao hàng</b> (#576, trước là gửi hàng) — ngày giao, người giao, người nhận (thủ kho), số lượng theo danh mục của tờ trình; <b>Cập nhật trả hàng</b> theo từng đợt — ngày trả, người nhận, số lượng.',
         'Số lượng giao không vượt số lượng ký gửi; trả không vượt số đang ký gửi. Tick <b>Xuất biên bản bàn giao</b> ở hộp thoại hoặc dùng Thao tác khác — biểu mẫu chờ khách (P-QLTS-02); tệp lưu ở tab Hồ sơ.',
-        'Không cộng tồn kho, không vào báo cáo công nợ (GIẢ LẬP P-QLTS-17).'],
-      q: ['P-QLTS-02', 'P-QLTS-16', 'P-QLTS-17'], src: 'task-create (mode detail) · app-tabs · my-task-detail' };
+        'Không cộng tồn kho, không vào báo cáo công nợ (GIẢ LẬP P-QLTS-17).',
+        'T122 (D-186, cùng hướng D-179 / D-181 / D-185): <b>Đóng phiếu</b> thủ công (Thao tác khác, Thủ kho) với phiếu đã duyệt chưa trả hết — bắt buộc <b>Lý do đóng</b>; còn hàng đang ký gửi tại kho thì bắt buộc <b>Số chứng từ xử lý</b> (biên bản trả ngoài hệ thống / xử lý hàng). Phần chưa giao không giao nữa; phiếu Đóng thủ công, không cập nhật giao / trả được nữa (GIẢ LẬP P-QLTS-20).'],
+      q: ['P-QLTS-02', 'P-QLTS-16', 'P-QLTS-17', 'P-QLTS-20'], src: 'task-create (mode detail) · app-tabs · my-task-detail' };
     const items = [kgCanEdit(x) ? `<button type="button" class="vbtn ghost" data-go="${kgHref(x)}/edit">Chỉnh sửa</button>` : '',
       x.tx.length ? `<button type="button" class="vbtn ghost" data-qlts-kgbb="${esc(x.code)}">Xuất biên bản bàn giao</button>` : '',
-      `<button type="button" class="vbtn ghost" data-qlts-up="kg:${esc(x.code)}">Tải hồ sơ lên</button>`].filter(Boolean);
+      `<button type="button" class="vbtn ghost" data-qlts-up="kg:${esc(x.code)}">Tải hồ sơ lên</button>`,
+      kgCanClose(x) ? `<button type="button" class="vbtn ghost" data-qlts-close="kg:${esc(x.code)}">Đóng phiếu</button>` : ''].filter(Boolean);
     const right = `<button type="button" class="vbtn secondary" data-qlts-exp="${esc(kgTtName(x.code))}">${icon('download')} Xuất tờ trình</button>` + apBtns('kg', x) + apSendBtn('kg', x)
       + (canGui ? `<button type="button" class="vbtn ${canTra ? 'secondary' : 'primary'}" data-qlts-kggui="${esc(x.code)}">Cập nhật giao hàng</button>` : '')
       + (canTra ? `<button type="button" class="vbtn primary" data-qlts-kgtra="${esc(x.code)}">Cập nhật trả hàng</button>` : '') + more('kg:' + x.code, items);
-    const alert = apAlert(x, 'Phiếu ký gửi') || (over ? `<div class="hd-alerts"><div class="hd-alert error">${icon('info')}<span>Đã quá thời gian ký gửi ${days(x.to, Q.today)} ngày (đến ${esc(dmy(x.to))}), còn ${kgHold(x)} dòng hàng đang ký gửi tại kho.</span></div></div>` : '');
+    const cl = x.closed && x.closed.manual ? x.closed : null;
+    const alert = apAlert(x, 'Phiếu ký gửi') || (cl ? `<div class="hd-alerts"><div class="hd-alert info">${icon('info')}<span>Phiếu đã đóng thủ công bởi ${esc(pName(cl.by))} lúc ${esc(dmy(cl.at))}: ${esc(cl.reason)}.${cl.doc ? ` Số chứng từ xử lý ${esc(cl.doc)}.` : ''} Không cập nhật giao / trả được nữa.</span></div></div>` : '') || (over ? `<div class="hd-alerts"><div class="hd-alert error">${icon('info')}<span>Đã quá thời gian ký gửi ${days(x.to, Q.today)} ngày (đến ${esc(dmy(x.to))}), còn ${kgHold(x)} dòng hàng đang ký gửi tại kho.</span></div></div>` : '');
     const tInfo = k.card('Thông tin chung', `<div class="ginfo c3">
         ${k.kv('Mã phiếu', esc(x.code))}${k.kv('Trạng thái', badge(...KG_ST[kgStKey(x)]) + (over ? ' ' + badge('Quá hạn', 'error') : ''))}${apKv(k, x)}
         ${k.kv('Đơn vị ký gửi', esc(x.unit))}${k.kv('Kho ký gửi', esc(x.kho))}${k.kv('Thời gian ký gửi', `${esc(dmy(x.from))} – ${over ? `<span class="t-err">${esc(dmy(x.to))}</span>` : esc(dmy(x.to))}`)}
         ${k.kv('Đề tài / dự án', x.project ? `${projLink(x.project)} ${esc(projName(x.project))}` : null, 'span2')}${k.kv('Dòng đang ký gửi', `${kgHold(x)}/${ls.length}`)}
         ${k.kv('Nội dung ký gửi', esc(x.content), 'span3')}
-        ${k.kv('Người tạo', esc(pName(x.creator)))}${k.kv('Ngày tạo', esc(dmy(x.created)))}${k.kv('Ghi chú', x.note ? esc(x.note) : null)}</div>`);
+        ${k.kv('Người tạo', esc(pName(x.creator)))}${k.kv('Ngày tạo', esc(dmy(x.created)))}${k.kv('Ghi chú', x.note ? esc(x.note) : null)}
+        ${cl ? k.kv('Hình thức đóng', badge('Thủ công', 'warning')) + k.kv('Người đóng', esc(pName(cl.by))) + k.kv('Thời điểm đóng', esc(dmy(cl.at)))
+          + k.kv('Lý do đóng', esc(cl.reason)) + k.kv('Số chứng từ xử lý', cl.doc ? esc(cl.doc) : null) + k.kv('Ghi chú đóng', cl.note ? esc(cl.note) : null) : ''}</div>`);
     const ids = canGui || canTra ? ls.filter((l) => l.left > 0 || l.hold > 0).map((l) => l.id) : [];
     const tLines = () => cardX('Danh mục hàng hoá ký gửi', xlsBtn(`Danh-muc-hang-ky-gui-${x.code}.xlsx`), selTable(x.code, ids, [['Mã hàng', 120], ['Tên hàng', 280], ['ĐVT', 80], ['SL ký gửi', 110, 'r'], ['SL đã giao', 110, 'r'],
-      ['SL chưa giao', 110, 'r'], ['SL đã trả', 110, 'r'], ['SL đang ký gửi', 130, 'r'], ['Trạng thái', 150, 'c'], ['Ghi chú', 220]], ls,
+      ['SL chưa giao', 110, 'r'], ['SL đã trả', 110, 'r'], ['SL đang ký gửi', 130, 'r']].concat(cl ? [['SL xử lý khi đóng', 150, 'r']] : []).concat([['Trạng thái', 150, 'c'], ['Ghi chú', 220]]), ls,
     (l, i) => `<td class="c">${chk(x.code, l.id, ids.includes(l.id))}</td><td class="ord">${i + 1}</td><td>${l.mcode ? esc(l.mcode) : dash}</td><td>${k.clamp(l.name)}</td><td>${esc(l.uom)}</td><td class="r num">${num(l.qty)}</td>
-      <td class="r num">${num(l.sent)}</td><td class="r num">${num(l.left)}</td><td class="r num">${num(l.back)}</td><td class="r num">${l.hold > 0 ? `<b>${num(l.hold)}</b>` : 0}</td><td class="c">${badge(...l.st)}</td><td>${l.note ? k.clamp(l.note) : dash}</td>`));
+      <td class="r num">${num(l.sent)}</td><td class="r num">${num(l.left)}</td><td class="r num">${num(l.back)}</td><td class="r num">${l.hold > 0 ? `<b>${num(l.hold)}</b>` : 0}</td>${cl ? `<td class="r num">${num(l.xh)}</td>` : ''}<td class="c">${badge(...l.st)}</td><td>${l.note ? k.clamp(l.note) : dash}</td>`));
     const tHist = () => k.card('Lịch sử giao / trả', k.table([['Mã giao dịch', 140], ['Loại', 120], ['Mã hàng', 120], ['Tên hàng', 260], ['Số lượng', 100, 'r'], ['Ngày', 110], ['Người giao / trả', 190], ['Người nhận', 190], ['Người cập nhật', 180], ['Thời gian cập nhật', 150], ['Ghi chú', 240]],
       x.tx.slice().sort((a, b) => (a.at < b.at ? 1 : -1)),
       (y) => { const l = x.lines.find((z) => z.id === y.line) || {}; return `<td>${esc(`${x.code}-${String(y.id).padStart(2, '0')}`)}</td><td>${badge(KG_TX[y.type], y.type === 'GUI' ? 'info' : 'success')}</td><td>${l.mcode ? esc(l.mcode) : dash}</td><td>${k.clamp(l.name)}</td>
@@ -1585,6 +1596,33 @@
     return `<div class="pg" data-qlts-kg="${esc(x.code)}">
       ${head({ title: 'Chi tiết phiếu ký gửi kho', back: 'qlts/ky-gui', lg: true, info, right })}${alert}${tInfo}
       ${k.tabs('qkg:' + x.code, [['lines', 'Danh mục hàng hoá'], ['hist', 'Lịch sử giao / trả'], ['ap', 'Lịch sử phê duyệt'], ['docs', 'Hồ sơ']], { lines: tLines, hist: tHist, ap: () => apTab(k, x), docs: () => filesCard(x, true, `data-qlts-up="kg:${esc(x.code)}"`) })}</div>`;
+  }
+  /* T122 (D-186, người dùng "Tiếp tục viết SRS 59", cùng hướng D-179 / D-181 / D-185): đóng thủ công phiếu ký gửi đã duyệt chưa trả hết —
+     đơn vị không giao hàng nữa, hoặc hàng còn tại kho đã trả / xử lý ngoài hệ thống. Bắt buộc Lý do đóng; còn hàng đang ký gửi thì bắt buộc Số chứng từ xử lý. */
+  function kgCloseDlg(code) {
+    const x = kgOf(code); if (!x || !kgCanClose(x)) return;
+    const ls = kgLines(x).filter((l) => l.left > 0 || l.hold > 0), held = ls.some((l) => l.hold > 0);
+    let reason = null;
+    const selO = () => ({ id: 'qlts-close-r', value: reason, options: optL(Q.kgCloseReasons), placeholder: 'Chọn lý do đóng', onChange: (v) => { reason = v; m.el.querySelector('[data-qlts-cr]').innerHTML = vSelect(selO()); } });
+    const tbl = `<div class="vtable-vp"><table class="vtable"><thead><tr><th class="ord">STT</th><th style="min-width:110px">Mã hàng</th><th style="min-width:240px">Tên hàng</th><th style="min-width:70px">ĐVT</th><th class="r" style="min-width:100px">SL ký gửi</th><th class="r" style="min-width:110px">SL chưa giao</th><th class="r" style="min-width:130px">SL đang ký gửi</th></tr></thead>
+      <tbody>${ls.map((l, i) => `<tr><td class="ord">${i + 1}</td><td>${l.mcode ? esc(l.mcode) : dash}</td><td>${esc(l.name)}</td><td>${esc(l.uom)}</td><td class="r num">${num(l.qty)}</td><td class="r num">${num(l.left)}</td><td class="r num">${l.hold > 0 ? `<b>${num(l.hold)}</b>` : 0}</td></tr>`).join('')}</tbody></table></div>`;
+    const m = vModal({ title: 'Đóng phiếu ký gửi', size: 'xl', body: `<div><p>Bạn chắc chắn muốn đóng thủ công phiếu <b>${esc(x.code)}</b>? Phần chưa giao sẽ không giao nữa${held ? '; hàng <b>đang ký gửi tại kho</b> coi như đã trả / xử lý theo chứng từ nhập dưới đây' : ''}. Phiếu đã đóng không cập nhật giao / trả được nữa.</p>
+        ${tbl}
+        <div class="grid2" style="margin-top:12px"><div class="vfield"><div class="lr"><label>Lý do đóng</label><span class="req">*</span></div><div data-qlts-cr>${vSelect(selO())}</div><p class="msg" data-qlts-cr-err hidden>Bạn cần chọn Lý do đóng.</p></div>
+        <div class="vfield"><div class="lr"><label>Số chứng từ xử lý</label>${held ? '<span class="req">*</span>' : ''}</div><input class="vctl" maxlength="100" data-qlts-cdoc placeholder="Nhập số biên bản / chứng từ"><p class="msg" data-qlts-cdoc-err hidden>Bạn cần nhập Số chứng từ xử lý.</p></div></div>
+        <div class="vfield"><div class="lr"><label>Ghi chú</label></div><textarea class="vctl" rows="2" maxlength="1000" data-qlts-cn placeholder="Nhập ghi chú"></textarea><p class="msg" data-qlts-cn-err hidden>Bạn cần nhập Ghi chú.</p></div></div>`,
+    actions: '<button type="button" class="vbtn secondary" data-close>Hủy</button><button type="button" class="vbtn primary" data-qlts-cok>Đóng phiếu</button>' });
+    m.el.querySelector('[data-qlts-cok]').onclick = () => {
+      const note = m.el.querySelector('[data-qlts-cn]').value.trim(), doc = m.el.querySelector('[data-qlts-cdoc]').value.trim();
+      let ok = true;
+      m.el.querySelector('[data-qlts-cr-err]').hidden = !!reason; if (!reason) ok = false;
+      const needDoc = held && !doc; m.el.querySelector('[data-qlts-cdoc-err]').hidden = !needDoc; if (needDoc) ok = false;
+      const needNote = reason === 'Lý do khác' && !note; m.el.querySelector('[data-qlts-cn-err]').hidden = !needNote; if (needNote) ok = false;
+      if (!ok) return;
+      x.closed = { by: pid(), at: now(), reason, doc, note, manual: true };
+      save(); m.close(); SEL.clear();
+      toast(`<b>Thành công</b><br>Đóng phiếu thành công!`); rerender();
+    };
   }
   /* Biên bản bàn giao ký gửi theo ngày (mẫu chờ khách — P-QLTS-02); tệp lưu tab Hồ sơ. */
   function kgBb(code, type, date) {
@@ -1631,7 +1669,7 @@
   /* T119 Q6 (D-182): kho đã dùng / còn phiếu chưa đóng xét đủ 4 loại phiếu — mượn trả, lấy hàng trước (kho dự kiến + kho các lần nhập / xuất), nợ hàng NXK (kho giao / nhận), ký gửi. */
   const ltHasKho = (y, name) => y.lines.some((l) => l.kho === name || ltKho(y, l) === name) || (y.mv || []).some((m) => m.kho === name);
   const nhHasKho = (y, name) => y.lines.some((l) => l.from === name || l.to === name);
-  const khoOpen = (name) => db().mt.some((y) => mtKhos(y).includes(name) && !y.closed) || db().kg.some((y) => y.kho === name && kgStKey(y) !== 'TRA' && apSt(y) !== 'TC')
+  const khoOpen = (name) => db().mt.some((y) => mtKhos(y).includes(name) && !y.closed) || db().kg.some((y) => y.kho === name && !['TRA', 'DTC'].includes(kgStKey(y)) && apSt(y) !== 'TC')
     || db().lt.some((y) => ltHasKho(y, name) && !y.closed && apSt(y) !== 'TC') || db().nh.some((y) => nhHasKho(y, name) && nhStKey(y) !== 'DONG');
   const khoUsed = (name) => db().mt.some((y) => mtKhos(y).includes(name)) || db().kg.some((y) => y.kho === name) || db().lt.some((y) => ltHasKho(y, name))
     || db().nh.some((y) => nhHasKho(y, name)) || db().ton0.some((t) => t.kho === name) || stockRows().some((r) => r.kho === name && (r.book || r.lent || r.mv.length));

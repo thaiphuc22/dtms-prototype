@@ -2,6 +2,12 @@
 
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 
+## 2026-12-10 — Ký gửi kho: đóng phiếu thủ công (T122, D-186)
+
+- SCR-QLTS-27: Thao tác khác > **Đóng phiếu** (Thủ kho, phiếu đã duyệt chưa trả hết): hộp thoại liệt kê dòng chưa giao / đang ký gửi; bắt buộc **Lý do đóng** (danh mục `kgCloseReasons`); còn hàng đang ký gửi tại kho thì bắt buộc **Số chứng từ xử lý**; Ghi chú bắt buộc khi Lý do khác.
+- Sau khi đóng: trạng thái **Đóng thủ công** (tab Đóng), dòng "Đóng thủ công", cột **SL xử lý khi đóng**, SL đang ký gửi về 0; không cập nhật giao / trả; không tác động tồn kho; kho hết phiếu chưa đóng thì ngừng hoạt động được.
+- P-QLTS-20 mới (giả lập, chờ khách). e2e thêm 2 ca T122.
+
 ## 2026-12-10 — Nợ hàng theo phiếu NXK: đóng giao dịch thủ công (T121 Q2, D-185)
 
 - SCR-QLTS-12: Thao tác khác > **Đóng giao dịch** (Thủ kho, giao dịch chưa Đóng): hộp thoại liệt kê dòng còn nợ; bắt buộc **Lý do đóng** (danh mục `nhCloseReasons`) và **Số chứng từ xử lý**, Ghi chú bắt buộc khi Lý do khác.

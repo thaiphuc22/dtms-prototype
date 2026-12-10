@@ -1021,3 +1021,46 @@ test('T121 Q2 (D-185): đóng thủ công giao dịch nợ hàng — bắt buộ
   await expect(page.locator('main .vtable tbody tr', { hasText: code })).toContainText('Thủ công');
   expect(page.errors).toEqual([]);
 });
+
+test('T122 (D-186): đóng thủ công phiếu ký gửi — bắt buộc Lý do; còn hàng tại kho thì bắt buộc Số chứng từ; tab Đóng, kho hết phiếu chưa đóng', async ({ page }) => {
+  await fresh(page, '#/qlts/ky-gui');
+  await as(page, 'thukho');
+  const code = await page.evaluate(() => Qlts.db().kg.find((x) => Qlts.kgStKey(x) === 'TRA1').code);
+  await go(page, 'qlts/ky-gui/' + code);
+  await page.locator(`[data-qlts-more="kg:${code}"]`).click();
+  await page.locator(`[data-qlts-close="kg:${code}"]`).click();
+  const dlg = page.locator('.vmodal');
+  await expect(dlg).toContainText('Đóng phiếu ký gửi');
+  await dlg.locator('[data-qlts-cok]').click();
+  await expect(dlg.locator('[data-qlts-cr-err]')).toBeVisible();
+  await expect(dlg.locator('[data-qlts-cdoc-err]')).toBeVisible();
+  await pick(page, 'qlts-close-r', 'Hàng còn tại kho đã trả chủ hàng ngoài hệ thống');
+  await dlg.locator('[data-qlts-cdoc]').fill('BB-TRA-KG-2026-07');
+  await dlg.locator('[data-qlts-cok]').click();
+  await expect(page.locator('main .hd-alert')).toContainText('Số chứng từ xử lý BB-TRA-KG-2026-07');
+  await expect(page.locator('[data-qlts-kgtra], [data-qlts-kggui]')).toHaveCount(0);
+  await expect(page.locator('main')).toContainText('SL xử lý khi đóng');
+  const st = await page.evaluate((c) => { const x = Qlts.db().kg.find((y) => y.code === c); return [Qlts.kgStKey(x), Qlts.kgLines(x).every((l) => l.hold === 0)]; }, code);
+  expect(st).toEqual(['DTC', true]);
+  await go(page, 'qlts/ky-gui');
+  await page.locator('[data-qlts-gtab="qkg:DONG"]').click();
+  await expect(page.locator('main .vtable tbody tr', { hasText: code })).toContainText('Đóng thủ công');
+  expect(page.errors).toEqual([]);
+});
+
+test('T122 (D-186): phiếu ký gửi đã duyệt chưa giao — đóng không cần Số chứng từ; người dùng đơn vị không thấy Đóng phiếu', async ({ page }) => {
+  await fresh(page, '#/qlts/ky-gui');
+  const code = await page.evaluate(() => Qlts.db().kg.find((x) => Qlts.kgStKey(x) === 'OK').code);
+  await as(page, 'minh');
+  await go(page, 'qlts/ky-gui/' + code);
+  await expect(page.locator(`[data-qlts-close="kg:${code}"]`)).toHaveCount(0);
+  await as(page, 'thukho');
+  await go(page, 'qlts/ky-gui/' + code);
+  await page.locator(`[data-qlts-more="kg:${code}"]`).click();
+  await page.locator(`[data-qlts-close="kg:${code}"]`).click();
+  await pick(page, 'qlts-close-r', 'Đơn vị không giao hàng ký gửi nữa');
+  await page.locator('.vmodal [data-qlts-cok]').click();
+  await expect(page.locator('.vmodal')).toHaveCount(0);
+  expect(await page.evaluate((c) => Qlts.kgStKey(Qlts.db().kg.find((y) => y.code === c)), code)).toBe('DTC');
+  expect(page.errors).toEqual([]);
+});
