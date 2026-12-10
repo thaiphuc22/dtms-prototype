@@ -186,7 +186,7 @@
   /* Thông báo đầu màn chi tiết theo trạng thái duyệt. */
   function apAlert(x, what) {
     const a = x.appr || {};
-    if (x.closed) return ''; // T125 K3: phiếu đã hủy không còn việc duyệt
+    if (x.closed) return x.closed.cancel ? `<div class="hd-alerts"><div class="hd-alert info">${icon('info')}<span>Phiếu ${cancelTxt(x)}.</span></div></div>` : ''; // T125 K3: phiếu đã hủy không còn việc duyệt
     if (a.st === 'NHAP') return `<div class="hd-alerts"><div class="hd-alert info">${icon('info')}<span>${esc(what)} đang ở trạng thái Dự thảo: xuất ${what === 'Phiếu lấy hàng trước' ? 'biên bản đề xuất' : 'tờ trình'}, trình ký ngoài hệ thống, tải bản đã ký lên tab Hồ sơ rồi bấm <b>Gửi duyệt</b> để Trung tâm Mua sắm duyệt.</span></div></div>`;
     if (a.st === 'CHO') return `<div class="hd-alerts"><div class="hd-alert info">${icon('info')}<span>${esc(what)} đang chờ Trung tâm Mua sắm duyệt${isTtms() ? '. Kiểm tra nội dung rồi bấm Duyệt hoặc Từ chối.' : '; chưa cập nhật giao hàng / tiến độ được cho tới khi được duyệt.'}</span></div></div>`;
     if (a.st === 'TC') return `<div class="hd-alerts"><div class="hd-alert error">${icon('info')}<span>${esc(what)} bị từ chối bởi ${esc(pName(a.by))} lúc ${esc(dmy(a.at))}: ${esc(a.note)}. Người lập sửa phiếu rồi gửi duyệt lại.</span></div></div>`;
@@ -232,7 +232,9 @@
       const note = m.el.querySelector('[data-qlts-cxn]').value.trim();
       if (!note) { m.el.querySelector('[data-qlts-cxe]').hidden = false; return; }
       x.closed = { by: pid(), at: now(), reason: note, cancel: true };
-      save(); m.close(); toast(`<b>Thành công</b><br>Đã hủy phiếu ${esc(x.code)}.`); rerender();
+      save(); m.close(); toast(`<b>Thành công</b><br>Đã hủy phiếu ${esc(x.code)}.`);
+      /* Đơn vị không xem phiếu Đóng / Đã hủy (mượn trả #566) → về danh sách thay vì màn không có quyền. */
+      if (kind === 'mt' && !mtSeeClosed()) location.hash = '#/qlts/muon-tra'; else rerender();
     };
   }
   document.addEventListener('click', (e) => {
