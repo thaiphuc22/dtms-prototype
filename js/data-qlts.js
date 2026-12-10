@@ -30,10 +30,6 @@
     nhKinds: { NHAP: 'Nợ hàng nhập kho', XUAT: 'Nợ hàng xuất kho' },
     rejReasons: ['Thiếu so với phiếu giao hàng', 'Hàng hỏng, lỗi ngoại quan', 'Không đạt KCS', 'Sai chủng loại / cấu hình'],
     poCloseReasons: ['Thanh lý hợp đồng, nhà cung cấp không giao phần còn lại', 'Điều chỉnh giảm số lượng theo phụ lục hợp đồng', 'Huỷ đơn hàng theo chỉ đạo', 'Lý do khác'],
-    nhCloseReasons: ['Bên nợ không giao bù, đã xử lý bằng chứng từ khác', 'Điều chỉnh phiếu nhập / xuất kho', 'Ghi nhận nợ sai', 'Lý do khác'], // T121 Q2 (D-185): BA soạn mới, chờ khách
-    kgCloseReasons: ['Đơn vị không giao hàng ký gửi nữa', 'Hàng còn tại kho đã trả chủ hàng ngoài hệ thống', 'Hết thời hạn ký gửi, đã xử lý hàng theo biên bản', 'Lý do khác'], // T122 (D-186): BA soạn mới, chờ khách
-    mtCloseReasons: ['Đơn vị giữ lại hàng, kho lập phiếu xuất', 'Hàng hỏng / mất trong thời gian mượn', 'Huỷ đề xuất theo chỉ đạo', 'Lý do khác'], // D-179: phần còn nợ xử lý từng dòng trong hộp thoại đóng
-    closeReasons: ['Đơn vị đã hoàn tất thủ tục xuất kho ngoài hệ thống', 'Hàng đã trả đủ, đối chiếu xong với đơn vị', 'Huỷ đề xuất theo chỉ đạo', 'Lý do khác'],
     /* Review 03/12 (#399, #415): đơn giá theo mã hàng (VNĐ, chưa VAT) — GIẢ LẬP P-QLTS-13: thật lấy giá bình quân của vật tư trên SAP MM. */
     prices: {
       'CCDC-DO-008': 14500000, 'CCDC-ESD-021': 8200000, 'CCDC-ESD-034': 350000, 'CCDC-HAN-014': 6800000, 'CCDC-HAN-021': 42000000,
