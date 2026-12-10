@@ -30,10 +30,9 @@
   window.AppShells = window.AppShells || {};
   window.AppShells.qlts = {
     product: { code: 'QLTS', name: 'Quản lý tài sản' }, head: ['view_flow', 'Quản lý tài sản'], home: 'qlts/muon-tra', title: 'Quản lý tài sản',
-    /* Review 02/12 (Phong BA #356, #342): Việc của tôi, Quản lý kho, Quản lý tồn kho. Review 07/12: Nợ hàng theo phiếu NXK theo Blueprint (#549), thêm Theo dõi hàng ký gửi kho (#553),
+    /* Review 02/12 (Phong BA #356, #342): Quản lý kho, Quản lý tồn kho. Review 07/12: Nợ hàng theo phiếu NXK theo Blueprint (#549), thêm Theo dõi hàng ký gửi kho (#553),
        bỏ Quản lý đơn vị tính (#547) — Quản lý hàng hóa giữ lại theo người dùng 08/12 (#546 không làm), nhóm Báo cáo công nợ đổi tên Công nợ (#523). */
     menu: [
-      { label: 'Việc của tôi', icon: 'vai_tro_thuc_hien', path: 'qlts/viec-cua-toi' },
       { label: 'Mượn trả tài sản', icon: 'view_list', path: 'qlts/muon-tra' },
       { label: 'Lấy hàng trước', icon: 'menu_square', path: 'qlts/lay-truoc' },
       { label: 'Nợ hàng theo phiếu NXK', icon: 'phan_he_mua_sam', path: 'qlts/no-hang' },
@@ -165,7 +164,7 @@
 
   /* =====================================================================
      Duyệt trên hệ thống (review 07/12 #538, #551–#553) — phiếu mượn, lấy hàng trước, ký gửi: lưu là gửi TTMS duyệt; TTMS Duyệt / Từ chối (bắt buộc lý do).
-     GIẢ LẬP P-QLTS-16. Thật: quy trình BPMN một bước user task "TTMS duyệt" (candidate group R-TTMS) trên engine dùng chung; x.appr / x.apLog là biến quy trình + lịch sử task.
+     D-183 (10/12): QLTS không chạy quy trình BPMN — Duyệt / Từ chối là thao tác trạng thái của ứng dụng (không eForm, không luật nút); x.appr / x.apLog là cột trạng thái duyệt của phiếu + bảng lịch sử phê duyệt.
      ===================================================================== */
   /* Review 08/12 #563–#565, #575: lấy hàng trước, ký gửi có <b>Lưu nháp</b> (Dự thảo) → xuất biên bản / tờ trình → <b>Gửi duyệt</b>. Phiếu mượn giữ Lưu và gửi duyệt. */
   const AP_ST = { NHAP: ['Dự thảo', 'default'], CHO: ['Chờ duyệt', 'warning'], OK: ['Đã duyệt', 'success'], TC: ['Từ chối', 'error'] };
@@ -1441,7 +1440,7 @@
       notes: ['Hàng của đơn vị / đối tác <b>mang vào kho gửi nhưng không nhập kho</b>. Đơn vị lập phiếu ký gửi (thời gian ký gửi, danh mục hàng gõ tay hoặc Nhập Excel) → <b>Dự thảo</b> → xuất tờ trình, trình ký, tải bản đã ký → <b>Chờ duyệt</b> → TTMS duyệt trên hệ thống → <b>Đã duyệt</b> → thủ kho ghi giao hàng → <b>Đã giao hàng</b> → trả theo đợt → <b>Trả một phần</b> / <b>Trả hết</b>; từ chối → <b>Từ chối</b> (review 08/12 #575, #576).',
         'Review 08/12 #557: 3 tab <b>Mở</b> / <b>Đang giao</b> / <b>Đóng</b> (trả hết), mở sẵn tab Mở; nút <b>Xuất danh sách hàng hóa</b> xuất mọi dòng hàng của các phiếu trong tab và bộ lọc hiện tại.',
         'Quá hạn: qua Đến ngày mà hàng chưa trả hết. Phạm vi dữ liệu hai cấp: TTMS, kho xem toàn bộ; đơn vị xem phiếu của đơn vị mình (P-QLTS-01).',
-        'GIẢ LẬP P-QLTS-17: không cộng tồn kho, không vào báo cáo công nợ. Duyệt GIẢ LẬP P-QLTS-16 (thật: quy trình BPMN một bước TTMS duyệt).'],
+        'GIẢ LẬP P-QLTS-17: không cộng tồn kho, không vào báo cáo công nợ. Duyệt / Từ chối là thao tác trạng thái của ứng dụng, không chạy quy trình (D-183); TTMS tìm phiếu Chờ duyệt bằng bộ lọc Trạng thái.'],
       q: ['P-QLTS-01', 'P-QLTS-16', 'P-QLTS-17'], src: 'task-management/task-management.component · /task-management' };
     return k.listPage({
       id: 'qkg', exp: 'Danh sach phieu ky gui kho', title: 'Danh sách phiếu ký gửi kho', ph: 'Tìm kiếm theo mã phiếu, nội dung, tên hàng hoá', info, top: gTabs('qkg', kgAll(), kgGrp),
@@ -1937,64 +1936,6 @@
   }
 
   /* =====================================================================
-     Việc của tôi (review 02/12 Phong BA #356) — việc sinh từ trạng thái phiếu, không có luồng duyệt (GIẢ LẬP P-QLTS-11)
-     ===================================================================== */
-  function myTasks() {
-    const T = [], me = pid();
-    const add = (kind, x, href, task, who, due) => T.push({ code: `${x.code}:${T.length}`, kind, doc: x.sap || x.code, href, task, who, due: due || '', over: !!due && due < Q.today });
-    /* Review 07/12 #538, #551–#553: TTMS duyệt phiếu Chờ duyệt (GIẢ LẬP P-QLTS-16); người lập sửa và gửi lại phiếu bị từ chối. */
-    if (isTtms()) {
-      db().mt.filter((x) => apSt(x) === 'CHO').forEach((x) => add('Mượn trả tài sản', x, mtHref(x), 'Duyệt phiếu mượn', x.unit, x.start));
-      db().lt.filter((x) => apSt(x) === 'CHO').forEach((x) => add('Lấy hàng trước', x, ltHref(x), 'Duyệt phiếu lấy hàng trước', x.unit, ''));
-      db().kg.filter((x) => apSt(x) === 'CHO').forEach((x) => add('Ký gửi kho', x, kgHref(x), 'Duyệt phiếu ký gửi kho', x.unit, x.from));
-    }
-    if (isStore()) {
-      db().mt.filter((x) => !x.closed && approved(x)).forEach((x) => {
-        if (mtLines(x).some((l) => l.chua > 0)) add('Mượn trả tài sản', x, mtHref(x), 'Giao hàng theo phiếu mượn', x.unit, x.start);
-        if (mtOver(x)) add('Mượn trả tài sản', x, mtHref(x), 'Đôn đốc trả hàng quá hạn', x.unit, x.due);
-      });
-      db().lt.filter((x) => !x.closed && approved(x)).forEach((x) => add('Lấy hàng trước', x, ltHref(x), 'Cập nhật giao hàng, tiến độ xử lý', x.unit, ''));
-      db().nh.filter((x) => nhStKey(x) !== 'DONG').forEach((x) => add('Nợ hàng theo phiếu NXK', x, nhHref(x), `Giao hàng nợ theo phiếu ${x.slip}`, nhParty(x, 'from'), ''));
-      db().kg.filter((x) => approved(x)).forEach((x) => {
-        const ls = kgLines(x);
-        if (ls.some((l) => l.left > 0) && !x.tx.length) add('Ký gửi kho', x, kgHref(x), 'Cập nhật giao hàng ký gửi', x.unit, x.from);
-        else if (ls.some((l) => l.hold > 0)) add('Ký gửi kho', x, kgHref(x), kgOver(x) ? 'Trả hàng ký gửi quá hạn' : 'Cập nhật trả hàng ký gửi', x.unit, x.to);
-      });
-    }
-    db().mt.filter((x) => apSt(x) === 'TC' && x.creator === me).forEach((x) => add('Mượn trả tài sản', x, mtHref(x) + '/edit', 'Sửa và gửi lại phiếu bị từ chối', x.unit, ''));
-    db().lt.filter((x) => apSt(x) === 'TC' && x.creator === me).forEach((x) => add('Lấy hàng trước', x, ltHref(x) + '/edit', 'Sửa và gửi lại phiếu bị từ chối', x.unit, ''));
-    db().kg.filter((x) => apSt(x) === 'TC' && x.creator === me).forEach((x) => add('Ký gửi kho', x, kgHref(x) + '/edit', 'Sửa và gửi lại phiếu bị từ chối', x.unit, ''));
-    /* #563, #575: phiếu Dự thảo của người lập — hoàn thiện rồi gửi duyệt. */
-    db().lt.filter((x) => apDraft(x) && x.creator === me).forEach((x) => add('Lấy hàng trước', x, ltHref(x), 'Xuất biên bản và gửi duyệt phiếu dự thảo', x.unit, ''));
-    db().kg.filter((x) => apDraft(x) && x.creator === me).forEach((x) => add('Ký gửi kho', x, kgHref(x), 'Tải tờ trình đã ký và gửi duyệt phiếu dự thảo', x.unit, x.from));
-    db().mt.filter((x) => !x.closed && approved(x) && x.creator === me && mtOwe(x) > 0).forEach((x) => add('Mượn trả tài sản', x, mtHref(x), 'Trả hàng đã mượn', x.unit, x.due));
-    return T;
-  }
-  function myTaskList() {
-    // Theo: Việc của tôi (my-task) — danh sách việc chờ xử lý của người dùng
-    const k = K(), all = myTasks();
-    const info = { scr: 'SCR-QLTS-22', name: 'Việc của tôi', uc: 'Review 02/12 Phong BA #356',
-      notes: ['Việc sinh từ trạng thái phiếu và mất đi khi xử lý xong. Hạn xử lý quá ngày hiện tại tô đỏ.',
-        'Review 07/12: <b>TTMS</b> thấy việc duyệt phiếu mượn, lấy hàng trước, ký gửi Chờ duyệt (GIẢ LẬP P-QLTS-16 — thật: user task "TTMS duyệt" của quy trình BPMN, hiện ở Việc của tôi chung).',
-        'GIẢ LẬP P-QLTS-11: Thủ kho / Chỉ huy Kho thấy việc giao hàng (phiếu đã duyệt), đôn đốc trả quá hạn, cập nhật giao hàng / tiến độ lấy hàng trước, giao hàng nợ NXK, giao / trả hàng ký gửi; người lập thấy việc trả hàng và sửa gửi lại phiếu bị từ chối.'],
-      q: ['P-QLTS-01', 'P-QLTS-11', 'P-QLTS-16'], src: 'my-task (Việc của tôi) · task-management' };
-    const kinds = [...new Set(all.map((t) => t.kind))];
-    return k.listPage({
-      id: 'qviec', title: 'Việc của tôi', ph: 'Tìm kiếm theo mã phiếu, nội dung việc', info,
-      top: kpi([['Việc chờ xử lý', all.length], ['Quá hạn', all.filter((t) => t.over).length]]),
-      rows: () => all.slice().sort((a, b) => (a.over !== b.over ? (a.over ? -1 : 1) : (a.due || '9') < (b.due || '9') ? -1 : 1)),
-      kwText: (t) => `${t.doc} ${t.task} ${t.who}`,
-      empty: () => ({ kind: null, over: null }),
-      match: (t, f) => (!f.kind || t.kind === f.kind) && (!f.over || (f.over === 'Y') === t.over),
-      adv: (txt, sel) => `${sel('kind', 'Nghiệp vụ', { searchable: false, options: optL(kinds) })}${sel('over', 'Tình trạng hạn', { searchable: false, options: [{ value: 'Y', label: 'Quá hạn' }, { value: 'N', label: 'Trong hạn' }] })}`,
-      cols: [['Nghiệp vụ', 170], ['Mã phiếu', 130], ['Việc cần làm', 320], ['Đơn vị', 260], ['Hạn xử lý', 120], ['Tình trạng', 120, 'c']],
-      href: (t) => t.href,
-      cell: (t) => `<td>${esc(t.kind)}</td><td><a class="link" data-go="${t.href}">${esc(t.doc)}</a></td><td>${k.clamp(t.task)}</td><td>${k.clamp(t.who)}</td>
-        <td class="num${t.over ? ' due-over' : ''}">${t.due ? esc(dmy(t.due)) : dash}</td><td class="c">${t.over ? badge('Quá hạn', 'error') : t.due ? badge('Trong hạn', 'info') : dash}</td>`,
-    });
-  }
-
-  /* =====================================================================
      F04 — Báo cáo công nợ (SCR14–16): theo dòng hàng, drill-down về phiếu, Xuất Excel theo bộ lọc
      ===================================================================== */
   const RPT = { mt: true, mtu: true, lt: true, nh: true }; // RP-BR06: mặc định chỉ dòng còn công nợ
@@ -2195,7 +2136,7 @@
   function route(parts) {
     const [a, b, c] = parts;
     if (a === 'bao-cao') return b === 'lay-truoc' ? rpLt() : b === 'no-hang' ? rpNh() : rpMt(c ? decodeURIComponent(c) : '');
-    if (a === 'viec-cua-toi') return myTaskList();
+    if (a === 'viec-cua-toi') return redir('#/qlts/muon-tra'); // D-183: bỏ Việc của tôi QLTS
     if (a === 'ton-kho') return b ? tonDetail(decodeURIComponent(b)) : tonList();
     if (a === 'hang-hoa') return hangList();
     const kind = KIND[a];
@@ -2225,5 +2166,5 @@
   });
   window.addEventListener('hashchange', () => { if (!/^#\/qlts\//.test(location.hash)) lastR = null; });
 
-  window.Qlts = { route, enter, reset, db, mtLines, ltLines, nhLines, kgLines, mtStKey, ltStKey, nhStKey, kgStKey, stockRows, myTasks };
+  window.Qlts = { route, enter, reset, db, mtLines, ltLines, nhLines, kgLines, mtStKey, ltStKey, nhStKey, kgStKey, stockRows };
 })();

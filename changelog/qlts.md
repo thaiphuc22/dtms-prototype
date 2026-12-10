@@ -2,6 +2,12 @@
 
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 
+## 2026-12-10 — Bỏ Việc của tôi QLTS, duyệt TTMS không chạy BPMN (D-183)
+
+- Bỏ menu + màn **Việc của tôi** (SCR-QLTS-22); route `#/qlts/viec-cua-toi` chuyển về Mượn trả. QLTS không chạy quy trình BPMN nên không sinh công việc.
+- Duyệt / Từ chối của TTMS giữ nguyên trên Chi tiết phiếu, là **thao tác trạng thái của ứng dụng** (không eForm, không luật nút); TTMS tìm phiếu ở tab Chờ duyệt (mượn trả) hoặc bộ lọc Trạng thái (lấy hàng trước, ký gửi). P-QLTS-11 chốt, P-QLTS-16 cập nhật phần "Thật".
+- Tour cụm 5 đổi "Việc của tôi" → "Phiếu chờ duyệt"; e2e thay ca Việc của tôi bằng ca D-183, ca từ chối lấy hàng trước mở lại phiếu từ đường dẫn sửa.
+
 ## 2026-12-09 — Danh mục dùng chung: số dư tồn kho không làm tồn âm + lịch sử điều chỉnh; kho đã dùng xét đủ 4 loại phiếu; nhãn Kho (Mã Sloc) (T119 Q4–Q6)
 
 - T119 Q5 (D-182): SCR-QLTS-20 / 21 hộp thoại Sửa số dư bắt buộc **Lý do điều chỉnh**; chặn khi số dư mới làm **tồn sổ sách âm** ở bất kỳ ngày phát sinh nào hoặc **tồn thực tế tại kho âm** (đang cho mượn, giao trước chờ xuất kho); ngày chốt không sau hôm nay, không sau ngày phát sinh đầu tiên (mặc định = ngày đó khi tạo số dư cho dòng đã có phát sinh). Thẻ kho thêm thẻ **Lịch sử điều chỉnh số dư**.

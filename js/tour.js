@@ -391,11 +391,9 @@
         text: '<b>Thêm mới / Sửa / Xoá số dư</b> theo kho × mã hàng. <b>Tồn sổ sách</b> = số dư + nhập − xuất kho; <b>Đang cho mượn</b> = đã giao chưa trả; <b>Tồn thực tế tại kho</b> = sổ sách − đang cho mượn. Hàng ký gửi không tính vào tồn.' },
       { enter: QL('thukho', '#/qlts/ton-kho/' + encodeURIComponent('Kho thiết bị đo kiểm — Hòa Lạc|TB-DO-0207')), sel: qcard('Phát sinh'), title: 'Thẻ kho',
         text: 'Bấm mã hàng ở danh sách tồn để mở thẻ kho: từng phát sinh nhập, xuất, giao cho mượn, nhận trả, kèm tồn sổ sách sau mỗi phát sinh.' }] },
-    { n: 5, name: 'Việc của tôi, công nợ', who: 'Trung tâm Mua sắm, Thủ kho', steps: [
-      { enter: QL('lan', '#/qlts/viec-cua-toi'), sel: 'main .vtable', title: 'Việc của tôi — duyệt',
-        text: `Vai <b>${pname('lan')}</b>: việc <b>Duyệt phiếu</b> mượn, lấy hàng trước, ký gửi đang chờ. Bấm mã phiếu để duyệt.` },
-      { enter: QL('thukho', '#/qlts/viec-cua-toi'), sel: 'main .vtable', title: 'Việc của tôi — kho',
-        text: `Vai <b>${pname('thukho')}</b>: giao hàng phiếu mượn đã duyệt, đôn đốc trả quá hạn, cập nhật giao hàng / tiến độ lấy hàng trước, giao hàng nợ NXK, giao / trả hàng ký gửi.` },
+    { n: 5, name: 'Duyệt phiếu, công nợ', who: 'Trung tâm Mua sắm, Thủ kho', steps: [
+      { enter: QL('lan', '#/qlts/muon-tra'), sel: '[data-qlts-mttabs]', title: 'Phiếu chờ duyệt',
+        text: `Vai <b>${pname('lan')}</b>: danh sách mở sẵn tab <b>Chờ duyệt</b>. Bấm mã phiếu, rồi <b>Duyệt</b> / <b>Từ chối</b> ở Chi tiết phiếu. Lấy hàng trước, ký gửi: lọc Trạng thái = Chờ duyệt. QLTS không có Việc của tôi (không chạy quy trình).` },
       { enter: QL('thukho', '#/qlts/bao-cao/muon-tra'), sel: '[data-qlts-rmttabs]', title: 'Công nợ mượn trả',
         text: 'Tab <b>Tổng hợp theo đơn vị</b>: số phiếu, số dòng, giá trị còn nợ, lần trả gần nhất, nợ lâu nhất, phiếu quá hạn — bấm đơn vị để xem chi tiết. Tab <b>Chi tiết theo hàng hóa</b>: từng dòng hàng còn nợ.' },
       { enter: QL('thukho', '#/qlts/bao-cao/lay-truoc'), sel: '[data-qlts-only="lt"]', title: 'Công nợ lấy hàng trước', text: 'Tình trạng mua, ngày nhập kho, ngày KCS, ngày xuất kho của từng dòng hàng đã lấy trước.' },

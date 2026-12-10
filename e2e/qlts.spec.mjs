@@ -5,7 +5,7 @@ import { fresh } from './helpers.mjs';
 
 const BA = /SCR-|UC-|DTMS_CN|task 0|Prototype|minh hoạ|GIẢ LẬP/;
 // Review 07/12: Nợ hàng theo phiếu NXK làm lại theo Blueprint (qlts/no-hang, #549), thêm Theo dõi hàng ký gửi kho (qlts/ky-gui, #553), bỏ Hàng hoá / Đơn vị tính (#546).
-const ROUTES = ['qlts/muon-tra', 'qlts/lay-truoc', 'qlts/no-hang', 'qlts/ky-gui', 'qlts/hang-hoa', 'qlts/kho', 'qlts/ton-kho', 'qlts/viec-cua-toi', 'qlts/bao-cao/muon-tra', 'qlts/bao-cao/muon-tra/tat-ca', 'qlts/bao-cao/lay-truoc', 'qlts/bao-cao/no-hang'];
+const ROUTES = ['qlts/muon-tra', 'qlts/lay-truoc', 'qlts/no-hang', 'qlts/ky-gui', 'qlts/hang-hoa', 'qlts/kho', 'qlts/ton-kho', 'qlts/bao-cao/muon-tra', 'qlts/bao-cao/muon-tra/tat-ca', 'qlts/bao-cao/lay-truoc', 'qlts/bao-cao/no-hang'];
 const DETAIL_LISTS = ['qlts/muon-tra', 'qlts/lay-truoc', 'qlts/no-hang', 'qlts/ky-gui', 'qlts/kho'];
 const ROW_LINK = 'main .vtable tbody tr a.link[data-go^="qlts/"]';
 
@@ -315,10 +315,7 @@ test('Lấy hàng trước: giao hàng không vượt SL yêu cầu (#544) → B
   await page.getByText('Lịch sử phê duyệt', { exact: true }).click();
   await expect(page.locator('main')).toContainText('Bổ sung đối tác giao và ngày giao dự kiến');
   await as(page, 'ngoc');
-  await go(page, 'qlts/viec-cua-toi');
-  const t = page.locator('main .vtable tbody tr', { hasText: 'LT-000010' });
-  await expect(t).toContainText('Sửa và gửi lại');
-  await t.locator('a.link').click();
+  await go(page, 'qlts/lay-truoc/LT-000010/edit'); // D-183: không có Việc của tôi, người lập mở lại phiếu từ danh sách
   await expect(page).toHaveURL(/LT-000010\/edit$/);
   await expect(page.locator('form[data-qlts-form] button[type="submit"]').last()).toHaveText('Gửi duyệt'); // #563–#565
   await save(page);
@@ -541,27 +538,13 @@ test('Quản lý kho: thêm kho (trùng mã bị chặn), sửa tên, ngừng kh
   expect(page.errors).toEqual([]);
 });
 
-test('Việc của tôi: TTMS thấy việc duyệt (#551–#553); Thủ kho thấy giao hàng, đôn đốc, nợ hàng NXK, ký gửi; mở việc tới đúng phiếu', async ({ page }) => {
+test('D-183: QLTS không có Việc của tôi — menu không có, route cũ về Mượn trả; TTMS mở sẵn tab Chờ duyệt', async ({ page }) => {
   await fresh(page, '#/qlts/viec-cua-toi');
-  const kw = async (t) => { await page.locator('#qviec-kw').fill(t); await page.locator('#qviec-kw').press('Enter'); };
+  await expect(page).toHaveURL(/#\/qlts\/muon-tra$/);
+  await expect(page.locator('.sb-nav')).not.toContainText('Việc của tôi');
   await as(page, 'lan');
-  await kw('Duyệt phiếu');
-  for (const c of ['MT-000014', 'MT-000015', 'LT-000008', 'LT-000010', 'KG-000006']) await expect(page.locator('main .vtable tbody')).toContainText(c);
-  await as(page, 'thukho');
-  await kw('Đôn đốc trả hàng');
-  await expect(page.locator('main .vtable tbody')).toContainText('Đôn đốc trả hàng quá hạn');
-  await kw('Duyệt phiếu');
-  await expect(page.locator('main .vtable tbody tr', { hasText: 'Duyệt phiếu' })).toHaveCount(0);
-  await kw('MT-000014');
-  await expect(page.locator('main .vtable tbody tr', { hasText: 'Giao hàng theo phiếu mượn' })).toHaveCount(0); // chưa duyệt thì chưa giao
-  await kw('Giao hàng nợ');
-  const r = page.locator('main .vtable tbody tr', { hasText: 'Giao hàng nợ theo phiếu' });
-  expect(await r.count()).toBeGreaterThan(0);
-  await r.first().locator('a.link').click();
-  await expect(page).toHaveURL(/#\/qlts\/no-hang\/NH-00000\d$/);
-  await go(page, 'qlts/viec-cua-toi');
-  await kw('ký gửi');
-  await expect(page.locator('main .vtable tbody')).toContainText('KG-000004');
+  await expect(page.locator('[data-qlts-mttab="CHO"]')).toHaveClass(/on/);
+  for (const c of ['MT-000014', 'MT-000015']) await expect(page.locator('main .vtable tbody')).toContainText(c);
   expect(page.errors).toEqual([]);
 });
 

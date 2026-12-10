@@ -50,14 +50,14 @@ theo số lượng từng lần nhập / xuất, được thêm trường ghi nh
 | SCR-QLTS-14…16 | Công nợ mượn trả (tab đơn vị / hàng hoá) / lấy hàng trước / theo phiếu NXK | `#/qlts/bao-cao/muon-tra` (`/<đơn vị>`), `/lay-truoc`, `/no-hang` |
 | SCR-QLTS-17…19 | Quản lý kho: danh sách, thêm / sửa, chi tiết | `#/qlts/kho`… |
 | SCR-QLTS-20…21 | Quản lý tồn kho, thẻ kho | `#/qlts/ton-kho`, `/<kho + mã hàng>` |
-| SCR-QLTS-22 | Việc của tôi | `#/qlts/viec-cua-toi` |
+| SCR-QLTS-22 | (bỏ 10/12 D-183) Việc của tôi — QLTS không chạy BPMN | chuyển hướng `#/qlts/muon-tra` |
 | SCR-QLTS-23 | Quản lý hàng hóa (giữ lại 08/12) | `#/qlts/hang-hoa` |
 | SCR-QLTS-24 | (bỏ 07/12 #547) Quản lý đơn vị tính | chuyển hướng `#/qlts/ton-kho` |
 | SCR-QLTS-25…27 | Theo dõi hàng ký gửi kho: danh sách, thêm / sửa, chi tiết (gửi / trả, duyệt) | `#/qlts/ky-gui`… |
 
 ## Điểm treo
 
-P-QLTS-01 vai trò / phạm vi · 02 mẫu export · 03 đóng thủ công · 04 nhập / xuất từng phần · 05 PO / ASN / phiếu nhập kho khi chưa có SAP (viết lại 02/12) · 06 nối ĐTMS · 07 tên phân hệ · 08 mã phiếu / mã hàng · 09 còn theo dõi nợ hàng xuất kho? · 10 nguồn tồn kho · 11 việc của tôi · 12 danh mục kho · 13 nguồn đơn giá · 14 đơn vị theo người nhận, mã phiếu xuất bắt buộc · 15 danh mục dùng chung khi tích hợp SAP · 16 duyệt TTMS trên hệ thống (vênh MT-BR07 / LT-BR07) · 17 ký gửi kho không cộng tồn · 18 không cho tồn âm, cột giao trước / nợ riêng (chi tiết ở `js/data-qlts.js`, (i) từng màn).
+P-QLTS-01 vai trò / phạm vi · 02 mẫu export · 03 đóng thủ công · 04 nhập / xuất từng phần · 05 PO / ASN / phiếu nhập kho khi chưa có SAP (viết lại 02/12) · 06 nối ĐTMS · 07 tên phân hệ · 08 mã phiếu / mã hàng · 09 còn theo dõi nợ hàng xuất kho? · 10 nguồn tồn kho · 11 việc của tôi (đã chốt D-183: không làm) · 12 danh mục kho · 13 nguồn đơn giá · 14 đơn vị theo người nhận, mã phiếu xuất bắt buộc · 15 danh mục dùng chung khi tích hợp SAP · 16 duyệt TTMS trên hệ thống (vênh MT-BR07 / LT-BR07; thao tác trạng thái của ứng dụng, không BPMN — D-183) · 17 ký gửi kho không cộng tồn · 18 không cho tồn âm, cột giao trước / nợ riêng (chi tiết ở `js/data-qlts.js`, (i) từng màn).
 
 ## Đã xong
 
