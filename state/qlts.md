@@ -9,6 +9,8 @@
 
 ## Now
 
+2026-12-10 — `qlts/comment-1012b`: kho comment 10/12 (11 comment #633–#644, đều "Giao diện"). **BUILD + VERIFY xong:** 3 trường Part number / Hãng sản xuất và xuất xứ / Số serial ở hàng hóa + dòng mượn, lấy hàng trước, ký gửi (#633, #636, #639, #643); form mượn Lưu nháp / Gửi duyệt, Xuất biên bản mượn ở chi tiết (#634, #635); biên bản theo lần giao / trả mượn trả, ký gửi (#637, #644); Bổ sung phụ lục phiếu mượn (#638); tab theo trạng thái lấy hàng trước, ký gửi (#640, #642). `npm test` 797 đạt. Chờ người tích hợp merge, deploy, trả lời comment.
+
 2026-12-10 — `qlts/tra-loi-khach-1012` (T125 B0, D-191 — khách trả lời 54/58 câu SRS 54–59, 43): **đợt 1** `d39ecaa` bỏ đóng thủ công cả 4 loại phiếu (K1, thay D-179 / D-181 Q2 / D-185 / D-186), tải bản ký trước Gửi duyệt mượn trả / lấy hàng trước (K2), **Hủy phiếu** khi tab Mở → Đã hủy (K3, ❓ hiểu "trạng thái Mở" = chưa giao), đơn giá lấy theo danh mục, khoá (K8); **đợt 2** Số serial từng dòng khi giao / trả mượn trả + ký gửi (K4), Nhập Excel danh mục hàng hóa + số dư tồn (K5), Người giao gõ tay ở nợ hàng / ký gửi (K6), nợ hàng bên kho theo Loại nợ (K7). **VERIFY:** `npm test` 795 xanh (1 ca phân quyền chập chờn, chạy riêng xanh); e2e QLTS 25/25. Chưa push / PR.
 
 2026-12-10 — `qlts/bo-viec-cua-toi` (T124 B0, D-188 — SRS 58 Báo cáo công nợ): báo cáo phân biệt dữ liệu đóng thủ công (RP-BR11) — mượn trả chi tiết thêm SL hỏng / mất, Hình thức đóng; lấy hàng trước chỉ phiếu đã duyệt, Ngày xuất kho ghi "(đóng thủ công)", Hình thức đóng; nợ hàng NXK thêm SL không giao (đóng). **VERIFY:** npm test 793 đạt; commit cục bộ, chưa push.

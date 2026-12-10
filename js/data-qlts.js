@@ -362,8 +362,19 @@
     o.po.forEach((x) => x.lines.forEach((l) => add(l.mcode, l.name, l.uom)));
     o.mt.concat(o.lt).forEach((x) => x.lines.forEach((l) => add(l.mcode, l.name, l.uom)));
     return [...M.values()].sort((a, b) => (a.mcode < b.mcode ? -1 : 1)).map((h) => ({ code: h.mcode, name: h.name, uom: h.uom,
-      group: (GROUP_OF.find(([p]) => h.mcode.startsWith(p)) || [, 'Thiết bị'])[1], price: D.QLTS.prices[h.mcode] || 0, sap: '', desc: '', active: true, created: '2026-09-01 08:00' }));
+      group: (GROUP_OF.find(([p]) => h.mcode.startsWith(p)) || [, 'Thiết bị'])[1], price: D.QLTS.prices[h.mcode] || 0, sap: '', desc: '', active: true, created: '2026-09-01 08:00',
+      pn: (MAKER[h.mcode] || [])[0] || '', maker: (MAKER[h.mcode] || [])[1] || '', serial: '' }));
   }
+  /* Review 10/12 #633: Part number / Ký mã hiệu NSX, Hãng sản xuất và xuất xứ của mã hàng (nhập tay); Số serial để trống ở dữ liệu mẫu. */
+  const MAKER = {
+    'TB-DO-0207': ['N9020B-526', 'Keysight Technologies — Malaysia'], 'TB-DO-0315': ['MSO64 6-BW-6000', 'Tektronix — Hoa Kỳ'],
+    'TB-DO-0412': ['1423.1003K02', 'Rohde & Schwarz — Đức'], 'TB-DO-0520': ['1311.6010K20', 'Rohde & Schwarz — Đức'],
+    'TB-DO-0701': ['N9952B', 'Keysight Technologies — Malaysia'], 'TB-MC-0118': ['PER750-XEON', 'Dell Technologies — Trung Quốc'],
+    'TB-MC-0144': ['DP7960-W3', 'Dell Technologies — Trung Quốc'], 'TB-TD-0118': ['N9K-C9332C', 'Cisco — Mexico'],
+    'PK-QG-0400': ['QDD-400G-DR4-S', 'Cisco — Trung Quốc'], 'PK-RF-0105': ['SF104-11SMA', 'Huber+Suhner — Thụy Sĩ'],
+    'PK-RF-0107': ['SF106-11N', 'Huber+Suhner — Thụy Sĩ'], 'PK-MC-0201': ['MZ-QL23T80', 'Samsung — Hàn Quốc'],
+    'VT-LK-3305': ['STM32H743ZIT6', 'STMicroelectronics — Malaysia'], 'VT-LK-2210': ['GRM155R71C104KA88D', 'Murata — Nhật Bản'],
+  };
   function dvtSeed(hang) {
     const names = [...new Set(D.QLTS.uoms.concat(hang.map((h) => h.uom)))];
     const DESC = { 'Hệ thống': 'Thiết bị gồm nhiều thành phần lắp đặt đồng bộ', Card: 'Card mở rộng lắp vào thiết bị', Hộp: 'Linh kiện đóng hộp, khay, cuộn' };
