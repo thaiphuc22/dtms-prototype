@@ -30,10 +30,6 @@
     nhKinds: { NHAP: 'Nợ hàng nhập kho', XUAT: 'Nợ hàng xuất kho' },
     rejReasons: ['Thiếu so với phiếu giao hàng', 'Hàng hỏng, lỗi ngoại quan', 'Không đạt KCS', 'Sai chủng loại / cấu hình'],
     poCloseReasons: ['Thanh lý hợp đồng, nhà cung cấp không giao phần còn lại', 'Điều chỉnh giảm số lượng theo phụ lục hợp đồng', 'Huỷ đơn hàng theo chỉ đạo', 'Lý do khác'],
-    nhCloseReasons: ['Bên nợ không giao bù, đã xử lý bằng chứng từ khác', 'Điều chỉnh phiếu nhập / xuất kho', 'Ghi nhận nợ sai', 'Lý do khác'], // T121 Q2 (D-185): BA soạn mới, chờ khách
-    kgCloseReasons: ['Đơn vị không giao hàng ký gửi nữa', 'Hàng còn tại kho đã trả chủ hàng ngoài hệ thống', 'Hết thời hạn ký gửi, đã xử lý hàng theo biên bản', 'Lý do khác'], // T122 (D-186): BA soạn mới, chờ khách
-    mtCloseReasons: ['Đơn vị giữ lại hàng, kho lập phiếu xuất', 'Hàng hỏng / mất trong thời gian mượn', 'Huỷ đề xuất theo chỉ đạo', 'Lý do khác'], // D-179: phần còn nợ xử lý từng dòng trong hộp thoại đóng
-    closeReasons: ['Đơn vị đã hoàn tất thủ tục xuất kho ngoài hệ thống', 'Hàng đã trả đủ, đối chiếu xong với đơn vị', 'Huỷ đề xuất theo chỉ đạo', 'Lý do khác'],
     /* Review 03/12 (#399, #415): đơn giá theo mã hàng (VNĐ, chưa VAT) — GIẢ LẬP P-QLTS-13: thật lấy giá bình quân của vật tư trên SAP MM. */
     prices: {
       'CCDC-DO-008': 14500000, 'CCDC-ESD-021': 8200000, 'CCDC-ESD-034': 350000, 'CCDC-HAN-014': 6800000, 'CCDC-HAN-021': 42000000,
@@ -74,12 +70,12 @@
       tx: [T(1, 'GIAO', 1, 1, '2026-09-16'), T(2, 'GIAO', 2, 20, '2026-09-16'), T(3, 'TRA', 1, 1, '2026-10-29'), T(4, 'XK', 2, 20, '2026-10-30', 'Dây nhảy lắp cố định tại phòng lab, xuất kho cho đơn vị.', 'PXK-2026-1018')] },
     { unit: 'Nhà máy sản xuất thử nghiệm', purpose: 'MUON', start: '2026-10-05', due: '2026-10-30', project: null, kho: 'Kho tổng VHT — Hòa Lạc',
       note: 'Mượn bàn đo ESD tạm thời trong thời gian chờ mua sắm.', creator: 'dvsd', created: '2026-10-03 14:20', files: [{ name: 'De-xuat-muon-{code}-da-ky.pdf', kind: 'DX', by: 'dvsd', at: '2026-10-04 10:02' }],
-      closed: { by: 'thukho', at: '2026-11-18 16:40', reason: 'Đơn vị giữ lại hàng, kho lập phiếu xuất — đơn vị giữ bàn đo, 4 vòng hỏng.', manual: true }, // D-178/D-179: mẫu đóng thủ công, phần còn nợ ghi XK + HM
+      closed: { by: 'system', at: '2026-11-18 16:40', reason: '', manual: false }, // T125 K1: không đóng thủ công — phần đơn vị giữ lại / hỏng lập phiếu xuất (XK), phiếu tự đóng
       lines: [L(1, 'CCDC-ESD-021', 'Bàn đo chống tĩnh điện 1,8 m', 'Cái', 2, DEM), L(2, 'CCDC-ESD-034', 'Vòng đeo tay chống tĩnh điện', 'Cái', 10, DEM)],
       tx: [{ id: 1, type: 'GIAO', line: 1, qty: 2, date: '2026-10-05', by: 'thukho', at: '2026-10-05 08:30', note: '' }, { id: 2, type: 'GIAO', line: 2, qty: 10, date: '2026-10-05', by: 'thukho', at: '2026-10-05 08:30', note: '' },
         { id: 3, type: 'TRA', line: 2, qty: 6, date: '2026-10-31', by: 'thukho', at: '2026-10-31 15:10', note: '4 vòng hỏng, đơn vị làm thủ tục xuất kho.' },
-        { id: 4, type: 'XK', line: 1, qty: 2, date: '2026-11-18', person: 'dvsd', by: 'thukho', at: '2026-11-18 16:40', note: 'Đóng phiếu thủ công', pxk: 'PXK-2026-1102' },
-        { id: 5, type: 'HM', line: 2, qty: 4, date: '2026-11-18', person: 'dvsd', by: 'thukho', at: '2026-11-18 16:40', note: 'Đóng phiếu thủ công', bbno: 'BB-HM-2026-031' }] },
+        { id: 4, type: 'XK', line: 1, qty: 2, date: '2026-11-18', person: 'dvsd', by: 'thukho', at: '2026-11-18 16:40', note: 'Đơn vị giữ lại bàn đo, lập phiếu xuất kho.', pxk: 'PXK-2026-1102' },
+        { id: 5, type: 'XK', line: 2, qty: 4, date: '2026-11-18', person: 'dvsd', by: 'thukho', at: '2026-11-18 16:40', note: '4 vòng hỏng, đơn vị làm thủ tục xuất kho.', pxk: 'PXK-2026-1103' }] },
     { unit: 'Phòng Chất lượng', purpose: 'KCS', start: '2026-10-15', due: '2026-11-14', project: 'DA-2026-002', kho: 'Kho sản phẩm mẫu — Nhà máy SXTN',
       note: 'Mượn mẫu RRU 4G để thử nghiệm độ bền nhiệt lô sản xuất tháng 10.', creator: 'quang', created: '2026-10-14 08:45',
       files: [{ name: 'De-xuat-muon-KCS-{code}-da-ky.pdf', kind: 'DX', by: 'quang', at: '2026-10-14 15:00' }], closed: null,
@@ -133,7 +129,7 @@
       lines: [L(1, 'TB-DO-0701', 'Máy phân tích phổ cầm tay FieldFox N9952B', 'Bộ', 2, DEM), L(2, 'TB-DO-0611', 'Máy đo công suất RF cầm tay', 'Cái', 2, DEM)], tx: [] },
     { unit: 'Trung tâm Sản xuất', purpose: 'MUON', start: '2026-12-04', due: '2026-12-31', project: 'DA-2026-002', kho: 'Kho tổng VHT — Hòa Lạc',
       note: 'Mượn khối BBU mẫu để chạy thử dây chuyền kiểm tra cuối.', creator: 'minh', created: '2026-12-01 11:00', files: [],
-      closed: { by: 'thukho', at: '2026-12-02 09:30', reason: 'Huỷ đề xuất theo chỉ đạo', manual: true },
+      closed: { by: 'thukho', at: '2026-12-02 09:30', reason: 'Hủy đề xuất theo chỉ đạo', cancel: true }, // T125 K3: phiếu chưa giao → hủy
       lines: [L(1, 'SP-BBU-5G-01', 'Khối xử lý băng gốc BBU 5G (mẫu)', 'Bộ', 2, 'Sản phẩm sau nghiên cứu nhập kho')], tx: [] },
   ];
   const P = (id, mcode, name, uom, qty, note, buy, inAt, kcs, outAt, upd) => ({ id, mcode, name, uom, qty, note: note || '', buy, inAt: inAt || null, kcs: !!kcs, outAt: outAt || null, upd: upd || null });
@@ -149,9 +145,9 @@
     { unit: 'Trung tâm Sản xuất', reason: 'R04', receiver: 'minh', order: 'HĐ-2026-0031 — giao đợt 1', purpose: 'Lấy trước máy trạm thiết kế cho nhóm thiết kế vi mạch.',
       project: null, dxms: null, hd: 'HĐ-2026-0031', note: '', creator: 'minh', created: '2026-10-08 14:00',
       mx: [['Precision 7960 Tower', 'Công ty TNHH Máy tính Hưng Thịnh', '2026-10-10']], gx: [{ id: 1, line: 1, qty: 4, date: '2026-10-14', unit: 'Trung tâm Sản xuất', by: 'thukho', at: '2026-10-14 10:30', note: '' }],
-      annex: [{ no: 'PL-01', date: '2026-10-13', reason: 'Đơn vị bổ sung 1 máy trạm cho nhóm kiểm thử vi mạch.', by: 'minh', at: '2026-10-13 09:00', files: ['Phu-luc-01-{code}.pdf'], lines: [{ line: 1, qty: 1 }] }], closed: { by: 'thukho', at: '2026-11-28 16:00', reason: 'Đơn vị đã hoàn tất thủ tục xuất kho ngoài hệ thống', manual: true },
+      annex: [{ no: 'PL-01', date: '2026-10-13', reason: 'Đơn vị bổ sung 1 máy trạm cho nhóm kiểm thử vi mạch.', by: 'minh', at: '2026-10-13 09:00', files: ['Phu-luc-01-{code}.pdf'], lines: [{ line: 1, qty: 1 }] }], closed: { by: 'system', at: '2026-11-28 16:00', reason: '', manual: false },
       files: [{ name: 'De-xuat-lay-hang-truoc-{code}-da-ky.pdf', kind: 'DX', by: 'minh', at: '2026-10-09 09:00' }],
-      lines: [P(1, 'TB-MC-0144', 'Máy trạm Dell Precision 7960', 'Chiếc', 3, '', 'DA_NK', '2026-10-11', true, null, '2026-10-14 09:00')],
+      lines: [P(1, 'TB-MC-0144', 'Máy trạm Dell Precision 7960', 'Chiếc', 3, '', 'DA_NK', '2026-10-11', true, '2026-11-28', '2026-11-28 16:00')],
       log: [lg(1, 'Tình trạng', 'Đã ký hợp đồng', 'Đã nhập kho', '2026-10-11 16:00', 'Nhập kho theo PO 4500017905.'), lg(1, 'Đã KCS', 'Không', 'Có', '2026-10-14 09:00')] },
     { unit: 'Trung tâm Mạng lõi', reason: 'R03', receiver: 'minh', order: 'Đơn hàng ĐH-2026-0311', purpose: 'Lấy trước máy chủ cho phòng lab AI, chờ ký hợp đồng.',
       project: 'NV-KHCN-2025-031', dxms: 'ĐXMS-2026-0121', hd: 'HĐ-2026-0021', note: '', creator: 'minh', created: '2026-10-12 09:30',
@@ -330,8 +326,7 @@
       if (!l.inAt) return;
       const at = (d) => `${d} 16:00`;
       mv.push({ id: ++id, lan: id, line: l.id, type: 'NK', qty: cap(l), date: l.inAt, kho: l.kho, by: 'thukho', at: at(l.inAt), note: '' });
-      if (!l.outAt && x.closed && x.closed.manual) { l.outAt = x.closed.at.slice(0, 10); l.manualOut = true; }
-      if (l.outAt) mv.push({ id: ++id, lan: id, line: l.id, type: 'XK', qty: cap(l), date: l.outAt, kho: l.kho, by: 'thukho', at: at(l.outAt), note: l.manualOut ? 'Đóng phiếu thủ công' : '' });
+      if (l.outAt) mv.push({ id: ++id, lan: id, line: l.id, type: 'XK', qty: cap(l), date: l.outAt, kho: l.kho, by: 'thukho', at: at(l.outAt), note: '' });
     });
     x.mv = mv;
     return x;

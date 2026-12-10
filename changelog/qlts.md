@@ -2,6 +2,14 @@
 
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 
+## 2026-12-10 — Theo trả lời khách 10/12 (T125, D-191)
+
+- **Bỏ đóng thủ công** ở mượn trả, lấy hàng trước, nợ hàng NXK, ký gửi (QLTS_Q_0003, 0015, 0029, 0041): gỡ Đóng phiếu / Đóng giao dịch, Hỏng / mất, cột SL hỏng / mất, Hình thức đóng, SL không giao (đóng) ở báo cáo (thay T115, T117 Q2, T121, T122, T124).
+- **Hủy phiếu** (Thao tác khác) khi phiếu ở tab Mở — chưa giao / chưa cập nhật tiến độ; bắt buộc lý do → trạng thái **Đã hủy** ở tab Đóng (❓ cách hiểu "trạng thái Mở" hỏi lại khách).
+- Mượn trả, lấy hàng trước: **phải tải bản ký** tờ trình / biên bản đề xuất trước khi Gửi duyệt; đơn giá mượn trả lấy theo danh mục hàng hóa, không sửa (QLTS_Q_0008).
+- **Số serial** từng dòng khi giao / trả (mượn trả, ký gửi — Q_0004, Q_0044); **Người giao** chọn người dùng hoặc gõ tay (nợ hàng, ký gửi — Q_0031, Q_0040); nợ hàng: **kho ở bên nhận** (nợ nhập kho) / **bên giao** (nợ xuất kho) (Q_0032).
+- **Nhập Excel** danh mục hàng hóa và số dư tồn kho (Q_0024). e2e: bỏ 5 ca đóng thủ công, thêm 2 ca T125.
+
 ## 2026-12-10 — Báo cáo công nợ: phân biệt đóng thủ công (T124, D-188)
 
 - SCR-QLTS báo cáo mượn trả (Chi tiết theo hàng hóa): thêm cột **SL hỏng / mất** và **Hình thức đóng** (Thủ công / Tự động).

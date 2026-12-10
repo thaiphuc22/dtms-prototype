@@ -9,6 +9,8 @@
 
 ## Now
 
+2026-12-10 — `qlts/tra-loi-khach-1012` (T125 B0, D-191 — khách trả lời 54/58 câu SRS 54–59, 43): **đợt 1** `d39ecaa` bỏ đóng thủ công cả 4 loại phiếu (K1, thay D-179 / D-181 Q2 / D-185 / D-186), tải bản ký trước Gửi duyệt mượn trả / lấy hàng trước (K2), **Hủy phiếu** khi tab Mở → Đã hủy (K3, ❓ hiểu "trạng thái Mở" = chưa giao), đơn giá lấy theo danh mục, khoá (K8); **đợt 2** Số serial từng dòng khi giao / trả mượn trả + ký gửi (K4), Nhập Excel danh mục hàng hóa + số dư tồn (K5), Người giao gõ tay ở nợ hàng / ký gửi (K6), nợ hàng bên kho theo Loại nợ (K7). **VERIFY:** `npm test` 795 xanh (1 ca phân quyền chập chờn, chạy riêng xanh); e2e QLTS 25/25. Chưa push / PR.
+
 2026-12-10 — `qlts/bo-viec-cua-toi` (T124 B0, D-188 — SRS 58 Báo cáo công nợ): báo cáo phân biệt dữ liệu đóng thủ công (RP-BR11) — mượn trả chi tiết thêm SL hỏng / mất, Hình thức đóng; lấy hàng trước chỉ phiếu đã duyệt, Ngày xuất kho ghi "(đóng thủ công)", Hình thức đóng; nợ hàng NXK thêm SL không giao (đóng). **VERIFY:** npm test 793 đạt; commit cục bộ, chưa push.
 
 2026-12-09 — `qlts/danh-muc-srs` (T119 B0, D-182 — người dùng "Đồng ý toàn bộ theo đề xuất"): Q5 số dư tồn kho không làm tồn âm, lý do + lịch sử điều chỉnh, ràng buộc ngày chốt; Q6 kho đã dùng / còn phiếu chưa đóng xét đủ 4 loại phiếu, tab Phiếu liên quan đủ 4 loại; Q4 nhãn Kho (Mã Sloc). Làm nền cho SRS 56 Danh mục dùng chung QLTS.
@@ -59,7 +61,7 @@ theo số lượng từng lần nhập / xuất, được thêm trường ghi nh
 
 ## Điểm treo
 
-P-QLTS-01 vai trò / phạm vi · 02 mẫu export · 03 đóng thủ công · 04 nhập / xuất từng phần · 05 PO / ASN / phiếu nhập kho khi chưa có SAP (viết lại 02/12) · 06 nối ĐTMS · 07 tên phân hệ · 08 mã phiếu / mã hàng · 09 còn theo dõi nợ hàng xuất kho? · 10 nguồn tồn kho · 11 việc của tôi (đã chốt D-183: không làm) · 12 danh mục kho · 13 nguồn đơn giá · 14 đơn vị theo người nhận, mã phiếu xuất bắt buộc · 15 danh mục dùng chung khi tích hợp SAP · 16 duyệt TTMS trên hệ thống (vênh MT-BR07 / LT-BR07; thao tác trạng thái của ứng dụng, không BPMN — D-183) · 17 ký gửi kho không cộng tồn · 18 không cho tồn âm, cột giao trước / nợ riêng · 19 đóng thủ công giao dịch nợ hàng (D-185) · 20 đóng thủ công phiếu ký gửi (D-186) (chi tiết ở `js/data-qlts.js`, (i) từng màn).
+P-QLTS-01 vai trò / phạm vi · 02 mẫu export · 03 đóng thủ công · 04 nhập / xuất từng phần · 05 PO / ASN / phiếu nhập kho khi chưa có SAP (viết lại 02/12) · 06 nối ĐTMS · 07 tên phân hệ · 08 mã phiếu / mã hàng · 09 còn theo dõi nợ hàng xuất kho? · 10 nguồn tồn kho · 11 việc của tôi (đã chốt D-183: không làm) · 12 danh mục kho · 13 nguồn đơn giá · 14 đơn vị theo người nhận, mã phiếu xuất bắt buộc · 15 danh mục dùng chung khi tích hợp SAP · 16 duyệt TTMS trên hệ thống (vênh MT-BR07 / LT-BR07; thao tác trạng thái của ứng dụng, không BPMN — D-183) · 17 ký gửi kho không cộng tồn · 18 không cho tồn âm, cột giao trước / nợ riêng · 19 đóng thủ công giao dịch nợ hàng (D-185 — **bỏ** T125, khách 10/12 không đóng thủ công) · 20 đóng thủ công phiếu ký gửi (D-186 — **bỏ** T125) · 03 đóng thủ công: **chốt** T125 không có, thay bằng Hủy phiếu khi chưa giao (chi tiết ở `js/data-qlts.js`, (i) từng màn).
 
 ## Đã xong
 
