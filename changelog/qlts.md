@@ -2,6 +2,14 @@
 
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 
+## 2026-12-10 — Kho comment 10/12 (11 comment #633–#644)
+
+- **Thêm 3 trường nhập tay** Part number / Ký mã hiệu NSX, Hãng sản xuất và xuất xứ, Số serial: Quản lý hàng hóa (#633 — bảng, hộp thoại, Nhập Excel), dòng hàng phiếu mượn (#636), lấy hàng trước (#639, đổi nhãn Ký mã hiệu nhà sản xuất), ký gửi (#643) — chọn mã hàng điền sẵn 2 trường đầu theo danh mục; hiện ở bảng Danh mục hàng hoá của chi tiết, file Nhập Excel cùng cột.
+- **Phiếu mượn:** form chỉ **Lưu nháp** / **Gửi duyệt** (#634); **Xuất biên bản mượn** (đổi tên từ Xuất tờ trình) ở màn chi tiết ngay sau khi lưu (#635); **Bổ sung phụ lục** giống lấy hàng trước — tab Phụ lục, cột SL phụ lục, SL được giao = yêu cầu + phụ lục (#638).
+- **Biên bản bàn giao theo từng lần giao / trả** (mã lần …-G01 / …-T01, nút ở từng lần trong tab Lịch sử giao trả; bỏ xuất theo ngày ở Thao tác khác): mượn trả (#637), ký gửi (#644).
+- **Danh sách lấy hàng trước, ký gửi chia tab theo từng trạng thái** giống Mượn trả (#640, #642; thay 3 tab Mở / Đang giao / Đóng của #554, #557); TTMS mở sẵn Chờ duyệt.
+- Khoá dữ liệu `qlts-proto-v9`. e2e: sửa 5 ca theo màn mới, thêm 1 ca (#633, #636, #638).
+
 ## 2026-12-10 — Theo trả lời khách 10/12 (T125, D-191)
 
 - **Bỏ đóng thủ công** ở mượn trả, lấy hàng trước, nợ hàng NXK, ký gửi (QLTS_Q_0003, 0015, 0029, 0041): gỡ Đóng phiếu / Đóng giao dịch, Hỏng / mất, cột SL hỏng / mất, Hình thức đóng, SL không giao (đóng) ở báo cáo (thay T115, T117 Q2, T121, T122, T124).
