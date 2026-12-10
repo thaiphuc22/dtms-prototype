@@ -994,3 +994,30 @@ test('T119 Q6: kho dùng ở phiếu lấy hàng trước / nợ hàng NXK khôn
   for (const t of [lt.lt, lt.nh, 'Phiếu lấy hàng trước', 'Nợ hàng theo phiếu NXK']) await expect(page.locator('main .vtable').last()).toContainText(t);
   expect(page.errors).toEqual([]);
 });
+
+test('T121 Q2 (D-185): đóng thủ công giao dịch nợ hàng — bắt buộc Lý do + Số chứng từ xử lý; còn nợ về 0, không ghi thẻ kho; tab Đóng hiện Thủ công', async ({ page }) => {
+  await fresh(page, '#/qlts/no-hang');
+  await as(page, 'thukho');
+  const code = await page.evaluate(() => Qlts.db().nh.find((x) => Qlts.nhStKey(x) !== 'DONG' && Qlts.nhLines(x).some((l) => l.owe > 0)).code);
+  await go(page, 'qlts/no-hang/' + code);
+  await page.locator(`[data-qlts-more="nh:${code}"]`).click();
+  await page.locator(`[data-qlts-close="nh:${code}"]`).click();
+  const dlg = page.locator('.vmodal');
+  await expect(dlg).toContainText('Đóng giao dịch');
+  await dlg.locator('[data-qlts-cok]').click();
+  await expect(dlg.locator('[data-qlts-cr-err]')).toBeVisible();
+  await expect(dlg.locator('[data-qlts-cdoc-err]')).toBeVisible();
+  await pick(page, 'qlts-close-r', 'Bên nợ không giao bù, đã xử lý bằng chứng từ khác');
+  await dlg.locator('[data-qlts-cdoc]').fill('BB-DC-2026-015');
+  await dlg.locator('[data-qlts-cok]').click();
+  await expect(page.locator('main .hd-alert')).toContainText('Số chứng từ xử lý BB-DC-2026-015');
+  await expect(page.locator(`[data-qlts-nhgt="${code}"]`)).toHaveCount(0);
+  await expect(page.locator('main')).toContainText('Đóng thủ công');
+  const st = await page.evaluate((c) => { const x = Qlts.db().nh.find((y) => y.code === c); return [Qlts.nhStKey(x), Qlts.nhLines(x).every((l) => l.owe === 0), x.tx.length]; }, code);
+  expect(st[0]).toBe('DONG');
+  expect(st[1]).toBe(true);
+  await go(page, 'qlts/no-hang');
+  await page.locator('[data-qlts-gtabs] .tab', { hasText: 'Đóng' }).click();
+  await expect(page.locator('main .vtable tbody tr', { hasText: code })).toContainText('Thủ công');
+  expect(page.errors).toEqual([]);
+});

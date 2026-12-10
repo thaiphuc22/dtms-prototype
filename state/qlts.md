@@ -57,7 +57,7 @@ theo số lượng từng lần nhập / xuất, được thêm trường ghi nh
 
 ## Điểm treo
 
-P-QLTS-01 vai trò / phạm vi · 02 mẫu export · 03 đóng thủ công · 04 nhập / xuất từng phần · 05 PO / ASN / phiếu nhập kho khi chưa có SAP (viết lại 02/12) · 06 nối ĐTMS · 07 tên phân hệ · 08 mã phiếu / mã hàng · 09 còn theo dõi nợ hàng xuất kho? · 10 nguồn tồn kho · 11 việc của tôi (đã chốt D-183: không làm) · 12 danh mục kho · 13 nguồn đơn giá · 14 đơn vị theo người nhận, mã phiếu xuất bắt buộc · 15 danh mục dùng chung khi tích hợp SAP · 16 duyệt TTMS trên hệ thống (vênh MT-BR07 / LT-BR07; thao tác trạng thái của ứng dụng, không BPMN — D-183) · 17 ký gửi kho không cộng tồn · 18 không cho tồn âm, cột giao trước / nợ riêng (chi tiết ở `js/data-qlts.js`, (i) từng màn).
+P-QLTS-01 vai trò / phạm vi · 02 mẫu export · 03 đóng thủ công · 04 nhập / xuất từng phần · 05 PO / ASN / phiếu nhập kho khi chưa có SAP (viết lại 02/12) · 06 nối ĐTMS · 07 tên phân hệ · 08 mã phiếu / mã hàng · 09 còn theo dõi nợ hàng xuất kho? · 10 nguồn tồn kho · 11 việc của tôi (đã chốt D-183: không làm) · 12 danh mục kho · 13 nguồn đơn giá · 14 đơn vị theo người nhận, mã phiếu xuất bắt buộc · 15 danh mục dùng chung khi tích hợp SAP · 16 duyệt TTMS trên hệ thống (vênh MT-BR07 / LT-BR07; thao tác trạng thái của ứng dụng, không BPMN — D-183) · 17 ký gửi kho không cộng tồn · 18 không cho tồn âm, cột giao trước / nợ riêng · 19 đóng thủ công giao dịch nợ hàng (D-185) (chi tiết ở `js/data-qlts.js`, (i) từng màn).
 
 ## Đã xong
 

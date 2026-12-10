@@ -2,6 +2,12 @@
 
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 
+## 2026-12-10 — Nợ hàng theo phiếu NXK: đóng giao dịch thủ công (T121 Q2, D-185)
+
+- SCR-QLTS-12: Thao tác khác > **Đóng giao dịch** (Thủ kho, giao dịch chưa Đóng): hộp thoại liệt kê dòng còn nợ; bắt buộc **Lý do đóng** (danh mục `nhCloseReasons`) và **Số chứng từ xử lý**, Ghi chú bắt buộc khi Lý do khác.
+- Sau khi đóng: còn nợ về 0, dòng "Đóng thủ công", cột **SL không giao (đóng)**; không ghi thẻ kho, hết Nợ chờ nhập / chờ xuất; không sửa, không cập nhật giao; thông báo đầu màn + các ô Hình thức / Người / Thời điểm / Lý do / Số chứng từ đóng. Danh sách tab Đóng thêm cột **Hình thức đóng**.
+- P-QLTS-19 mới (giả lập, chờ khách). e2e thêm ca T121 Q2.
+
 ## 2026-12-10 — Bỏ Việc của tôi QLTS, duyệt TTMS không chạy BPMN (D-183)
 
 - Bỏ menu + màn **Việc của tôi** (SCR-QLTS-22); route `#/qlts/viec-cua-toi` chuyển về Mượn trả. QLTS không chạy quy trình BPMN nên không sinh công việc.
