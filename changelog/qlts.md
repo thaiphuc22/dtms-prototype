@@ -2,6 +2,12 @@
 
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 
+## 2026-12-10 — Báo cáo công nợ: phân biệt đóng thủ công (T124, D-188)
+
+- SCR-QLTS báo cáo mượn trả (Chi tiết theo hàng hóa): thêm cột **SL hỏng / mất** và **Hình thức đóng** (Thủ công / Tự động).
+- Báo cáo lấy hàng trước: chỉ phiếu **đã duyệt**; Ngày xuất kho ghi "(đóng thủ công)" khi xuất do đóng; cột **Hình thức đóng**.
+- Báo cáo nợ hàng theo phiếu NXK: cột **SL không giao (đóng)**. Căn cứ BP-QLTS RP-BR11; e2e thêm 1 ca T124.
+
 ## 2026-12-10 — Ký gửi kho: đóng phiếu thủ công (T122, D-186)
 
 - SCR-QLTS-27: Thao tác khác > **Đóng phiếu** (Thủ kho, phiếu đã duyệt chưa trả hết): hộp thoại liệt kê dòng chưa giao / đang ký gửi; bắt buộc **Lý do đóng** (danh mục `kgCloseReasons`); còn hàng đang ký gửi tại kho thì bắt buộc **Số chứng từ xử lý**; Ghi chú bắt buộc khi Lý do khác.

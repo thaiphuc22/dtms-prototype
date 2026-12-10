@@ -566,6 +566,34 @@ test('Công nợ: mặc định chỉ dòng còn nợ; bỏ tích hiện thêm d
   expect(page.errors).toEqual([]);
 });
 
+test('SRS 58 (T124 B0, RP-BR11): Công nợ phân biệt đóng thủ công — mượn trả có SL hỏng / mất + Hình thức đóng; lấy hàng trước chỉ phiếu đã duyệt; nợ NXK có SL không giao (đóng)', async ({ page }) => {
+  await fresh(page, '#/qlts/bao-cao/muon-tra/tat-ca');
+  await as(page, 'thukho');
+  await page.locator('[data-qlts-only="mt"]').uncheck();
+  const head = page.locator('main .vtable thead');
+  for (const t of ['SL hỏng / mất', 'Hình thức đóng']) await expect(head).toContainText(t);
+  await page.locator('#qrmt-kw').fill('Vòng đeo tay chống tĩnh điện');
+  await page.locator('#qrmt-kw').press('Enter');
+  const row = page.locator('main .vtable tbody tr').first();
+  await expect(row).toContainText('Thủ công');
+  const hdrs = await head.locator('th').allInnerTexts(), cells = await row.locator('td').allInnerTexts();
+  const col = (t) => cells[hdrs.findIndex((h) => h.trim() === t)];
+  expect(Number(col('SL hỏng / mất'))).toBe(4);
+  expect(Number(col('SL trả vật lý')) + Number(col('SL lập phiếu xuất')) + Number(col('SL hỏng / mất')) + Number(col('SL còn nợ'))).toBe(Number(col('SL đã giao')));
+  // Lấy hàng trước: không có dòng của phiếu chưa duyệt
+  await go(page, 'qlts/bao-cao/lay-truoc');
+  await page.locator('[data-qlts-only="lt"]').uncheck();
+  await expect(page.locator('main .vtable thead')).toContainText('Hình thức đóng');
+  const notOk = await page.evaluate(() => Qlts.db().lt.filter((x) => x.appr && x.appr.st !== 'OK').map((x) => x.code));
+  expect(notOk.length).toBeGreaterThan(0);
+  const body = await page.locator('main').innerText();
+  for (const c of notOk) expect(body).not.toContain(c);
+  // Nợ NXK: cột SL không giao (đóng)
+  await go(page, 'qlts/bao-cao/no-hang');
+  await expect(page.locator('main .vtable thead')).toContainText('SL không giao (đóng)');
+  expect(page.errors).toEqual([]);
+});
+
 test('Review 07/12 #530–#532 Công nợ mượn trả: tab Tổng hợp theo đơn vị (mặc định) → bấm đơn vị xem chi tiết; tab chi tiết Trạng thái phiếu cột đầu, không có Kho', async ({ page }) => {
   await fresh(page, '#/qlts/bao-cao/muon-tra');
   await as(page, 'thukho');

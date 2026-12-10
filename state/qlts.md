@@ -9,6 +9,8 @@
 
 ## Now
 
+2026-12-10 — `qlts/bo-viec-cua-toi` (T124 B0, D-188 — SRS 58 Báo cáo công nợ): báo cáo phân biệt dữ liệu đóng thủ công (RP-BR11) — mượn trả chi tiết thêm SL hỏng / mất, Hình thức đóng; lấy hàng trước chỉ phiếu đã duyệt, Ngày xuất kho ghi "(đóng thủ công)", Hình thức đóng; nợ hàng NXK thêm SL không giao (đóng). **VERIFY:** npm test 793 đạt; commit cục bộ, chưa push.
+
 2026-12-09 — `qlts/danh-muc-srs` (T119 B0, D-182 — người dùng "Đồng ý toàn bộ theo đề xuất"): Q5 số dư tồn kho không làm tồn âm, lý do + lịch sử điều chỉnh, ràng buộc ngày chốt; Q6 kho đã dùng / còn phiếu chưa đóng xét đủ 4 loại phiếu, tab Phiếu liên quan đủ 4 loại; Q4 nhãn Kho (Mã Sloc). Làm nền cho SRS 56 Danh mục dùng chung QLTS.
 
 2026-12-09 — `qlts/lt-dong-thu-cong` (T117 Q2, Q3 — người dùng "Đồng ý theo đề xuất"): đóng phiếu lấy hàng trước thủ công bắt buộc Số chứng từ xử lý cho hàng đã giao chưa nhập kho; phiếu có Hợp đồng liên quan nhập kho không cần Mã ĐXMS. **VERIFY:** e2e QLTS 27/27 đạt.

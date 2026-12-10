@@ -2032,7 +2032,8 @@
   const rmtInfo = { scr: 'SCR-QLTS-14', name: 'Công nợ mượn trả', uc: 'Blueprint F04 SCR14; RP-BR01…12; BBLV 01/12 §2.2 Output; review 07/12 #530–532',
     notes: ['Review 07/12: hai tab — <b>Tổng hợp theo đơn vị</b> (mặc định: số phiếu, số dòng, giá trị còn nợ, lần trả gần nhất, nợ lâu nhất, phiếu quá hạn — bấm đơn vị xem chi tiết của đơn vị) và <b>Chi tiết theo hàng hóa</b> (Trạng thái phiếu là cột đầu, bỏ cột / bộ lọc Kho).',
       'Công nợ phát sinh khi đã giao hàng và chưa trả hết số đã giao (RP-BR03). Mặc định chỉ hiện dòng còn nợ (RP-BR06); bỏ chọn để tra cả phiếu đã hoàn tất (RP-BR07). Không cộng số lượng khác đơn vị tính (RP-BR10) — tổng hợp đếm phiếu, dòng và quy giá trị theo đơn giá.',
-      'Số ngày nợ = từ lần giao đầu tiên tới hôm nay (dòng còn nợ) hoặc tới ngày trả cuối. Bấm mã phiếu mở chi tiết (RP-BR09); Xuất Excel theo bộ lọc hiện tại (RP-BR08).'],
+      'Số ngày nợ = từ lần giao đầu tiên tới hôm nay (dòng còn nợ) hoặc tới ngày trả cuối. Bấm mã phiếu mở chi tiết (RP-BR09); Xuất Excel theo bộ lọc hiện tại (RP-BR08).',
+      'SRS 58 (T124 B0, RP-BR11): cột <b>SL hỏng / mất</b> (ghi khi đóng thủ công, D-179) và <b>Hình thức đóng</b> (Tự động / Thủ công) — SL đã giao = SL trả vật lý + SL lập phiếu xuất + SL hỏng / mất + SL còn nợ.'],
     q: ['P-QLTS-01'], src: 'task-management (danh sách chỉ xem) + app-tabs · Xuất Excel listPage' };
   function rpMt(unit) {
     const k = K(), rows = rmtRows(), open = rows.filter((r) => r.owe > 0);
@@ -2070,22 +2071,25 @@
         ${sel('st', 'Trạng thái phiếu', { multi: true, searchable: false, options: Object.entries(MT_ST).map(([value, [label]]) => ({ value, label })) })}
         ${sel('over', 'Tình trạng quá hạn', { searchable: false, options: [{ value: 'Y', label: 'Quá hạn' }, { value: 'N', label: 'Chưa quá hạn' }] })}`,
       cols: [['Trạng thái phiếu', 130, 'c'], ['Mã phiếu', 120], ['Người nhận quản lý tài sản', 200], ['Đơn vị', 200], ['Ngày giao', 110], ['Hạn trả', 110], ['Mã hàng', 120], ['Tên hàng', 240], ['ĐVT', 70], ['SL yêu cầu', 100, 'r'], ['SL đã giao', 100, 'r'],
-        ['SL trả vật lý', 110, 'r'], ['SL lập phiếu xuất', 140, 'r'], ['SL còn nợ', 100, 'r'], ['Ngày trả gần nhất', 140], ['Số ngày nợ', 110, 'r'], ['Số ngày quá hạn', 130, 'r']],
+        ['SL trả vật lý', 110, 'r'], ['SL lập phiếu xuất', 140, 'r'], ['SL hỏng / mất', 120, 'r'], ['SL còn nợ', 100, 'r'], ['Ngày trả gần nhất', 140], ['Số ngày nợ', 110, 'r'], ['Số ngày quá hạn', 130, 'r'], ['Hình thức đóng', 130, 'c']],
       href: (r) => mtHref(r.x),
       cell: (r) => `<td class="c">${badge(...MT_ST[mtStKey(r.x)])}</td><td><a class="link" data-go="${mtHref(r.x)}">${esc(r.x.code)}</a></td><td>${k.clamp(pName(r.x.receiver))}</td><td>${k.clamp(r.x.unit)}</td>
         <td class="num">${r.g1 ? esc(dmy(r.g1)) : dash}</td><td class="num${r.over ? ' due-over' : ''}">${esc(dmy(r.x.due))}</td>
         <td>${r.l.mcode ? esc(r.l.mcode) : dash}</td><td>${k.clamp(r.l.name)}</td><td>${esc(r.l.uom)}</td><td class="r num">${num(r.l.qty)}</td><td class="r num">${num(r.l.giao)}</td><td class="r num">${num(r.l.tra)}</td>
-        <td class="r num">${num(r.l.xk)}</td><td class="r num">${r.owe > 0 ? `<b>${num(r.owe)}</b>` : 0}</td><td class="num">${r.back ? esc(dmy(r.back)) : dash}</td><td class="r num">${r.age}</td><td class="r num">${r.over ? days(r.x.due, Q.today) : dash}</td>`,
+        <td class="r num">${num(r.l.xk)}</td><td class="r num">${num(r.l.hm)}</td><td class="r num">${r.owe > 0 ? `<b>${num(r.owe)}</b>` : 0}</td><td class="num">${r.back ? esc(dmy(r.back)) : dash}</td><td class="r num">${r.age}</td><td class="r num">${r.over ? days(r.x.due, Q.today) : dash}</td>
+        <td class="c">${MT_CLOSE(r.x) ? badge(...MT_CLOSE(r.x)) : dash}</td>`,
     });
   }
   function rpLt() {
     const k = K();
-    const rows = ltAll().flatMap((x) => ltLines(x).map((l) => ({ x, l, age: days(x.created.slice(0, 10), l.outAt || Q.today) })));
+    /* SRS 58 (T124 B0): chỉ phiếu đã duyệt — phiếu Dự thảo / Chờ duyệt / Từ chối chưa lấy hàng nên chưa phát sinh công nợ. */
+    const rows = ltAll().filter(approved).flatMap((x) => ltLines(x).map((l) => ({ x, l, age: days(x.created.slice(0, 10), l.outAt || Q.today) })));
     const open = rows.filter((r) => !r.l.outAt);
     const info = { scr: 'SCR-QLTS-15', name: 'Công nợ lấy hàng trước', uc: 'Blueprint F04 SCR15; RP-BR04; BBLV 01/12 §2.3 Output (danh sách phiếu, danh sách hàng chưa hoàn thủ tục)',
       notes: ['Hàng chưa hoàn thủ tục = dòng chưa xuất kho (RP-BR04). Mặc định chỉ hiện các dòng này; bỏ chọn để xem cả dòng đã xuất kho. Danh sách phiếu yêu cầu ở menu Lấy hàng trước.',
         'Số ngày tồn = từ ngày tạo phiếu tới ngày xuất kho (hoặc hôm nay nếu chưa xuất). Cột Hồ sơ ĐTMS mở ĐXMS / hợp đồng liên quan (P-QLTS-06).',
-        'Review 07/12: bỏ bộ lọc Lý do (#534); Tình trạng mua tự suy từ ngày nhập kho, hợp đồng, ĐXMS (P-QLTS-04); cột KCS thành Ngày KCS (#540). Review 08/12 #570 (P-QLTS-18): thêm SL đã giao, SL đã nhập kho, SL đã xuất kho; Số lượng = yêu cầu + phụ lục.'],
+        'Review 07/12: bỏ bộ lọc Lý do (#534); Tình trạng mua tự suy từ ngày nhập kho, hợp đồng, ĐXMS (P-QLTS-04); cột KCS thành Ngày KCS (#540). Review 08/12 #570 (P-QLTS-18): thêm SL đã giao, SL đã nhập kho, SL đã xuất kho; Số lượng = yêu cầu + phụ lục.',
+        'SRS 58 (T124 B0): chỉ tính phiếu đã duyệt (Dự thảo / Chờ duyệt / Từ chối chưa lấy hàng); dòng chuyển Đã xuất kho do đóng thủ công ghi "(đóng thủ công)" ở Ngày xuất kho, thêm cột Hình thức đóng (RP-BR11).'],
       q: ['P-QLTS-04', 'P-QLTS-06', 'P-QLTS-18'], src: 'task-management (danh sách chỉ xem) · Xuất Excel listPage' };
     return k.listPage({
       id: 'qrlt', exp: 'Cong no lay hang truoc', title: 'Công nợ lấy hàng trước', ph: 'Tìm kiếm theo mã phiếu, tên hàng, đơn vị', info,
@@ -2097,11 +2101,12 @@
       adv: (txt, sel) => `${sel('unit', 'Đơn vị yêu cầu', { options: optL(Q.units) })}${sel('buy', 'Tình trạng mua', { options: opt(Q.buySt) })}
         ${sel('st', 'Trạng thái phiếu', { multi: true, searchable: false, options: Object.entries(LT_ST).map(([value, [label]]) => ({ value, label })) })}`,
       cols: [['Mã phiếu', 120], ['Đơn vị yêu cầu', 200], ['Người nhận hàng', 170], ['Hồ sơ ĐTMS', 150], ['Mã hàng', 120], ['Tên hàng', 240], ['ĐVT', 70], ['Số lượng', 100, 'r'], ['SL đã giao', 100, 'r'], ['SL đã nhập kho', 130, 'r'], ['SL đã xuất kho', 130, 'r'], ['Tình trạng mua', 190, 'c'],
-        ['Ngày nhập kho', 120], ['Ngày KCS', 110], ['Ngày xuất kho', 120], ['Số ngày tồn', 110, 'r'], ['Trạng thái phiếu', 130, 'c']],
+        ['Ngày nhập kho', 120], ['Ngày KCS', 110], ['Ngày xuất kho', 170], ['Số ngày tồn', 110, 'r'], ['Trạng thái phiếu', 130, 'c'], ['Hình thức đóng', 130, 'c']],
       href: (r) => ltHref(r.x),
       cell: (r) => `<td><a class="link" data-go="${ltHref(r.x)}">${esc(r.x.code)}</a></td><td>${k.clamp(r.x.unit)}</td><td>${k.clamp(pName(r.x.receiver))}</td><td>${ltLinkCell(r.x)}</td><td>${r.l.mcode ? esc(r.l.mcode) : dash}</td>
         <td>${k.clamp(r.l.name)}</td><td>${esc(r.l.uom)}</td><td class="r num">${num(r.l.cap)}</td><td class="r num">${num(r.l.giao)}</td><td class="r num">${num(r.l.nk)}</td><td class="r num">${num(r.l.xk)}</td><td class="c">${buyBadge(r.x, r.l)}</td><td class="num">${r.l.inAt ? esc(dmy(r.l.inAt)) : dash}</td>
-        <td class="num">${r.l.kcsAt ? esc(dmy(r.l.kcsAt)) : dash}</td><td class="num">${r.l.outAt ? esc(dmy(r.l.outAt)) : dash}</td><td class="r num">${r.age}</td><td class="c">${badge(...LT_ST[ltStKey(r.x)])}</td>`,
+        <td class="num">${r.l.kcsAt ? esc(dmy(r.l.kcsAt)) : dash}</td><td class="num">${r.l.outAt ? esc(dmy(r.l.outAt)) + (r.l.manualOut ? ' (đóng thủ công)' : '') : dash}</td><td class="r num">${r.age}</td><td class="c">${badge(...LT_ST[ltStKey(r.x)])}</td>
+        <td class="c">${r.x.closed ? badge(...(r.x.closed.manual ? ['Thủ công', 'warning'] : ['Tự động', 'success'])) : dash}</td>`,
     });
   }
   /* Review 07/12 #525–529: Công nợ theo phiếu NXK — chỉ ô tìm kiếm (không tìm kiếm nâng cao), bỏ cột nhà cung cấp / hợp đồng, thêm mã giao dịch, nội dung, ngày tạo, ngày cập nhật (Blueprint SCR16). */
@@ -2110,7 +2115,7 @@
     const rows = nhAll().flatMap((x) => nhLines(x).map((l) => ({ x, l, code: `${x.code}:${l.id}` })));
     const open = rows.filter((r) => r.l.owe > 0);
     const info = { scr: 'SCR-QLTS-16', name: 'Công nợ theo phiếu NXK', uc: 'Blueprint F04 SCR16; RP-BR05; NH-BR13, NH-BR14; review 07/12 #525–529',
-      notes: ['Theo từng dòng hàng của giao dịch nợ hàng: Số lượng theo phiếu, SL đã giao ban đầu, <b>SL nợ ban đầu = số lượng theo phiếu − đã giao ban đầu</b>, SL giao bổ sung (tổng các lần giao bổ sung), <b>SL còn nợ = nợ ban đầu − giao bổ sung</b>. Mặc định chỉ dòng còn nợ; bỏ chọn để xem cả dòng đã giao đủ (review 08/12 #574: nợ hàng chỉ có giao).',
+      notes: ['Theo từng dòng hàng của giao dịch nợ hàng: Số lượng theo phiếu, SL đã giao ban đầu, <b>SL nợ ban đầu = số lượng theo phiếu − đã giao ban đầu</b>, SL giao bổ sung (tổng các lần giao bổ sung), <b>SL còn nợ = nợ ban đầu − giao bổ sung − SL không giao (đóng)</b> (SRS 58, T124 B0: cột SL không giao khi đóng thủ công, RP-BR11). Mặc định chỉ dòng còn nợ; bỏ chọn để xem cả dòng đã giao đủ (review 08/12 #574: nợ hàng chỉ có giao).',
         'Review 07/12: chỉ <b>ô tìm kiếm</b> (mã giao dịch, mã phiếu NXK, nội dung, đơn vị, mã / tên hàng, trạng thái hàng hoá), không có tìm kiếm nâng cao (#525); bỏ cột nhà cung cấp, hợp đồng (#526, #527); thêm mã giao dịch, nội dung phiếu, ngày tạo, ngày cập nhật (#528, #529). Bấm mã giao dịch mở chi tiết.'],
       q: ['P-QLTS-01', 'P-QLTS-05'], src: 'task-management (danh sách chỉ xem) · Xuất Excel listPage' };
     return k.listPage({
@@ -2120,11 +2125,11 @@
       kwText: (r) => `${r.x.code} ${r.x.slip} ${r.x.content} ${Q.nhKinds[r.x.kind]} ${r.l.from} ${r.l.to} ${r.l.mcode} ${r.l.name} ${NHL_ST[r.l.stK][0]}`,
       empty: () => ({}), match: () => true, adv: () => '',
       cols: [['Trạng thái hàng hoá', 150, 'c'], ['Mã giao dịch', 130], ['Mã phiếu NXK', 150], ['Nội dung phiếu', 260], ['Loại nợ', 150], ['Ngày tạo', 110], ['Ngày cập nhật', 120], ['Đơn vị giao', 200], ['Đơn vị nhận', 200],
-        ['Mã hàng', 120], ['Tên hàng', 240], ['ĐVT', 70], ['Số lượng theo phiếu', 150, 'r'], ['SL đã giao ban đầu', 150, 'r'], ['SL nợ ban đầu', 120, 'r'], ['SL giao bổ sung', 130, 'r'], ['SL còn nợ', 100, 'r']],
+        ['Mã hàng', 120], ['Tên hàng', 240], ['ĐVT', 70], ['Số lượng theo phiếu', 150, 'r'], ['SL đã giao ban đầu', 150, 'r'], ['SL nợ ban đầu', 120, 'r'], ['SL giao bổ sung', 130, 'r'], ['SL không giao (đóng)', 160, 'r'], ['SL còn nợ', 100, 'r']],
       href: (r) => nhHref(r.x),
       cell: (r) => `<td class="c">${badge(...NHL_ST[r.l.stK])}</td><td><a class="link" data-go="${nhHref(r.x)}">${esc(r.x.code)}</a></td><td>${esc(r.x.slip)}</td><td>${k.clamp(r.x.content)}</td><td>${esc(Q.nhKinds[r.x.kind] || '')}</td>
         <td class="num">${esc(dmy(r.x.created))}</td><td class="num">${esc(dmy(nhUpd(r.x)))}</td><td>${k.clamp(r.l.from)}</td><td>${k.clamp(r.l.to)}</td><td>${r.l.mcode ? esc(r.l.mcode) : dash}</td><td>${k.clamp(r.l.name)}</td><td>${esc(r.l.uom)}</td>
-        <td class="r num">${num(r.l.req)}</td><td class="r num">${num(r.l.given0)}</td><td class="r num">${num(r.l.owe0)}</td><td class="r num">${num(r.l.extra)}</td><td class="r num">${r.l.owe > 0 ? `<b>${num(r.l.owe)}</b>` : 0}</td>`,
+        <td class="r num">${num(r.l.req)}</td><td class="r num">${num(r.l.given0)}</td><td class="r num">${num(r.l.owe0)}</td><td class="r num">${num(r.l.extra)}</td><td class="r num">${r.l.cut ? num(r.l.cut) : 0}</td><td class="r num">${r.l.owe > 0 ? `<b>${num(r.l.owe)}</b>` : 0}</td>`,
     });
   }
 
