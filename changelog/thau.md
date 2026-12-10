@@ -3,6 +3,10 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-12-10 — Kho comment 09/12 ChauNNM1 #591 (nhánh `thau/comment-1012`)
+
+- **Thêm mới / Chỉnh sửa KHLCNT (SCR-79), Chi tiết KHLCNT:** bỏ **Trạng thái phê duyệt hồ sơ nguồn** (đảo một phần #458) — ô Hồ sơ nguồn chỉ cho chọn hồ sơ đã phê duyệt nên trạng thái này luôn Đã phê duyệt.
+
 ## 2026-12-03 — Kho comment 03/12 chiều #452–#472 (nhánh `thau/comment-0312b`)
 
 - **Việc của tôi** (`screens.js`, dùng chung): #462, #463 cột **Mã hồ sơ**, **Tên hồ sơ**; #464 thêm cột **Người xử lý**; #457 màn xử lý hồ sơ Thầu hiện đủ Thông tin hồ sơ (Mã / Tên KHLCNT, hồ sơ nguồn, đơn vị lập, cấp phê duyệt, số gói, tổng giá…). #465 dải bước (`.vsteps`) tự căn giữa bước hiện tại, lăn chuột cuộn ngang (`ui.js`, `app.css`).
