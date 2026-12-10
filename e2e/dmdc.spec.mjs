@@ -32,7 +32,7 @@ test('D-42: Danh mục dùng chung là phân hệ riêng — menu ĐTMS không c
   await expect(page.locator('.ov-title')).toHaveText('Các module trong phân hệ');
   await expect(page.locator('.ov-tile')).toHaveCount(28); // T67 H1: + Mẫu hợp đồng; T71 S0: + 5 danh mục Quản lý sản xuất; T71 S11: + Biểu mẫu tài liệu sản xuất
   await expect(page.locator('.ov-tile').nth(5)).toContainText('Danh mục Nguồn vốn');
-  await expect(page.locator('.ov-tile').nth(5).locator('.n')).toHaveText('6');
+  await expect(page.locator('.ov-tile').nth(5).locator('.n')).toHaveText('7'); // kho comment 10/12 #609: + Vốn ngân sách nhà nước
   await page.locator('.ov-tile', { hasText: 'Nguồn vốn' }).click();
   await expect(page).toHaveURL(/#\/dmdc\/nguon-von$/);
   await expect(page.locator('.sb-nav [data-go="dmdc/nguon-von"]')).toHaveClass(/active/);
@@ -62,7 +62,7 @@ test('B1 ecat: danh sách Nguồn vốn — cột, lọc Trạng thái, tìm ki�
   await asAdmin(page, '#/dmdc/nguon-von');
   await expect(page.locator('.pg-title')).toHaveText('Danh sách nguồn vốn');
   await expect(page.locator('.vtable th')).toHaveText(['STT', 'Thao tác', 'Trạng thái', 'Mã nguồn vốn', 'Tên nguồn vốn', 'Mô tả']);
-  await expect(page.locator('.vtable tbody tr')).toHaveCount(6);
+  await expect(page.locator('.vtable tbody tr')).toHaveCount(7); // kho comment 10/12 #609: + NSNN
   await expect(row(page, 'VAY').locator('.vswitch')).not.toHaveClass(/on/);
   await expect(row(page, 'SXKD').locator('td').last()).toHaveText('Vốn sản xuất kinh doanh');
   await expect(row(page, 'VAY').locator('td').last()).toHaveText('-');
@@ -73,7 +73,7 @@ test('B1 ecat: danh sách Nguồn vốn — cột, lọc Trạng thái, tìm ki�
   await page.locator('[data-vsel-clear="cat-st-nguon-von"]').click();
   // Tìm kiếm theo mã hoặc tên, không dấu, khi nhấn Enter.
   await page.locator('[data-cat-kw]').fill('dau tu');
-  await expect(page.locator('.vtable tbody tr')).toHaveCount(6);
+  await expect(page.locator('.vtable tbody tr')).toHaveCount(7);
   await page.locator('[data-cat-kw]').press('Enter');
   await expect(page.locator('.vtable tbody tr')).toHaveCount(1);
   await expect(page.locator('.vtable tbody')).toContainText('DTPT');
@@ -633,7 +633,7 @@ test('B5 §6: Nguồn vốn ở bước 04 (màn Lập ĐXMS, T29 B19) chọn t�
   await aiApply(page);
   // Màn Lập ĐXMS: ô Nguồn vốn chọn từ danh mục Nguồn vốn; mặc định là nguồn vốn AI trích từ căn cứ.
   await expect(page.locator('[data-vsel="lf-fund"] .vsel-label')).toHaveText('Quỹ phát triển khoa học công nghệ');
-  expect(await optLabels(page, 'lf-fund')).toEqual(['Quỹ phát triển khoa học công nghệ', 'Đầu tư phát triển', 'Chi phí sản xuất kinh doanh', 'Vốn góp của chủ sở hữu', 'Chi phí thường xuyên']);
+  expect(await optLabels(page, 'lf-fund')).toEqual(['Quỹ phát triển khoa học công nghệ', 'Đầu tư phát triển', 'Chi phí sản xuất kinh doanh', 'Vốn góp của chủ sở hữu', 'Vốn ngân sách nhà nước', 'Chi phí thường xuyên']); // + #609
   await pick(page, 'lf-fund', 'Chi phí sản xuất kinh doanh');
   await expect(page.locator('[data-vsel="lf-fund"] .vsel-label')).toHaveText('Chi phí sản xuất kinh doanh');
   // Hồ sơ đang giữ Chi phí sản xuất kinh doanh; Quản trị dừng hoạt động Chi phí sản xuất kinh doanh: màn vẫn hiện giá trị đang giữ; lựa chọn mới không còn Chi phí sản xuất kinh doanh (P-33).
@@ -646,7 +646,7 @@ test('B5 §6: Nguồn vốn ở bước 04 (màn Lập ĐXMS, T29 B19) chọn t�
   await expect(page.locator('[data-vsel="lf-fund"] .vsel-label')).toHaveText('Chi phí sản xuất kinh doanh');
   await page.evaluate(() => { Flow.setUi('fund', 'KHCN'); location.hash = '#/viec-cua-toi'; });
   await page.evaluate(() => { location.hash = '#/task/' + Flow.state.tokens.find((k) => k.task === 4).id; });
-  expect(await optLabels(page, 'lf-fund')).toEqual(['Quỹ phát triển khoa học công nghệ', 'Đầu tư phát triển', 'Vốn góp của chủ sở hữu', 'Chi phí thường xuyên']);
+  expect(await optLabels(page, 'lf-fund')).toEqual(['Quỹ phát triển khoa học công nghệ', 'Đầu tư phát triển', 'Vốn góp của chủ sở hữu', 'Vốn ngân sách nhà nước', 'Chi phí thường xuyên']); // + #609
   expect(page.errors).toEqual([]);
 });
 

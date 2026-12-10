@@ -14,7 +14,7 @@ test('KHLCNT đã phê duyệt (Tổng Công ty): 4 tab mới có dữ liệu, k
   await goto(page, '#/khlcnt/' + encodeURIComponent('KHLCNT-2026-0009'));
   const tabs = page.locator('.dx-tabs .tab');
   await expect(tabs.nth(1)).toHaveText('Căn cứ & Hạng mục');
-  await expect(tabs.nth(11)).toHaveText('Tiến trình');
+  await expect(tabs.nth(10)).toHaveText('Tiến trình'); // kho comment 10/12 #625: bỏ tab Cam kết TTĐ
   const i = card(page, 'Thông tin chung KHLCNT'); // Kho comment 03/12 #470: gộp một khối
   await expect(i).toContainText('Người soạn thảo');
   await expect(i).toContainText('Không mật');
@@ -24,7 +24,7 @@ test('KHLCNT đã phê duyệt (Tổng Công ty): 4 tab mới có dữ liệu, k
   await expect(card(page, 'Nội dung căn cứ pháp lý')).toContainText('ĐXMS-2026-0077');
   const src = card(page, 'Hồ sơ nguồn và điều kiện lập KHLCNT');
   await expect(src).not.toContainText('Trạng thái phê duyệt hồ sơ nguồn'); // #591 (09/12): bỏ dòng
-  await expect(src).toContainText('tỷ đồng');
+  await expect(src).toContainText('(VNĐ)'); // Kho comment 10/12 ChauNNM1 #616: Giá trị kinh phí còn lại theo VNĐ
   const hm = card(page, 'Danh mục mua sắm và phân bổ hạng mục');
   expect(await hm.locator('tbody tr').count()).toBeGreaterThan(0);
   await expect(hm.locator('tfoot')).toContainText('Tổng giá các gói thầu');
@@ -37,7 +37,7 @@ test('KHLCNT đã phê duyệt (Tổng Công ty): 4 tab mới có dữ liệu, k
   const tp = card(page, 'Thành phần tham gia');
   await expect(tp).toContainText('Tổ thẩm định KHLCNT');
   await expect(tp).not.toContainText('Ban Đầu tư – Xây dựng Tập đoàn');
-  await expect(card(page, 'Phân công và trình ký').locator('tbody tr')).toHaveCount(5);
+  await expect(card(page, 'Tổ thẩm định').locator('tbody tr')).toHaveCount(5); // #624 (10/12): đổi tên card
 
   await tab(page, 'tien-trinh');
   // Người dùng 03/12: cùng khuôn tab Tiến trình của Chi tiết ĐXMS — Quy trình (vht-steps) + cột phải Lịch sử xử lý (timeline).
@@ -90,44 +90,8 @@ test('Form Thêm mới KHLCNT: Người soạn thảo, Mật, Loại dự án ng
   expect(page.errors).toEqual([]);
 });
 
-// BA trả lời P-THAU-06 (03/12): hạng mục của gói quyết định ở MS18 bước 3 trên Việc của tôi — mặc định lấy hạng mục ĐXMS / KĐT nguồn, người lập bỏ bớt;
-// xong bước 3 thì Danh mục mua sắm và phân bổ hạng mục (Chi tiết KHLCNT) và Phạm vi gói thầu (Chi tiết gói thầu) đọc kết quả này.
-test('MS18 bước 3: hạng mục điền sẵn từ ĐXMS nguồn, bỏ bớt một hạng mục → Chi tiết KHLCNT và Phạm vi gói thầu theo kết quả', async ({ page }) => {
-  const KH = 'KHLCNT-2026-0017', PKG = 'GT-2026-0034';
-  await fresh(page, '#/viec-cua-toi');
-  await page.evaluate(() => Flow.setPersona('thau'));
-  await goto(page, '#/khlcnt/' + encodeURIComponent(KH));
-  await page.locator(`[data-kh-start="${KH}"]`).click();
-  await page.locator('#kh-start-ok').click();
-  await expect(page).toHaveURL(/#\/task\/HSKH-2026-0017:k/);
-  await page.locator('.task-acts [data-act]', { hasText: 'Hoàn thành tạo gói' }).click();
-  const body = page.locator('.vmodal .ef-body');
-  // Kho comment 03/12 #454: bước 3 là danh sách khối gói thầu – hạng mục; mặc định mỗi hạng mục nguồn một khối, xoá khối = bỏ hạng mục.
-  await expect(body).toContainText('Gói thầu và hạng mục');
-  const n = await body.locator('[data-ef-del="khGoi"]').count();
-  expect(n).toBeGreaterThan(1);
-  const hmOf = (i) => body.locator(`[data-vsel="ef-khGoi::${i}::hm"]`).innerText().then((s) => s.split(' (')[0].trim());
-  const drop = await hmOf(0), keep = await hmOf(1), names = { length: n };
-  await body.locator('[data-ef-del="khGoi"][data-i="0"]').click();
-  await expect(body.locator('[data-ef-del="khGoi"]')).toHaveCount(n - 1);
-  await page.locator('.vmodal #ok').click();
-  await expect(page).toHaveURL(/#\/viec-cua-toi$/);
-
-  await goto(page, '#/khlcnt/' + encodeURIComponent(KH));
-  await tab(page, 'can-cu');
-  const hm = card(page, 'Danh mục mua sắm và phân bổ hạng mục');
-  await expect(hm.locator('tbody tr')).toHaveCount(names.length - 1);
-  await expect(hm).not.toContainText(drop);
-  await expect(hm).toContainText(keep);
-  await expect(hm.locator('tbody tr').first().locator('td').nth(7)).toHaveText('2.100.000.000'); // đơn giá dự kiến lấy từ hồ sơ nguồn (2,1 tỷ)
-
-  await goto(page, '#/goi-thau/' + PKG);
-  const pv = card(page, 'Phạm vi gói thầu');
-  await expect(pv).toContainText(keep);
-  await expect(pv).not.toContainText(drop);
-  expect(await page.locator('main').innerText()).not.toMatch(BA);
-  expect(page.errors).toEqual([]);
-});
+// Kho comment 10/12 ChauNNM1 #626 (BA chốt 10/12): gói & hạng mục lập ở Thêm mới KHLCNT (bảng Gói thầu & Hạng mục, Tách / Gộp), bỏ MS18 bước 3 trên Việc của tôi.
+// Ca cũ "MS18 bước 3: hạng mục điền sẵn từ ĐXMS nguồn, bỏ bớt một hạng mục" thay bằng e2e/t80-comment-1012b.spec.mjs.
 
 test('Tiến trình KHLCNT chạy luồng MS18: Quy trình theo trạng thái việc, Lịch sử xử lý có việc đã xong và việc đang chờ', async ({ page }) => {
   await fresh(page, '#/khlcnt');
@@ -165,7 +129,7 @@ test('Kho comment 03/12 (hienvd, ChauNNM1): một cột STT, giá trị gồm th
   expect(foot.reduce((a, b) => a + b, 0)).toBe(10); // Tổng ở cột cuối (Giá trị phân bổ gồm thuế)
   // #430
   await tab(page, 'thanh-phan');
-  for (const t of ['Thành phần tham gia', 'Phân công và trình ký']) await expect(card(page, t).locator('thead th', { hasText: /^STT$/ })).toHaveCount(1);
+  for (const t of ['Thành phần tham gia', 'Tổ thẩm định']) /* #624 (10/12): đổi tên card */ await expect(card(page, t).locator('thead th', { hasText: /^STT$/ })).toHaveCount(1);
   // #436–#441: Gói thầu chỉ còn danh sách; bấm Số gói thầu → popup phân bổ hạng mục của gói
   await tab(page, 'goi');
   await expect(page.locator('main section.vcard h3')).toHaveText(['Danh sách gói thầu']);

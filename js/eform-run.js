@@ -164,7 +164,9 @@
     const dis = form.readOnly || c.disabled ? 'disabled' : '';
     const ph = esc(c.placeholder || '');
     if (c.type === 'textfield') return `<input class="vctl" data-ef="${esc(fk)}" value="${esc(v == null ? '' : v)}" placeholder="${ph}" ${dis}>`;
-    if (c.type === 'datetime') return `<input class="vctl" data-ef="${esc(fk)}" value="${esc(v == null ? '' : v)}" placeholder="dd/mm/yyyy" ${dis}>`;
+    /* Kho comment 10/12 ChauNNM1 #628: ô ngày là vht-calendar (ô DD/MM/YYYY + icon mở bộ chọn ngày, UI.vDate) thay ô chữ.
+       Bỏ maxlength: eForm vẽ lại sau change và đặt lại con trỏ, ô đã đủ 10 ký tự sẽ chặn chữ gõ thay; bộ định dạng của vDate vẫn giữ tối đa 8 chữ số. */
+    if (c.type === 'datetime') return window.UI.vDate(`data-ef="${esc(fk)}"`, v == null ? '' : String(v), { disabled: !!dis }).replace(' maxlength="10"', '');
     if (c.type === 'number') return `<input class="vctl num-in" type="number" data-ef="${esc(fk)}" data-num="1" value="${v == null ? '' : v}" ${c.validate && c.validate.min != null ? `min="${c.validate.min}"` : ''} ${dis}>`;
     if (c.type === 'textarea') return `<textarea class="vctl ta" rows="${c.rows || 3}" data-ef="${esc(fk)}" placeholder="${ph}" ${dis}>${esc(v == null ? '' : v)}</textarea>`;
     if (c.type === 'checkbox') return `<label class="check"><input type="checkbox" data-ef-chk="${esc(fk)}" ${v ? 'checked' : ''} ${dis}> ${esc(c.text || '')}</label>`;

@@ -8,6 +8,8 @@
 
 ## Now
 
+**2026-12-10 — Kho comment 10/12 ChauNNM1 (nhánh `thau/comment-1012b`, BA lxhuy193, VERIFY):** phần không cần làm rõ #610–#613, #615–#624, #628, #631, #632 + phần BA chốt 10/12: #626 (Gói thầu & Hạng mục ở Thêm mới, Tách / Gộp, bỏ bước 3 trên Việc của tôi — DX-THAU-02), #630 (gói sinh khi KHLCNT Hoàn thành, Chưa khởi tạo, nút Khởi tạo TC LCNT), #614 (cây đơn vị, không mặc định), #625, #627 (text), #629 (trình ký Phiếu trình + tệp đã ký ở bước 14 — DX-THAU-03), #609 (catalog.js, ngoài phân hệ); đồng nhất nhãn kế thừa KHLCNT → gói → MS18 / MS19. #232, #452, #454 kiểm lại đã xử lý → đã chuyển Đã xử lý trên kho comment. Còn: commit / PR (cần user.email), trả lời + đóng #609–#632 sau deploy. GIẢ LẬP: KĐT / ĐXMS không có bộ hạng mục riêng dùng bộ mẫu chung (tổng gói có thể lệch giá trị được duyệt).
+
 **2026-12-10 — Kho comment 09/12 #591 (nhánh `thau/comment-1012`, người tích hợp, VERIFY):** bỏ Trạng thái phê duyệt hồ sơ nguồn ở Thêm mới / Chi tiết KHLCNT. Chờ PR / merge / deploy, trả lời + đóng comment.
 
 **2026-12-03 — Kho comment 03/12 chiều #452–#472 (nhánh `thau/comment-0312b`, người tích hợp, VERIFY):** Việc của tôi (Mã / Tên hồ sơ, cột Người xử lý, thông tin hồ sơ đầy đủ ở màn xử lý), dải bước căn giữa bước hiện tại; MS18 bước 3 dạng khối gói thầu – hạng mục (#454), form KHLCNT (#455, #456, #458), tab TTr KHLCNT dựng lại đủ khối + Ghi lại (#452, đảo #442–#451), Phiếu trình GQCV (#453), Thông tin chung gộp (#470); MS19 bảng hạng mục ở bước 1 (#459), tách Phê duyệt HSMT (#472, DX-THAU-01, P-THAU-07). Chờ BA: Q-THAU-06 (cập nhật), Q-THAU-07, Q-THAU-08.

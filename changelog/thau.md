@@ -3,6 +3,22 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-12-10 — Kho comment 10/12 ChauNNM1, phần BA Thầu chốt 10/12 + đồng nhất nhãn kế thừa (nhánh `thau/comment-1012b`)
+
+- **#626 Thêm mới KHLCNT — khối Gói thầu & Hạng mục:** bảng phân bổ (Tên gói thầu, Hạng mục phân bổ, SL tối đa / phân bổ, Đơn giá, Thành tiền trước / sau thuế tự tính, Thuế GTGT, Hình thức / Phương thức LCNT, Loại hợp đồng chọn từ danh mục, Thời gian bắt đầu LCNT, Thời gian thực hiện gói thầu + đơn vị Ngày / Tháng / Năm ở tiêu đề); **Tách** (dòng mới SL 1, dòng gốc trừ 1), **Gộp** (popup các dòng cùng hạng mục, cộng SL vào dòng gốc). Lưu → sinh gói (gom theo Tên gói thầu). **Bỏ MS18 bước 3 trên Việc của tôi:** Khởi tạo KHLCNT ghi nhận bước 1–3, mở bước 4 — đề xuất **DX-THAU-02** (bỏ task "Tạo gói & phân bổ hạng mục" khỏi BPMN-MS18).
+- **#630:** gói chỉ có ở Danh sách gói thầu khi KHLCNT **Hoàn thành**; gói mới sinh trạng thái **Chưa khởi tạo** (chưa vào Việc của tôi), Chi tiết gói thầu có nút **Khởi tạo TC LCNT**.
+- **#614:** Đơn vị lập KHLCNT chọn từ cây đơn vị (danh mục dùng chung, Người dùng tập trung), bắt buộc, không mặc định. **#625:** tab Thành phần tham gia — bảng Tổ thẩm định là bảng cam kết (CCCD, trạng thái, minh chứng, Xuất Word / PDF), bỏ tab Cam kết TTĐ. **#627:** MS18 bước 13 — Người cho ý kiến, Chức vụ nhập text từng ý kiến (Ban ĐTXD không có tài khoản SSO). **#629:** MS18 bước 14 — trình ký Phiếu trình GQCV (Trình ký VOffice / Ký cứng, Số, Ngày ký) + tệp Phiếu trình đã ký bắt buộc mới hoàn thành bước (GIẢ LẬP, tách task riêng → **DX-THAU-03**). **#609 (`catalog.js`, ngoài phân hệ):** Nguồn vốn thêm Vốn ngân sách nhà nước.
+- **Đồng nhất nhãn trường kế thừa KHLCNT → gói thầu → MS18 / MS19:** Hồ sơ nguồn / Loại hồ sơ nguồn (thay "Đối tượng nguồn"), Đơn vị lập KHLCNT (thay "Đơn vị", "Đơn vị sử dụng" ở gói thầu — bỏ ô trùng), Số lượng gói thầu (đếm) ≠ Số gói thầu (số hiệu), Tổng giá các gói thầu (VNĐ), Giá gói thầu (VNĐ) (Danh sách gói thầu, Cập nhật gói, eForm MS18 cũng theo VNĐ), Hình thức LCNT / Phương thức LCNT, Thời gian bắt đầu LCNT, Thời gian LCNT, Thời gian thực hiện gói thầu, Thời gian thực hiện HĐ theo KHLCNT, Loại hợp đồng. Chưa đổi (dùng chung `screens.js`): "Đơn vị quản lý", "Đầu mối theo dõi" ở Thông tin hồ sơ xử lý.
+- e2e mới `t80-comment-1012b`; sửa `t67-ms18`, `t67-t3-tabs`, `t67-t5-ms19-hop-dong`, `t80-review-3011`, `thau-khlcnt-12-tab` (bỏ ca bước 3), `b2-backlog`, `thau-review-2711`, `t80-comment-1012`, `dmdc` (Nguồn vốn thêm một dòng).
+
+## 2026-12-10 — Kho comment 10/12 ChauNNM1, phần không cần làm rõ (nhánh `thau/comment-1012b`)
+
+- **Đơn vị VNĐ ở KHLCNT:** Danh sách (cột Tổng giá gói thầu, #610), Thêm mới (Giá trị kinh phí còn lại), Chi tiết KHLCNT — Thông tin chung, Kiểm soát giá trị (#616–#620), Danh mục mua sắm và phân bổ hạng mục (dòng tổng thêm "(VNĐ)", #621), Văn bản phê duyệt (#622), các bảng giá trị của tab TTr KHLCNT (đồng bộ cả màn).
+- **Thêm mới KHLCNT:** khối Hồ sơ nguồn đổi thứ tự — Đấu thầu trước → Hồ sơ chủ trương đấu thầu trước đã phê duyệt → Giá trị kinh phí được phép phân bổ còn lại → Loại hồ sơ nguồn, Hồ sơ nguồn, Loại dự án nguồn (#611–#613).
+- **Chi tiết KHLCNT:** Hồ sơ nguồn là liên kết cả "mã - tên" (#615); Văn bản phê duyệt — cột Đối tượng nguồn hiện tên ĐXMS / KĐT, mã khi rê chuột (#623); tab Thành phần tham gia — card **Tổ thẩm định** thay "Phân công và trình ký" (#624).
+- **Danh sách gói thầu:** cột Hình thức LCNT, Phương thức LCNT ngay sau Tên gói thầu (#631, #632).
+- **eForm (dùng chung `eform-run.js`):** ô ngày (`datetime`) là vht-calendar — ô DD/MM/YYYY + icon chọn ngày (#628, áp dụng mọi eForm). e2e mới `t80-comment-1012`; sửa `b2-backlog`, `thau-khlcnt-12-tab`, `thau-review-2711` theo đơn vị / tên card / cột mới.
+
 ## 2026-12-10 — Kho comment 09/12 ChauNNM1 #591 (nhánh `thau/comment-1012`)
 
 - **Thêm mới / Chỉnh sửa KHLCNT (SCR-79), Chi tiết KHLCNT:** bỏ **Trạng thái phê duyệt hồ sơ nguồn** (đảo một phần #458) — ô Hồ sơ nguồn chỉ cho chọn hồ sơ đã phê duyệt nên trạng thái này luôn Đã phê duyệt.

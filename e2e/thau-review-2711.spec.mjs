@@ -26,6 +26,9 @@ test('#121: Thêm mới KHLCNT — Đối tượng nguồn chọn nhiều ĐXMS;
   const want = await page.evaluate((cs) => cs.reduce((a, c) => a + Thau.srcInfo('DXMS', c).value, 0), free.slice(0, 2));
   // Kho comment 01/12 hienvd #293, #294: form không còn Giá trị được duyệt / Văn bản phê duyệt — kiểm ở Chi tiết sau khi Lưu.
   await expect(page.locator('#kh-approved')).toHaveCount(0);
+  // Kho comment 10/12 #614: Đơn vị lập KHLCNT bắt buộc chọn từ cây đơn vị, không mặc định.
+  await page.locator('[data-vsel="kh-unit"]').click();
+  await page.locator('.vsel-panel .vsel-opt:not(.dis)').first().click();
   await page.locator('#kh-save').click();
   await expect(page).toHaveURL(/#\/khlcnt\/KHLCNT-/);
   const k = await page.evaluate(() => { const x = Thau.khAll()[0]; return { src: x.src, srcs: x.srcs }; });
@@ -36,9 +39,11 @@ test('#121: Thêm mới KHLCNT — Đối tượng nguồn chọn nhiều ĐXMS;
   await page.locator('.dx-tabs [data-ttab="tai-lieu"]').click(); // PROTO-THAU-KHLCNT 03/12: khối ở tab Tài liệu & Văn bản
   const vb = card(page, 'Văn bản phê duyệt');
   await expect(vb.locator('tbody tr')).toHaveCount(2);
-  for (const c of free.slice(0, 2)) await expect(vb).toContainText(c);
+  // Kho comment 10/12 ChauNNM1 #623: cột Đối tượng nguồn hiện tên, mã nằm ở tooltip.
+  for (const c of free.slice(0, 2)) await expect(vb.locator(`td[title="${c}"]`)).toHaveCount(1);
   await page.locator('.dx-tabs [data-ttab="info"]').click();
-  await expect(card(page, 'Kiểm soát giá trị')).toContainText(want.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' tỷ đồng');
+  // Kho comment 10/12 ChauNNM1 #617: Kiểm soát giá trị theo VNĐ.
+  await expect(card(page, 'Kiểm soát giá trị')).toContainText(Math.round(want * 1e9).toLocaleString('vi-VN'));
   // Nguồn đã có KHLCNT thì không chọn lại được ở KHLCNT mới.
   await go(page, '#/khlcnt/create');
   await page.locator('#kh-title').fill('KHLCNT thử trùng nguồn');
@@ -46,7 +51,7 @@ test('#121: Thêm mới KHLCNT — Đối tượng nguồn chọn nhiều ĐXMS;
   await page.locator('.vsel-panel .vsel-opt').filter({ hasText: free[0] }).first().click();
   await page.keyboard.press('Escape');
   await page.locator('#kh-save').click();
-  await expect(page.locator('main')).toContainText(`Đối tượng nguồn ${free[0]} đã có`);
+  await expect(page.locator('main')).toContainText(`Hồ sơ nguồn ${free[0]} đã có`);
   expect(page.errors).toEqual([]);
 });
 

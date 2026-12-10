@@ -405,6 +405,8 @@
         ['DTPT', 'Đầu tư phát triển', 'Nguồn vốn đầu tư phát triển theo kế hoạch năm', true, 6],
         ['SXKD', 'Chi phí sản xuất kinh doanh', 'Vốn sản xuất kinh doanh', true, 0],
         ['VCSH', 'Vốn góp của chủ sở hữu', 'Theo danh sách nguồn vốn của hệ thống mua sắm hiện hành', true, 0],
+        /* Kho comment 10/12 ChauNNM1 #609 (BA Thầu chốt 10/12): bổ sung Vốn ngân sách nhà nước. */
+        ['NSNN', 'Vốn ngân sách nhà nước', 'Vốn ngân sách nhà nước cấp cho dự án', true, 0],
         ['CPTX', 'Chi phí thường xuyên', 'Chi phí hoạt động thường xuyên của đơn vị', true, 3],
         ['VAY', 'Vốn vay', '', false, 0],
       ] },

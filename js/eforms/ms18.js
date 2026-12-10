@@ -25,8 +25,9 @@
   const GT_TD = [['khCoSo', 'a. Cơ sở phân chia các gói thầu'], ['khGtGia', 'b. Giá gói thầu'], ['khGtVon', 'c. Nguồn vốn'], ['khGtHinhThuc', 'd. Hình thức và phương thức lựa chọn nhà thầu'],
     ['khGtBatDau', 'e. Thời gian bắt đầu tổ chức lựa chọn nhà thầu'], ['khGtLoaiHd', 'f. Loại hợp đồng'], ['khGtThoiGianTh', 'g. Thời gian thực hiện hợp đồng']];
 
-  const head = () => txt('**{{kh.code}}** — {{kh.ten}} · cấp phê duyệt **{{kh.cap}}** · {{kh.soGoi}} gói thầu, tổng giá **{{kh.tong}} tỷ đồng**');
-  const goiTbl = () => tbl('Gói thầu thuộc KHLCNT', 'goi', [['so', 'Số gói thầu'], ['ten', 'Tên gói thầu'], ['gia', 'Giá gói thầu (tỷ đồng)'], ['hinhThuc', 'Hình thức LCNT'],
+  /* Đồng nhất nhãn kế thừa (BA 10/12): giá theo VNĐ như Chi tiết KHLCNT / gói thầu. */
+  const head = () => txt('**{{kh.code}}** — {{kh.ten}} · cấp phê duyệt **{{kh.cap}}** · {{kh.soGoi}} gói thầu, tổng giá các gói thầu **{{kh.tong}} VNĐ**');
+  const goiTbl = () => tbl('Gói thầu thuộc KHLCNT', 'goi', [['so', 'Số gói thầu'], ['ten', 'Tên gói thầu'], ['gia', 'Giá gói thầu (VNĐ)'], ['hinhThuc', 'Hình thức LCNT'],
     ['phuongThuc', 'Phương thức LCNT'], ['loaiHd', 'Loại hợp đồng'], ['batDau', 'Thời gian bắt đầu LCNT'], ['thucHien', 'Thời gian thực hiện gói thầu']]);
   const back = (label) => banner(`${label}: {{lyDoTra}}`, '=lyDoTra = ""', 'info');
   const ky = (bm) => ({ schema: () => ({ components: [head(),
@@ -50,9 +51,9 @@
           txt('Thành tiền (sau thuế)\n**{{tienVnd(this.sl * this.donGia * (1 + this.thue / 100) / 1000000000)}} VNĐ**', 6),
           sel('hinhThuc', 'Hình thức LCNT', req({ valuesKey: 'htOptions', layout: { columns: 6 } })),
           sel('phuongThuc', 'Phương thức LCNT', req({ valuesKey: 'ptOptions', layout: { columns: 6 } })),
-          tf('batDau', 'Bắt đầu LCNT', req({ layout: { columns: 4 }, description: 'Tháng / năm, vd 11/2026' })),
+          tf('batDau', 'Thời gian bắt đầu LCNT', req({ layout: { columns: 4 }, description: 'Tháng / năm, vd 11/2026' })),
           sel('loaiHd', 'Loại hợp đồng', req({ valuesKey: 'hdOptions', layout: { columns: 8 } })),
-          num('tgTh', 'Thời gian thực hiện gói', req({ layout: { columns: 4 } })),
+          num('tgTh', 'Thời gian thực hiện gói thầu', req({ layout: { columns: 4 } })),
           sel('tgDv', 'Đơn vị', req({ values: opts(['Ngày', 'Tháng', 'Năm']), layout: { columns: 4 } }))])] }),
       notes: () => ['<b>Kho comment 03/12 ChauNNM1 #454</b>: bảng lặp <code>khGoi</code> (dynamiclist, thêm / nhân bản / xoá khối — hienvd #283) — mỗi khối một hạng mục của gói: Tên gói thầu, Hạng mục (droplist đọc hạng mục của ĐXMS / KĐT nguồn), Số lượng, Đơn giá, Thuế GTGT, Thành tiền trước / sau thuế (expression FEEL), Hình thức / Phương thức LCNT, Loại hợp đồng (danh mục dùng chung), Bắt đầu LCNT, Thời gian thực hiện gói (số + đơn vị). Hệ thống điền sẵn mỗi hạng mục nguồn một khối, theo gói có hạng mục cùng tên.',
         'Hoàn thành bước → bộ xử lý hành động gom các khối cùng Tên gói thầu thành một gói: giá gói = tổng thành tiền sau thuế, thông tin LCNT lấy theo khối đầu của gói; hạng mục nguồn không có trong khối nào ghi là bỏ khỏi KHLCNT (P-THAU-06). Phạm vi gói thầu, Danh mục mua sắm và phân bổ hạng mục, Tờ trình đọc kết quả này. Gói tên mới: Số gói thầu hệ thống sinh khi hoàn thành bước (prototype chưa sinh gói mới).',
@@ -134,15 +135,22 @@
     13: { id: 'dtms-ms18-t13-y-kien-ban-dtxd', q: ['P-233'],
       schema: () => ({ components: [head(), txt('Ban ĐTXD Tập đoàn không có tài khoản trên hệ thống; Trung tâm Mua sắm ghi nhận Phiếu nhận xét.'),
         tf('khPnxSo', 'Số Phiếu nhận xét', req({ layout: { columns: 8 } })), dt('khPnxNgay', 'Ngày Phiếu nhận xét', req({ layout: { columns: 8 } })),
-        dlAdd('khYKien', 'Ý kiến cần VHT xử lý', [ta('noiDung', 'Nội dung ý kiến', req())])] }),
+        /* Kho comment 10/12 ChauNNM1 #627 (BA chốt 10/12: nhập text, không chọn từ SSO — Ban ĐTXD Tập đoàn không có tài khoản): Người cho ý kiến, Chức vụ. */
+        dlAdd('khYKien', 'Ý kiến cần VHT xử lý', [tf('nguoiYk', 'Người cho ý kiến', req({ layout: { columns: 8 } })), tf('chucVu', 'Chức vụ', req({ layout: { columns: 8 } })),
+          ta('noiDung', 'Nội dung ý kiến', req())])] }),
       notes: () => ['Trường theo Phiếu trình GQCV (<code>so_pnx_khlcnt</code>, <code>ngay_pnx_khlcnt_short</code>). Phiếu nhận xét tải lên ở Danh sách tài liệu (bắt buộc). <b>Giả lập P-233</b>.'],
       write: (v) => pick(v, ['khPnxSo', 'khPnxNgay', 'khYKien']) },
     14: { id: 'dtms-ms18-t14-giai-trinh', outputs: () => ['KH-PTR'],
       schema: () => ({ components: [head(),
-        dl('khYKien', 'Ý kiến Ban ĐTXD và giải trình của VHT', [txt('**Ý kiến:** {{this.noiDung}}', 16), ta('giaiTrinh', 'Giải trình của VHT', req())]),
-        ta('khMucDich', 'Mục đích', req()), ta('khLyDoHinhThuc', 'Lý do lựa chọn hình thức đấu thầu', req())] }),
-      notes: () => ['Phiếu trình GQCV theo số gói: một gói → mẫu một gói (<code>so_goi_thau</code>, <code>gia_goi_thau</code>…), nhiều gói → mẫu nhiều gói (<code>bang_ptr_khlcnt</code>). Hệ thống chọn mẫu, không cần người dùng chọn.'],
-      write: (v) => pick(v, ['khYKien', 'khMucDich', 'khLyDoHinhThuc']) },
+        dl('khYKien', 'Ý kiến Ban ĐTXD và giải trình của VHT', [txt('**{{this.nguoiYk}}** — {{this.chucVu}}\n**Ý kiến:** {{this.noiDung}}', 16), ta('giaiTrinh', 'Giải trình của VHT', req())]),
+        ta('khMucDich', 'Mục đích', req()), ta('khLyDoHinhThuc', 'Lý do lựa chọn hình thức đấu thầu', req()),
+        /* Kho comment 10/12 ChauNNM1 #629 (BA chốt 10/12): trình ký Phiếu trình GQCV — chọn VOffice / Ký cứng, đính kèm tệp trình ký đã ký mới hoàn thành được bước. */
+        rad('khPtrKy', 'Hình thức trình ký Phiếu trình GQCV', req({ values: opts(['Trình ký VOffice', 'Ký cứng']) })),
+        tf('khPtrSo', 'Số Phiếu trình đã ký', req({ layout: { columns: 8 } })), dt('khPtrNgay', 'Ngày ký', req({ layout: { columns: 8 } })),
+        txt('Tệp Phiếu trình GQCV đã ký (bản ký số từ VOffice hoặc bản scan ký cứng) tải lên ở Danh sách tài liệu — bắt buộc.')] }),
+      notes: () => ['Phiếu trình GQCV theo số gói: một gói → mẫu một gói (<code>so_goi_thau</code>, <code>gia_goi_thau</code>…), nhiều gói → mẫu nhiều gói (<code>bang_ptr_khlcnt</code>). Hệ thống chọn mẫu, không cần người dùng chọn.',
+        '<b>Kho comment 10/12 ChauNNM1 #629</b>: trình ký trong bước — Hình thức trình ký (Trình ký VOffice / Ký cứng), Số và Ngày ký, tệp Phiếu trình đã ký bắt buộc (Danh sách tài liệu) mới hoàn thành bước. <b>GIẢ LẬP</b>: chưa gọi VOffice, người lập tải bản đã ký. Tách thành task BPMN riêng (VOffice callback như bước 16–18) → đề xuất <b>DX-THAU-03</b>.'],
+      write: (v) => pick(v, ['khYKien', 'khMucDich', 'khLyDoHinhThuc', 'khPtrKy', 'khPtrSo', 'khPtrNgay']) },
     15: Object.assign({ id: 'dtms-ms18-t15-du-thao-qd', q: ['P-230'] }, ky('BM03 cấp Tập đoàn — Quyết định phê duyệt KHLCNT')),
     19: { id: 'dtms-ms18-t19-tu-choi',
       schema: () => ({ components: [head(), back('Ý kiến từ chối của người ký'), ta('khChuyenSua', 'Nội dung cần chỉnh sửa', req())] }),
@@ -164,12 +172,13 @@
     /* Kho comment 03/12 hienvd #468: tên theo cấp phê duyệt — VHT "Báo cáo kiểm tra KHLCNT", Tập đoàn "Báo cáo thẩm định KHLCNT". */
     { code: 'KH-BM02', get name() { return isTd() ? 'Báo cáo thẩm định KHLCNT (BM02)' : 'Báo cáo kiểm tra KHLCNT (BM02)'; }, by: [10, 12] }, { code: 'KH-PTR', name: 'Phiếu trình giải quyết công việc', by: [14] },
     { code: 'KH-BM03', name: 'Quyết định phê duyệt KHLCNT (BM03)', by: [11, 15] }];
-  const REQ = { 13: [['khPnxFile', 'Phiếu nhận xét của Ban ĐTXD Tập đoàn']], 20: [['khQdKyFile', 'Quyết định phê duyệt KHLCNT đã ký']] };
+  const REQ = { 13: [['khPnxFile', 'Phiếu nhận xét của Ban ĐTXD Tập đoàn']], 14: [['khPtrKyFile', 'Phiếu trình GQCV đã ký']], 20: [['khQdKyFile', 'Quyết định phê duyệt KHLCNT đã ký']] };
   const at = (n) => { const h = Flow.lastOf(n); return h ? Flow.dateOf(h.t) : null; };
   const atAny = (ns) => ns.map(at).filter(Boolean).pop() || null;
   const version = () => 1 + Flow.doneCount(9);
   const pkgs = () => (kc().kh ? T().pkgsOf(kc().kh) : []);
   const ty = (v) => window.UI.ty(v, 2);
+  const vnd = (v) => Math.round((Number(v) || 0) * 1e9).toLocaleString('vi-VN');
   /* Hạng mục của hồ sơ nguồn (ĐXMS / KĐT) — option của ô Hạng mục bước 3 (#454); giá trị = vị trí trong danh sách. */
   const srcList = () => (kc().kh ? T().srcsOf(kc().kh).flatMap(([kd, c]) => T().srcItems(kd, c)) : []);
   const catOpt = (key) => window.Catalog.rows(key).map((r) => ({ label: r.name, value: r.code }));
@@ -191,9 +200,9 @@
     const ck = (u.khCamKet || {})[tok && tok.who] || {};
     const lastBack = Flow.state.history.slice().reverse().find((h) => h.reason && ['10', '12', '19'].includes(String(h.task)));
     return Object.assign({}, gt, u, {
-      kh: { code: Flow.state.parent, ten: k.title, cap: c.levelText, soGoi: gs.length, tong: ty(tong), nguon: k.src ? `${k.src[1]} — ${s.title || ''}` : '', duyet: s.value != null ? ty(s.value) : '-',
+      kh: { code: Flow.state.parent, ten: k.title, cap: c.levelText, soGoi: gs.length, tong: vnd(tong), nguon: k.src ? `${k.src[1]} — ${s.title || ''}` : '', duyet: s.value != null ? ty(s.value) : '-',
         tongPhan: ty(t.all), khop: t.diff == null || t.diff === 0 },
-      goi: gs.map((g) => ({ so: g.code, ten: g.name, gia: ty(g.price), hinhThuc: kit.cat('hinh-thuc-lcnt', g.form), phuongThuc: kit.cat('phuong-thuc-lcnt', g.method),
+      goi: gs.map((g) => ({ so: g.code, ten: g.name, gia: vnd(g.price), hinhThuc: kit.cat('hinh-thuc-lcnt', g.form), phuongThuc: kit.cat('phuong-thuc-lcnt', g.method),
         loaiHd: kit.cat('loai-hop-dong', g.contract), batDau: g.start, thucHien: g.execTime })),
       /* #454: khối gói thầu + hạng mục. Mặc định: gói duy nhất, hoặc gói có hạng mục trùng tên trong dữ liệu gói, còn lại gói đầu — người lập đổi được. */
       khGoi: (u.khGoi && u.khGoi.length && 'hm' in u.khGoi[0]) ? u.khGoi : ((src) => (src.length
@@ -207,8 +216,8 @@
       diaChi: ck.diaChi || 'Hà Nội', soCccd: ck.soCccd || '0010' + String(8 + ((tok && tok.who) || '').length).padStart(2, '0') + '0012345', ngayCap: ck.ngayCap || '12/05/2021', noiCap: ck.noiCap || 'Cục Cảnh sát QLHC về TTXH',
       khKiemTra: u.khKiemTra || CRIT_VHT.flatMap(([nhom, list]) => list.map((tieuChi) => ({ nhom, tieuChi, kq: OK_VHT, nhanXet: '' }))),
       khThamDinh: u.khThamDinh || CRIT_TD.map((tieuChi) => ({ tieuChi, kq: OK_TD, nhanXet: 'Phù hợp với đề xuất mua sắm được duyệt.' })),
-      khYKien: u.khYKien || [{ noiDung: 'Làm rõ cơ sở xác định giá gói thầu bản quyền phần mềm (giá niêm yết của hãng).', giaiTrinh: '' },
-        { noiDung: 'Bổ sung văn bản chấp thuận chủ trương áp dụng trường hợp đặc biệt.', giaiTrinh: '' }],
+      khYKien: u.khYKien || [{ nguoiYk: 'Chuyên viên Ban ĐTXD', chucVu: 'Chuyên viên', noiDung: 'Làm rõ cơ sở xác định giá gói thầu bản quyền phần mềm (giá niêm yết của hãng).', giaiTrinh: '' },
+        { nguoiYk: 'Phó Trưởng Ban ĐTXD', chucVu: 'Phó Trưởng Ban', noiDung: 'Bổ sung văn bản chấp thuận chủ trương áp dụng trường hợp đặc biệt.', giaiTrinh: '' }],
       khPnxSo: u.khPnxSo || '', khMucDich: u.khMucDich || `Phê duyệt KHLCNT ${k.title || ''} làm cơ sở tổ chức lựa chọn nhà thầu các gói thầu.`,
       khLyDoHinhThuc: u.khLyDoHinhThuc || gt.khGtHinhThuc,
       nguoiKy: td ? 'Tổng Giám đốc Tập đoàn' : `${pname('tgd')} — Tổng Giám đốc Tổng Công ty`,
@@ -216,7 +225,7 @@
       /* Kho comment 03/12 hienvd #469: Số / ngày Quyết định đọc kết quả ký (VOffice bước 17 hoặc ký cứng bước 20) — cùng nguồn với tab QĐ KHLCNT. */
       dangTai: [{ muc: 'Hệ thống đăng tải', giaTri: k.law ? 'Hệ thống mạng đấu thầu quốc gia' : 'Cổng đấu thầu Viettel' },
         { muc: 'Số Quyết định', giaTri: u.khQdSo || (k.code ? T().khNos(k.code)[td ? 'qdT' : 'qdV'] : '') }, { muc: 'Ngày ký Quyết định', giaTri: u.khQdNgay || atAny([17, 20]) || '' },
-        { muc: 'Số gói thầu', giaTri: String(gs.length) }, { muc: 'Tổng giá gói thầu', giaTri: ty(tong) + ' tỷ đồng' }] });
+        { muc: 'Số lượng gói thầu', giaTri: String(gs.length) }, { muc: 'Tổng giá các gói thầu (VNĐ)', giaTri: vnd(tong) }] });
   }
   function reqDocs(tok) { return (REQ[tok.task] || []).map(([key, name]) => ({ key, name, have: !!Flow.ui[key] })); }
   /* Kiểm tra phía BE khi xác nhận (EVars.check): kết quả từng tiêu chí phải khớp nút đã chọn. */
@@ -243,6 +252,7 @@
   const files = () => {
     const u = Flow.ui, no = (Flow.state.parent || '').replace('KHLCNT-', ''), rows = [];
     if (u.khPnxFile) rows.push({ name: `Phieu-nhan-xet-Ban-DTXD-${no}.pdf`, at: at(13) || Flow.dateOf(Flow.state.clock) });
+    if (u.khPtrKyFile) rows.push({ name: `Phieu-trinh-GQCV-da-ky-${no}.pdf`, at: at(14) || Flow.dateOf(Flow.state.clock) });
     if (u.khQdKyFile) rows.push({ name: `Quyet-dinh-KHLCNT-da-ky-${no}.pdf`, at: at(20) || Flow.dateOf(Flow.state.clock) });
     if (at(17)) rows.push({ name: `Quyet-dinh-KHLCNT-da-ky-VOffice-${no}.pdf`, at: at(17) });
     (u.uploads || []).forEach((f, i) => rows.push({ name: f.name, at: f.at, up: i }));
@@ -261,7 +271,7 @@
       'KH-BM02': td ? `<p><b>BÁO CÁO THẨM ĐỊNH</b> kế hoạch lựa chọn nhà thầu ${esc(v.kh.ten)}.</p>${(v.khThamDinh || []).map((r) => `<p>${esc(r.tieuChi)}: ${esc(r.kq)} — ${esc(r.nhanXet)}</p>`).join('')}`
         : `<p><b>BÁO CÁO KIỂM TRA</b> kế hoạch lựa chọn nhà thầu ${esc(v.kh.ten)}.</p><p>Kết quả: ${(v.khKiemTra || []).filter((r) => r.kq === OK_VHT).length}/${(v.khKiemTra || []).length} tiêu chí Đáp ứng.</p><p>${esc(v.khNhanXet || '')}</p>`,
       'KH-PTR': `<p>Kính gửi: Tổng Giám đốc Tập đoàn. Xin phê duyệt KHLCNT ${esc(v.kh.ten)}.</p><p>Phiếu nhận xét của Ban Đầu tư Tập đoàn số ${esc(v.khPnxSo)}.</p><p><b>Mục đích:</b> ${esc(v.khMucDich)}</p>`
-        + (v.khYKien || []).map((r) => `<p>Ý kiến: ${esc(r.noiDung)} — Giải trình: ${esc(r.giaiTrinh || '')}</p>`).join(''),
+        + (v.khYKien || []).map((r) => `<p>Ý kiến${r.nguoiYk ? ` (${esc(r.nguoiYk)} — ${esc(r.chucVu || '')})` : ''}: ${esc(r.noiDung)} — Giải trình: ${esc(r.giaiTrinh || '')}</p>`).join(''),
       'KH-BM03': `<p><b>QUYẾT ĐỊNH</b> về việc phê duyệt kế hoạch lựa chọn nhà thầu ${esc(v.kh.ten)}.</p><p>Điều 1. Phê duyệt kế hoạch lựa chọn nhà thầu với ${v.kh.soGoi} gói thầu, tổng giá ${esc(v.kh.tong)} tỷ đồng.</p><p>Người ký: ${esc(v.nguoiKy)}.</p>` }[code];
     return { name: d.name, html: `<div class="doc paper"><p class="c"><b>${esc(d.name.toUpperCase())}</b><br>${esc(v.kh.ten || '')}</p>${body}</div>` };
   }

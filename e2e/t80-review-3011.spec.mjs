@@ -51,7 +51,7 @@ test('Chi tiết KHLCNT: Cập nhật, tab Gói thầu theo cột mới, Checkli
   await page.locator('.dx-tabs [data-ttab="goi"]').click();
   await expect(card(page, 'Cơ sở phân chia gói thầu')).toHaveCount(0); // #254
   await expect(card(page, 'Danh sách gói thầu').locator('thead th')).toHaveText(['STT', 'Thao tác', 'Số gói thầu', 'Tên gói thầu', 'Giá gói thầu (VNĐ)', 'Phương thức LCNT', 'Hình thức LCNT',
-    'Nguồn vốn', 'Thời gian bắt đầu LCNT', 'Thời gian LCNT', 'Thời gian thực hiện HĐ', 'Trạng thái']); // #253, #272
+    'Nguồn vốn', 'Thời gian bắt đầu LCNT', 'Thời gian LCNT', 'Thời gian thực hiện HĐ theo KHLCNT', 'Trạng thái']); // #253, #272
   await expect(card(page, 'Danh sách gói thầu')).toContainText('01/2027'); // #273 Quý I/2027 → 01/2027
   // #255: Chỉnh sửa gói thầu khi KHLCNT chưa phê duyệt.
   await card(page, 'Danh sách gói thầu').locator('[data-pk-edit="GT-2026-0033"]').click();
@@ -70,9 +70,9 @@ test('Chi tiết KHLCNT: Cập nhật, tab Gói thầu theo cột mới, Checkli
   await goto(page, '#/khlcnt/KHLCNT-2026-0014');
   await page.locator('.dx-tabs [data-ttab="goi"]').click();
   await expect(page.locator('[data-pk-edit]')).toHaveCount(0);
-  await page.locator('.dx-tabs [data-ttab="cam-ket"]').click();
-  await expect(card(page, 'Bản cam kết thành viên Tổ thẩm định').locator('thead th', { hasText: 'Minh chứng cam kết' })).toHaveCount(1); // #277
-  await expect(card(page, 'Bản cam kết thành viên Tổ thẩm định')).toContainText('Xuất Word'); // #236
+  await page.locator('.dx-tabs [data-ttab="thanh-phan"]').click(); // kho comment 10/12 #625: bỏ tab Cam kết TTĐ
+  await expect(card(page, 'Tổ thẩm định').locator('thead th', { hasText: 'Minh chứng cam kết' })).toHaveCount(1); // #277
+  await expect(card(page, 'Tổ thẩm định')).toContainText('Xuất Word'); // #236
   await page.locator('.dx-tabs [data-ttab="quyet-dinh"]').click();
   await expect(card(page, 'Quyết định phê duyệt KHLCNT')).toContainText('Xem quyết định đã ký'); // #278
   await expect(card(page, 'Quyết định phê duyệt KHLCNT')).toContainText('Xuất PDF');
@@ -92,7 +92,7 @@ test('Gói thầu: menu, dòng tổng, Tên KHLCNT, trạng thái rút gọn; b�
   expect(await lbl('GT-2026-0022')).toEqual(['Thông tin chung', 'Checklist', 'TTr DSNT', 'QĐ DSNT', 'Thư mời TT', 'BBBG Thư mời TT', 'BB TT', 'BCKQ TT', 'Xử lý tình huống', 'QĐ KQLCNT', 'TB KQLCNT', 'TT Ký HĐ', 'BM khác']); // #231
   expect(await lbl('GT-2026-0048')).toContain('Thư mời thầu'); // #232
   await goto(page, '#/goi-thau/GT-2026-0021');
-  await expect(page.locator('.ginfo').nth(1)).toContainText('Hình thức lựa chọn nhà thầu'); // #228, #290
+  await expect(page.locator('.ginfo').nth(1)).toContainText('Hình thức LCNT'); // #228, #290; đồng nhất nhãn (BA 10/12)
   await page.locator('.dx-tabs [data-ttab="tp"]').click();
   await expect(page.locator('main')).toContainText('Xuất Word'); // #238
   expect(await page.locator('main').innerText()).not.toMatch(BA);

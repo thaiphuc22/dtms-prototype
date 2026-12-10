@@ -47,9 +47,8 @@ test('Tuyến VHT: khởi tạo → gói, Tờ trình, Tổ thẩm định cam k
   expect(await page.locator('main').innerText()).not.toMatch(BA);
   await expect(page.locator('.ginfo').first()).toContainText(KH);
   await expect(page.locator('.ginfo').first()).toContainText('Tổng Công ty');
-  // Bước 1–2 đã ghi nhận lúc khởi tạo, việc đang mở là bước 3.
-  expect(await tasksOf(page)).toEqual(['3:thau']);
-  await act(page, 'Hoàn thành tạo gói'); await ok(page); await done(page);
+  // Bước 1–3 đã ghi nhận lúc khởi tạo (kho comment 10/12 #626: gói & hạng mục lập ở màn Thêm mới KHLCNT; DX-THAU-02), việc đang mở là bước 4.
+  expect(await tasksOf(page)).toEqual(['4:thau']);
   await step(page, 'thau', 4, 'Hoàn thành thông tin gói', () => page.locator('[data-ef-chk="khDaKiemTra"]').check()); await done(page);
   await step(page, 'thau', 5, 'Hoàn thành Tờ trình'); await done(page);
   await step(page, 'thau', 6, 'Gửi Tổ thẩm định xác nhận'); await done(page);
@@ -90,7 +89,6 @@ test('Tuyến VHT: khởi tạo → gói, Tờ trình, Tổ thẩm định cam k
 test('Kiểm tra Không đáp ứng → 9 → về thẳng kiểm tra (DX-31); người ký từ chối → 19 → 9; lỗi VOffice tự thử lại (18)', async ({ page }) => {
   const KH = 'KHLCNT-2026-0017', CASE = 'HSKH-2026-0017';
   await start(page, KH);
-  await act(page, 'Hoàn thành tạo gói'); await ok(page); await done(page);
   await step(page, 'thau', 4, 'Hoàn thành thông tin gói', () => page.locator('[data-ef-chk="khDaKiemTra"]').check()); await done(page);
   await step(page, 'thau', 5, 'Hoàn thành Tờ trình'); await done(page);
   await step(page, 'thau', 6, 'Gửi Tổ thẩm định xác nhận'); await done(page);
@@ -160,7 +158,11 @@ test('Tập đoàn (mẫu KHLCNT-2026-0016): thẩm định → ý kiến Ban Đ
   await page.locator('[data-ef="khPnxSo"]').fill('512/PNX-ĐTXD');
   await page.locator('[data-ef="khPnxNgay"]').fill('20/10/2026');
   await ok(page); await done(page);
+  await page.evaluate((c) => { Flow.caseOf(c).ui.khPtrKyFile = true; }, CASE);
   await step(page, 'thau', 14, 'Hoàn thành giải trình', async () => {
+    await page.locator('.vmodal [data-ef-radio^="khPtrKy"]').first().click(); // kho comment 10/12 #629: trình ký Phiếu trình + tệp đã ký
+    await page.locator('[data-ef="khPtrSo"]').fill('88/PTr-TTMS');
+    await page.locator('[data-ef="khPtrNgay"]').fill('22/10/2026');
     await page.locator('[data-ef="khYKien::0::giaiTrinh"]').fill('Giá niêm yết của hãng, có xác nhận độc quyền.');
     await page.locator('[data-ef="khYKien::1::giaiTrinh"]').fill('Đã có văn bản chấp thuận chủ trương.');
   });
@@ -216,7 +218,11 @@ test('Tập đoàn: Không đạt lần 3 → họp thống nhất (9.1) → Th�
     await page.locator('[data-ef="khPnxNgay"]').fill('20/10/2026');
   });
   await done(page);
+  await page.evaluate((c) => { Flow.caseOf(c).ui.khPtrKyFile = true; }, CASE);
   await step(page, 'thau', 14, 'Hoàn thành giải trình', async () => {
+    await page.locator('.vmodal [data-ef-radio^="khPtrKy"]').first().click(); // kho comment 10/12 #629: trình ký Phiếu trình + tệp đã ký
+    await page.locator('[data-ef="khPtrSo"]').fill('88/PTr-TTMS');
+    await page.locator('[data-ef="khPtrNgay"]').fill('22/10/2026');
     await page.locator('[data-ef="khYKien::0::giaiTrinh"]').fill('Giải trình.');
     await page.locator('[data-ef="khYKien::1::giaiTrinh"]').fill('Giải trình.');
   });
