@@ -9,6 +9,8 @@
 
 ## Now
 
+2026-12-09 — `qlts/danh-muc-srs` (T119 B0, D-182 — người dùng "Đồng ý toàn bộ theo đề xuất"): Q5 số dư tồn kho không làm tồn âm, lý do + lịch sử điều chỉnh, ràng buộc ngày chốt; Q6 kho đã dùng / còn phiếu chưa đóng xét đủ 4 loại phiếu, tab Phiếu liên quan đủ 4 loại; Q4 nhãn Kho (Mã Sloc). Làm nền cho SRS 56 Danh mục dùng chung QLTS.
+
 2026-12-09 — `qlts/lt-dong-thu-cong` (T117 Q2, Q3 — người dùng "Đồng ý theo đề xuất"): đóng phiếu lấy hàng trước thủ công bắt buộc Số chứng từ xử lý cho hàng đã giao chưa nhập kho; phiếu có Hợp đồng liên quan nhập kho không cần Mã ĐXMS. **VERIFY:** e2e QLTS 27/27 đạt.
 
 2026-12-09 — `qlts/dong-xu-ly-no` (T115, D-179 — người dùng chọn phương án B): đóng phiếu mượn thủ công khi còn nợ phải xử lý **từng dòng còn nợ** — Lập phiếu xuất (Mã phiếu xuất) hoặc **Hỏng / mất** (số biên bản, loại giao dịch mới `HM`); hệ thống ghi giao dịch đủ số còn nợ (tồn sổ sách giảm, hết Đang cho mượn, thẻ kho "Ghi giảm hàng mượn hỏng / mất") rồi mới đóng; Ghi chú bắt buộc khi Lý do khác; khoá `qlts-proto-v8`. **VERIFY:** e2e QLTS 26/26 đạt.
