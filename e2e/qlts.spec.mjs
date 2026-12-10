@@ -122,7 +122,7 @@ test('Mượn trả: thiếu trường báo lỗi; lập phiếu → Thủ kho g
   await page.locator('.vmodal [data-qlts-ok]').click();
   await expect(info(page)).toContainText('Tự động đóng');
   await expect(page.locator('[data-qlts-cancel]')).toHaveCount(0);
-  await page.getByText('Lịch sử giao trả', { exact: true }).click();
+  await page.getByRole('tab', { name: 'Lịch sử giao trả' }).click();
   await expect(page.locator('main')).toContainText('PXK-2026-1301');
   await expect(page.locator('main')).toContainText('Bien-ban-nhan-hang-MT-000017-1.pdf');
   expect(page.errors).toEqual([]);
@@ -344,14 +344,14 @@ test('Nợ hàng theo phiếu NXK (Blueprint F03, #549; review 08/12 #572–#574
   await expect(line(page, 0, 'name')).toHaveValue('Cáp RF N-N 2 m');
   await line(page, 0, 'req').fill('20');
   await line(page, 0, 'given0').fill('12');
-  await line(page, 0, 'from').fill('Kho tổng VHT — Hòa Lạc');
+  await pick(page, 'ql-0-from', 'Kho tổng VHT — Hòa Lạc'); // T125 K7: nợ xuất kho — Đơn vị giao là kho
   await line(page, 0, 'to').fill('Trung tâm Mạng lõi');
   await page.locator('[data-qlts-add]').click();
   await line(page, 1, 'name').fill('Đầu nối RF N-female');
   await line(page, 1, 'uom').fill('Cái');
   await line(page, 1, 'req').fill('5');
   await line(page, 1, 'given0').fill('5');
-  await line(page, 1, 'from').fill('Kho tổng VHT — Hòa Lạc');
+  await pick(page, 'ql-1-from', 'Kho tổng VHT — Hòa Lạc'); // T125 K7: nợ xuất kho — Đơn vị giao là kho
   await line(page, 1, 'to').fill('Trung tâm Mạng lõi');
   await save(page);
   await expect(page.locator('main')).toContainText('Phiếu PXK-2026-1098 đã có giao dịch nợ hàng');
@@ -368,7 +368,7 @@ test('Nợ hàng theo phiếu NXK (Blueprint F03, #549; review 08/12 #572–#574
   await expect(page.locator('[data-qlts-nhgt]')).toHaveText('Cập nhật giao hàng');
   await page.locator('[data-qlts-nhgt]').click();
   await expect(page.locator('.vmodal')).not.toContainText('trả');
-  await pick(page, 'qlts-dlg-giver', 'Phùng Văn Đạt');
+  await page.locator('.vmodal [data-qlts-pf="giver"]').fill('Phùng Văn Đạt');
   await page.locator('.vmodal [data-qlts-q="1"]').fill('9');
   await page.locator('.vmodal [data-qlts-ok]').click();
   await expect(page.locator('.vmodal [data-qlts-qe="1"]')).toContainText('8');
@@ -379,14 +379,14 @@ test('Nợ hàng theo phiếu NXK (Blueprint F03, #549; review 08/12 #572–#574
   // P-QLTS-18: nợ xuất kho không giao vượt tồn tại kho → tồn không âm
   await page.evaluate(() => { Qlts.db().ton0.find((t) => t.kho === 'Kho tổng VHT — Hòa Lạc' && t.mcode === 'PK-RF-0107').qty -= 27; });
   await page.locator('[data-qlts-nhgt]').click();
-  await pick(page, 'qlts-dlg-giver', 'Phùng Văn Đạt');
+  await page.locator('.vmodal [data-qlts-pf="giver"]').fill('Phùng Văn Đạt');
   await page.locator('.vmodal [data-qlts-q="1"]').fill('5');
   await page.locator('.vmodal [data-qlts-ok]').click();
   await expect(page.locator('.vmodal [data-qlts-qe="1"]')).toContainText('Vượt tồn tại kho (còn 0)');
   await page.locator('.vmodal [data-close]').first().click();
   await page.evaluate(() => { Qlts.db().ton0.find((t) => t.kho === 'Kho tổng VHT — Hòa Lạc' && t.mcode === 'PK-RF-0107').qty += 27; });
   await page.locator('[data-qlts-nhgt]').click();
-  await pick(page, 'qlts-dlg-giver', 'Phùng Văn Đạt');
+  await page.locator('.vmodal [data-qlts-pf="giver"]').fill('Phùng Văn Đạt');
   await page.locator('.vmodal [data-qlts-fill]').click();
   await page.locator('.vmodal [data-qlts-ok]').click();
   await expect(info(page)).toContainText('Đóng');
@@ -745,7 +745,7 @@ test('Review 03/12 + 04/12 giao / trả: người, vị trí, chất lượng, l
   await expect(bb.locator('[data-qbbr$=":note"]').first()).toHaveValue('Kèm 2 đầu dò');
   await bb.locator('[data-close]').first().click();
   await expect(page.locator('.vmodal')).toHaveCount(0);
-  await page.getByText('Lịch sử giao trả', { exact: true }).click();
+  await page.getByRole('tab', { name: 'Lịch sử giao trả' }).click();
   const hist = page.locator('main .vcard:has(h3:text-is("Lịch sử giao trả"))');
   await expect(hist).toContainText('Phòng lab tầng 6, Tòa nhà R&D');
   await expect(hist).toContainText('Mới 100%, đủ phụ kiện');
@@ -1001,3 +1001,67 @@ test('T119 Q6: kho dùng ở phiếu lấy hàng trước / nợ hàng NXK khôn
   expect(page.errors).toEqual([]);
 });
 
+
+test('T125 K4–K7 (khách 10/12): số serial theo dòng khi giao / trả; người giao gõ tay; nợ hàng nhập / xuất kho chọn kho đúng bên; Nhập Excel hàng hóa và số dư', async ({ page }) => {
+  await fresh(page, '#/qlts/muon-tra/MT-000012');
+  await as(page, 'thukho');
+  // K4: mượn trả — Số serial từng dòng ở lần giao, hiện ở Lịch sử giao trả
+  await page.locator('[data-qlts-giao]').click();
+  await page.locator('.vmodal [data-qlts-fill]').click();
+  await pick(page, 'qlts-dlg-giver', 'Phùng Văn Đạt');
+  await page.locator('.vmodal [data-qlts-sn]').first().fill('SN-KS-24001, SN-KS-24002');
+  await page.locator('.vmodal [data-qlts-ok]').click();
+  await expect(page.locator('.vmodal')).toContainText('Biên bản bàn giao tài sản'); // tick xuất biên bản mặc định: biên bản có cột Số serial
+  await expect(page.locator('.vmodal')).toContainText('SN-KS-24001');
+  await page.locator('.vmodal [data-close]').first().click();
+  await expect(page.locator('.vmodal')).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Lịch sử giao trả' }).click();
+  await expect(page.locator('main .vcard:has(h3:text-is("Lịch sử giao trả"))')).toContainText('SN-KS-24001, SN-KS-24002');
+  // K4 + K6: ký gửi — người giao là nhân viên đối tác (gõ tay), serial từng dòng
+  await go(page, 'qlts/ky-gui/KG-000004');
+  await page.locator('[data-qlts-kggui]').click();
+  await expect(page.locator('.vmodal [data-qlts-pf="giver"]')).toHaveAttribute('list', 'qlts-dlg-pl-giver');
+  await page.locator('.vmodal [data-qlts-pf="giver"]').fill('');
+  await page.locator('.vmodal [data-qlts-fill]').click();
+  await page.locator('.vmodal [data-qlts-ok]').click();
+  await expect(page.locator('.vmodal [data-qlts-ppe="giver"]')).toBeVisible();
+  await page.locator('.vmodal [data-qlts-pf="giver"]').fill('Trần Quốc Bảo (Công ty Việt Á)');
+  await page.locator('.vmodal [data-qlts-sn]').first().fill('VA-0098');
+  await page.locator('.vmodal [data-qlts-ok]').click();
+  while (await page.locator('.vmodal').count()) await page.locator('.vmodal [data-close]').first().click();
+  await page.getByRole('tab', { name: 'Lịch sử giao / trả' }).click();
+  const kh = page.locator('main .vcard:has(h3:text-is("Lịch sử giao / trả"))');
+  await expect(kh).toContainText('Trần Quốc Bảo (Công ty Việt Á)');
+  await expect(kh).toContainText('VA-0098');
+  // K7: nợ nhập kho — Đơn vị nhận là kho (ô chọn kho), Đơn vị giao gõ đơn vị / đối tác; đổi sang nợ xuất kho thì đổi bên
+  await go(page, 'qlts/no-hang/create');
+  await pick(page, 'qf-kind', 'Nợ hàng nhập kho');
+  await expect(page.locator('form[data-qlts-form] .vtable thead').first()).toContainText('Đơn vị nhận (kho)');
+  await expect(page.locator('[data-vsel="ql-0-to"]')).toHaveCount(1);
+  await expect(line(page, 0, 'from')).toHaveCount(1);
+  await pick(page, 'qf-kind', 'Nợ hàng xuất kho');
+  await expect(page.locator('form[data-qlts-form] .vtable thead').first()).toContainText('Đơn vị giao (kho)');
+  await expect(page.locator('[data-vsel="ql-0-from"]')).toHaveCount(1);
+  await expect(line(page, 0, 'to')).toHaveCount(1);
+  // K5: Nhập Excel danh mục hàng hóa — kiểm lỗi từng dòng, chỉ ghi dòng hợp lệ
+  await go(page, 'qlts/hang-hoa');
+  await page.locator('[data-qlts-himp]').click();
+  await page.locator('.vmodal [data-imp-zone]').click();
+  await page.locator('.vmodal #imp-go').click();
+  const res = page.locator('.vmodal [data-sx-imp]');
+  await expect(res).toContainText('1/4 dòng hợp lệ');
+  for (const t of ['Mã hàng đã có trong danh mục.', 'Đơn giá phải là số không âm.', 'Thiếu Tên hàng.', 'Đơn vị tính không có trong danh mục.']) await expect(res).toContainText(t);
+  await page.locator('.vmodal #imp-ok').click();
+  await expect(page.locator('.toast').last()).toContainText('Nhập dữ liệu thành công (1 mã hàng)');
+  expect(await page.evaluate(() => (Qlts.db().hang.find((h) => h.code === 'PK-ANT-0150') || {}).price)).toBe(3400000);
+  // K5: Nhập Excel số dư tồn kho
+  await go(page, 'qlts/ton-kho');
+  await page.locator('[data-qlts-timp]').click();
+  await page.locator('.vmodal [data-imp-zone]').click();
+  await page.locator('.vmodal #imp-go').click();
+  await expect(res).toContainText('1/4 dòng hợp lệ');
+  for (const t of ['Mã hàng đã có số dư ở kho này', 'Mã Sloc không có trong danh mục kho.', 'Số dư phải là số không âm.', 'Ngày chốt số dư phải đúng định dạng DD/MM/YYYY.']) await expect(res).toContainText(t);
+  await page.locator('.vmodal #imp-ok').click();
+  expect(await page.evaluate(() => (Qlts.db().ton0.find((t) => t.kho === 'Kho vật tư linh kiện — Láng Hòa Lạc' && t.mcode === 'PK-RF-0107') || {}).qty)).toBe(120);
+  expect(page.errors).toEqual([]);
+});
