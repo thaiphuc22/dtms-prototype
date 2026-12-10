@@ -23,7 +23,7 @@ test('KHLCNT đã phê duyệt (Tổng Công ty): 4 tab mới có dữ liệu, k
   await expect(card(page, 'Nội dung căn cứ pháp lý')).toContainText('12869/QĐ-CNVTQĐ');
   await expect(card(page, 'Nội dung căn cứ pháp lý')).toContainText('ĐXMS-2026-0077');
   const src = card(page, 'Hồ sơ nguồn và điều kiện lập KHLCNT');
-  await expect(src).toContainText('Đã phê duyệt');
+  await expect(src).not.toContainText('Trạng thái phê duyệt hồ sơ nguồn'); // #591 (09/12): bỏ dòng
   await expect(src).toContainText('tỷ đồng');
   const hm = card(page, 'Danh mục mua sắm và phân bổ hạng mục');
   expect(await hm.locator('tbody tr').count()).toBeGreaterThan(0);
