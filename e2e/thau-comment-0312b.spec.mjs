@@ -58,7 +58,8 @@ test('#455, #456, #458: form KHLCNT — Người soạn thảo chỉ xem, bỏ N
   await expect(page.locator('#kh-drafter')).not.toHaveValue('');
   await expect(page.locator('main label', { hasText: /^Người lập/ })).toHaveCount(0);
   const src = card(page, 'Hồ sơ nguồn');
-  for (const id of ['[data-vsel="kh-kind"]', '[data-vsel="kh-src"]', '#kh-src-st', '#kh-remain']) await expect(src.locator(id)).toHaveCount(1);
+  for (const id of ['[data-vsel="kh-kind"]', '[data-vsel="kh-src"]', '#kh-remain']) await expect(src.locator(id)).toHaveCount(1);
+  await expect(src).not.toContainText('Trạng thái phê duyệt hồ sơ nguồn'); // #591 (09/12): bỏ ô
   expect(await page.locator('main').innerText()).not.toMatch(BA);
   expect(page.errors).toEqual([]);
 });

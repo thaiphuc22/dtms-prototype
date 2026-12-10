@@ -618,12 +618,12 @@
           ${field('Mật / Không mật', vSelect({ id: 'kh-secret', value: v.secret ? 'MAT' : 'KHONG', options: [{ value: 'KHONG', label: 'Không mật' }, { value: 'MAT', label: 'Mật' }], onChange: (x) => upd('secret')(x === 'MAT') }), { req: true })}
         </div></section>
       ${'' /* PROTO-THAU-LUONG sheet Thông tin chung nhóm II (03/12) + kho comment 03/12 ChauNNM1 #458: Loại hồ sơ nguồn, Hồ sơ nguồn, Trạng thái phê duyệt hồ sơ nguồn,
-              Loại dự án nguồn, Đấu thầu trước (Có → mở ô Hồ sơ chủ trương), Giá trị kinh phí được phép phân bổ còn lại (hệ thống tính, chỉ xem). */}
+              Loại dự án nguồn, Đấu thầu trước (Có → mở ô Hồ sơ chủ trương), Giá trị kinh phí được phép phân bổ còn lại (hệ thống tính, chỉ xem).
+              Kho comment 09/12 ChauNNM1 #591: bỏ Trạng thái phê duyệt hồ sơ nguồn — ô Hồ sơ nguồn chỉ cho chọn hồ sơ đã phê duyệt nên trạng thái luôn Đã phê duyệt (bỏ cả ở Chi tiết KHLCNT). */}
       <section class="vcard"><h3>Hồ sơ nguồn và điều kiện lập KHLCNT</h3>
         <div class="grid3">
           ${field('Loại hồ sơ nguồn', vSelect({ id: 'kh-kind', value: v.kind, options: [{ value: 'DXMS', label: SRC.DXMS }, { value: 'KDT', label: SRC.KDT }, { value: 'DADT', label: SRC.DADT, disabled: true }], disabled: lock, onChange: upd('kind') }), { req: true })}
           ${field('Hồ sơ nguồn', vSelect({ id: 'kh-src', multi: true, clear: true, value: v.srcs || [], searchable: true, placeholder: 'Chọn ' + SRC[v.kind].toLowerCase() + ' đã phê duyệt', invalid: !!err.src, options: opts, disabled: lock, onChange: upd('srcs') }), { req: true, err: err.src, cls: 'span2' })}
-          ${field('Trạng thái phê duyệt hồ sơ nguồn', `<input class="vctl" id="kh-src-st" value="${s ? (s.approved ? 'Đã phê duyệt' : 'Chưa phê duyệt') : ''}" placeholder="Lấy từ hồ sơ nguồn" disabled>`, { req: true })}
           ${field('Loại dự án nguồn', vSelect({ id: 'kh-dtxd', value: v.dtxd ? 'CO' : 'KHONG', options: [{ value: 'KHONG', label: 'Không thuộc dự án đầu tư xây dựng' }, { value: 'CO', label: 'Thuộc dự án đầu tư xây dựng' }], disabled: lock, onChange: (x) => upd('dtxd')(x === 'CO') }), { req: true })}
           ${field('Đấu thầu trước', vSelect({ id: 'kh-prebid', value: v.preBid ? 'CO' : 'KHONG', options: [{ value: 'KHONG', label: 'Không' }, { value: 'CO', label: 'Có' }], disabled: lock, onChange: (x) => upd('preBid')(x === 'CO') }), { req: true })}
           ${field('Hồ sơ chủ trương đấu thầu trước đã phê duyệt', `<input class="vctl" id="kh-prebid-doc" maxlength="200" placeholder="${v.preBid ? 'Nhập số, ngày văn bản chủ trương' : 'Không áp dụng'}" value="${esc(v.preBid ? v.preBidDoc : '')}" ${v.preBid && !lock ? '' : 'disabled'} ${err.preBidDoc ? 'aria-invalid="true"' : ''}>`, { req: v.preBid, err: err.preBidDoc })}
@@ -990,7 +990,6 @@
       + card('Nội dung căn cứ pháp lý', `<ul class="plain">${CAN_CU.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`, td ? 'Theo mẫu BM01 Tờ trình KHLCNT cấp Tập đoàn' : 'Theo mẫu BM01 Tờ trình KHLCNT cấp Tổng Công ty')
       + card('Hồ sơ nguồn và điều kiện lập KHLCNT', `<div class="ginfo c3">
         ${kv('Loại hồ sơ nguồn', esc(SRC[k.src[0]]))}${kv('Hồ sơ nguồn', srcRows.map((r) => `<a class="link-red" href="#/${srcHref(r.kd, r.c)}">${esc(r.c)}</a> - ${esc(r.title || '')}`).join('<br>'), 'span2')}
-        ${kv('Trạng thái phê duyệt hồ sơ nguồn', srcRows.length && srcRows.every((r) => r.approved) ? badge('Đã phê duyệt', 'success') : badge('Chưa phê duyệt', 'warning'))}
         ${kv('Loại dự án nguồn', k.dtxd ? 'Thuộc dự án đầu tư xây dựng' : 'Không thuộc dự án đầu tư xây dựng')}${kv('Đấu thầu trước', k.preBid ? 'Có' : 'Không')}
         ${kv('Hồ sơ chủ trương đấu thầu trước', k.preBid ? esc(k.preBidDoc) : 'Không áp dụng')}${kv('Giá trị kinh phí được phép phân bổ còn lại', remain != null ? ty(remain, 2) + ' tỷ đồng' : null)}</div>`)
       + (live && !doneAt(3) ? waitCard('Danh mục mua sắm và phân bổ hạng mục', [3]) : hmCard());

@@ -8,6 +8,8 @@
 
 ## Now
 
+**2026-12-10 — Kho comment 09/12 #591 (nhánh `thau/comment-1012`, người tích hợp, VERIFY):** bỏ Trạng thái phê duyệt hồ sơ nguồn ở Thêm mới / Chi tiết KHLCNT. Chờ PR / merge / deploy, trả lời + đóng comment.
+
 **2026-12-03 — Kho comment 03/12 chiều #452–#472 (nhánh `thau/comment-0312b`, người tích hợp, VERIFY):** Việc của tôi (Mã / Tên hồ sơ, cột Người xử lý, thông tin hồ sơ đầy đủ ở màn xử lý), dải bước căn giữa bước hiện tại; MS18 bước 3 dạng khối gói thầu – hạng mục (#454), form KHLCNT (#455, #456, #458), tab TTr KHLCNT dựng lại đủ khối + Ghi lại (#452, đảo #442–#451), Phiếu trình GQCV (#453), Thông tin chung gộp (#470); MS19 bảng hạng mục ở bước 1 (#459), tách Phê duyệt HSMT (#472, DX-THAU-01, P-THAU-07). Chờ BA: Q-THAU-06 (cập nhật), Q-THAU-07, Q-THAU-08.
 
 **2026-12-03 — Tab Tiến trình như ĐXMS + kho comment 03/12 (nhánh `thau/comment-0312`, người tích hợp, VERIFY):** Tiến trình KHLCNT = Quy trình (vht-steps) + Lịch sử xử lý như Chi tiết ĐXMS; hienvd #427–#435, ChauNNM1 #434, #436–#451. `npm test` xanh (1 ca review-nhi-0611b chập chờn khi tải nặng, chạy lại xanh). Cần BA xác nhận: #428 giá trị gồm thuế = đơn giá + 10% (không nhân SL) — tổng cột khác giá gói khi SL > 1.
