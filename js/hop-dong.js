@@ -764,6 +764,10 @@
     if (tr && (U.tlYc || {})[h.code] != null) return U.tlYc[h.code];
     return !['9', '10'].includes((mauHd(h) || {}).code || h.mau);
   };
+  /* [Kho comment 10/12 Nhi #522] Điều kiện thanh lý là trường chữ của hợp đồng (AI trích từ điều khoản thanh lý ở MS23 bước 1 cùng Yêu cầu biên bản thanh lý, sửa được bằng Sửa thông tin).
+     GIẢ LẬP P-HD-17: hợp đồng mẫu không có tlDk thì hiện câu điều khoản chung của mẫu trong nước (BM-HD-2026). */
+  const tlDkOf = (h) => h.tlDk || (tlYcOf(h) ? 'Hai bên hoàn thành nghĩa vụ giao hàng, nghiệm thu, thanh toán theo hợp đồng; bên bán còn hiệu lực bảo lãnh bảo hành theo điều khoản bảo hành. Biên bản thanh lý lập trong 30 ngày kể từ khi hết hạn hợp đồng.'
+    : 'Hợp đồng không quy định lập biên bản thanh lý.');
   /* Sửa trường (dữ liệu AI trích sai — C20 d: sửa trực tiếp, có nhật ký). Chỉ khi đã có hồ sơ theo dõi MS23 và MS23.03 chưa chốt phương án ký. */
   const tlYcEditable = (code) => { const n = Flow.caseOf(D.hdCaseCode(code, 'MS23.03')), t = Flow.caseOf(D.hdCaseCode(code, 'MS23')); return !!(t && t.vars.track) && !(n && n.vars.plan); };
   function setTlYc(code, val, by) {
@@ -1405,6 +1409,7 @@
       scr: 'SCR-86', name: 'Chi tiết hợp đồng', uc: 'Backlog W1_T10 › Quản lý hợp đồng (dòng 424–504)', bpmn: 'MS22 Thương thảo & ký; MS23 Theo dõi thực hiện (.01–.04); MS24 Thanh toán theo đợt',
       notes: [
         '<b>Kho comment 04/12 (Nhi #496, #502–#510) — người dùng 04/12: bàn giao, nghiệm thu, thanh toán của một hợp đồng chạy song song; thanh toán (tạm ứng) lập được ngay sau ký; thanh lý chỉ khi mọi đợt bàn giao, nghiệm thu, thanh toán đã xong.</b> Hàng hóa: bỏ dòng chú thích, phân trang. Bàn giao & nghiệm thu: nút <b>Tạo yêu cầu bàn giao</b> (Phòng Hợp đồng) chọn một đợt dự kiến → khởi tạo hồ sơ MS23.02, việc vào Việc của tôi; bảng thêm <b>Mã hồ sơ</b>, cột <b>Trạng thái</b> Chưa bàn giao → Sắp đến hạn (còn dưới 7 ngày, tham số hệ thống) → Quá hạn; Đang bàn giao (đã khởi tạo MS23.02); Đã bàn giao (MS23.02 hoàn thành). KCS theo đợt: bỏ cột Hàng hoá kiểm tra, thêm File kết quả KCS. Xuất nhập khẩu: nút Cập nhật. <b>Tạo đợt nghiệm thu</b> theo đợt bàn giao (tạm: đợt từ Đang bàn giao trở đi) → hồ sơ MS23.03. Tab <b>Hàng hóa đã nhận</b> tách riêng, phân trang, cập nhật theo phụ lục hàng hóa của biên bản bàn giao. Thanh toán: <b>Tạo hồ sơ thanh toán</b> theo đợt dự kiến chưa có hồ sơ → MS24 (Căn cứ nghiệm thu chọn khi có). Văn bản phát sinh: <b>Tạo văn bản phát sinh</b> = thông tin đầu vào bước 1 MS23.01 (Loại văn bản, Nội dung) → hồ sơ MS23.01; bảng thêm Mã hồ sơ, Trạng thái. Thanh lý: bảng Điều kiện thanh lý + <b>Tạo hồ sơ thanh lý</b> (bấm được khi đủ điều kiện) → MS23.04. Tài liệu: văn bản đầu ra của các hồ sơ, cột Quy trình, lọc Quy trình / Loại tài liệu / Từ khóa. Thật: API tạo hồ sơ gửi message start quy trình theo mã hợp đồng; trạng thái dòng đọc từ hồ sơ. <b>GIẢ LẬP (D-48):</b> chỉ HĐ-2026-0052 chạy luồng — hợp đồng khác ghi hồ sơ dừng ở bước đầu, mã hồ sơ chưa mở được. ❓ Q-HD-02: điều kiện thanh lý đòi thanh toán đủ mọi đợt — vênh P-160 / BM-HD-2026 (đợt cuối trả sau biên bản thanh lý).',
+        '<b>Kho comment 10/12 (Nhi #513–#522):</b> Thanh lý: bỏ bảng nghĩa vụ cố định — card <b>Thông tin thanh lý</b> gồm Yêu cầu lập biên bản thanh lý, Thời hạn thanh lý, <b>Điều kiện thanh lý</b> (chữ trích từ điều khoản hợp đồng — GIẢ LẬP P-HD-17); hệ thống vẫn kiểm mọi đợt bàn giao, nghiệm thu, thanh toán đã xong trước khi cho tạo (#509) và ghi điều còn thiếu. Nút <b>Tạo yêu cầu thanh lý</b> (Phòng Hợp đồng, cả HĐ khung) → hồ sơ MS23.04, việc vào Việc của tôi; card Hồ sơ thanh lý: <b>Mã hồ sơ</b>, <b>Trạng thái hồ sơ</b>, <b>Bước hiện tại</b>; bỏ Tình trạng, Trạng thái dữ liệu. Tài liệu: bỏ Xuất Excel. SCR-87: cột Giá trị PO đã ký, Giá trị còn lại.',
         'Khuôn task-create (mode detail) + app-tabs; các tab chỉ xem, dữ liệu do bước BPMN ghi: <b>Thương thảo & ký kết</b> = MS22 (vòng thương thảo email, AI kiểm tra dự thảo — Not OK thì làm lại với NCC / sửa nội bộ, ký nháy TTMS + ĐVSD, Thủ trưởng VHT ký, gửi NCC ký VContract / giấy); <b>Tiến độ</b> = MS23 tổng quan (AI đọc HĐ trích mốc, đôn đốc giao hàng, cập nhật ngày thực tế); <b>Bàn giao & nghiệm thu</b> = MS23.02 / 23.03; <b>Văn bản phát sinh</b> = MS23.01; <b>Thanh lý</b> = MS23.04; <b>Thanh toán</b> = MS24 (hồ sơ thanh toán → đề nghị chuyển tiền ký 4 cấp → thanh toán → đồng bộ SAP).',
         'Bản đã ký là <b>bất biến</b>; thay đổi sau ký chỉ bằng phụ lục (MS23.01). Kiểm soát điều chỉnh: giá trị sau điều chỉnh không vượt giá gói thầu / giá trị nguồn; thời gian phù hợp dự án — validate khi lập phụ lục.',
         'So sánh phiên bản dự thảo / phụ lục = DEV-1 (như ĐXMS). Đồng bộ SAP = tích hợp tài chính (chưa giao PIC).',
@@ -1432,7 +1437,7 @@
           + 'Hàng hóa: Xuất Excel thay Tải mẫu Phụ lục 1. Văn bản phát sinh: bỏ Kiểm soát điều chỉnh (kiểm giá trị ở hộp thoại Thêm phụ lục). Tài liệu: bỏ dòng chú thích. Thanh lý: nút <b>Tạo BB thanh lý</b> khi hợp đồng yêu cầu thanh lý, đã giao đủ, chưa có hồ sơ thanh lý và MS23.04 không tự khởi tạo (hợp đồng nhập từ hệ thống cũ) — thật: message khởi tạo MS23.04 như G1 (GIẢ LẬP P-HD-14); HĐ khung: khi mọi HĐ PO xong. '
           + 'Đơn hàng ĐH-… của hệ thống cũ là HĐ PO của HĐ khung, mở màn này (GIẢ LẬP P-HD-16).',
       ],
-      q: ['P-80', 'P-273', 'P-274', 'P-HD-01', 'P-HD-02', 'P-HD-04', 'P-HD-05', 'P-HD-06', 'P-HD-08', 'P-HD-09', 'P-HD-13', 'P-HD-14', 'P-HD-16', 'P-161', 'P-120', 'P-135', 'P-136', 'P-138', 'P-139', 'P-140', 'P-141', 'P-142', 'P-143', 'P-147', 'P-122', 'P-123', 'P-171', 'P-173', 'P-178', 'P-179'], src: 'task-management/components/task-create (mode detail) · /task-management/detail/:id',
+      q: ['P-80', 'P-273', 'P-274', 'P-HD-01', 'P-HD-02', 'P-HD-04', 'P-HD-05', 'P-HD-06', 'P-HD-08', 'P-HD-09', 'P-HD-13', 'P-HD-14', 'P-HD-16', 'P-HD-17', 'P-161', 'P-120', 'P-135', 'P-136', 'P-138', 'P-139', 'P-140', 'P-141', 'P-142', 'P-143', 'P-147', 'P-122', 'P-123', 'P-171', 'P-173', 'P-178', 'P-179'], src: 'task-management/components/task-create (mode detail) · /task-management/detail/:id',
     };
     const warn = [];
     if (h.held) warn.push(['error', h.held]);
@@ -1519,14 +1524,14 @@
       const f = fwOfH(h), P = posOf(h.code), c = called(f), left = r2(f.value - c), pct = f.value ? Math.round(c / f.value * 100) : 0, used = usedMap();
       const lines = fwLines(h).map((r) => [r.name, r.full, r2(usedKey(used, r.key))]);
       const sum = (fn) => r2(P.reduce((s0, x) => s0 + fn(x), 0));
-      return k.card('Giá trị HĐ khung', `<div class="ginfo c3">${k.kv('Giá trị khung', vndT(f.value))}${k.kv('Đã gọi (tổng HĐ PO)', vnd(c) + ' VNĐ (' + pct + '%)')}${k.kv('Còn lại', vndT(left))}
+      return k.card('Giá trị HĐ khung', `<div class="ginfo c3">${k.kv('Giá trị khung', vndT(f.value))}${k.kv('Giá trị PO đã ký', vnd(c) + ' VNĐ (' + pct + '%)')}${k.kv('Giá trị còn lại', vndT(left))}
           ${k.kv('Đã nghiệm thu (các HĐ PO)', vndT(sum(accSum)))}${k.kv('Đã thanh toán (các HĐ PO)', vndT(sum(paidSum)))}${k.kv('Hiệu lực', `${esc(f.from)} – ${esc(f.to)}`)}</div>
           <div class="hd-bar" role="img" aria-label="Đã gọi ${pct}%"><span style="width:${pct}%"></span></div>`)
         + k.card('Danh sách HĐ PO', k.table([['Mã hợp đồng', 150], ['Ngày tạo', 110], ['Tên hợp đồng', 340], ['Giá trị (VNĐ)', 150, 'r'], ['Đã nghiệm thu (VNĐ)', 160, 'r'], ['Đã thanh toán (VNĐ)', 160, 'r'], ['Tiến độ', 170, 'c'], ['Trạng thái', 180, 'c']], P,
           (x) => `<td><a class="link" data-go="hop-dong/${encodeURIComponent(x.code)}">${esc(x.code)}</a></td><td class="num">${esc(x.created)}</td><td>${k.clamp(x.title)}</td><td class="r num">${vnd(x.value)}</td>
             <td class="r num">${vnd(accSum(x))}</td><td class="r num">${vnd(paidSum(x))}</td><td class="c">${badge(...prog(x))}</td><td class="c">${badge(...HD_ST[stOf(x)])}</td>`),
           P.some((x) => x.legacy) ? `${P.length} HĐ PO — gồm đơn hàng nhập từ hệ thống cũ` : `${P.length} HĐ PO`)
-        + (lines.length ? k.card('Đã gọi theo hạng mục khung', k.table([['Hạng mục HĐ khung', 380], ['Giá trị khung (VNĐ)', 170, 'r'], ['Đã gọi (VNĐ)', 150, 'r'], ['Còn lại (VNĐ)', 150, 'r']], lines,
+        + (lines.length ? k.card('Đã gọi theo hạng mục khung', k.table([['Hạng mục HĐ khung', 380], ['Giá trị khung (VNĐ)', 170, 'r'], ['Giá trị PO đã ký (VNĐ)', 170, 'r'], ['Giá trị còn lại (VNĐ)', 160, 'r']], lines,
           (r) => `<td>${k.clamp(r[0])}</td><td class="r num">${vnd(r[1])}</td><td class="r num">${vnd(r[2])}</td><td class="r num">${vnd(r2(r[1] - r[2]))}</td>`)) : '');
     };
     /* HĐ PO không thương thảo, không ký riêng: áp dụng điều khoản của HĐ khung đã ký (kế thừa đối tác, căn cứ, đơn giá, điều kiện thanh toán, bảo đảm). */
@@ -1674,34 +1679,43 @@
           (d) => `<td>${k.clamp(d[0])}</td><td><span class="diff-old">${esc(d[1])}</span></td><td><span class="diff-new">${esc(d[2])}</span></td>`)) : '');
     };
     const tTl = () => {
-      const l = h.liq;
-      /* 03/12: thanh lý HĐ khung khi mọi HĐ PO đã Hoàn thành / Hủy (nghiệm thu, thanh toán xong ở từng PO — HD-NOTE Note 5); biên bản tổng hợp giá trị thực hiện các PO. */
+      const l = h.liq, pid = Flow.state.persona, isPhd = pid === 'phd' || D.allAccess(pid), yc = tlYcOf(h);
+      /* [Kho comment 10/12 Nhi #522] điều kiện thanh lý không cố định — tùy điều khoản từng hợp đồng: Thông tin thanh lý gồm Yêu cầu lập biên bản thanh lý (Có / Không, trường của hợp đồng — T108 L2),
+         Điều kiện thanh lý (chữ trích từ điều khoản hợp đồng — GIẢ LẬP P-HD-17), Thời hạn thanh lý (như Mốc biên bản). Hệ thống vẫn kiểm điều kiện tối thiểu trước khi cho tạo yêu cầu (#509, người dùng 04/12). */
+      const ms = milestones(h).find((x) => x[0] === 'Biên bản thanh lý');
+      const info = (btn, note) => `<section class="vcard pad24" data-hd-tl-info><div class="vcard-h"><h3>Thông tin thanh lý</h3>${btn || ''}</div><div class="ginfo c3">
+          ${k.kv('Yêu cầu lập biên bản thanh lý', yc ? 'Có' : 'Không')}${k.kv('Thời hạn thanh lý', yc ? esc(ms ? ms[1] : '30 ngày kể từ khi hết hạn hợp đồng') + (ms && ms[2] ? ` (dự kiến ${esc(ms[2])})` : '') : null)}${k.kv('Ngày hết hạn hợp đồng', h.end ? esc(h.end) : null)}
+          ${k.kv('Điều kiện thanh lý', esc(tlDkOf(h)), 'span3')}</div>${note ? `<p class="cap" data-hd-tl-note>${note}</p>` : ''}</section>`;
+      const btn = (ok) => (isPhd ? `<button type="button" class="vbtn primary" data-hd-tlnew="${esc(h.code)}"${ok ? '' : ' disabled'}>${icon('add')} Tạo yêu cầu thanh lý</button>` : '');
+      /* [Kho comment 10/12 Nhi #519–#521] Hồ sơ thanh lý: Mã hồ sơ để theo dõi công việc, Trạng thái hồ sơ (Đang xử lý / Hoàn thành) và Bước hiện tại của hồ sơ MS23.04 đang chạy trong Việc của tôi;
+         bỏ Tình trạng (#521), Trạng thái dữ liệu thay bằng Trạng thái hồ sơ (#520). Thật: đọc từ hồ sơ MS23.04 theo mã hợp đồng. */
+      const liqCard = () => { const cs = csAll(h, 'MS23.04')[0], done = !!l.closed;
+        return k.card('Hồ sơ thanh lý', `<div class="ginfo c3">${k.kv('Mã hồ sơ', esc(l.file[0]))}${k.kv('Ngày lập', esc(l.file[1]))}${k.kv('Trạng thái hồ sơ', done ? badge('Hoàn thành', 'success') : badge('Đang xử lý', 'info'))}
+          ${k.kv('Bước hiện tại', done ? null : esc((cs && cs.step) || l.step || csStep('MS23.04')))}${k.kv('Giá trị quyết toán cuối cùng', vndT(l.final))}${k.kv('Biên bản thanh lý', done ? `<a class="link-red" href="#" data-dl="BB-thanh-ly-${esc(h.code)}.pdf">BB-thanh-ly-${esc(h.code)}.pdf</a>` : null)}</div>`,
+          done ? 'Dữ liệu hợp đồng đã khoá chỉnh sửa' : 'Công việc của hồ sơ chạy trong Việc của tôi theo quy trình Thanh lý hợp đồng (MS23.04)'); };
+      /* 03/12: thanh lý HĐ khung khi mọi HĐ PO đã Hoàn thành / Hủy (nghiệm thu, thanh toán xong ở từng PO — HD-NOTE Note 5); biên bản tổng hợp giá trị thực hiện các PO.
+         #519: nút Tạo yêu cầu thanh lý luôn hiện với Phòng Hợp đồng khi HĐ khung đang hiệu lực, chỉ bấm được khi mọi HĐ PO đã xong. */
       if (h.kindK === 'TTK') {
         const P = posOf(h.code), open = P.filter((x) => !['DONG', 'CD'].includes(x.st)), done = r2(P.filter((x) => x.st === 'DONG').reduce((s0, x) => s0 + x.value, 0));
-        return caseCard(h, 'MS23.04') + k.card('Điều kiện thanh lý HĐ khung', k.table([['HĐ PO', 150], ['Tên hợp đồng', 360], ['Giá trị (VNĐ)', 150, 'r'], ['Trạng thái', 180, 'c'], ['Điều kiện', 170, 'c']], P,
+        return caseCard(h, 'MS23.04') + info(!l && h.st === 'TH' ? btn(!open.length) : '', l ? '' : open.length ? `Tạo yêu cầu thanh lý khi mọi HĐ PO đã Hoàn thành hoặc Hủy — còn ${open.length} HĐ PO đang thực hiện.` : 'Mọi HĐ PO đã hoàn thành — Phòng Hợp đồng tạo yêu cầu thanh lý HĐ khung (MS23.04).')
+          + k.card('HĐ PO thuộc HĐ khung', k.table([['HĐ PO', 150], ['Tên hợp đồng', 360], ['Giá trị (VNĐ)', 150, 'r'], ['Trạng thái', 180, 'c'], ['Điều kiện', 170, 'c']], P,
             (x) => `<td><a class="link" data-go="hop-dong/${encodeURIComponent(x.code)}">${esc(x.code)}</a></td><td>${k.clamp(x.title)}</td><td class="r num">${vnd(x.value)}</td><td class="c">${badge(...HD_ST[stOf(x)])}</td>
               <td class="c">${['DONG', 'CD'].includes(x.st) ? badge('Đã hoàn thành', 'success') : badge('Chưa hoàn thành', 'warning')}</td>`),
             `Giá trị thực hiện (HĐ PO hoàn thành): ${vndT(done)} / giá trị khung ${vndT(h.value)}`)
-          + (l ? k.card('Hồ sơ thanh lý', `<div class="ginfo c3">${k.kv('Mã hồ sơ thanh lý', esc(l.file[0]))}${k.kv('Ngày lập', esc(l.file[1]))}${k.kv('Tình trạng', esc(l.file[2]))}</div>`)
-            : k.emptyCard('Thanh lý HĐ khung', open.length ? `Thanh lý HĐ khung mở khi mọi HĐ PO đã Hoàn thành hoặc Hủy — còn ${open.length} HĐ PO đang thực hiện.` : 'Mọi HĐ PO đã hoàn thành — Phòng Hợp đồng lập hồ sơ thanh lý HĐ khung (MS23.04).')
-            + (!open.length && h.st === 'TH' && (Flow.state.persona === 'phd' || D.allAccess(Flow.state.persona)) ? `<div class="r mt8"><button type="button" class="vbtn primary" data-hd-tlnew="${esc(h.code)}">${icon('add')} Tạo hồ sơ thanh lý</button></div>` : ''));
+          + (l ? liqCard() : '');
       }
-      /* [Kho comment 03/12 Nhi #481] nút Tạo BB thanh lý (Phòng Hợp đồng): hợp đồng yêu cầu biên bản thanh lý, đã giao đủ, chưa có hồ sơ thanh lý và không có hồ sơ nghiệm thu MS23.03
-         trên hệ thống (nhập từ hệ thống cũ — MS23.04 không được khởi tạo tự động ở G1). Thật: gửi message khởi tạo MS23.04 theo mã hợp đồng, cùng message G1 dùng (P-HD-14). */
-      /* [Kho comment 04/12 Nhi #509] khởi tạo luồng thanh lý ở đây: bảng điều kiện thanh lý (tlCond — mọi đợt bàn giao, nghiệm thu, thanh toán đã xong, người dùng 04/12)
-         + nút Tạo hồ sơ thanh lý (Phòng Hợp đồng) — chỉ bấm được khi đủ điều kiện; khởi tạo hồ sơ MS23.04. HĐ-2026-0052 giữ luồng MS23.03 G1 → MS23.04. */
-      const pid = Flow.state.persona, manual = !l && h.code !== RUN && h.kindK !== 'PO' && ['TH', 'TL'].includes(h.st);
-      const cond = manual ? tlCond(h) : [], ok = cond.every((c) => c[1]), isPhd = pid === 'phd' || D.allAccess(pid);
+      /* [Kho comment 03/12 Nhi #481] hợp đồng nhập từ hệ thống cũ (không có MS23.03 — MS23.04 không tự khởi tạo ở G1): Phòng Hợp đồng tạo yêu cầu thanh lý — message khởi tạo MS23.04 như G1 (P-HD-14).
+         [Kho comment 04/12 Nhi #509] chỉ bấm được khi mọi đợt bàn giao, nghiệm thu, thanh toán đã xong (tlCond); #522: không hiện bảng nghĩa vụ cố định — chỉ ghi các điều kiện còn thiếu. */
+      const manual = !l && h.code !== RUN && h.kindK !== 'PO' && ['TH', 'TL'].includes(h.st);
+      const cond = manual ? tlCond(h) : [], ok = cond.every((c) => c[1]), miss = cond.filter((c) => !c[1]).map((c) => c[0].charAt(0).toLowerCase() + c[0].slice(1));
       const docs = [].concat(h.neg ? h.neg.rounds.filter((r) => r[5]).map((r) => ['Biên bản thương thảo vòng ' + r[0], r[1]]) : [], h.no ? [['Hợp đồng ' + h.no + ' (bản chính thức)', h.sign]] : [],
         (h.dl || []).filter((d) => d[3]).map((d) => ['Biên bản bàn giao ' + d[0], d[3]]), (h.acc || []).map((a) => ['Biên bản nghiệm thu ' + a[0], a[2]]),
         (h.pays || []).map((p) => ['Hồ sơ thanh toán ' + p[0], p[8] || '-']), (h.docs || []).map((d) => [d[0] + ' ' + d[1], d[2]]), l && l.file ? [['Hồ sơ thanh lý ' + l.file[0], l.file[1]]] : []);
-      return caseCard(h, 'MS23.04') + (l ? k.card('Điều kiện thanh lý', k.table([['Nghĩa vụ', 520], ['Kết quả', 160, 'c']], l.cond, (c) => `<td>${esc(c[0])}</td><td class="c">${c[1] ? badge('Đã hoàn thành', 'success') : badge('Chưa hoàn thành', 'warning')}</td>`))
-          + k.card('Hồ sơ thanh lý', `<div class="ginfo c3">${k.kv('Mã hồ sơ thanh lý', esc(l.file[0]))}${k.kv('Ngày lập', esc(l.file[1]))}${k.kv('Tình trạng', esc(l.file[2]))}
-            ${k.kv('Giá trị quyết toán cuối cùng', vndT(l.final))}${k.kv('Biên bản thanh lý', l.closed ? `<a class="link-red" href="#" data-dl="BB-thanh-ly-${esc(h.code)}.pdf">BB-thanh-ly-${esc(h.code)}.pdf</a>` : null)}${k.kv('Trạng thái dữ liệu', l.closed ? badge('Đã khoá chỉnh sửa', 'default') : badge('Đang mở', 'info'))}</div>`)
-        : manual ? `<section class="vcard pad24" data-hd-tl-cond><div class="vcard-h"><h3>Điều kiện thanh lý</h3>${isPhd ? `<button type="button" class="vbtn primary" data-hd-tlnew="${esc(h.code)}"${ok ? '' : ' disabled'}>${icon('add')} Tạo hồ sơ thanh lý</button>` : ''}</div>
-          ${k.table([['Nghĩa vụ', 520], ['Kết quả', 160, 'c']], cond, (c) => `<td>${esc(c[0])}</td><td class="c">${c[1] ? badge('Đã hoàn thành', 'success') : badge('Chưa hoàn thành', 'warning')}</td>`)}
-          <p class="cap">${ok ? 'Hợp đồng đủ điều kiện thanh lý.' : 'Tạo hồ sơ thanh lý khi mọi đợt bàn giao, nghiệm thu, thanh toán đã hoàn thành.'}</p></section>`
-        : k.emptyCard('Thanh lý hợp đồng', tlYcOf(h) ? 'Hồ sơ thanh lý (MS23.04) tự lập khi biên bản nghiệm thu đã hoàn thiện nội dung, chưa cần ký xong.' : 'Hợp đồng không yêu cầu biên bản thanh lý — kết thúc sau khi nghiệm thu, thanh toán đủ các đợt.'))
+      const note = l ? '' : manual ? (ok ? 'Hợp đồng đủ điều kiện tạo yêu cầu thanh lý.' : `Chưa tạo được yêu cầu thanh lý — còn: ${esc(miss.join('; '))}.`)
+        : !yc ? 'Hợp đồng không yêu cầu biên bản thanh lý — kết thúc sau khi nghiệm thu, thanh toán đủ các đợt.'
+        : h.kindK === 'PO' ? 'HĐ PO không thanh lý riêng — thanh lý cùng HĐ khung.'
+        : ['TT', 'KY'].includes(h.st) ? 'Thanh lý lập được sau khi hợp đồng đã ký và thực hiện xong.' : 'Hồ sơ thanh lý (MS23.04) tự lập khi biên bản nghiệm thu đã hoàn thiện nội dung, chưa cần ký xong.';
+      return caseCard(h, 'MS23.04') + info(manual ? btn(ok) : '', note) + (l ? liqCard() : '')
         + `<p class="cap">Hồ sơ vòng đời hợp đồng (${docs.length} văn bản) xem ở tab <b>Tài liệu</b>.</p>`;
     };
     /* T75 B6: checklist hồ sơ của hệ thống cũ → card Danh sách tài liệu (S3 loại 4), thêm Số bản / Loại chứng từ. */
@@ -1713,7 +1727,7 @@
       const bar = `<div class="grid3 mb8">${k.field('Quy trình', vSelect({ id: 'hd-df-src-' + hdNum(h), value: f.src, placeholder: 'Tất cả', searchable: false, options: uq(10), onChange: (x) => { f.src = x; rerender(); } }))}
         ${k.field('Loại tài liệu', vSelect({ id: 'hd-df-type-' + hdNum(h), value: f.type, placeholder: 'Tất cả', options: uq(0), onChange: (x) => { f.type = x; rerender(); } }))}
         ${k.field('Từ khóa', `<input class="vctl" data-hd-df-kw="${esc(h.code)}" placeholder="Loại, số hiệu, nội dung, tên tệp" value="${esc(f.kw)}">`)}</div>`;
-      return `<section class="vcard pad24" data-hd-docs><div class="vcard-h"><h3>Danh sách tài liệu</h3><div class="r"><button type="button" class="vbtn secondary" data-hd-docxls="${esc(h.code)}">${icon('download')} Xuất Excel</button>${!locked ? `<button type="button" class="vbtn secondary" data-hd-upload="${esc(h.code)}">${icon('upload')} Tải lên</button>` : ''}</div></div>${bar}
+      return `<section class="vcard pad24" data-hd-docs><div class="vcard-h"><h3>Danh sách tài liệu</h3><div class="r">${!locked ? `<button type="button" class="vbtn secondary" data-hd-upload="${esc(h.code)}">${icon('upload')} Tải lên</button>` : ''}</div></div>${bar}
         ${k.table([['Quy trình', 220], ['Loại tài liệu', 220], ['Số hiệu văn bản', 190], ['Ngày', 110], ['Cơ quan ban hành / người ký', 280], ['Số tiền (VNĐ)', 150, 'r'], ['Số bản', 90, 'r'], ['Loại chứng từ', 190], ['Ngày sao CC/CT', 130], ['Tệp', 260], ['Ghi chú', 260]], R0,
           (d) => `<td>${k.clamp(d[10])}</td><td>${esc(d[0])}</td><td>${esc(d[1] || '-')}</td><td class="num">${d[2] ? esc(d[2]) : k.dash}</td><td>${k.clamp(d[3])}</td><td class="r num">${d[4] == null ? k.dash : vnd(d[4])}</td><td class="r num">${d[5]}</td><td>${esc(d[6])}</td>
             <td class="num">${d[8] ? esc(d[8]) : k.dash}</td><td>${d[7] ? `<a class="link-red" href="#" data-dl="${esc(d[7])}">${esc(d[7])}</a>` : badge('Chưa có tệp', 'warning')}</td><td>${d[9] ? k.clamp(d[9]) : k.dash}</td>`)}</section>`;
@@ -1879,8 +1893,10 @@
     const h = hdOf(code), P = h.kindK === 'TTK' ? posOf(code) : null;
     const cond = P ? [['Mọi HĐ PO đã Hoàn thành / Hủy', true], ['Giá trị thực hiện các HĐ PO đã đối chiếu', true]]
       : tlCond(h).concat([['Nghĩa vụ bảo hành chuyển sang theo dõi riêng', true]]);
-    const m = vModal({ title: 'Tạo hồ sơ thanh lý', size: 'w780', body: `<p>Lập hồ sơ thanh lý cho hợp đồng <b>${esc(h.code)}</b> — ${esc(h.title)}?</p>
-        ${K().table([['Điều kiện thanh lý', 520], ['Kết quả', 160, 'c']], cond, (c) => `<td>${esc(c[0])}</td><td class="c">${c[1] ? badge('Đã hoàn thành', 'success') : badge('Chưa hoàn thành', 'warning')}</td>`)}`,
+    /* #519 (10/12): Tạo yêu cầu thanh lý — hộp thoại hiện Điều kiện thanh lý của hợp đồng (#522) và kết quả hệ thống kiểm; Xác nhận = khởi tạo hồ sơ MS23.04, việc vào Việc của tôi. */
+    const m = vModal({ title: 'Tạo yêu cầu thanh lý', size: 'w780', body: `<p>Tạo yêu cầu thanh lý cho hợp đồng <b>${esc(h.code)}</b> — ${esc(h.title)}?</p>
+        <div class="ginfo c3 mb8">${K().kv('Điều kiện thanh lý theo hợp đồng', esc(tlDkOf(h)), 'span3')}</div>
+        ${K().table([['Hệ thống kiểm', 520], ['Kết quả', 160, 'c']], cond, (c) => `<td>${esc(c[0])}</td><td class="c">${c[1] ? badge('Đã hoàn thành', 'success') : badge('Chưa hoàn thành', 'warning')}</td>`)}`,
       actions: '<button class="vbtn secondary" data-close>Hủy</button><button class="vbtn primary" id="tl-ok">Xác nhận</button>' });
     m.el.querySelector('#tl-ok').onclick = () => {
       const ad = U.add[code] = U.add[code] || {}, at = Flow.dateOf(Flow.state.clock);
@@ -1888,7 +1904,7 @@
       ad.liq = { cond, file: [cs.code, at, 'Đang lập'], final: P ? r2(P.filter((x) => x.st === 'DONG').reduce((s0, x) => s0 + x.value, 0)) : h.value };
       ad.st = 'TL';
       persist(); m.close();
-      toast(`<b>Thành công</b><br>Tạo hồ sơ thanh lý thành công — hồ sơ ${esc(cs.code)}`);
+      toast(`<b>Thành công</b><br>Tạo yêu cầu thanh lý thành công — hồ sơ ${esc(cs.code)}`);
       rerender();
     };
   }
@@ -2068,7 +2084,7 @@
       match: (f, x) => k.has(x.code, f.code) && k.has(x.title, f.title) && (!x.ncc || f.ncc === x.ncc) && k.inSet(x.st, f.stD) && (!x.hh || f.goodsK === x.hh),
       adv: (txt, sel) => `${txt('code', 'Mã HĐ khung')}${txt('title', 'Tên HĐ khung')}${sel('ncc', 'Đối tác', { options: fwAll().map((f) => ({ value: f.ncc, label: nccName(f.ncc) })) })}
         ${sel('st', 'Trạng thái', { multi: true, searchable: false, options: HD_ST5.map((value) => ({ value, label: HD_ST[value][0] })) })}${sel('hh', 'Loại hàng hóa', { searchable: false, options: GOODS_K.map((x) => ({ value: x, label: x })) })}`,
-      cols: [['Trạng thái', 170, 'c'], ['Hiệu lực', 150, 'c'], ['Mã HĐ khung', 160], ['Tên HĐ khung', 320], ['Đối tác', 240], ['Giá trị khung (VNĐ)', 160, 'r'], ['Đã gọi — HĐ PO (VNĐ)', 170, 'r'], ['Còn lại (VNĐ)', 140, 'r'], ['Thời hạn', 200]],
+      cols: [['Trạng thái', 170, 'c'], ['Hiệu lực', 150, 'c'], ['Mã HĐ khung', 160], ['Tên HĐ khung', 320], ['Đối tác', 240], ['Giá trị khung (VNĐ)', 160, 'r'], ['Giá trị PO đã ký (VNĐ)', 170, 'r'], ['Giá trị còn lại (VNĐ)', 160, 'r'], ['Thời hạn', 200]],
       href: (f) => (f.hd ? 'hop-dong/' : 'thoa-thuan-khung/') + encodeURIComponent(f.code),
       cell: (f) => `<td class="c">${badge(...HD_ST[f.stD])}</td><td class="c">${badge(...fwSt(f))}</td><td><a class="link" data-go="${f.hd ? 'hop-dong' : 'thoa-thuan-khung'}/${encodeURIComponent(f.code)}">${esc(f.code)}</a></td><td>${k.clamp(f.title)}</td><td>${k.clamp(f.nccN)}</td>
         <td class="r num">${m3(f.value)}</td><td class="r num">${m3(called(f))}</td><td class="r num">${m3(r2(f.value - called(f)))}</td><td class="num">${esc(f.from)} – ${esc(f.to)}</td>`,
@@ -2196,7 +2212,6 @@
     const pl1 = t.closest('[data-hd-pl1]');
     if (pl1) { const h = hdOf(pl1.dataset.hdPl1); toast(`<b>Thành công</b><br>Nhập Phụ lục 1: ${h.items.length} dòng hàng hóa hợp lệ, đã cập nhật Part number, hãng, xuất xứ, chủng loại, bảo hành`); return; }
     if (t.closest('[data-hd-upload]')) { toast('<b>Thành công</b><br>Tải lên tài liệu thành công'); return; }
-    if (t.closest('[data-hd-docxls]')) { toast('<b>Thành công</b><br>Xuất Excel danh sách tài liệu thành công'); return; }
     /* [Kho comment 03/12 Nhi #477] tab Hàng hóa: Xuất Excel danh sách hàng hoá theo bộ lọc đang chọn (thay link Tải mẫu Phụ lục 1). */
     if (t.closest('[data-hd-hhxls]')) { toast('<b>Thành công</b><br>Xuất Excel danh sách hàng hoá thành công'); return; }
     const nn = t.closest('[data-hd-newnt]');

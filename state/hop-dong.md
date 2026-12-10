@@ -8,6 +8,7 @@
 
 ## Now
 
+2026-12-10 — `hop-dong/comment-1012` (người tích hợp): 10 comment Nhi 04/12 còn mở #513–#522 (SCR-87 tên cột; Chi tiết hợp đồng: Tài liệu bỏ Xuất Excel, Thanh lý — Thông tin thanh lý theo hợp đồng, Tạo yêu cầu thanh lý, Trạng thái hồ sơ). P-HD-17 mới. VERIFY — npm test, PR / merge / deploy, trả lời + đóng comment.
 2026-12-04 — `hop-dong/comment-0412b` (người tích hợp): 16 comment Nhi 04/12 #496–#511 (SCR-84, 85, 86, 87) theo người dùng "làm như Nhi comment" + quy tắc song song bàn giao / nghiệm thu / thanh toán, thanh lý khi tất cả xong. Q-HD-02 mới. VERIFY — npm test, PR / merge / deploy, rồi trả lời + đóng 16 comment trên kho chung.
 2026-12-04 — `hop-dong/comment-0412` (người tích hợp): 12 comment Nhi còn mở trên kho chung (#421, #424, #473–#478, #480, #481 SCR-86; #483 đơn hàng cũ = HĐ PO; #484 ẩn Mẫu hợp đồng áp dụng — người dùng duyệt 04/12). P-HD-14, 15, 16 mới. VERIFY — chờ npm test, PR / merge / deploy, rồi trả lời + đóng 12 comment trên kho chung.
 2026-12-03 — `hop-dong/mau-theo-hsmt` (người tích hợp, T109 B0c): mẫu hợp đồng theo HSMT khi tạo từ gói thầu (D-169); tờ trình giữ bộ ba. VERIFY — npm test 751 xanh, chờ PR / merge.

@@ -51,6 +51,9 @@
       def: 'GIẢ LẬP — mẫu tự xác định khi Lưu, chỉ xem ở MS22 bước soạn dự thảo; đề xuất Phòng Hợp đồng đổi mẫu ở bước này trước khi gửi đối tác, ghi Lịch sử tác động' },
     'P-HD-16': { scr: 'SCR-86, SCR-87', src: 'Kho comment Nhi #483; P-81 (03/12)', q: 'Đơn hàng ĐH-… của hệ thống cũ chuyển thành HĐ PO: đơn còn đang chạy (Chờ nhà thầu xác nhận, Đang giao) có tiếp tục theo quy trình mới không; "Đã giao đủ" đã qua nghiệm thu chưa; hệ thống cũ có lưu bàn giao / thanh toán theo đơn hàng không',
       def: 'GIẢ LẬP — mỗi đơn hàng là một HĐ PO gắn HĐ khung (mã cũ giữ nguyên, kế thừa dữ liệu khung, hạng mục "Toàn bộ phạm vi"); trạng thái: Chờ nhà thầu xác nhận / Đang giao → Đôn đốc giao hàng (MS23 chờ khởi tạo), Đã giao đủ → Nghiệm thu, Đã thanh toán / Đã hoàn thành → Hoàn thành (ghi một dòng thanh toán đủ giá trị); bàn giao, nghiệm thu cũ để trống' },
+    /* Kho comment 10/12 (Nhi #522). */
+    'P-HD-17': { scr: 'SCR-86', src: 'Kho comment Nhi #522; HD-NOTE Q&A 10; BM-HD-2026', q: 'Điều kiện thanh lý tùy điều khoản từng hợp đồng: trường chữ Điều kiện thanh lý lấy từ đâu (AI trích từ hợp đồng đã ký hay nhập tay khi tạo hợp đồng), ai được sửa; hệ thống có còn kiểm điều kiện tối thiểu (bàn giao, nghiệm thu, thanh toán xong) trước khi cho tạo yêu cầu thanh lý không',
+      def: 'GIẢ LẬP — AI trích điều khoản thanh lý ở MS23 bước 1 cùng Yêu cầu biên bản thanh lý, sửa bằng Sửa thông tin; hợp đồng mẫu chưa có thì hiện câu chung của mẫu trong nước. Hệ thống vẫn kiểm bàn giao, nghiệm thu, thanh toán đã xong (#509, người dùng 04/12; Q-HD-02)' },
   });
   /* T108 L2 (INDEX C20 a, b): MS23.03 cổng G3 — có thanh lý hay không đọc trường Yêu cầu biên bản thanh lý của hợp đồng (HopDong.tlYc: AI trích ở MS23, sửa được;
      mẫu 9, 10 không có thanh lý), chốt vào biến hồ sơ tlYc; người dùng ở bước 6 chỉ chọn ký chung / ký riêng. Thật: biến cổng do bộ xử lý hành động của bước 6 đặt từ dữ liệu

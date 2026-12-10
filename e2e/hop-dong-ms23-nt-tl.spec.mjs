@@ -110,7 +110,8 @@ test('Ký riêng: MS23.03 đi hết rồi mới được chuẩn bị thanh lý;
   // Tab Thanh lý; hợp đồng Đã thanh lý, khoá dữ liệu
   await expect(page.locator('[data-hd-cases]')).toContainText(TL);
   await expect(main).toContainText('Hồ sơ thanh lý');
-  await expect(main).toContainText('Đã ký biên bản thanh lý');
+  // #520, #521 (10/12): bỏ Tình trạng — Trạng thái hồ sơ Hoàn thành.
+  await expect(main.locator('section.vcard', { has: page.locator('h3', { hasText: 'Hồ sơ thanh lý' }) })).toContainText('Hoàn thành');
   await expect(page.locator('.hd-alert.info')).toContainText('15/06/2027');
   expect(await main.innerText()).not.toMatch(BA);
   await goto(page, '#/hop-dong');

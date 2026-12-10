@@ -3,6 +3,13 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-12-10 — Kho comment Nhi 04/12 còn mở: SCR-87 tên cột, Chi tiết hợp đồng tab Tài liệu / Thanh lý (#513–#522, nhánh `hop-dong/comment-1012`)
+
+- **SCR-87:** cột Đã gọi — HĐ PO → **Giá trị PO đã ký (VNĐ)**, Còn lại → **Giá trị còn lại (VNĐ)** (#513, #514; cả tab Danh sách HĐ PO). #515 (lọc 5 trạng thái), #516 (Thông tin chung HĐ khung), #517 (phân trang Hàng hóa) đã có từ PR #36 — chỉ thêm test.
+- **SCR-86 Tài liệu:** bỏ nút Xuất Excel (#518).
+- **SCR-86 Thanh lý:** bỏ bảng nghĩa vụ cố định — card **Thông tin thanh lý**: Yêu cầu lập biên bản thanh lý, Thời hạn thanh lý, **Điều kiện thanh lý** theo điều khoản hợp đồng (#522, GIẢ LẬP **P-HD-17**); hệ thống vẫn kiểm bàn giao / nghiệm thu / thanh toán xong (#509) và ghi điều còn thiếu. Nút **Tạo yêu cầu thanh lý** cho cả HĐ khung (mờ tới khi mọi HĐ PO xong) → hồ sơ MS23.04 vào Việc của tôi (#519). Hồ sơ thanh lý: Mã hồ sơ, **Trạng thái hồ sơ**, **Bước hiện tại**; bỏ Tình trạng, Trạng thái dữ liệu (#520, #521).
+- e2e `hop-dong-comment-1012.spec.mjs`; sửa 3 ca cũ theo tên cột / nút mới.
+
 ## 2026-12-04 — Kho comment Nhi 04/12: 16 comment Danh sách / Thêm mới / Chi tiết hợp đồng, HĐ khung (#496–#511, nhánh `hop-dong/comment-0412b`)
 
 - **Người dùng 04/12:** làm theo comment Nhi; bàn giao, nghiệm thu, thanh toán của một hợp đồng chạy **song song**, thanh toán (tạm ứng) lập được ngay sau ký; thanh lý chỉ khi mọi đợt bàn giao, nghiệm thu, thanh toán đã xong.
