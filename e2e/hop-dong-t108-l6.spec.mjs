@@ -25,7 +25,7 @@ test('SCR-87 HĐ khung & HĐ PO: khung nhập từ hệ thống cũ là HĐ Khun
   await expect(page.locator('.pg-title')).toHaveText('Danh sách HĐ khung');
   await expect(page.locator('.sidebar, nav').first()).toContainText('HĐ khung & HĐ PO');
   await expect(page.locator('main thead')).toContainText('Mã HĐ khung');
-  await expect(page.locator('main thead')).toContainText('Đã gọi — HĐ PO (VNĐ)');
+  await expect(page.locator('main thead')).toContainText('Giá trị PO đã ký (VNĐ)'); // #514 (10/12)
   // Khung cũ có trong Danh sách hợp đồng, Loại HĐ Khung; lĩnh vực dịch vụ → mẫu 4.
   expect(await page.evaluate(() => ['TTK-2026-0003', 'TTK-2026-0005'].map((c) => { const h = HopDong.find(c); return [h.kindK, h.legacy, h.mau, HopDong.fieldOf(c)]; })))
     .toEqual([['TTK', true, '2', 'Hàng hóa'], ['TTK', true, '4', 'Phi tư vấn']]);

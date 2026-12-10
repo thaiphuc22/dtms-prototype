@@ -152,15 +152,15 @@ test('#509: Thanh lý — bảng điều kiện; chỉ tạo hồ sơ thanh lý 
   await fresh(page, '#/hop-dong/' + HD);
   await as(page, 'phd');
   await tab(page, 'tl');
-  const c = page.locator('[data-hd-tl-cond]');
-  await expect(c.locator('tbody tr', { hasText: 'bàn giao' })).toContainText('Chưa hoàn thành');
+  // #522 (10/12): không còn bảng nghĩa vụ cố định — dòng ghi điều kiện còn thiếu.
+  await expect(page.locator('[data-hd-tl-note]')).toContainText('mọi đợt bàn giao');
   await expect(page.locator('[data-hd-tlnew]')).toBeDisabled();
   await go(page, '#/hop-dong/' + encodeURIComponent('HĐ-2026-0027'));
   await tab(page, 'tl');
   await expect(page.locator('[data-hd-tlnew]')).toBeEnabled();
   await page.locator('[data-hd-tlnew]').click();
   await page.locator('.vmodal #tl-ok').click();
-  expect(await lastToast(page)).toContain('Tạo hồ sơ thanh lý thành công');
+  expect(await lastToast(page)).toContain('Tạo yêu cầu thanh lý thành công');
   await expect(card(page, 'Hồ sơ thanh lý')).toContainText('HSTL-');
   await expect(page.locator('[data-hd-tlnew]')).toHaveCount(0);
   expect(page.errors).toEqual([]);

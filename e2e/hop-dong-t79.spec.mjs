@@ -54,7 +54,7 @@ test('SCR-86: PAC / FAC, người phụ trách, Loại chi phí, ID / Mô tả, 
   await tab(page, code, 'pay');
   await expect(m.locator('.vcard', { hasText: 'Phòng Hợp đồng cung cấp ở bước 5' })).toContainText('HĐGTGT-2026-0109B');
   await tab(page, code, 'doc');
-  for (const t of ['Ngày sao CC/CT', 'Ghi chú', 'Chứng nhận xuất xứ (CO)', 'Bản sao chứng thực', 'Xuất Excel']) await expect(m).toContainText(t);
+  for (const t of ['Ngày sao CC/CT', 'Ghi chú', 'Chứng nhận xuất xứ (CO)', 'Bản sao chứng thực']) await expect(m).toContainText(t); // #518 (10/12): bỏ Xuất Excel tab Tài liệu
   // Hợp đồng dịch vụ: nghiệm thu dịch vụ, không XNK, không PAC
   await tab(page, 'HĐ-2025-0152', 'td');
   await expect(m).toContainText('Biên bản nghiệm thu dịch vụ');
