@@ -5,7 +5,7 @@ import { fresh } from './helpers.mjs';
 
 const BA = /SCR-|UC-|DTMS_CN|task 0|Prototype|minh hoạ|GIẢ LẬP/;
 // Review 07/12: Nợ hàng theo phiếu NXK làm lại theo Blueprint (qlts/no-hang, #549), thêm Theo dõi hàng ký gửi kho (qlts/ky-gui, #553), bỏ Hàng hoá / Đơn vị tính (#546).
-const ROUTES = ['qlts/muon-tra', 'qlts/lay-truoc', 'qlts/no-hang', 'qlts/ky-gui', 'qlts/hang-hoa', 'qlts/kho', 'qlts/ton-kho', 'qlts/viec-cua-toi', 'qlts/bao-cao/muon-tra', 'qlts/bao-cao/muon-tra/tat-ca', 'qlts/bao-cao/lay-truoc', 'qlts/bao-cao/no-hang'];
+const ROUTES = ['qlts/muon-tra', 'qlts/lay-truoc', 'qlts/no-hang', 'qlts/ky-gui', 'qlts/hang-hoa', 'qlts/kho', 'qlts/ton-kho', 'qlts/bao-cao/muon-tra', 'qlts/bao-cao/muon-tra/tat-ca', 'qlts/bao-cao/lay-truoc', 'qlts/bao-cao/no-hang'];
 const DETAIL_LISTS = ['qlts/muon-tra', 'qlts/lay-truoc', 'qlts/no-hang', 'qlts/ky-gui', 'qlts/kho'];
 const ROW_LINK = 'main .vtable tbody tr a.link[data-go^="qlts/"]';
 
@@ -187,7 +187,7 @@ test('Lấy hàng trước (review 08/12): Đề tài / ĐXMS / Hợp đồng ch
   await expect(page.locator('[data-qf="order"], [data-qf="projectOther"], [data-vsel="qf-reason"]')).toHaveCount(0);
   await expect(page.locator('form[data-qlts-form]')).not.toContainText('Nhận từ đơn hàng');
   // #535–#537 + P-QLTS-18: cột Ký mã hiệu nhà sản xuất, Mã Sloc, Đối tác giao, Ngày giao hàng dự kiến
-  for (const t of ['Ký mã hiệu nhà sản xuất', 'Mã Sloc (kho nhập)', 'Đối tác giao', 'Ngày giao hàng dự kiến']) await expect(page.locator('form[data-qlts-form] .vtable thead').first()).toContainText(t);
+  for (const t of ['Ký mã hiệu nhà sản xuất', 'Kho nhập (Mã Sloc)', 'Đối tác giao', 'Ngày giao hàng dự kiến']) await expect(page.locator('form[data-qlts-form] .vtable thead').first()).toContainText(t);
   // #563: Huỷ · Lưu nháp · Xuất biên bản · Gửi duyệt
   for (const t of ['Lưu nháp', 'Xuất biên bản', 'Gửi duyệt']) await expect(page.locator('form[data-qlts-form] button[type="submit"]', { hasText: t })).toHaveCount(1);
   await pick(page, 'qf-unit', 'Trung tâm Vô tuyến');
@@ -315,10 +315,7 @@ test('Lấy hàng trước: giao hàng không vượt SL yêu cầu (#544) → B
   await page.getByText('Lịch sử phê duyệt', { exact: true }).click();
   await expect(page.locator('main')).toContainText('Bổ sung đối tác giao và ngày giao dự kiến');
   await as(page, 'ngoc');
-  await go(page, 'qlts/viec-cua-toi');
-  const t = page.locator('main .vtable tbody tr', { hasText: 'LT-000010' });
-  await expect(t).toContainText('Sửa và gửi lại');
-  await t.locator('a.link').click();
+  await go(page, 'qlts/lay-truoc/LT-000010/edit'); // D-183: không có Việc của tôi, người lập mở lại phiếu từ danh sách
   await expect(page).toHaveURL(/LT-000010\/edit$/);
   await expect(page.locator('form[data-qlts-form] button[type="submit"]').last()).toHaveText('Gửi duyệt'); // #563–#565
   await save(page);
@@ -541,27 +538,13 @@ test('Quản lý kho: thêm kho (trùng mã bị chặn), sửa tên, ngừng kh
   expect(page.errors).toEqual([]);
 });
 
-test('Việc của tôi: TTMS thấy việc duyệt (#551–#553); Thủ kho thấy giao hàng, đôn đốc, nợ hàng NXK, ký gửi; mở việc tới đúng phiếu', async ({ page }) => {
+test('D-183: QLTS không có Việc của tôi — menu không có, route cũ về Mượn trả; TTMS mở sẵn tab Chờ duyệt', async ({ page }) => {
   await fresh(page, '#/qlts/viec-cua-toi');
-  const kw = async (t) => { await page.locator('#qviec-kw').fill(t); await page.locator('#qviec-kw').press('Enter'); };
+  await expect(page).toHaveURL(/#\/qlts\/muon-tra$/);
+  await expect(page.locator('.sb-nav')).not.toContainText('Việc của tôi');
   await as(page, 'lan');
-  await kw('Duyệt phiếu');
-  for (const c of ['MT-000014', 'MT-000015', 'LT-000008', 'LT-000010', 'KG-000006']) await expect(page.locator('main .vtable tbody')).toContainText(c);
-  await as(page, 'thukho');
-  await kw('Đôn đốc trả hàng');
-  await expect(page.locator('main .vtable tbody')).toContainText('Đôn đốc trả hàng quá hạn');
-  await kw('Duyệt phiếu');
-  await expect(page.locator('main .vtable tbody tr', { hasText: 'Duyệt phiếu' })).toHaveCount(0);
-  await kw('MT-000014');
-  await expect(page.locator('main .vtable tbody tr', { hasText: 'Giao hàng theo phiếu mượn' })).toHaveCount(0); // chưa duyệt thì chưa giao
-  await kw('Giao hàng nợ');
-  const r = page.locator('main .vtable tbody tr', { hasText: 'Giao hàng nợ theo phiếu' });
-  expect(await r.count()).toBeGreaterThan(0);
-  await r.first().locator('a.link').click();
-  await expect(page).toHaveURL(/#\/qlts\/no-hang\/NH-00000\d$/);
-  await go(page, 'qlts/viec-cua-toi');
-  await kw('ký gửi');
-  await expect(page.locator('main .vtable tbody')).toContainText('KG-000004');
+  await expect(page.locator('[data-qlts-mttab="CHO"]')).toHaveClass(/on/);
+  for (const c of ['MT-000014', 'MT-000015']) await expect(page.locator('main .vtable tbody')).toContainText(c);
   expect(page.errors).toEqual([]);
 });
 
@@ -580,6 +563,34 @@ test('Công nợ: mặc định chỉ dòng còn nợ; bỏ tích hiện thêm d
   await expect(nav).toContainText('Công nợ');
   for (const t of ['Công nợ mượn trả', 'Công nợ lấy hàng trước', 'Công nợ theo phiếu NXK']) await expect(nav).toContainText(t);
   await expect(nav).not.toContainText('Báo cáo');
+  expect(page.errors).toEqual([]);
+});
+
+test('SRS 58 (T124 B0, RP-BR11): Công nợ phân biệt đóng thủ công — mượn trả có SL hỏng / mất + Hình thức đóng; lấy hàng trước chỉ phiếu đã duyệt; nợ NXK có SL không giao (đóng)', async ({ page }) => {
+  await fresh(page, '#/qlts/bao-cao/muon-tra/tat-ca');
+  await as(page, 'thukho');
+  await page.locator('[data-qlts-only="mt"]').uncheck();
+  const head = page.locator('main .vtable thead');
+  for (const t of ['SL hỏng / mất', 'Hình thức đóng']) await expect(head).toContainText(t);
+  await page.locator('#qrmt-kw').fill('Vòng đeo tay chống tĩnh điện');
+  await page.locator('#qrmt-kw').press('Enter');
+  const row = page.locator('main .vtable tbody tr').first();
+  await expect(row).toContainText('Thủ công');
+  const hdrs = await head.locator('th').allInnerTexts(), cells = await row.locator('td').allInnerTexts();
+  const col = (t) => cells[hdrs.findIndex((h) => h.trim() === t)];
+  expect(Number(col('SL hỏng / mất'))).toBe(4);
+  expect(Number(col('SL trả vật lý')) + Number(col('SL lập phiếu xuất')) + Number(col('SL hỏng / mất')) + Number(col('SL còn nợ'))).toBe(Number(col('SL đã giao')));
+  // Lấy hàng trước: không có dòng của phiếu chưa duyệt
+  await go(page, 'qlts/bao-cao/lay-truoc');
+  await page.locator('[data-qlts-only="lt"]').uncheck();
+  await expect(page.locator('main .vtable thead')).toContainText('Hình thức đóng');
+  const notOk = await page.evaluate(() => Qlts.db().lt.filter((x) => x.appr && x.appr.st !== 'OK').map((x) => x.code));
+  expect(notOk.length).toBeGreaterThan(0);
+  const body = await page.locator('main').innerText();
+  for (const c of notOk) expect(body).not.toContain(c);
+  // Nợ NXK: cột SL không giao (đóng)
+  await go(page, 'qlts/bao-cao/no-hang');
+  await expect(page.locator('main .vtable thead')).toContainText('SL không giao (đóng)');
   expect(page.errors).toEqual([]);
 });
 
@@ -901,6 +912,7 @@ test('Danh mục dùng chung: Quản lý hàng hóa (giữ lại 08/12), kho, t�
   await go(page, 'qlts/ton-kho/' + encodeURIComponent(key));
   await page.locator(`main [data-qlts-tedit]`).click();
   await page.locator('.vmodal [data-qc="qty"]').fill('25');
+  await page.locator('.vmodal [data-qc="reason"]').fill('Kiểm kê lại cuối tháng');
   await page.locator('.vmodal [data-qcat-ok]').click();
   await expect(page.locator('main .ginfo').first()).toContainText('25');
   await page.locator('main [data-qlts-tdel]').click();
@@ -954,5 +966,129 @@ test('T117 Q2, Q3 (09/12): phiếu chỉ có Hợp đồng liên quan nhập kho
   expect(r).toEqual({ doc: 'PNK-2026-1201', log: true, allOut: true, xk1: [3], nk1: 4 });
   await page.getByText('Danh mục hàng hoá', { exact: true }).click();
   await expect(page.locator('main .vcard:has(h3:text-is("Danh mục hàng hoá"))')).toContainText('CT PNK-2026-1201');
+  expect(page.errors).toEqual([]);
+});
+
+test('T119 Q5: sửa số dư bắt buộc lý do, chặn tồn âm và ngày chốt sai, lưu lịch sử điều chỉnh ở thẻ kho', async ({ page }) => {
+  await fresh(page, '#/qlts/ton-kho');
+  await as(page, 'thukho');
+  const key = 'Kho thiết bị đo kiểm — Hòa Lạc|TB-DO-0207';
+  const r = await page.evaluate((k) => { const x = Qlts.stockRows().find((z) => `${z.kho}|${z.mcode}` === k); return { open: x.open, need: x.open - Math.min(x.atKho, x.book) }; }, key);
+  expect(r.need).toBeGreaterThan(0); // mã này đã có xuất / cho mượn → hạ số dư về 0 sẽ làm tồn âm
+  await go(page, 'qlts/ton-kho/' + encodeURIComponent(key));
+  await page.locator('main [data-qlts-tedit]').click();
+  await page.locator('.vmodal [data-qc="qty"]').fill('0');
+  await page.locator('.vmodal [data-qc="date"]').fill('31/12/2026');
+  await page.locator('.vmodal [data-qcat-ok]').click();
+  await expect(page.locator('.vmodal')).toContainText('Bạn cần nhập Lý do điều chỉnh.');
+  await expect(page.locator('.vmodal')).toContainText('không được sau ngày hiện tại');
+  await expect(page.locator('.vmodal')).toContainText('âm');
+  await page.locator('.vmodal [data-qc="qty"]').fill(String(r.open + 2));
+  await page.locator('.vmodal [data-qc="date"]').fill('01/09/2026');
+  await page.locator('.vmodal [data-qc="reason"]').fill('Bổ sung hàng kiểm kê phát hiện thừa');
+  await page.locator('.vmodal [data-qcat-ok]').click();
+  await expect(page.locator('.vmodal')).toHaveCount(0);
+  await expect(page.locator('main')).toContainText('Lịch sử điều chỉnh số dư');
+  await expect(page.locator('main .vtable').last()).toContainText('Bổ sung hàng kiểm kê phát hiện thừa');
+  // Tồn âm: hạ số dư xuống 0 trong khi đã có xuất / cho mượn
+  {
+    await page.locator('main [data-qlts-tedit]').click();
+    await page.locator('.vmodal [data-qc="qty"]').fill('0');
+    await page.locator('.vmodal [data-qc="reason"]').fill('Thử');
+    await page.locator('.vmodal [data-qcat-ok]').click();
+    await expect(page.locator('.vmodal')).toContainText('âm');
+  }
+  expect(page.errors).toEqual([]);
+});
+
+test('T119 Q6: kho dùng ở phiếu lấy hàng trước / nợ hàng NXK không xoá, không ngừng được; Phiếu liên quan đủ 4 loại', async ({ page }) => {
+  await fresh(page, '#/qlts/kho');
+  await as(page, 'thukho');
+  const lt = await page.evaluate(() => { const d = Qlts.db();
+    d.kho.push({ code: 'KHO-T119', name: 'Kho thử T119', type: 'Kho tổng', unit: 'Phòng Quản lý tài sản', keeper: 'thukho', sap: 'S119', addr: 'Hòa Lạc', active: true, note: '', created: '2026-12-01 08:00' });
+    const x = d.lt.find((y) => !y.closed && Qlts.ltStKey(y) !== 'TC'); x.lines[0].kho = 'Kho thử T119';
+    const n = d.nh[0]; n.lines[0][n.kind === 'NHAP' ? 'to' : 'from'] = 'Kho thử T119';
+    return { lt: x.code, nh: n.code }; });
+  await go(page, 'qlts/kho/KHO-T119/edit');
+  await pick(page, 'qf-active', 'Ngừng hoạt động');
+  await save(page);
+  await expect(page.locator('main')).toContainText('lấy hàng trước, nợ hàng NXK hoặc ký gửi chưa đóng');
+  await go(page, 'qlts/kho');
+  await page.locator('main .vtable tbody tr', { hasText: 'KHO-T119' }).locator('[data-qlts-khodel]').click();
+  await expect(page.locator('.vtoast, .toast').last()).toContainText('không xoá được');
+  await go(page, 'qlts/kho/KHO-T119');
+  await expect(page.locator('main')).toContainText('S119');
+  await page.locator('[role="tab"]', { hasText: 'Phiếu liên quan' }).click();
+  for (const t of [lt.lt, lt.nh, 'Phiếu lấy hàng trước', 'Nợ hàng theo phiếu NXK']) await expect(page.locator('main .vtable').last()).toContainText(t);
+  expect(page.errors).toEqual([]);
+});
+
+test('T121 Q2 (D-185): đóng thủ công giao dịch nợ hàng — bắt buộc Lý do + Số chứng từ xử lý; còn nợ về 0, không ghi thẻ kho; tab Đóng hiện Thủ công', async ({ page }) => {
+  await fresh(page, '#/qlts/no-hang');
+  await as(page, 'thukho');
+  const code = await page.evaluate(() => Qlts.db().nh.find((x) => Qlts.nhStKey(x) !== 'DONG' && Qlts.nhLines(x).some((l) => l.owe > 0)).code);
+  await go(page, 'qlts/no-hang/' + code);
+  await page.locator(`[data-qlts-more="nh:${code}"]`).click();
+  await page.locator(`[data-qlts-close="nh:${code}"]`).click();
+  const dlg = page.locator('.vmodal');
+  await expect(dlg).toContainText('Đóng giao dịch');
+  await dlg.locator('[data-qlts-cok]').click();
+  await expect(dlg.locator('[data-qlts-cr-err]')).toBeVisible();
+  await expect(dlg.locator('[data-qlts-cdoc-err]')).toBeVisible();
+  await pick(page, 'qlts-close-r', 'Bên nợ không giao bù, đã xử lý bằng chứng từ khác');
+  await dlg.locator('[data-qlts-cdoc]').fill('BB-DC-2026-015');
+  await dlg.locator('[data-qlts-cok]').click();
+  await expect(page.locator('main .hd-alert')).toContainText('Số chứng từ xử lý BB-DC-2026-015');
+  await expect(page.locator(`[data-qlts-nhgt="${code}"]`)).toHaveCount(0);
+  await expect(page.locator('main')).toContainText('Đóng thủ công');
+  const st = await page.evaluate((c) => { const x = Qlts.db().nh.find((y) => y.code === c); return [Qlts.nhStKey(x), Qlts.nhLines(x).every((l) => l.owe === 0), x.tx.length]; }, code);
+  expect(st[0]).toBe('DONG');
+  expect(st[1]).toBe(true);
+  await go(page, 'qlts/no-hang');
+  await page.locator('[data-qlts-gtabs] .tab', { hasText: 'Đóng' }).click();
+  await expect(page.locator('main .vtable tbody tr', { hasText: code })).toContainText('Thủ công');
+  expect(page.errors).toEqual([]);
+});
+
+test('T122 (D-186): đóng thủ công phiếu ký gửi — bắt buộc Lý do; còn hàng tại kho thì bắt buộc Số chứng từ; tab Đóng, kho hết phiếu chưa đóng', async ({ page }) => {
+  await fresh(page, '#/qlts/ky-gui');
+  await as(page, 'thukho');
+  const code = await page.evaluate(() => Qlts.db().kg.find((x) => Qlts.kgStKey(x) === 'TRA1').code);
+  await go(page, 'qlts/ky-gui/' + code);
+  await page.locator(`[data-qlts-more="kg:${code}"]`).click();
+  await page.locator(`[data-qlts-close="kg:${code}"]`).click();
+  const dlg = page.locator('.vmodal');
+  await expect(dlg).toContainText('Đóng phiếu ký gửi');
+  await dlg.locator('[data-qlts-cok]').click();
+  await expect(dlg.locator('[data-qlts-cr-err]')).toBeVisible();
+  await expect(dlg.locator('[data-qlts-cdoc-err]')).toBeVisible();
+  await pick(page, 'qlts-close-r', 'Hàng còn tại kho đã trả chủ hàng ngoài hệ thống');
+  await dlg.locator('[data-qlts-cdoc]').fill('BB-TRA-KG-2026-07');
+  await dlg.locator('[data-qlts-cok]').click();
+  await expect(page.locator('main .hd-alert')).toContainText('Số chứng từ xử lý BB-TRA-KG-2026-07');
+  await expect(page.locator('[data-qlts-kgtra], [data-qlts-kggui]')).toHaveCount(0);
+  await expect(page.locator('main')).toContainText('SL xử lý khi đóng');
+  const st = await page.evaluate((c) => { const x = Qlts.db().kg.find((y) => y.code === c); return [Qlts.kgStKey(x), Qlts.kgLines(x).every((l) => l.hold === 0)]; }, code);
+  expect(st).toEqual(['DTC', true]);
+  await go(page, 'qlts/ky-gui');
+  await page.locator('[data-qlts-gtab="qkg:DONG"]').click();
+  await expect(page.locator('main .vtable tbody tr', { hasText: code })).toContainText('Đóng thủ công');
+  expect(page.errors).toEqual([]);
+});
+
+test('T122 (D-186): phiếu ký gửi đã duyệt chưa giao — đóng không cần Số chứng từ; người dùng đơn vị không thấy Đóng phiếu', async ({ page }) => {
+  await fresh(page, '#/qlts/ky-gui');
+  const code = await page.evaluate(() => Qlts.db().kg.find((x) => Qlts.kgStKey(x) === 'OK').code);
+  await as(page, 'minh');
+  await go(page, 'qlts/ky-gui/' + code);
+  await expect(page.locator(`[data-qlts-close="kg:${code}"]`)).toHaveCount(0);
+  await as(page, 'thukho');
+  await go(page, 'qlts/ky-gui/' + code);
+  await page.locator(`[data-qlts-more="kg:${code}"]`).click();
+  await page.locator(`[data-qlts-close="kg:${code}"]`).click();
+  await pick(page, 'qlts-close-r', 'Đơn vị không giao hàng ký gửi nữa');
+  await page.locator('.vmodal [data-qlts-cok]').click();
+  await expect(page.locator('.vmodal')).toHaveCount(0);
+  expect(await page.evaluate((c) => Qlts.kgStKey(Qlts.db().kg.find((y) => y.code === c)), code)).toBe('DTC');
   expect(page.errors).toEqual([]);
 });

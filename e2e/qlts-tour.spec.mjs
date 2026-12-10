@@ -10,7 +10,7 @@ const BA = /SCR-|UC-|task \d|Prototype|minh hoạ|GIẢ LẬP|P-QLTS|P-\d{2,3}\b
 for (const n of [1, 2, 3, 4, 5]) {
   const id = `qlts-${n}`;
   test(`Tour ${id}: chạy hết các bước, bước nào cũng thấy phần tử cần chỉ`, async ({ page }) => {
-    await fresh(page, '#/qlts/viec-cua-toi');
+    await fresh(page, '#/qlts/muon-tra');
     await page.locator('#tour-btn').click();
     // Đang ở phân hệ QLTS: danh sách tour mở sẵn tab Quản lý tài sản
     await expect(page.locator('.overlay.tour-menu [data-tour-tab="qlts"]')).toHaveClass(/on/);

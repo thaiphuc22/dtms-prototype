@@ -2,6 +2,37 @@
 
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 
+## 2026-12-10 — Báo cáo công nợ: phân biệt đóng thủ công (T124, D-188)
+
+- SCR-QLTS báo cáo mượn trả (Chi tiết theo hàng hóa): thêm cột **SL hỏng / mất** và **Hình thức đóng** (Thủ công / Tự động).
+- Báo cáo lấy hàng trước: chỉ phiếu **đã duyệt**; Ngày xuất kho ghi "(đóng thủ công)" khi xuất do đóng; cột **Hình thức đóng**.
+- Báo cáo nợ hàng theo phiếu NXK: cột **SL không giao (đóng)**. Căn cứ BP-QLTS RP-BR11; e2e thêm 1 ca T124.
+
+## 2026-12-10 — Ký gửi kho: đóng phiếu thủ công (T122, D-186)
+
+- SCR-QLTS-27: Thao tác khác > **Đóng phiếu** (Thủ kho, phiếu đã duyệt chưa trả hết): hộp thoại liệt kê dòng chưa giao / đang ký gửi; bắt buộc **Lý do đóng** (danh mục `kgCloseReasons`); còn hàng đang ký gửi tại kho thì bắt buộc **Số chứng từ xử lý**; Ghi chú bắt buộc khi Lý do khác.
+- Sau khi đóng: trạng thái **Đóng thủ công** (tab Đóng), dòng "Đóng thủ công", cột **SL xử lý khi đóng**, SL đang ký gửi về 0; không cập nhật giao / trả; không tác động tồn kho; kho hết phiếu chưa đóng thì ngừng hoạt động được.
+- P-QLTS-20 mới (giả lập, chờ khách). e2e thêm 2 ca T122.
+
+## 2026-12-10 — Nợ hàng theo phiếu NXK: đóng giao dịch thủ công (T121 Q2, D-185)
+
+- SCR-QLTS-12: Thao tác khác > **Đóng giao dịch** (Thủ kho, giao dịch chưa Đóng): hộp thoại liệt kê dòng còn nợ; bắt buộc **Lý do đóng** (danh mục `nhCloseReasons`) và **Số chứng từ xử lý**, Ghi chú bắt buộc khi Lý do khác.
+- Sau khi đóng: còn nợ về 0, dòng "Đóng thủ công", cột **SL không giao (đóng)**; không ghi thẻ kho, hết Nợ chờ nhập / chờ xuất; không sửa, không cập nhật giao; thông báo đầu màn + các ô Hình thức / Người / Thời điểm / Lý do / Số chứng từ đóng. Danh sách tab Đóng thêm cột **Hình thức đóng**.
+- P-QLTS-19 mới (giả lập, chờ khách). e2e thêm ca T121 Q2.
+
+## 2026-12-10 — Bỏ Việc của tôi QLTS, duyệt TTMS không chạy BPMN (D-183)
+
+- Bỏ menu + màn **Việc của tôi** (SCR-QLTS-22); route `#/qlts/viec-cua-toi` chuyển về Mượn trả. QLTS không chạy quy trình BPMN nên không sinh công việc.
+- Duyệt / Từ chối của TTMS giữ nguyên trên Chi tiết phiếu, là **thao tác trạng thái của ứng dụng** (không eForm, không luật nút); TTMS tìm phiếu ở tab Chờ duyệt (mượn trả) hoặc bộ lọc Trạng thái (lấy hàng trước, ký gửi). P-QLTS-11 chốt, P-QLTS-16 cập nhật phần "Thật".
+- Tour cụm 5 đổi "Việc của tôi" → "Phiếu chờ duyệt"; e2e thay ca Việc của tôi bằng ca D-183, ca từ chối lấy hàng trước mở lại phiếu từ đường dẫn sửa.
+
+## 2026-12-09 — Danh mục dùng chung: số dư tồn kho không làm tồn âm + lịch sử điều chỉnh; kho đã dùng xét đủ 4 loại phiếu; nhãn Kho (Mã Sloc) (T119 Q4–Q6)
+
+- T119 Q5 (D-182): SCR-QLTS-20 / 21 hộp thoại Sửa số dư bắt buộc **Lý do điều chỉnh**; chặn khi số dư mới làm **tồn sổ sách âm** ở bất kỳ ngày phát sinh nào hoặc **tồn thực tế tại kho âm** (đang cho mượn, giao trước chờ xuất kho); ngày chốt không sau hôm nay, không sau ngày phát sinh đầu tiên (mặc định = ngày đó khi tạo số dư cho dòng đã có phát sinh). Thẻ kho thêm thẻ **Lịch sử điều chỉnh số dư**.
+- T119 Q6: kho **đã dùng** (chặn xoá) và **còn phiếu chưa đóng** (chặn ngừng hoạt động) xét đủ mượn trả, **lấy hàng trước**, **nợ hàng NXK**, ký gửi (trước chỉ mượn trả + ký gửi); đổi tên kho lan sang phiếu lấy hàng trước, nợ hàng; SCR-QLTS-19 tab Phiếu liên quan hiện đủ 4 loại.
+- T119 Q4: nhãn dòng hàng "Mã Sloc" → **Kho (Mã Sloc)** (phiếu mượn), "Mã Sloc (kho nhập)" → **Kho nhập (Mã Sloc)** (lấy hàng trước); danh mục kho "Mã kho SAP" → **Mã kho SAP (Sloc)**.
+- e2e `qlts.spec.mjs` thêm 2 ca T119 (số dư, kho); ca Danh mục dùng chung nhập lý do khi sửa số dư.
+
 ## 2026-12-09 — Lấy hàng trước: đóng thủ công cần chứng từ cho hàng giao trước chưa nhập kho; có Hợp đồng thì nhập kho không cần Mã ĐXMS (T117 Q2, Q3)
 
 - Người dùng chốt 09/12 (T117 Q2, cùng hướng D-179): SCR-QLTS-08 popup Đóng phiếu liệt kê các dòng **đã giao cho đơn vị nhưng chưa nhập kho** (SL đã giao, đã nhập kho, giao trước chưa nhập) và bắt buộc **Số chứng từ xử lý** từng dòng (phiếu nhập / xuất SAP hoặc biên bản); ghi vào Lịch sử cập nhật ("Xử lý giao trước chưa nhập kho"), cột Ngày xuất kho hiện "Đóng thủ công · CT …". Ghi chú bắt buộc khi Lý do khác. Phần đã nhập chưa xuất vẫn ghi một lần xuất kho (P-QLTS-18).

@@ -9,6 +9,10 @@
 
 ## Now
 
+2026-12-10 — `qlts/bo-viec-cua-toi` (T124 B0, D-188 — SRS 58 Báo cáo công nợ): báo cáo phân biệt dữ liệu đóng thủ công (RP-BR11) — mượn trả chi tiết thêm SL hỏng / mất, Hình thức đóng; lấy hàng trước chỉ phiếu đã duyệt, Ngày xuất kho ghi "(đóng thủ công)", Hình thức đóng; nợ hàng NXK thêm SL không giao (đóng). **VERIFY:** npm test 793 đạt; commit cục bộ, chưa push.
+
+2026-12-09 — `qlts/danh-muc-srs` (T119 B0, D-182 — người dùng "Đồng ý toàn bộ theo đề xuất"): Q5 số dư tồn kho không làm tồn âm, lý do + lịch sử điều chỉnh, ràng buộc ngày chốt; Q6 kho đã dùng / còn phiếu chưa đóng xét đủ 4 loại phiếu, tab Phiếu liên quan đủ 4 loại; Q4 nhãn Kho (Mã Sloc). Làm nền cho SRS 56 Danh mục dùng chung QLTS.
+
 2026-12-09 — `qlts/lt-dong-thu-cong` (T117 Q2, Q3 — người dùng "Đồng ý theo đề xuất"): đóng phiếu lấy hàng trước thủ công bắt buộc Số chứng từ xử lý cho hàng đã giao chưa nhập kho; phiếu có Hợp đồng liên quan nhập kho không cần Mã ĐXMS. **VERIFY:** e2e QLTS 27/27 đạt.
 
 2026-12-09 — `qlts/dong-xu-ly-no` (T115, D-179 — người dùng chọn phương án B): đóng phiếu mượn thủ công khi còn nợ phải xử lý **từng dòng còn nợ** — Lập phiếu xuất (Mã phiếu xuất) hoặc **Hỏng / mất** (số biên bản, loại giao dịch mới `HM`); hệ thống ghi giao dịch đủ số còn nợ (tồn sổ sách giảm, hết Đang cho mượn, thẻ kho "Ghi giảm hàng mượn hỏng / mất") rồi mới đóng; Ghi chú bắt buộc khi Lý do khác; khoá `qlts-proto-v8`. **VERIFY:** e2e QLTS 26/26 đạt.
@@ -48,14 +52,14 @@ theo số lượng từng lần nhập / xuất, được thêm trường ghi nh
 | SCR-QLTS-14…16 | Công nợ mượn trả (tab đơn vị / hàng hoá) / lấy hàng trước / theo phiếu NXK | `#/qlts/bao-cao/muon-tra` (`/<đơn vị>`), `/lay-truoc`, `/no-hang` |
 | SCR-QLTS-17…19 | Quản lý kho: danh sách, thêm / sửa, chi tiết | `#/qlts/kho`… |
 | SCR-QLTS-20…21 | Quản lý tồn kho, thẻ kho | `#/qlts/ton-kho`, `/<kho + mã hàng>` |
-| SCR-QLTS-22 | Việc của tôi | `#/qlts/viec-cua-toi` |
+| SCR-QLTS-22 | (bỏ 10/12 D-183) Việc của tôi — QLTS không chạy BPMN | chuyển hướng `#/qlts/muon-tra` |
 | SCR-QLTS-23 | Quản lý hàng hóa (giữ lại 08/12) | `#/qlts/hang-hoa` |
 | SCR-QLTS-24 | (bỏ 07/12 #547) Quản lý đơn vị tính | chuyển hướng `#/qlts/ton-kho` |
-| SCR-QLTS-25…27 | Theo dõi hàng ký gửi kho: danh sách, thêm / sửa, chi tiết (gửi / trả, duyệt) | `#/qlts/ky-gui`… |
+| SCR-QLTS-25…27 | Theo dõi hàng ký gửi kho: danh sách, thêm / sửa, chi tiết (giao / trả, duyệt, đóng thủ công D-186) | `#/qlts/ky-gui`… |
 
 ## Điểm treo
 
-P-QLTS-01 vai trò / phạm vi · 02 mẫu export · 03 đóng thủ công · 04 nhập / xuất từng phần · 05 PO / ASN / phiếu nhập kho khi chưa có SAP (viết lại 02/12) · 06 nối ĐTMS · 07 tên phân hệ · 08 mã phiếu / mã hàng · 09 còn theo dõi nợ hàng xuất kho? · 10 nguồn tồn kho · 11 việc của tôi · 12 danh mục kho · 13 nguồn đơn giá · 14 đơn vị theo người nhận, mã phiếu xuất bắt buộc · 15 danh mục dùng chung khi tích hợp SAP · 16 duyệt TTMS trên hệ thống (vênh MT-BR07 / LT-BR07) · 17 ký gửi kho không cộng tồn · 18 không cho tồn âm, cột giao trước / nợ riêng (chi tiết ở `js/data-qlts.js`, (i) từng màn).
+P-QLTS-01 vai trò / phạm vi · 02 mẫu export · 03 đóng thủ công · 04 nhập / xuất từng phần · 05 PO / ASN / phiếu nhập kho khi chưa có SAP (viết lại 02/12) · 06 nối ĐTMS · 07 tên phân hệ · 08 mã phiếu / mã hàng · 09 còn theo dõi nợ hàng xuất kho? · 10 nguồn tồn kho · 11 việc của tôi (đã chốt D-183: không làm) · 12 danh mục kho · 13 nguồn đơn giá · 14 đơn vị theo người nhận, mã phiếu xuất bắt buộc · 15 danh mục dùng chung khi tích hợp SAP · 16 duyệt TTMS trên hệ thống (vênh MT-BR07 / LT-BR07; thao tác trạng thái của ứng dụng, không BPMN — D-183) · 17 ký gửi kho không cộng tồn · 18 không cho tồn âm, cột giao trước / nợ riêng · 19 đóng thủ công giao dịch nợ hàng (D-185) · 20 đóng thủ công phiếu ký gửi (D-186) (chi tiết ở `js/data-qlts.js`, (i) từng màn).
 
 ## Đã xong
 
