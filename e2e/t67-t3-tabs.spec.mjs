@@ -4,7 +4,7 @@ import { test, expect } from '@playwright/test';
 import { fresh } from './helpers.mjs';
 
 const BA = /SCR-|UC-|task \d|Prototype|minh hoạ|GIẢ LẬP|P-2\d\d|ngoài BPMN/;
-const TABS = ['Thông tin chung', 'Căn cứ & Hạng mục', 'Tài liệu & Văn bản', 'Thành phần tham gia', 'Checklist', 'Gói thầu/ Công việc thuộc KHLCNT', 'TTr KHLCNT', 'TĐ KHLCNT', 'Cam kết TTĐ', 'QĐ KHLCNT', 'Phiếu trình GQCV', 'Tiến trình'];
+const TABS = ['Thông tin chung', 'Căn cứ & Hạng mục', 'Tài liệu & Văn bản', 'Thành phần tham gia', 'Checklist', 'Gói thầu/ Công việc thuộc KHLCNT', 'TTr KHLCNT', 'TĐ KHLCNT', 'QĐ KHLCNT', 'Phiếu trình GQCV', 'Tiến trình'];
 const as = (page, id) => page.evaluate((x) => Flow.setPersona(x), id);
 const goto = (page, hash) => page.evaluate((h) => { location.hash = h; }, hash);
 const card = (page, title) => page.locator('main section.vcard', { has: page.locator('h3', { hasText: title }) });
@@ -40,8 +40,8 @@ test('Tập đoàn: các tab điền dần theo bước — Checklist, TĐ, Cam 
   await expect(card(page, 'Giải trình nội dung KHLCNT')).toHaveCount(1); // #452 đảo #442–#451 // Kho comment 03/12 ChauNNM1 #436–#451: tab TTr KHLCNT chỉ còn Thành viên Tổ thẩm định; tab Gói thầu bỏ a)–e).
   await tab(page, 'tham-dinh');
   await expect(page.locator('main')).toContainText('được cập nhật ở bước 12. Thẩm định KHLCNT');
-  await tab(page, 'cam-ket');
-  await expect(card(page, 'Bản cam kết thành viên Tổ thẩm định').locator('tbody tr', { hasText: 'Đã cam kết' })).toHaveCount(3);
+  await tab(page, 'thanh-phan'); // kho comment 10/12 #625: bảng cam kết nằm ở card Tổ thẩm định, bỏ tab Cam kết TTĐ
+  await expect(card(page, 'Tổ thẩm định').locator('tbody tr', { hasText: 'Đã cam kết' })).toHaveCount(3);
   await tab(page, 'phieu-trinh');
   await expect(page.locator('main')).toContainText('được cập nhật ở bước 13. Ghi nhận ý kiến Ban ĐTXD');
   await tab(page, 'quyet-dinh');
@@ -83,7 +83,7 @@ test('Tập đoàn: các tab điền dần theo bước — Checklist, TĐ, Cam 
   expect(page.errors).toEqual([]);
 });
 
-test('VHT: Phiếu trình GQCV không áp dụng; trước bước 3 tab Gói thầu chờ; sau ký có số QĐ ở tab QĐ', async ({ page }) => {
+test('VHT: Phiếu trình GQCV không áp dụng; tab Gói thầu có ngay khi khởi tạo (#626); sau ký có số QĐ ở tab QĐ', async ({ page }) => {
   const KH = 'KHLCNT-2026-0017';
   await fresh(page, '#/viec-cua-toi');
   await as(page, 'thau');
@@ -93,7 +93,7 @@ test('VHT: Phiếu trình GQCV không áp dụng; trước bước 3 tab Gói th
   await expect(page).toHaveURL(/#\/task\/HSKH-2026-0017:k/);
   await detail(page, KH);
   await tab(page, 'goi');
-  await expect(page.locator('main')).toContainText('được cập nhật ở bước 3. Tạo gói & phân bổ hạng mục');
+  await expect(card(page, 'Danh sách gói thầu').locator('tbody tr').first()).toBeVisible(); // kho comment 10/12 #626: bước 3 ghi nhận lúc khởi tạo
   await tab(page, 'phieu-trinh');
   await expect(page.locator('main')).toContainText('Không áp dụng với cấp phê duyệt Tổng Công ty');
   await tab(page, 'checklist');

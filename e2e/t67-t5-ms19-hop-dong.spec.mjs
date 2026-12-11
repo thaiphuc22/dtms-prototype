@@ -74,7 +74,7 @@ test('MS19 chỉ định thầu (GT-2026-0022) và bước gộp (GT-2026-0034 �
   expect(await page.evaluate(() => Flow.caseOf('HSLC-2026-0022').history.map((h) => String(h.task)).filter((t) => t.startsWith('7')))).toEqual(['7.1', '7.2']);
   // KHLCNT-2026-0017 (Đặt hàng) hoàn thành MS18 → gói chờ Khởi tạo tổ chức LCNT (LC-01) → bước gộp 9.
   await page.evaluate(() => Flow.startKh('KHLCNT-2026-0017', { level: 'TCT', name: 'x', target: 'END' }));
-  expect(await lc(page, 'GT-2026-0034')).toBe('LC-01');
+  expect(await lc(page, 'GT-2026-0034')).toBe('CKT'); // Kho comment 10/12 #630: gói mới sinh = Chưa khởi tạo tổ chức LCNT
   await goto(page, '#/goi-thau/GT-2026-0034');
   await page.locator('[data-lc-start="GT-2026-0034"]').click();
   await expect(page).toHaveURL(/#\/task\/HSLC-2026-0034:k/);

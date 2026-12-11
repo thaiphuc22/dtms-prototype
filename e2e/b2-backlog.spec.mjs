@@ -150,13 +150,16 @@ test('KHLCNT: Lập KHLCNT từ KĐT đã duyệt → giá trị được duyệ
   // Kho comment 01/12 hienvd #293: bỏ ô Giá trị được duyệt khỏi form (giá trị ở Chi tiết, khối Kiểm soát giá trị).
   await expect(page.locator('#kh-approved')).toHaveCount(0);
   await expect(page.locator('#kh-title')).toHaveValue(/^KHLCNT /);
+  // Kho comment 10/12 #614: Đơn vị lập KHLCNT bắt buộc chọn từ cây đơn vị, không mặc định.
+  await page.locator('[data-vsel="kh-unit"]').click();
+  await page.locator('.vsel-panel .vsel-opt:not(.dis)').first().click();
   // Chỉ đối tượng đã phê duyệt
   await page.locator('[data-vsel="kh-src"]').click();
   const kopts = await page.locator('.vsel-panel [data-opt]').evaluateAll((els) => els.map((e) => e.dataset.opt));
   expect(kopts.sort()).toEqual(['KĐT-2026-0012', 'KĐT-2026-0015']);
   await page.locator('.vsel-panel [data-opt="KĐT-2026-0012"]').click();
   await page.locator('#kh-save').click();
-  await expect(page.locator('.vfield.invalid .msg')).toContainText('Đối tượng nguồn KĐT-2026-0012 đã có KHLCNT-2026-0013');
+  await expect(page.locator('.vfield.invalid .msg')).toContainText('Hồ sơ nguồn KĐT-2026-0012 đã có KHLCNT-2026-0013');
   // Review 27/11 #121: ô chọn nhiều nguồn — KĐT-2026-0015 (mở từ KĐT) đã chọn sẵn; bỏ chọn KĐT-2026-0012 vừa thêm.
   await page.locator('[data-vsel="kh-src"]').click();
   await page.locator('.vsel-panel [data-opt="KĐT-2026-0012"]').click();
@@ -167,7 +170,9 @@ test('KHLCNT: Lập KHLCNT từ KĐT đã duyệt → giá trị được duyệ
   expect(await lastToast(page)).toContain('Thêm mới kế hoạch lựa chọn nhà thầu thành công');
   await expect(page).toHaveURL(/#\/khlcnt\/KHLCNT-2026-0021$/);
   await expect(page.locator('.ginfo').first()).toContainText('Chưa khởi tạo'); // Review 30/11 hienvd #285
-  await expect(card(page, 'Kiểm soát giá trị')).toContainText('Chưa lập phân bổ');
+  // Kho comment 10/12 #626: gói & hạng mục lập ngay ở Thêm mới (bảng Gói thầu & Hạng mục điền sẵn từ hồ sơ nguồn) → Kiểm soát giá trị có Tổng giá các gói thầu.
+  await expect(card(page, 'Kiểm soát giá trị')).toContainText('Tổng giá các gói thầu (VNĐ)');
+  await expect(card(page, 'Kiểm soát giá trị')).not.toContainText('Chưa lập phân bổ');
   // KĐT đã có KHLCNT → hết nút Lập KHLCNT; tab Kết quả & triển khai liệt kê KHLCNT mới
   await go(page, KDT('KĐT-2026-0015'));
   await expect(page.locator('.pg-head [data-go^="khlcnt/create"]')).toHaveCount(0);
@@ -183,7 +188,7 @@ test('KHLCNT: Lập KHLCNT từ KĐT đã duyệt → giá trị được duyệ
 test('Chi tiết KHLCNT: phân bổ công việc khớp giá trị được duyệt; gói thầu; điều chỉnh tạo phiên bản mới', async ({ page }) => {
   await as(page, 'minh', '#/khlcnt/' + encodeURIComponent('KHLCNT-2026-0009'));
   await expect(card(page, 'Kiểm soát giá trị')).toContainText('Khớp giá trị được duyệt');
-  await expect(card(page, 'Kiểm soát giá trị')).toContainText('236,40'); // Kho comment 03/12 ChauNNM1 #436–#451: tab TTr KHLCNT chỉ còn Thành viên Tổ thẩm định; tab Gói thầu bỏ a)–e).
+  await expect(card(page, 'Kiểm soát giá trị')).toContainText('236.400.000.000'); // Kho comment 10/12 ChauNNM1 #617–#620: đơn vị VNĐ. Kho comment 03/12 ChauNNM1 #436–#451: tab TTr KHLCNT chỉ còn Thành viên Tổ thẩm định; tab Gói thầu bỏ a)–e).
   await page.locator('.dx-tabs [data-ttab="to-trinh"]').click();
   await expect(card(page, 'e) Tổng hợp giá trị')).toHaveCount(0);
   await page.locator('.dx-tabs [data-ttab="goi"]').click();
@@ -272,15 +277,15 @@ test('Nhà thầu & kiểm soát rủi ro: 3 tab, nhà thầu bị cấm lấy t
 test('T24 B3 — KHLCNT theo hệ thống cũ: cột (review 26/11), lọc Quy chế / Cấp phê duyệt / Tên đối tượng nguồn, bấm dòng mở chi tiết; form Quy chế áp dụng, Người phụ trách; Tổng bằng chữ; tab Tờ trình', async ({ page }) => {
   await as(page, 'minh', '#/khlcnt');
   // Review 30/11 hienvd #284, #286, #287, #281.
-  await expect(page.locator('main .vtable th')).toHaveText(['STT', 'Thao tác', 'Trạng thái', 'Tên KHLCNT', 'Đơn vị / người xử lý', 'Bắt đầu bước', 'Hạn xử lý', 'Quy chế áp dụng', 'Cấp phê duyệt', 'Loại đối tượng nguồn', 'Đối tượng nguồn', 'Đơn vị lập KHLCNT',
-    'Số gói thầu', 'Tổng giá gói thầu (tỷ đồng)']);
+  await expect(page.locator('main .vtable th')).toHaveText(['STT', 'Thao tác', 'Trạng thái', 'Tên KHLCNT', 'Đơn vị / người xử lý', 'Bắt đầu bước', 'Hạn xử lý', 'Quy chế áp dụng', 'Cấp phê duyệt', 'Loại hồ sơ nguồn', 'Hồ sơ nguồn', 'Đơn vị lập KHLCNT',
+    'Số lượng gói thầu', 'Tổng giá các gói thầu (VNĐ)']); // Kho comment 10/12 ChauNNM1 #610; đồng nhất nhãn kế thừa (BA 10/12)
   const row9 = page.locator('main .vtable tbody tr[data-code="KHLCNT-2026-0009"]');
   await expect(row9).not.toContainText('KHLCNT-2026-0009');
   await expect(row9).not.toContainText('0719/QĐ-VHT');
   await expect(row9.locator('a.link[title="ĐXMS-2026-0077"]')).toHaveCount(1);
   // Lọc: Theo luật chỉ còn KHLCNT-2026-0011; Tập đoàn chỉ còn 0016; Tên đối tượng nguồn
   await page.locator('[data-tl="khl:adv"]').click();
-  await expect(page.locator('form[data-tadv="khl"]')).toContainText('Tên đối tượng nguồn');
+  await expect(page.locator('form[data-tadv="khl"]')).toContainText('Tên hồ sơ nguồn');
   await expect(page.locator('form[data-tadv="khl"]')).not.toContainText('Ngày QĐ KHLCNT');
   await page.locator('[data-vsel="tf-khl-qc"]').click();
   await page.locator('.vsel-panel .vsel-opt', { hasText: 'Theo luật' }).click();
