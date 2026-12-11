@@ -2,6 +2,10 @@
 
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 
+## 2026-12-11 — Mã WBS mẫu trong file Nhập Excel phiếu mượn (T127)
+
+- **Mượn trả — file mẫu Nhập Excel:** giá trị mẫu cột Mã WBS đổi `WBS-KHCN-014.01` → `WBS-DT-014.01`, khớp ví dụ trong tài liệu đặc tả Mượn trả tài sản V0.5 (AC-0002-17).
+
 ## 2026-12-11 — Trường dữ liệu theo Tool Rà soát tồn kho (T127, D-194)
 
 - **Quản lý hàng hóa:** thêm Loại hạch toán (chọn từ danh mục, lọc nâng cao), Mã hệ thống cũ, Mã tương đương (nhiều mã, không trùng mã hàng, tự bỏ trùng) — bảng, hộp thoại, tìm kiếm, file Nhập Excel.
