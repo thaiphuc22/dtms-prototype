@@ -2172,7 +2172,7 @@
     kg: [['', 'Tủ rack mẫu thử 42U', 'TS-IT-42U', 'Rittal — Đức', 'RT2412088', 'Cái', '2'], ['', 'Bộ anten mẫu đối tác', '', '', '', 'Bộ', '']],
   };
   /* T127 (D-194): file mẫu chèn cột trường bổ sung ngay sau Số serial — mt: Batch, WBS, Vị trí cụ thể, Trạng thái hàng hóa; lt: Batch, WBS; kg: Batch, WBS, Số hợp đồng, Vị trí cụ thể, Trạng thái hàng hóa. */
-  const IMP_X = { mt: [['LOT-2611-07', 'WBS-KHCN-014.01', 'Kệ A2 — tầng 3', 'Mới'], ['', '', 'Kệ C1 — tầng 1', 'Đã qua sử dụng'], ['', '', '', ''], ['', '', '', 'Hỏng']],
+  const IMP_X = { mt: [['LOT-2611-07', 'WBS-DT-014.01', 'Kệ A2 — tầng 3', 'Mới'], ['', '', 'Kệ C1 — tầng 1', 'Đã qua sử dụng'], ['', '', '', ''], ['', '', '', 'Hỏng']],
     lt: [['LOT-2612-01', 'WBS-DA-5G-02'], ['', '']], kg: [['', 'WBS-DA-5G-02', 'HĐ 125/2026/VHT-RIT', 'Khu B — dãy 4', 'Mới'], ['', '', '', '', '']] };
   Object.keys(IMP_X).forEach((kd) => { IMP[kd] = IMP[kd].map((r, i) => r.slice(0, 5).concat(IMP_X[kd][i], r.slice(5))); });
   /* Dòng nhập Excel của phiếu mượn: Mã Sloc → kho trong danh mục, Đề tài dự án → danh sách mã, thiếu đơn giá thì lấy theo mã hàng. */
