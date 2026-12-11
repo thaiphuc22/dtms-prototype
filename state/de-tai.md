@@ -8,7 +8,7 @@
 
 ## Now
 
-Chưa có việc.
+**2026-12-11 — `de-tai/tt-chung-khoi`:** tab Thông tin chung SCR-104 chia 6 khối (xem changelog). VERIFY: e2e Đề tài xanh, chờ `npm test` + PR.
 
 ## Việc đang làm
 

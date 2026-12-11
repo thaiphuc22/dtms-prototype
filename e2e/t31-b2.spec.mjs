@@ -68,8 +68,13 @@ test('SCR-104: trường IA 5–7, card Phê duyệt; tab Gói thầu / Hợp đ
   for (const k of ['Lập theo kế hoạch năm', 'Loại sản phẩm', 'Mã dự án theo KHĐT năm', 'ID dự án trên cổng Đấu thầu QG', 'Người phụ trách báo cáo', 'Địa điểm đầu tư',
     'Ngày nghiệm thu', 'Nội dung, quy mô dự án (thông tin sản phẩm)']) await expect(page.locator('main .ginfo .k', { hasText: k }).first()).toBeVisible();
   const ap = page.locator('[data-dt-approve]');
-  await expect(ap.locator('.k')).toHaveText(['Số / ngày TTr chủ trương', 'Số / ngày QĐ phê duyệt dự án', 'Số / ngày QĐ phê duyệt dự toán', 'Người phê duyệt chủ trương',
-    'Người phê duyệt dự án', 'Người phê duyệt dự toán', 'Người phê duyệt quyết toán']);
+  await expect(ap.locator('.k')).toHaveText(['Cấp phê duyệt', 'Số / ngày TTr chủ trương', 'Người phê duyệt chủ trương', 'Số / ngày QĐ phê duyệt dự án',
+    'Người phê duyệt dự án', 'Số / ngày QĐ phê duyệt dự toán', 'Người phê duyệt dự toán', 'Người phê duyệt quyết toán']);
+  // 11/12/2026: Thông tin chung chia 6 khối theo thứ tự.
+  await expect(page.locator('main .vcard.gen > h3')).toHaveText(['Thông tin chung dự án', 'Phân loại & nguồn vốn', 'Phê duyệt',
+    'Nội dung, quy mô & địa điểm đầu tư', 'Đơn vị & nhân sự phụ trách', 'Tiến độ & giá trị đầu tư']);
+  await expect(page.locator('[data-dt-blk="tien-do"] .k')).toHaveText(['Tình trạng dự án', 'Thời gian bắt đầu', 'Thời gian kết thúc', 'Số ngày còn thực hiện',
+    'Ngày nghiệm thu', 'Tổng dự toán DA (VND)', 'Tổng giá trị ĐTMS (có VAT) (VND)']);
   await expect(ap).toContainText('Tổng Giám đốc');
 
   await page.locator('[data-dt-tab="thau"]').click();

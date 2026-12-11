@@ -313,23 +313,33 @@
     const by = all.find((x) => x.prevCode === r.code);
     return esc(r.code) + (r.prevCode ? `<br>Mã cũ: ${link(r.prevCode)}` : '') + (by ? `<br>Được thay bởi: ${link(by.code)}` : '');
   }
+  /* 11/12/2026 (người dùng): Thông tin chung chia 6 khối theo nhóm trường (định danh, phân loại, phê duyệt, nội dung, đơn vị, tiến độ). Phê duyệt: mỗi
+     cấp một hàng (số / ngày văn bản | người phê duyệt). Giá trị hiện đủ VND. Chỉ đổi cách xếp, trường và nguồn giữ nguyên. */
+  const vnd = (n) => (n == null ? null : Math.round(n * 1e9).toLocaleString('vi-VN'));
+  const block = (title, attr, cells, cls) => `<section class="vcard pad24 gen"${attr ? ' ' + attr : ''}><h3>${title}</h3><div class="ginfo ${cls || 'c3'}">${cells}</div></section>`;
   function infoTab(r) {
-    return `<section class="vcard pad24 gen"><h3>Thông tin chung</h3><div class="ginfo c3">
-      ${kv('Mã dự án / đề tài', codeInfo(r))}${kv('Tên dự án / đề tài', esc(r.name), 'span2')}
-      ${kv('Loại dự án / đề tài', esc(r.loai))}${kv('Loại dự án (chi tiết)', esc(r.loaiCt))}${kv('Mã dự án SAP', esc(r.sap))}
-      ${kv('Cấp phê duyệt', esc(r.level))}${kv('Nhóm dự án', esc(r.group))}${kv('Nguồn vốn', esc(r.fund))}
-      ${kv('Lĩnh vực', esc(fieldName(r.nv.field)))}${kv('Đơn vị chủ trì', esc(r.unit))}${kv('Khối đơn vị', esc(r.block))}
-      ${kv('Chủ nhiệm', esc(r.owner))}${kv('Người phụ trách báo cáo', esc(r.x.reporter || ''))}${kv('Lập theo kế hoạch năm', r.x.plan == null ? null : r.x.plan ? 'Có' : 'Không')}
-      ${kv('Loại sản phẩm', esc(r.x.product || ''))}${kv('Mã dự án theo KHĐT năm', esc(r.x.khdt || ''))}${kv('ID dự án trên cổng Đấu thầu QG', esc(r.x.portal || ''))}
-      ${kv('Tổng dự toán (gồm VAT)', ty(r.value) + ' tỷ đồng')}${kv('Tổng giá trị đầu tư mua sắm', ty(r.dtms || 0) + ' tỷ đồng')}${kv('Địa điểm đầu tư', esc(r.x.place || ''))}
-      ${kv('Thời gian thực hiện', r.start ? `${esc(r.start)} – ${esc(r.end)}` : null)}
-      ${kv('Số ngày còn thực hiện', daysOf(r) == null ? null : String(daysOf(r)))}${kv('Trạng thái (tình trạng dự án)', stBadge(r.status))}
-      ${kv('Mật', r.secret ? 'Có' : 'Không')}${kv('Ngày nghiệm thu', esc(r.x.accept || ''))}${kv('Nguồn dữ liệu', esc(srcLabel(r)) + (r.missing ? ` ${badge(`Không còn ở nguồn từ ${r.missing}`, 'warning')}` : ''))}
-      ${kv('Nội dung, quy mô dự án (thông tin sản phẩm)', esc(r.x.scope || ''), 'span3')}</div></section>
-      <section class="vcard pad24 gen" data-dt-approve><h3>Phê duyệt</h3><div class="ginfo c3">
-      ${kv('Số / ngày TTr chủ trương', pair(r.x.ttrCt))}${kv('Số / ngày QĐ phê duyệt dự án', pair([r.qdNo, r.qdDate]))}${kv('Số / ngày QĐ phê duyệt dự toán', pair(r.x.qdDt))}
-      ${kv('Người phê duyệt chủ trương', esc(r.x.apCt || ''))}${kv('Người phê duyệt dự án', esc(r.x.apDa || ''))}${kv('Người phê duyệt dự toán', esc(r.x.apDt || ''))}
-      ${kv('Người phê duyệt quyết toán', esc(r.x.apQt || ''))}</div></section>`;
+    return block('Thông tin chung dự án', 'data-dt-blk="dinh-danh"',
+      kv('Mã đề tài / dự án', codeInfo(r)) + kv('Tên đề tài / dự án', esc(r.name), 'span2')
+      + kv('Mã dự án theo KHĐT năm', esc(r.x.khdt || '')) + kv('Mã dự án SAP', esc(r.sap)) + kv('ID dự án trên cổng Đấu thầu QG', esc(r.x.portal || ''))
+      + kv('Nguồn dữ liệu', esc(srcLabel(r)) + (r.missing ? ` ${badge(`Không còn ở nguồn từ ${r.missing}`, 'warning')}` : '')))
+    + block('Phân loại &amp; nguồn vốn', 'data-dt-blk="phan-loai"',
+      kv('Loại đề tài / dự án', esc(r.loai)) + kv('Loại (chi tiết)', esc(r.loaiCt)) + kv('Nhóm dự án', esc(r.group))
+      + kv('Loại sản phẩm', esc(r.x.product || '')) + kv('Lập theo kế hoạch năm', r.x.plan == null ? null : r.x.plan ? 'Có' : 'Không') + kv('Mật / Không mật', r.secret ? 'Mật' : 'Không mật')
+      + kv('Nguồn vốn', esc(r.fund)) + kv('Lĩnh vực', esc(fieldName(r.nv.field))))
+    + block('Phê duyệt', 'data-dt-approve',
+      kv('Cấp phê duyệt', esc(r.level), 'span3')
+      + kv('Số / ngày TTr chủ trương', pair(r.x.ttrCt)) + kv('Người phê duyệt chủ trương', esc(r.x.apCt || ''))
+      + kv('Số / ngày QĐ phê duyệt dự án', pair([r.qdNo, r.qdDate])) + kv('Người phê duyệt dự án', esc(r.x.apDa || ''))
+      + kv('Số / ngày QĐ phê duyệt dự toán', pair(r.x.qdDt)) + kv('Người phê duyệt dự toán', esc(r.x.apDt || ''))
+      + '<div></div>' + kv('Người phê duyệt quyết toán', esc(r.x.apQt || '')), 'c2')
+    + block('Nội dung, quy mô &amp; địa điểm đầu tư', 'data-dt-blk="noi-dung"',
+      kv('Nội dung, quy mô dự án (thông tin sản phẩm)', esc(r.x.scope || ''), 'span3') + kv('Địa điểm đầu tư', esc(r.x.place || ''), 'span3'))
+    + block('Đơn vị &amp; nhân sự phụ trách', 'data-dt-blk="don-vi"',
+      kv('Đơn vị lập dự án', esc(r.unit)) + kv('Khối đơn vị', esc(r.block)) + kv('Chủ nhiệm dự án', esc(r.owner)) + kv('Người phụ trách báo cáo', esc(r.x.reporter || '')))
+    + block('Tiến độ &amp; giá trị đầu tư', 'data-dt-blk="tien-do"',
+      kv('Tình trạng dự án', stBadge(r.status)) + kv('Thời gian bắt đầu', esc(r.start || '')) + kv('Thời gian kết thúc', esc(r.end || ''))
+      + kv('Số ngày còn thực hiện', daysOf(r) == null ? null : String(daysOf(r))) + kv('Ngày nghiệm thu', esc(r.x.accept || '')) + '<div></div>'
+      + kv('Tổng dự toán DA (VND)', vnd(r.value)) + kv('Tổng giá trị ĐTMS (có VAT) (VND)', vnd(r.dtms || 0)));
   }
   /* T29 B15 (D-79, Huylx4 #7; thay phần chọn tay của D-72): Trạng thái khoản mục Chi mua sắm do hệ thống suy từ các ĐXMS / KĐT bóc tách khoản mục —
      Chưa mua sắm (chưa có, hoặc chỉ có bản Dừng xử lý) / Đang mua sắm (có bản đang xử lý) / Đã phê duyệt (mọi bản đã phê duyệt). TTMS chỉ đặt thêm
