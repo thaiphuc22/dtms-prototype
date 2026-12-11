@@ -1133,3 +1133,74 @@ test('Review 10/12 #633, #636, #638: hàng hóa có Part number / Hãng sản xu
   await expect(page.locator('main .vtable tbody').last()).toContainText('+2');
   expect(page.errors).toEqual([]);
 });
+test('T127 (D-194): trường theo Tool Rà soát tồn kho — hàng hóa (Loại hạch toán, Mã hệ thống cũ, Mã tương đương), kho (Plant), dòng hàng phiếu mượn / lấy hàng trước / ký gửi', async ({ page }) => {
+  await fresh(page, '#/qlts/hang-hoa');
+  await as(page, 'thukho');
+  const head = page.locator('main .vtable thead');
+  for (const t of ['Loại hạch toán', 'Mã hệ thống cũ', 'Mã tương đương']) await expect(head).toContainText(t);
+  // Tìm theo mã hệ thống cũ
+  await page.locator('#qhang-kw').fill('RSTK-000207');
+  await page.locator('#qhang-kw').press('Enter');
+  const row = page.locator('main .vtable tbody tr', { hasText: 'TB-DO-0207' });
+  await expect(row).toContainText('ZRD1 — Tài sản cố định');
+  await page.locator('[data-qlts-hedit="TB-DO-0207"]').click();
+  await pick(page, 'qcat-acct', 'ZRD2');
+  await page.locator('.vmodal [data-qc="eq"]').fill('tb-do-0208, TB-DO-0207');
+  await page.locator('.vmodal [data-qcat-ok]').click();
+  await expect(page.locator('.vmodal')).toContainText('Mã tương đương không được trùng mã hàng.');
+  await page.locator('.vmodal [data-qc="eq"]').fill('tb-do-0208, TB-DO-0209, tb-do-0208');
+  await page.locator('.vmodal [data-qcat-ok]').click();
+  await expect(page.locator('.vmodal')).toHaveCount(0);
+  await expect(row).toContainText('ZRD2 — Công cụ dụng cụ');
+  await expect(row).toContainText('TB-DO-0208, TB-DO-0209');
+  // Nhập Excel hàng hóa: Loại hạch toán ngoài danh mục báo lỗi; dòng hợp lệ ghi Loại hạch toán, Mã hệ thống cũ, Mã tương đương
+  await page.locator('[data-qlts-himp]').click();
+  await page.locator('.vmodal [data-imp-zone]').click();
+  await page.locator('.vmodal #imp-go').click();
+  await expect(page.locator('.vmodal [data-sx-imp]')).toContainText('Loại hạch toán không có trong danh mục.');
+  await page.locator('.vmodal #imp-ok').click();
+  expect(await page.evaluate(() => { const h = Qlts.db().hang.find((z) => z.code === 'PK-ANT-0150'); return [h.acct, h.legacy, h.eq]; })).toEqual(['ZRD1 — Tài sản cố định', 'RSTK-000150', 'PK-ANT-0151']);
+  // Kho: Plant
+  await go(page, 'qlts/kho/create');
+  await page.locator('[data-qf="code"]').fill('KHO-HL-09');
+  await page.locator('[data-qf="name"]').fill('Kho thử nghiệm Plant — Hòa Lạc');
+  await pick(page, 'qf-type', 'Kho tổng');
+  await page.locator('[data-qf="plant"]').fill('1100');
+  await page.locator('[data-qf="sap"]').fill('1100-HL09');
+  await page.locator('[data-qf="addr"]').fill('Khu Công nghệ cao Hòa Lạc');
+  await save(page);
+  await expect(page).toHaveURL(/#\/qlts\/kho\/KHO-HL-09$/);
+  await expect(info(page)).toContainText('Plant');
+  await expect(info(page)).toContainText('1100');
+  await go(page, 'qlts/kho');
+  await expect(page.locator('main .vtable thead')).toContainText('Plant');
+  // Phiếu mượn: dòng hàng có Batch, WBS, Vị trí cụ thể, Trạng thái hàng hóa; Nhập Excel kiểm Trạng thái hàng hóa
+  await go(page, 'qlts/muon-tra/create');
+  const fh = page.locator('form[data-qlts-form] .vtable thead').first();
+  for (const t of ['Batch (số lô)', 'Mã WBS', 'Vị trí cụ thể', 'Trạng thái hàng hóa']) await expect(fh).toContainText(t);
+  await expect(fh).not.toContainText('Số hợp đồng');
+  await pick(page, 'ql-0-ast', 'Đã qua sử dụng');
+  expect(await page.locator('[data-vsel="ql-0-ast"]').textContent()).toContain('Đã qua sử dụng');
+  await page.locator('[data-qlts-imp]').click();
+  await page.locator('.vmodal [data-imp-zone]').click();
+  await page.locator('.vmodal #imp-go').click();
+  await expect(page.locator('.vmodal [data-sx-imp]')).toContainText('Trạng thái hàng hóa không có trong danh mục.');
+  await page.locator('.vmodal #imp-ok').click();
+  const batches = await page.locator('form[data-qlts-form] [data-ql$=":batch"]').evaluateAll((els) => els.map((e) => e.value));
+  expect(batches).toContain('LOT-2611-07');
+  // Lấy hàng trước: chỉ Batch, WBS; ký gửi: thêm Số hợp đồng
+  await go(page, 'qlts/lay-truoc/create');
+  const lh = page.locator('form[data-qlts-form] .vtable thead').first();
+  for (const t of ['Batch (số lô)', 'Mã WBS']) await expect(lh).toContainText(t);
+  for (const t of ['Vị trí cụ thể', 'Trạng thái hàng hóa']) await expect(lh).not.toContainText(t);
+  await go(page, 'qlts/ky-gui/create');
+  const kh = page.locator('form[data-qlts-form] .vtable thead').first();
+  for (const t of ['Batch (số lô)', 'Mã WBS', 'Số hợp đồng', 'Vị trí cụ thể', 'Trạng thái hàng hóa']) await expect(kh).toContainText(t);
+  // Chi tiết phiếu ký gửi hiện giá trị trường mới
+  const kg = await page.evaluate(() => { const x = Qlts.db().kg[0]; Object.assign(x.lines[0], { batch: 'LOT-2612-09', hd: 'HĐ 125/2026/VHT-RIT', loc: 'Khu B — dãy 4', ast: 'Mới' }); return x.code; });
+  await go(page, 'qlts/ky-gui/' + kg);
+  await page.getByRole('tab', { name: 'Danh mục hàng hoá' }).click();
+  const kt = page.locator('main .vtable').filter({ hasText: 'SL ký gửi' }).first();
+  for (const t of ['LOT-2612-09', 'HĐ 125/2026/VHT-RIT', 'Khu B — dãy 4', 'Mới']) await expect(kt).toContainText(t);
+  expect(page.errors).toEqual([]);
+});

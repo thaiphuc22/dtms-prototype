@@ -355,6 +355,12 @@
      Dữ liệu mẫu gom từ số dư tồn kho, PO, phiếu mượn / lấy hàng trước; đơn giá theo bảng giá mẫu (P-QLTS-13). */
   const GROUP_OF = [['TB-', 'Thiết bị'], ['PK-', 'Phụ kiện'], ['VT-', 'Vật tư linh kiện'], ['CCDC-', 'Công cụ dụng cụ'], ['SP-', 'Sản phẩm mẫu']];
   D.QLTS.itemGroups = GROUP_OF.map((g) => g[1]);
+  /* T127 (D-194): trường theo Tool Rà soát tồn kho. Loại hạch toán (material type SAP, P-QLTS-21) và Trạng thái hàng hóa của dòng hàng (P-QLTS-22) — bộ giá trị GIẢ LẬP. */
+  D.QLTS.acctTypes = ['ZRD1 — Tài sản cố định', 'ZRD2 — Công cụ dụng cụ', 'ZRD3 — Vật tư tiêu hao', 'ZRD4 — Hàng hóa đề tài dự án'];
+  D.QLTS.assetStatuses = ['Mới', 'Đã qua sử dụng', 'Hỏng chờ xử lý'];
+  const ACCT_OF = { 'TB-': 0, 'PK-': 1, 'CCDC-': 1, 'VT-': 2, 'SP-': 3 };
+  /* Mã hệ thống cũ (Tool Rà soát tồn kho) và mã tương đương của vài mã mẫu. */
+  const LEGACY = { 'TB-DO-0207': ['RSTK-000207', ''], 'TB-DO-0315': ['RSTK-000315', ''], 'PK-RF-0105': ['RSTK-001105', 'PK-RF-0107'], 'PK-RF-0107': ['RSTK-001107', 'PK-RF-0105'], 'VT-LK-3305': ['RSTK-023305', ''] };
   const uomCode = (name) => name.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toUpperCase().replace(/[^A-Z0-9]+/g, '_');
   function hangSeed(o) {
     const M = new Map(), add = (mcode, name, uom) => { if (mcode && !M.has(mcode)) M.set(mcode, { mcode, name, uom }); };
@@ -363,7 +369,9 @@
     o.mt.concat(o.lt).forEach((x) => x.lines.forEach((l) => add(l.mcode, l.name, l.uom)));
     return [...M.values()].sort((a, b) => (a.mcode < b.mcode ? -1 : 1)).map((h) => ({ code: h.mcode, name: h.name, uom: h.uom,
       group: (GROUP_OF.find(([p]) => h.mcode.startsWith(p)) || [, 'Thiết bị'])[1], price: D.QLTS.prices[h.mcode] || 0, sap: '', desc: '', active: true, created: '2026-09-01 08:00',
-      pn: (MAKER[h.mcode] || [])[0] || '', maker: (MAKER[h.mcode] || [])[1] || '', serial: '' }));
+      pn: (MAKER[h.mcode] || [])[0] || '', maker: (MAKER[h.mcode] || [])[1] || '', serial: '',
+      legacy: (LEGACY[h.mcode] || [])[0] || '', eq: (LEGACY[h.mcode] || [])[1] || '',
+      acct: D.QLTS.acctTypes[(Object.entries(ACCT_OF).find(([p]) => h.mcode.startsWith(p)) || [, 0])[1]] }));
   }
   /* Review 10/12 #633: Part number / Ký mã hiệu NSX, Hãng sản xuất và xuất xứ của mã hàng (nhập tay); Số serial để trống ở dữ liệu mẫu. */
   const MAKER = {
@@ -382,6 +390,7 @@
   }
   D.QLTS.seed = () => {
     const o = seedAll(); o.hang = hangSeed(o); o.dvt = dvtSeed(o.hang);
+    o.kho.forEach((k) => { k.plant = k.sap ? k.sap.split('-')[0] : ''; }); // T127 F7: Plant (mã nhà máy SAP) của kho, Mã Sloc thuộc Plant
     return o;
   };
   function seedAll() {
@@ -445,6 +454,8 @@
     'P-QLTS-18': { scr: 'QLTS', q: 'Review 08/12 #577, #578: hàng lấy trước, hàng nợ giao cho đơn vị trước khi nhập kho có làm tồn kho âm không? Trả lời đề xuất (người dùng 09/12): không cho tồn âm, để giữ truy vết và khớp với SAP. Hàng lấy trước và hàng nợ được theo dõi ở cột riêng (Đã giao trước – chờ nhập kho, Nợ chờ nhập). Khi nhập kho thì tồn mới tăng. Mượn trả và nợ xuất kho vẫn chặn vượt tồn. Khách xác nhận?', def: 'GIẢ LẬP: tồn kho không bao giờ âm. Lấy hàng trước: giao hàng cho đơn vị không đổi tồn; nhập kho / xuất kho ghi thẻ kho theo số lượng từng lần, xuất không vượt số đã nhập. Màn Quản lý tồn kho có cột Giao trước chờ nhập kho (đã giao, chưa nhập kho), Giao trước chờ xuất kho (đã nhập, đã giao, chưa xuất — trừ Tồn thực tế tại kho), Nợ chờ nhập, Nợ chờ xuất (số còn nợ của giao dịch nợ hàng NXK tại kho). Nợ hàng nhập kho: lần giao bổ sung vào kho cộng tồn; nợ hàng xuất kho: lần giao từ kho trừ tồn, chặn vượt tồn tại kho; SL đã giao ban đầu coi như đã nằm trong phiếu NXK trên SAP. Dòng không có mã hàng hoặc đơn vị không phải kho thì không tính tồn. Thật: nhập / xuất kho đồng bộ SAP MM, phân hệ chỉ giữ các cột theo dõi riêng.' },
     'P-QLTS-20': { scr: 'QLTS', q: 'T122 (10/12): phiếu ký gửi đã duyệt mà đơn vị không giao hàng, hoặc hàng ký gửi quá hạn không ai nhận lại (chủ hàng không lấy, đã trả ngoài hệ thống) — có đóng thủ công không, cần chứng từ gì? Comment review 07/12 #553, 08/12 #575–#576 chỉ có trả hết.', def: 'GIẢ LẬP (D-186, cùng hướng phiếu mượn / lấy hàng trước / nợ hàng): Thủ kho bấm Đóng phiếu ở Thao tác khác với phiếu đã duyệt chưa trả hết; bắt buộc Lý do đóng (danh mục); còn hàng đang ký gửi tại kho thì bắt buộc Số chứng từ xử lý (biên bản trả / xử lý ngoài hệ thống); Ghi chú bắt buộc khi Lý do khác. Phiếu Đóng thủ công (tab Đóng), không cập nhật giao / trả được nữa; không tác động tồn kho; kho hết phiếu chưa đóng thì ngừng hoạt động được.' },
     'P-QLTS-19': { scr: 'QLTS', q: 'T121 (10/12): giao dịch nợ hàng theo phiếu NXK mà bên nợ không giao bù nữa (đối tác ngừng cung cấp, đã xử lý bằng chứng từ khác) — có đóng thủ công không, cần chứng từ gì, có cần duyệt không? Blueprint F03 và BBLV 01/12 chỉ có tự hoàn tất khi hết nợ.', def: 'GIẢ LẬP (D-185, cùng hướng phiếu mượn / lấy hàng trước): Thủ kho bấm Đóng giao dịch ở Thao tác khác, bắt buộc Lý do đóng (danh mục) và Số chứng từ xử lý, Ghi chú bắt buộc khi Lý do khác; phần còn nợ không giao, không ghi thẻ kho, hết Nợ chờ nhập / chờ xuất; giao dịch Đóng (Hình thức Thủ công), không sửa, không cập nhật giao. Không duyệt.' },
+    'P-QLTS-21': { scr: 'QLTS', q: 'T127 (11/12): danh mục hàng hóa thêm Loại hạch toán (Chủng loại / material type SAP như Tool Rà soát tồn kho đang dùng: ZRD1, ZRD2…) — bộ giá trị chính thức gồm những loại nào, có khớp material type trên SAP MM không? Mã tương đương: một mã hàng có nhiều mã tương đương, không trùng mã chính — dùng để làm gì khi tra tồn?', def: 'GIẢ LẬP: Loại hạch toán chọn từ tham số (4 giá trị mẫu ZRD1–ZRD4), không bắt buộc; Mã hệ thống cũ và Mã tương đương nhập tay, tìm kiếm được ở danh mục hàng hóa; Mã tương đương nhiều mã cách nhau dấu phẩy, không trùng mã chính, chỉ ghi nhận (chưa dùng để gộp tồn).' },
+    'P-QLTS-22': { scr: 'QLTS', q: 'T127 (11/12): dòng hàng phiếu mượn và phiếu ký gửi thêm Trạng thái hàng hóa (Mới, Đã qua sử dụng…), Vị trí cụ thể trong kho, Batch, WBS; phiếu ký gửi thêm Số hợp đồng; lấy hàng trước thêm Batch, WBS — theo trường Tool Rà soát tồn kho đang có. Bộ giá trị Trạng thái hàng hóa gồm những gì? Vị trí trong kho có cần danh mục (khu vực, dãy, kệ, tầng, ô) không? Số dư tồn kho có cần tách theo đề tài, WBS, batch, hợp đồng không?', def: 'GIẢ LẬP (D-194): các ô trên dòng hàng đều tùy chọn, nhập tay (Trạng thái hàng hóa chọn từ 3 giá trị mẫu); Vị trí cụ thể là ô chữ, chưa có danh mục vị trí; chỉ ghi nhận và hiện ở chi tiết phiếu, Nhập Excel — không đổi cách tính tồn (số dư vẫn một dòng mỗi kho × mã hàng).' },
     'P-QLTS-07': { scr: 'QLTS', q: 'Tên phân hệ: "Quản lý tài sản" (BBLV) hay "Quản lý hàng hóa đề tài dự án" (thẻ COMING_SOON trong danh sách phân hệ của core-fe)?', def: 'GIẢ LẬP: dùng "Quản lý tài sản", thay thẻ COMING_SOON trong Danh sách phân hệ.' },
     'P-QLTS-08': { scr: 'QLTS', q: 'Mã phiếu (MT-/LT-/NH-/KG- + 6 số) và mã hàng hóa: dùng mã SAP hay mã nội bộ khi chưa tích hợp?', def: 'GIẢ LẬP: mã phiếu MT-000001…; mã hàng chọn từ danh mục hàng hoá nội bộ hoặc để trống — khi tích hợp SAP chọn từ danh mục vật tư (DC-01).' },
   });
