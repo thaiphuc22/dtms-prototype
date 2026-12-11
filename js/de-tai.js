@@ -315,6 +315,7 @@
   }
   /* 11/12/2026 (người dùng): Thông tin chung chia 6 khối theo nhóm trường (định danh, phân loại, phê duyệt, nội dung, đơn vị, tiến độ). Phê duyệt: mỗi
      cấp một hàng (số / ngày văn bản | người phê duyệt). Giá trị hiện đủ VND. Chỉ đổi cách xếp, trường và nguồn giữ nguyên. */
+  const GAP = '<div aria-hidden="true"></div>'; /* ô trống giữ hàng: giá trị / người quyết toán bắt đầu hàng mới */
   const vnd = (n) => (n == null ? null : Math.round(n * 1e9).toLocaleString('vi-VN'));
   const block = (title, attr, cells, cls) => `<section class="vcard pad24 gen"${attr ? ' ' + attr : ''}><h3>${title}</h3><div class="ginfo ${cls || 'c3'}">${cells}</div></section>`;
   function infoTab(r) {
@@ -331,15 +332,15 @@
       + kv('Số / ngày TTr chủ trương', pair(r.x.ttrCt)) + kv('Người phê duyệt chủ trương', esc(r.x.apCt || ''))
       + kv('Số / ngày QĐ phê duyệt dự án', pair([r.qdNo, r.qdDate])) + kv('Người phê duyệt dự án', esc(r.x.apDa || ''))
       + kv('Số / ngày QĐ phê duyệt dự toán', pair(r.x.qdDt)) + kv('Người phê duyệt dự toán', esc(r.x.apDt || ''))
-      + '<div></div>' + kv('Người phê duyệt quyết toán', esc(r.x.apQt || '')), 'c2')
+      + GAP + kv('Người phê duyệt quyết toán', esc(r.x.apQt || '')), 'c2')
     + block('Nội dung, quy mô &amp; địa điểm đầu tư', 'data-dt-blk="noi-dung"',
       kv('Nội dung, quy mô dự án (thông tin sản phẩm)', esc(r.x.scope || ''), 'span3') + kv('Địa điểm đầu tư', esc(r.x.place || ''), 'span3'))
     + block('Đơn vị &amp; nhân sự phụ trách', 'data-dt-blk="don-vi"',
       kv('Đơn vị lập dự án', esc(r.unit)) + kv('Khối đơn vị', esc(r.block)) + kv('Chủ nhiệm dự án', esc(r.owner)) + kv('Người phụ trách báo cáo', esc(r.x.reporter || '')))
     + block('Tiến độ &amp; giá trị đầu tư', 'data-dt-blk="tien-do"',
       kv('Tình trạng dự án', stBadge(r.status)) + kv('Thời gian bắt đầu', esc(r.start || '')) + kv('Thời gian kết thúc', esc(r.end || ''))
-      + kv('Số ngày còn thực hiện', daysOf(r) == null ? null : String(daysOf(r))) + kv('Ngày nghiệm thu', esc(r.x.accept || '')) + '<div></div>'
-      + kv('Tổng dự toán DA (VND)', vnd(r.value)) + kv('Tổng giá trị ĐTMS (có VAT) (VND)', vnd(r.dtms || 0)));
+      + kv('Số ngày còn thực hiện', daysOf(r) == null ? null : String(daysOf(r))) + kv('Ngày nghiệm thu', esc(r.x.accept || '')) + GAP
+      + kv('Tổng dự toán DA (VND)', vnd(r.value)) + kv('Tổng giá trị ĐTMS (có VAT, VND)', vnd(r.dtms || 0)));
   }
   /* T29 B15 (D-79, Huylx4 #7; thay phần chọn tay của D-72): Trạng thái khoản mục Chi mua sắm do hệ thống suy từ các ĐXMS / KĐT bóc tách khoản mục —
      Chưa mua sắm (chưa có, hoặc chỉ có bản Dừng xử lý) / Đang mua sắm (có bản đang xử lý) / Đã phê duyệt (mọi bản đã phê duyệt). TTMS chỉ đặt thêm
@@ -523,6 +524,7 @@
         '<b>Chi mua sắm</b> (YC-DXMS-PROTO §3.1, BR-DADT-02-03): đơn vị đề xuất chỉ bóc tách được khoản mục đã đánh dấu (B9). Dòng không đánh dấu thì Trạng thái "-" (Note màn 4). <b>Trạng thái</b> (BR-DADT-02-04): hệ thống suy Chưa mua sắm / Đang mua sắm / Đã phê duyệt; trong chế độ chỉnh sửa TTMS chọn giữa trạng thái suy và Hoàn thành; khoản mục vừa đánh dấu trong nháp chưa chọn Hoàn thành được tới khi lưu; bỏ Chi mua sắm thì bỏ Hoàn thành. Hoàn thành thì khoản mục không còn bóc tách được ở ĐXMS / KĐT (P-203).',
         '<b>Chỉ số thực hiện — 10 chỉ số</b> (BR-DADT-02-07): Tổng dự toán, Giá trị chi mua sắm, Đã đăng ký (ĐXMS / KĐT đã phê duyệt), Đang giữ (đang xử lý), Còn lại khả dụng = chi mua sắm − đã đăng ký − đang giữ (cùng số với phần còn dùng được khi làm văn bản căn cứ, BR-DADT-C-06), ba mốc, Giá trị tiết kiệm, Tỷ lệ đã đăng ký mua = (đã đăng ký + đang giữ) / chi mua sắm. Đã đăng ký, Đang giữ, ba mốc, tiết kiệm cộng mọi khoản mục, kể cả khoản mục đã bỏ Chi mua sắm còn phần đã dùng. <b>Cần dev riêng</b>: bảng giữ chỗ dòng dự toán ↔ hạng mục ĐXMS / KĐT và truy vấn tổng hợp. Xuất Excel (BR-DADT-02-08): cùng cột với bảng + phần Chỉ số thực hiện, theo giá trị đã lưu — GIẢ LẬP một tệp CSV (thật: Excel hai sheet).',
         'Đợt của ĐXMS mẫu GIẢ LẬP; ĐXMS tạo ở Thêm mới luồng lấy từ bảng bóc tách chi phí đã lưu (chưa có số lượng — B9). Tab Văn bản pháp lý theo TPL-DADT-EX sheet5, thêm cột <b>Thao tác</b> tải file văn bản (góp ý 05/11; tên tệp GIẢ LẬP theo số văn bản).',
+        '<b>11/12/2026</b> (người dùng): tab Thông tin chung chia <b>6 khối</b> — Thông tin chung dự án · Phân loại &amp; nguồn vốn · Phê duyệt (mỗi cấp một hàng: số / ngày văn bản | người phê duyệt) · Nội dung, quy mô &amp; địa điểm · Đơn vị &amp; nhân sự · Tiến độ &amp; giá trị (đủ VND). Chỉ đổi cách xếp, trường và nguồn giữ nguyên; "Đơn vị chủ trì" hiện là Đơn vị lập dự án. Code thật (<code>project-management</code>) và SRS-DADT DTMS_CN_0242 chưa theo bố cục này.',
         '<b>T31 B2</b> (IA-DXMS dòng 4–7; D-69): Thông tin chung thêm các trường IA còn thiếu — Lập theo kế hoạch năm, Loại sản phẩm, Mã dự án theo KHĐT năm, ID dự án trên cổng Đấu thầu QG, Người phụ trách báo cáo, Địa điểm đầu tư, Ngày nghiệm thu, Nội dung, quy mô dự án; card <b>Phê duyệt</b>: Số / ngày TTr chủ trương, QĐ phê duyệt dự án, QĐ phê duyệt dự toán, Người phê duyệt chủ trương / dự án / dự toán / quyết toán. "Tình trạng dự án" = Trạng thái. Người phê duyệt là <b>text</b> như IA (mặc định Tổng Giám đốc cho chủ trương, dự án) — khác SRS-KDT (người phê duyệt theo <code>profile_classification</code>). GIẢ LẬP: giá trị mẫu; IA không cho danh sách giá trị Loại sản phẩm, Nhóm dự án.',
         '<b>T31 B2</b>: tab <b>ĐXMS / KĐT liên quan</b> thêm bảng KĐT chọn đề tài này (D-45; trạng thái, nhóm, tổng mức vốn như Danh sách KĐT). Tab <b>Gói thầu / Hợp đồng</b> (IA dòng 4, TPL-DADT-EX Sheet2, Sheet6): gói thầu của các KHLCNT lập từ ĐXMS / KĐT của đề tài, gói có nhiều nguồn hiện Giá trị phân bổ cho đề tài; hợp đồng của các gói đó. Thật: truy vấn liên kết KHLCNT ↔ nguồn ↔ đề tài, không dev riêng. Hợp đồng không qua gói thầu (Sheet3) chưa có trên prototype.',
         '<b>T29 B15</b> (review Huylx4 05/11): cột Khối lượng cần thực hiện đứng trước ĐVT (#6). <b>Trạng thái khoản mục do hệ thống suy</b> từ ĐXMS / KĐT bóc tách khoản mục — Chưa mua sắm / Đang mua sắm / Đã phê duyệt; TTMS chỉ đặt thêm Hoàn thành (D-79, thay phần chọn tay của D-72). Bản demo ĐXMS <b>ẩn bảng KĐT liên quan và tab Gói thầu / Hợp đồng</b> theo cờ cấu hình (D-80; bật lại khi demo KĐT / Thầu).',

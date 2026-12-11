@@ -74,7 +74,10 @@ test('SCR-104: trường IA 5–7, card Phê duyệt; tab Gói thầu / Hợp đ
   await expect(page.locator('main .vcard.gen > h3')).toHaveText(['Thông tin chung dự án', 'Phân loại & nguồn vốn', 'Phê duyệt',
     'Nội dung, quy mô & địa điểm đầu tư', 'Đơn vị & nhân sự phụ trách', 'Tiến độ & giá trị đầu tư']);
   await expect(page.locator('[data-dt-blk="tien-do"] .k')).toHaveText(['Tình trạng dự án', 'Thời gian bắt đầu', 'Thời gian kết thúc', 'Số ngày còn thực hiện',
-    'Ngày nghiệm thu', 'Tổng dự toán DA (VND)', 'Tổng giá trị ĐTMS (có VAT) (VND)']);
+    'Ngày nghiệm thu', 'Tổng dự toán DA (VND)', 'Tổng giá trị ĐTMS (có VAT, VND)']);
+  const v = await page.evaluate((nv) => Math.round(DeTai.rows().find((x) => x.code === nv).value * 1e9).toLocaleString('vi-VN'), NV);
+  await expect(page.locator('[data-dt-blk="tien-do"]')).toContainText(v);
+  await expect(page.locator('[data-dt-blk="tien-do"]')).not.toContainText('tỷ đồng');
   await expect(ap).toContainText('Tổng Giám đốc');
 
   await page.locator('[data-dt-tab="thau"]').click();
