@@ -2,6 +2,14 @@
 
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 
+## 2026-12-11 — Trường dữ liệu theo Tool Rà soát tồn kho (T127, D-194)
+
+- **Quản lý hàng hóa:** thêm Loại hạch toán (chọn từ danh mục, lọc nâng cao), Mã hệ thống cũ, Mã tương đương (nhiều mã, không trùng mã hàng, tự bỏ trùng) — bảng, hộp thoại, tìm kiếm, file Nhập Excel.
+- **Quản lý kho:** thêm Plant (mã nhà máy SAP của Sloc) ở danh sách, form, chi tiết.
+- **Dòng hàng** (form, chi tiết, file Nhập Excel): phiếu mượn thêm Batch, Mã WBS, Vị trí cụ thể, Trạng thái hàng hóa; lấy hàng trước thêm Batch, Mã WBS (Đề tài, Hợp đồng đã có ở đầu phiếu); ký gửi thêm Batch, Mã WBS, Số hợp đồng, Vị trí cụ thể, Trạng thái hàng hóa. Đều tùy chọn, chỉ ghi nhận — không đổi cách tính tồn.
+- Không thêm tính năng (D-193). Điểm treo mới **P-QLTS-21** (bộ giá trị Loại hạch toán, Mã tương đương), **P-QLTS-22** (Trạng thái hàng hóa, danh mục vị trí, số dư theo đề tài / WBS / batch / hợp đồng).
+- Khoá dữ liệu `qlts-proto-v10`. e2e: thêm 1 ca T127.
+
 ## 2026-12-10 — Kho comment 10/12 (11 comment #633–#644)
 
 - **Thêm 3 trường nhập tay** Part number / Ký mã hiệu NSX, Hãng sản xuất và xuất xứ, Số serial: Quản lý hàng hóa (#633 — bảng, hộp thoại, Nhập Excel), dòng hàng phiếu mượn (#636), lấy hàng trước (#639, đổi nhãn Ký mã hiệu nhà sản xuất), ký gửi (#643) — chọn mã hàng điền sẵn 2 trường đầu theo danh mục; hiện ở bảng Danh mục hàng hoá của chi tiết, file Nhập Excel cùng cột.
